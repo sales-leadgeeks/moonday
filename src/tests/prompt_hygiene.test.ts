@@ -5,7 +5,7 @@ import {
 	detectResponseLanguage,
 	type CharacterProfile
 } from '../lib/server/prompts';
-import { crisisReplyGuidance } from '../lib/server/safety/crisis';
+import { crisisReplyGuidance } from '../lib/server/chat/safety';
 
 // The five seeded persona ids (tones in src/lib/server/db/seed.ts). seed.ts connects to
 // the database on import, so the traits are mirrored here; style guides are short stand-ins.

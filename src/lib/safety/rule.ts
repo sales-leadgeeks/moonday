@@ -1,0 +1,24 @@
+/**
+ * How the rules of the crisis check are written (see `crisis.ts`).
+ *
+ * Rules are matched against two spellings of a message (see `elongationVariants`), the second with every
+ * doubled letter written once. The pattern is prepared the same way, so rules can be written normally.
+ */
+export type Rule = { when: RegExp[]; unless: RegExp[]; across: boolean };
+
+function compile(source: string): [RegExp, RegExp] {
+	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)([a-z])\1/g, '$1'))];
+}
+
+/** Matched sentence by sentence, so that a word in one sentence does not excuse another. */
+export const rule = (when: string, unless?: string): Rule => ({
+	when: compile(when),
+	unless: unless ? compile(unless) : [],
+	across: false
+});
+
+/** Matched against a few neighbouring sentences, for what only becomes clear from them together. */
+export const across = (when: string, unless?: string): Rule => ({
+	...rule(when, unless),
+	across: true
+});

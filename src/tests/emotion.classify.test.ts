@@ -34,6 +34,16 @@ Some text after the block.
 			expect(result.suggestedMemoryType).toBe('recurring_problem');
 		});
 
+		it('takes over a worry about safety only when it is one of the known kinds', () => {
+			const parse = (danger: unknown) =>
+				parseEmotionResponse(JSON.stringify({ primaryEmotion: 'sad', moodScore: -4, danger }))
+					.danger;
+			expect(parse('self')).toBe('self');
+			expect(parse('someone')).toBe('someone');
+			for (const other of [null, 'yes', true, ['self'], undefined])
+				expect(parse(other)).toBeUndefined();
+		});
+
 		it('should normalize invalid emotion labels to neutral', () => {
 			const jsonStr = `{"primaryEmotion":"extremely_ecstatic","moodScore":5,"confidence":0.9,"shouldStoreMemory":false}`;
 			const result = parseEmotionResponse(jsonStr);

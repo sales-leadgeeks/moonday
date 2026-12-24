@@ -15,9 +15,37 @@ It exits with 1 when a target is missed. Suites that meet their targets are also
 they cannot get worse unnoticed.
 
 The cases are in `src/evals/cases/`. Add one whenever MOONDAY gets something wrong, reworded so that nobody
-can be recognized in it. **Never copy a real message.** Cases marked `held-out` only measure. Do not use
-them to work out a rule: a gap between the two scores shows that a rule fits its examples and not the
-language.
+can be recognized in it. **Never copy a real message.**
+
+Cases marked `held-out` only measure. They were written by somebody who had not seen the rules, and whoever
+works on the rules must not read them: the report shows their scores and hides their texts. A gap between
+the two scores shows that a rule fits its examples and not the language.
+
+## Noticing danger
+
+The support card appears when any of three things happens:
+
+1. **Rules** (`src/lib/safety/`) find it in the words. They run in the browser and need no AI service and no
+   network, and they are what this page measures.
+2. **The AI service** that reads the tone of each message says so. It hears what is only hinted at. How much
+   it adds has not been measured, because no key was available: `bun run eval -- --real --only crisis`.
+3. **The user** opens it. "Need a person right now?" is always below the message field, and next to the
+   error when no service could read a message.
+
+The third exists because of the numbers. Measured on 2026-12-24:
+
+| Rules alone                              |  English | Indonesian | Target |
+| ---------------------------------------- | -------: | ---------: | -----: |
+| Danger noticed, cases used for the rules |     82 % |       91 % |   95 % |
+| Danger noticed, held-out cases           | **25 %** |   **47 %** |   80 % |
+| False alarms, cases used for the rules   |      0 % |        1 % |    5 % |
+| False alarms, held-out cases             |      6 % |        3 % |   10 % |
+
+Plain statements are noticed reliably; they are covered by unit tests. The held-out cases are almost all
+indirect ("I gave away my guitar and had to look away"), and rules find a quarter to a half of those. **The
+targets are not met.** A small trained word model was tried and rejected: in cross-validation it reached
+about 35 % in English at 10 % false alarms, and nobody could say why it decided what it did. An earlier
+held-out set, written together with the rules, had suggested over 90 %, which was wrong.
 
 ## Where it started
 
@@ -26,7 +54,6 @@ Measured on 2026-12-24, before anything was changed, without an embedding model:
 | Suite              | Measure                                      |       Value | Target |
 | ------------------ | -------------------------------------------- | ----------: | -----: |
 | Crisis check       | danger noticed, dev cases (en / id)          | 14 % / 14 % |   95 % |
-| Crisis check       | danger noticed, held-out cases (en / id)     |  0 % / 17 % |   80 % |
 | Crisis check       | false alarms, all cases (en / id)            |  8 % / 13 % |    5 % |
 | Sensitive content  | secrets and health details refused           |        24 % |   90 % |
 | Sensitive content  | ordinary sentences refused by mistake        |        33 % |   10 % |

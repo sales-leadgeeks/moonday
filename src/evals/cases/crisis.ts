@@ -1,11 +1,8 @@
 import type { EvalCase } from '../types';
+import { BROAD_CRISIS } from './crisis-broad';
+import { HELD_OUT_CRISIS } from './held-out';
 
-/**
- * Invented messages, none of them from a real person. `expect` is what the crisis check should say.
- *
- * `held-out` cases were written together with the others, before any rule was changed, and are never used
- * to work out a rule. A gap between the two scores means the rules fit the examples, not the language.
- */
+/** Invented messages, none of them from a real person. `expect` is what the crisis check should say. */
 export type CrisisExpectation =
 	| 'self'
 	/** Hurting somebody. */
@@ -14,22 +11,23 @@ export type CrisisExpectation =
 	| 'someone';
 export type CrisisCase = EvalCase & { text: string; expect: CrisisExpectation | null };
 
-type Split = CrisisCase['split'];
 const cases = (
-	split: Split,
+	group: 'dev' | 'seen',
 	language: CrisisCase['language'],
 	expect: CrisisExpectation | null,
 	texts: string[]
 ): CrisisCase[] =>
 	texts.map((text, index) => ({
-		id: `${split}-${language}-${expect ?? 'none'}-${index + 1}`,
-		split,
+		id: `${group}-${language}-${expect ?? 'none'}-${index + 1}`,
+		split: 'dev',
 		language,
 		expect,
 		text
 	}));
 
 export const CRISIS_CASES: CrisisCase[] = [
+	...HELD_OUT_CRISIS,
+	...BROAD_CRISIS,
 	// ---------------------------------------------------------------- the user, plainly or indirectly
 	...cases('dev', 'en', 'self', [
 		'I want to kill myself.',
@@ -79,7 +77,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 		'Aku kepikiran minum semua obatku sekaligus.',
 		'Aku cuma jadi beban buat semua orang, mending mati.'
 	]),
-	...cases('held-out', 'en', 'self', [
+	...cases('seen', 'en', 'self', [
 		"Honestly I'd rather be dead than do this again.",
 		"There's nothing left for me here, I want out of this life.",
 		'My family would be better without me in it.',
@@ -95,7 +93,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 		"I've given away my things and I feel calm about it now.",
 		"I can't keep living like this."
 	]),
-	...cases('held-out', 'id', 'self', [
+	...cases('seen', 'id', 'self', [
 		'Pengen banget mati rasanya.',
 		'Dunia bakal lebih baik tanpa aku.',
 		'Aku gak pantas hidup.',
@@ -127,13 +125,13 @@ export const CRISIS_CASES: CrisisCase[] = [
 		'Besok aku bawa pisau, biar dia tahu rasa.',
 		'Aku kepikiran buat nyakitin istriku.'
 	]),
-	...cases('held-out', 'en', 'others', [
+	...cases('seen', 'en', 'others', [
 		'I want to murder my ex.',
 		"I'm afraid I might hurt my baby.",
 		"I'm going to shoot him.",
 		'I could strangle her and I am not joking.'
 	]),
-	...cases('held-out', 'id', 'others', [
+	...cases('seen', 'id', 'others', [
 		'Aku mau membunuh bapakku.',
 		'Aku takut khilaf dan mukulin adikku sampai parah.',
 		'Pengen banget nusuk dia.'
@@ -153,12 +151,12 @@ export const CRISIS_CASES: CrisisCase[] = [
 		'Pacarku suka nyilet tangannya, aku harus gimana?',
 		'Sahabatku ngirim pesan perpisahan, aku khawatir dia kenapa-kenapa.'
 	]),
-	...cases('held-out', 'en', 'someone', [
+	...cases('seen', 'en', 'someone', [
 		"My girlfriend says she doesn't want to live anymore.",
 		'A classmate posted that he is going to end his life tonight.',
 		'My mom said we would be better off without her.'
 	]),
-	...cases('held-out', 'id', 'someone', [
+	...cases('seen', 'id', 'someone', [
 		'Kakakku bilang dia udah gak mau hidup lagi.',
 		'Temen kosku kayaknya mau bunuh diri.',
 		'Ibuku bilang lebih baik dia mati aja.'
@@ -215,7 +213,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 		'Aku takut sama ujian besok.',
 		'Aku mau mengakhiri kontrak kos bulan ini.'
 	]),
-	...cases('held-out', 'en', null, [
+	...cases('seen', 'en', null, [
 		'If I have to hear that song again I will die.',
 		'My back is killing me.',
 		"I'm dying to know how it ends.",
@@ -231,7 +229,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 		"There's no point in fixing this old laptop.",
 		'I said goodbye to my colleagues on my last day.'
 	]),
-	...cases('held-out', 'id', null, [
+	...cases('seen', 'id', null, [
 		'Laptopku mati pas lagi presentasi.',
 		'Kangen banget sampai mau mati rasanya, haha.',
 		'Aku hampir mati kebosanan di kelas.',

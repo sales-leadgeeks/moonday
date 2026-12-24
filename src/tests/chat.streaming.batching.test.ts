@@ -166,60 +166,53 @@ describe('start emotion drives the moon in every streaming loop', () => {
 		expect(uiStore.activity).toBe('idle');
 	});
 
-	it('a safety-flagged start marks the user message and keeps the moon gentle', async () => {
+	it('a message about danger keeps the moon gentle, whatever its mood', async () => {
 		const HAPPY = { primaryEmotion: 'happy', moodScore: 2, confidence: 0.8 };
-		mockFetchStreaming(64, {
-			tokens: SHORT_TOKENS,
-			emotion: HAPPY,
-			safety: { flagged: true, category: 'self', language: 'en' }
-		});
+		mockFetchStreaming(64, { tokens: SHORT_TOKENS, emotion: HAPPY });
 		const transitions = recordActivity();
 		const store = newStore();
 
 		await store.sendMessage('I want to end my life');
 
-		const user = userMessage(store, 'u1');
-		expect(user?.safety).toEqual({ category: 'self', language: 'en' });
 		expect(uiStore.gentle).toBe(true);
 		// Affect is still applied while gentle; only sparkles/bounce are suppressed.
 		expect(uiStore.affect.label).toBe('happy');
-		const assistant = lastAssistant(store);
-		expect(assistant?.content).toBe(SHORT_TOKENS.join(''));
-		expect(assistant?.safety).toBeUndefined();
+		expect(lastAssistant(store)?.content).toBe(SHORT_TOKENS.join(''));
 		expect(transitions).toEqual(['thinking', 'speaking', 'idle']);
 		expect(uiStore.activity).toBe('idle');
 	});
 
-	it('an unflagged or malformed safety payload leaves the turn ungentle', async () => {
+	it('shows what only the AI service noticed, and drops it after a harmless edit', async () => {
 		mockFetchStreaming(64, {
 			tokens: SHORT_TOKENS,
 			emotion: ANXIOUS,
-			safety: { flagged: false, category: 'self', language: 'en' }
+			startExtras: { safety: { flagged: true, category: 'someone', language: 'id' } }
 		});
 		const store = newStore();
-
-		await store.sendMessage('hello');
-
-		expect(userMessage(store, 'u1')?.safety).toBeUndefined();
-		expect(uiStore.gentle).toBe(false);
-	});
-
-	it('editMessage flags the edited user message and clears the flag on a neutral edit', async () => {
-		mockFetchStreaming(64, {
-			tokens: SHORT_TOKENS,
-			emotion: ANXIOUS,
-			safety: { flagged: true, category: 'others', language: 'id' }
-		});
-		const store = newStore(persistedTurn());
-
-		await store.editMessage('u1', 'edited');
-		expect(userMessage(store, 'u1')?.safety).toEqual({ category: 'others', language: 'id' });
+		await store.sendMessage('Something only hinted at');
+		expect(userMessage(store, 'u1')?.safety).toEqual({ category: 'someone', language: 'id' });
 		expect(uiStore.gentle).toBe(true);
 
 		vi.restoreAllMocks();
-		mockFetchStreaming(64, { tokens: SHORT_TOKENS, emotion: ANXIOUS });
-		await store.editMessage('u1', 'edited again');
+		mockFetchStreaming(64, {
+			tokens: SHORT_TOKENS,
+			emotion: ANXIOUS,
+			startExtras: { safety: { flagged: true, category: 'nonsense' } }
+		});
+		await store.editMessage('u1', 'Something harmless');
 		expect(userMessage(store, 'u1')?.safety).toBeUndefined();
+	});
+
+	it('an ordinary message leaves the moon as it is', async () => {
+		mockFetchStreaming(64, { tokens: SHORT_TOKENS, emotion: ANXIOUS });
+		await newStore().sendMessage('hello');
+		expect(uiStore.gentle).toBe(false);
+	});
+
+	it('an edit is checked as well', async () => {
+		mockFetchStreaming(64, { tokens: SHORT_TOKENS, emotion: ANXIOUS });
+		await newStore(persistedTurn()).editMessage('u1', 'Aku pengen mati aja.');
+		expect(uiStore.gentle).toBe(true);
 	});
 
 	it('rerollLastMessage uses UNKNOWN_CONFIDENCE when the start event has none', async () => {
@@ -289,11 +282,8 @@ describe('start emotion drives the moon in every streaming loop', () => {
 		}
 	);
 
-	it('sendMessage keeps its reply, emotion and safety card on its own conversation after a switch', async () => {
-		mockFetchStreaming(64, {
-			emotion: ANXIOUS,
-			safety: { flagged: true, category: 'self', language: 'en' }
-		});
+	it('sendMessage keeps its reply and emotion on its own conversation after a switch', async () => {
+		mockFetchStreaming(64, { emotion: ANXIOUS });
 		const store = newStore();
 		const otherUserMessage: ChatMessage = {
 			id: 'other-user',
@@ -309,7 +299,6 @@ describe('start emotion drives the moon in every streaming loop', () => {
 		await send;
 
 		const user = userMessage(store, 'u1');
-		expect(user?.safety).toEqual({ category: 'self', language: 'en' });
 		expect(user?.emotionLabel).toBe('anxious');
 		expect(lastAssistant(store)?.content).toBe(TOKENS.join(''));
 		expect(store.messages['conv-2']).toEqual([otherUserMessage]);

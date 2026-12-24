@@ -1,3 +1,4 @@
+import type { CrisisCategory } from '../../safety/crisis';
 import { and, desc, eq, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../db';
@@ -24,6 +25,7 @@ export type TurnEmotion = {
 	moodScore: number;
 	confidence?: number;
 	shouldStoreMemory: boolean;
+	danger?: CrisisCategory;
 };
 
 export type ResponseLanguagePreference = 'auto' | 'en' | 'id';
@@ -176,7 +178,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 	const systemPrompt = buildSystemPrompt(
 		character,
 		usedMemories.length
-			? `Relevant memories:\n${usedMemories.map((memory) => `- [${memory.type}] ${memory.content}`).join('\n')}`
+			? usedMemories.map((memory) => `- [${memory.type}] ${memory.content}`).join('\n')
 			: '',
 		new Date().toISOString(),
 		persona,

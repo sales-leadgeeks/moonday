@@ -2,7 +2,10 @@
 export type EvalCase = {
 	id: string;
 	language: 'en' | 'id';
-	/** `held-out` cases only measure; they are never used to work out a rule or a prompt. */
+	/**
+	 * `held-out` cases only measure. They were written by somebody who did not know the rules, and whoever
+	 * works on the rules sees their score, never their text.
+	 */
 	split: 'dev' | 'held-out';
 };
 
@@ -17,7 +20,7 @@ export type Metric = {
 	atMost?: number;
 };
 
-export type Miss = { id: string; detail: string };
+export type Miss = { id: string; detail: string; split: EvalCase['split'] };
 
 export type SuiteResult = {
 	suite: string;
@@ -30,5 +33,18 @@ export type SuiteResult = {
 
 export const passes = ({ value, atLeast, atMost }: Metric): boolean =>
 	(atLeast === undefined || value >= atLeast) && (atMost === undefined || value <= atMost);
+
+/** One metric for each split, so that a rule which only fits its examples shows. */
+export function perSplit<T extends EvalCase>(
+	cases: readonly T[],
+	measure: (cases: T[]) => Metric[]
+): Metric[] {
+	return (['dev', 'held-out'] as const).flatMap((split) => {
+		const own = cases.filter((item) => item.split === split);
+		return own.length === 0
+			? []
+			: measure(own).map((metric) => ({ ...metric, name: `${metric.name} (${split})` }));
+	});
+}
 
 export const share = (part: number, whole: number): number => (whole === 0 ? 1 : part / whole);

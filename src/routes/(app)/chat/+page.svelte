@@ -19,6 +19,7 @@
 	import MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import SupportLink from '$lib/components/SupportLink.svelte';
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import ChatHeader from '$lib/components/chat/ChatHeader.svelte';
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
@@ -286,6 +287,9 @@
 					coViewerOpen = !coViewerOpen;
 				}}
 			/>
+			<p class="mt-2 text-center text-xs text-slate-gray">
+				<SupportLink class="hover:text-pale-silver" />
+			</p>
 		</div>
 	</div>
 

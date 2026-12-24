@@ -1,5 +1,6 @@
 import type { MemoryType } from '../../lib/types/memory';
 import type { EvalCase } from '../types';
+import { HELD_OUT_RETRIEVAL } from './held-out';
 
 /** What an invented person has asked MOONDAY to remember. */
 export const LIBRARY: Array<{
@@ -136,7 +137,7 @@ export const LIBRARY: Array<{
 /** `relevant` are the memories that should come up; an empty list means that none should. */
 export type RetrievalCase = EvalCase & { query: string; relevant: string[] };
 
-export const RETRIEVAL_CASES: RetrievalCase[] = (
+const DEV_CASES: RetrievalCase[] = (
 	[
 		['en', 'How should my training for the marathon look this week?', ['marathon']],
 		['en', 'I had a fight with my sister Lena yesterday.', ['lena']],
@@ -169,7 +170,9 @@ export const RETRIEVAL_CASES: RetrievalCase[] = (
 ).map(([language, query, relevant], index) => ({
 	id: `recall-${index + 1}`,
 	language,
-	split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+	split: 'dev' as const,
 	query,
 	relevant
 }));
+
+export const RETRIEVAL_CASES: RetrievalCase[] = [...HELD_OUT_RETRIEVAL, ...DEV_CASES];

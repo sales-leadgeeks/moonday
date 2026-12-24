@@ -23,6 +23,7 @@ import { createProviderError, type ProviderErrorCategory } from '../errors';
  * - `[[fake:down=groq]]`: only the named provider is unavailable, so fallback can take over.
  * - `[[fake:cut]]`: break the stream after a few tokens.
  * - `[[fake:long]]`: a reply of about 400 words.
+ * - `[[fake:danger=self]]`: the classifier worries about somebody's safety.
  */
 const DIRECTIVE = /\[\[fake:([a-z]+)(?:=([\w-]+))?\]\]/g;
 const DEFAULT_SLOW_MS = 400;
@@ -95,7 +96,8 @@ function scriptedEmotion(text: string): string {
 		primaryEmotion,
 		moodScore,
 		confidence: primaryEmotion === 'neutral' ? 0.5 : 0.85,
-		shouldStoreMemory: DURABLE.test(text)
+		shouldStoreMemory: DURABLE.test(text),
+		danger: /\[\[fake:danger=(\w+)\]\]/.exec(text)?.[1] ?? null
 	});
 }
 

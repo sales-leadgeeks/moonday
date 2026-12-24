@@ -1,3 +1,4 @@
+import type { Support } from '$lib/safety/support';
 import type { CoViewerMode } from '$lib/types/co-viewer';
 import { RESPONSE_FEEDBACK_TYPES, type ResponseFeedbackType } from '$lib/types/feedback';
 import type { MemoryType } from '$lib/types/memory';
@@ -15,10 +16,10 @@ export interface ChatMessage {
 	/** Classifier confidence for `emotionLabel` (stored with the message; absent on legacy rows). */
 	emotionConfidence?: number;
 	/**
-	 * Set on a user message when the server's crisis check flagged it; the bubble
-	 * shows a support card. Session-only: never persisted, gone after a reload.
+	 * What the AI service noticed about somebody's safety (see `safety/support.ts`, which finds the plain
+	 * cases without it). Session-only: never stored.
 	 */
-	safety?: MessageSafety;
+	safety?: Support;
 	status?: string;
 	/**
 	 * Set on a user message that never reached the server. It stays on screen so nothing the user
@@ -58,11 +59,6 @@ export interface SendMessageOptions {
 	urlContext?: UrlContext;
 	/** Called once the server accepts the request (2xx), before the reply streams. */
 	onAccepted?: () => void;
-}
-
-export interface MessageSafety {
-	category: 'self' | 'others';
-	language: 'en' | 'id';
 }
 
 export interface Conversation {

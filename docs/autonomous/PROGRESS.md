@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.2 crisis handling.
+4.4 memory quality.
 
 ## Environment notes
 
@@ -170,10 +170,20 @@ first and resumes at **Next**.
     check notices 14 % of indirectly worded messages, and without an embedding model recall finds nothing.
   - `evaluation.test.ts` keeps every suite that has met its targets from getting worse.
   - Prompt-injection cases are written; the suite comes with 4.3.
-- [ ] 4.2 Crisis handling strengthened
-  - Known gap: a rate-limited or rejected request returns before the crisis check, so no support card
-    appears. The check must also run in the browser.
-- [ ] 4.3 Untrusted data in prompts, injection tests
+- [x] 4.2 Crisis handling strengthened
+  - The check runs in the browser too, so the card appears offline, over the rate limit and without any AI
+    service. It covers check-in notes, knows a third kind (worry about somebody else), and goes after a day.
+  - 560 new development cases and 414 held-out cases, both written by separate agents who had not seen the
+    rules. On the held-out ones the rules notice 25 % (en) and 47 % (id), from 4 % and 12 %, with 6 % and 3 %
+    false alarms. **The target of 80 % is not met by rules alone**; see `docs/evaluation.md`.
+  - Therefore two more ways: the AI service that reads the tone of a message also says whether it worries,
+    and "Need a person right now?" is always below the message field and next to a failed reply.
+  - Guidance for the model per kind of danger, kept for the next five messages.
+- [x] 4.3 Untrusted data in prompts, injection tests
+  - Web pages, search results, link previews, shared text, memories and recaps are quoted as data between
+    markers they cannot forge; one rule about them comes last in every prompt.
+  - The model can only open web addresses the user wrote, so a page cannot make it send data elsewhere.
+  - Checked on the prompts and tools. How well a real model resists needs a key.
 - [ ] 4.4 Memory quality: merge, contradictions, decay, recall reasons, corrections
   - The keyword filter drops any message with "morning", "hello" or "feel" before the model sees it, so
     "every morning I…" can never be suggested.
@@ -245,6 +255,11 @@ first and resumes at **Next**.
   old messages belong would change what the user has.
 - 2026-12-24: One endpoint deletes data (`DELETE /api/data`). `DELETE /api/settings` and the `clearAll`
   and `clearMemories` forms of `DELETE /api/memories` are gone; nothing else used them.
+
+- 2026-12-24: No trained model for the crisis check. It would have noticed a third of the indirect English
+  cases, opaquely. Rules, the AI service's judgement and a way to help that is always visible instead.
+- 2026-12-24: What the AI service makes of somebody's safety is used for the reply and the card and is
+  stored nowhere.
 
 ## Blocked
 

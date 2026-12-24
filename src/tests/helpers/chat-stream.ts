@@ -9,8 +9,6 @@ export type StartEmotion = { primaryEmotion: string; moodScore: number; confiden
 export type SseOptions = {
 	tokens?: string[];
 	emotion?: StartEmotion;
-	/** `safety` payload on the start event (crisis flag). */
-	safety?: Record<string, unknown>;
 	/** Extra fields merged into the `start` event (e.g. `usedMemories`). */
 	startExtras?: Record<string, unknown>;
 	/** Extra events emitted between `start` and the first token. */
@@ -30,7 +28,6 @@ const TERMINAL_EVENTS = {
 export function sseBody({
 	tokens = TOKENS,
 	emotion,
-	safety,
 	startExtras,
 	afterStart = [],
 	end = 'done'
@@ -41,7 +38,6 @@ export function sseBody({
 			conversationId: 'conv-1',
 			userMessageId: 'u1',
 			...(emotion ? { emotion } : {}),
-			...(safety ? { safety } : {}),
 			...startExtras
 		},
 		...afterStart,

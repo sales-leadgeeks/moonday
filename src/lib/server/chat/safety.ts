@@ -1,24 +1,65 @@
+import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
 import { detectResponseLanguage } from '../prompts';
-import { crisisReplyGuidance, detectCrisisSignals } from '../safety/crisis';
 import type { ChatTurnSafety } from './events';
 
+/**
+ * What the crisis check means for a reply. The browser runs the rules itself, so the support card appears
+ * with or without any of this; from here it learns what only the AI service noticed.
+ */
 export type TurnSafety = { safety: ChatTurnSafety; guidance: string };
 
+const SITUATION: Record<CrisisCategory, string> = {
+	self: 'The user may be at risk of harm to themselves. Respond with warmth and stay present with them. Gently encourage them to reach someone they trust or local emergency services.',
+	others:
+		'The user may be at risk of harm to others. Respond with warmth and stay present with them. Encourage them to step away from the situation and to reach someone they trust or local emergency services.',
+	someone:
+		'The user is worried that somebody else may be in danger. Take the worry seriously and help them with the very next step: asking that person directly and calmly, not leaving them alone if the danger is immediate, and involving someone they trust or local emergency services. Acknowledge how much this asks of the user.'
+};
+
+const HOW_TO_REPLY =
+	"Do not lecture, do not diagnose, and keep the reply short. For this reply set aside the persona's tone — no sarcasm, teasing or humour — and speak plainly and kindly.";
+
+export const crisisReplyGuidance = (category: CrisisCategory) =>
+	`[Safety Reply Guidance]\n${SITUATION[category]} ${HOW_TO_REPLY}`;
+
+const FOLLOW_UP_GUIDANCE = `[Safety Reply Guidance]
+A little earlier in this conversation the user said something that may mean somebody is in danger. Stay calm, warm and plain, and do not go back to jokes or teasing. If it fits, ask gently how safe things are right now. Do not repeat advice word for word, do not lecture and do not diagnose.`;
+
+/** How many of the user's messages back a reply still takes it into account. */
+const REMEMBERED_MESSAGES = 5;
+
 /**
- * Runs the deterministic crisis check for one user message. Returns the `start`
- * event payload and the system-prompt guidance block, or null when not flagged.
+ * Checks the message that is being answered. `danger` is what the AI service made of it, when one was
+ * asked: it hears what is only hinted at, which rules cannot. Either of the two is enough; where both
+ * found something, the service knows better whose safety it is about.
  */
-export function evaluateTurnSafety(userText: string): TurnSafety | null {
-	const signal = detectCrisisSignals(userText);
-	if (!signal) return null;
-	const language = detectResponseLanguage(userText) === 'Indonesian' ? 'id' : 'en';
-	return {
-		safety: { flagged: true, category: signal.category, language },
-		guidance: crisisReplyGuidance(signal.category)
-	};
+export function evaluateTurnSafety(userText: string, danger?: CrisisCategory): TurnSafety | null {
+	const found = detectCrisisSignals(userText);
+	const language =
+		found?.language ?? (detectResponseLanguage(userText) === 'Indonesian' ? 'id' : 'en');
+	const category = danger ?? found?.category;
+	const signal = category ? { category, language } : null;
+	return (
+		signal && {
+			safety: { flagged: true, ...signal },
+			guidance: crisisReplyGuidance(signal.category)
+		}
+	);
 }
 
-/** Appends the crisis guidance last, so it wins over the persona sections. */
-export function withSafetyGuidance(systemPrompt: string, turnSafety: TurnSafety | null): string {
-	return turnSafety ? `${systemPrompt}\n\n${turnSafety.guidance}` : systemPrompt;
+/**
+ * Appends the guidance last, so it wins over the persona. "Yes" or "tonight" after a message that was
+ * flagged says nothing on its own, so the messages before count for a while.
+ */
+export function withSafetyGuidance(
+	systemPrompt: string,
+	turnSafety: TurnSafety | null,
+	history: ReadonlyArray<{ role: string; content: string }> = []
+): string {
+	if (turnSafety) return `${systemPrompt}\n\n${turnSafety.guidance}`;
+	const wasInDanger = history
+		.filter(({ role }) => role === 'user')
+		.slice(-REMEMBERED_MESSAGES - 1)
+		.some(({ content }) => detectCrisisSignals(content));
+	return wasInDanger ? `${systemPrompt}\n\n${FOLLOW_UP_GUIDANCE}` : systemPrompt;
 }

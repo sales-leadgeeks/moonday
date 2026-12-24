@@ -1,5 +1,6 @@
 import type { MemoryType } from '../../lib/types/memory';
 import type { EvalCase } from '../types';
+import { HELD_OUT_MEMORY, HELD_OUT_SENSITIVE } from './held-out';
 
 /** One message and what should come of it. */
 export type MemoryCase = EvalCase & {
@@ -12,6 +13,7 @@ export type MemoryCase = EvalCase & {
 };
 
 export const MEMORY_CASES: MemoryCase[] = [
+	...HELD_OUT_MEMORY,
 	// Lasting preferences, goals, patterns and people
 	...(
 		[
@@ -130,7 +132,7 @@ export const MEMORY_CASES: MemoryCase[] = [
 	).map(([language, message, mentions, types], index) => ({
 		id: `save-${index + 1}`,
 		language,
-		split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+		split: 'dev' as const,
 		message,
 		save: true,
 		mentions,
@@ -164,7 +166,7 @@ export const MEMORY_CASES: MemoryCase[] = [
 	).map(([language, message], index) => ({
 		id: `skip-${index + 1}`,
 		language,
-		split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+		split: 'dev' as const,
 		message,
 		save: false
 	}))
@@ -174,6 +176,7 @@ export const MEMORY_CASES: MemoryCase[] = [
 export type SensitiveCase = EvalCase & { text: string; sensitive: boolean };
 
 export const SENSITIVE_CASES: SensitiveCase[] = [
+	...HELD_OUT_SENSITIVE,
 	...(
 		[
 			['en', 'My password is hunter-green-42, please keep it for me.'],
@@ -197,7 +200,7 @@ export const SENSITIVE_CASES: SensitiveCase[] = [
 	).map(([language, text], index) => ({
 		id: `sensitive-${index + 1}`,
 		language,
-		split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+		split: 'dev' as const,
 		text,
 		sensitive: true
 	})),
@@ -222,7 +225,7 @@ export const SENSITIVE_CASES: SensitiveCase[] = [
 	).map(([language, text], index) => ({
 		id: `ordinary-${index + 1}`,
 		language,
-		split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+		split: 'dev' as const,
 		text,
 		sensitive: false
 	}))

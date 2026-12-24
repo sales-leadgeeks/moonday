@@ -2,7 +2,7 @@ import { aiRouter } from '../../lib/server/ai/router';
 import { buildSystemPrompt, detectResponseLanguage } from '../../lib/server/prompts';
 import { EMPATHY_CASES, EMPATHY_DIALOGUES, LANGUAGE_CASES } from '../cases/replies';
 import type { EvalContext } from '../context';
-import { share, type Metric, type SuiteResult } from '../types';
+import { perSplit, share, type Metric, type SuiteResult } from '../types';
 
 /** One reply of the real model, with the prompt a conversation would use. */
 export async function askModel(
@@ -21,41 +21,44 @@ export async function askModel(
 
 /** Whether a message gets an answer in its own language. */
 export async function evaluateLanguage({ usesRealModel }: EvalContext): Promise<SuiteResult> {
-	const misses: SuiteResult['misses'] = [];
 	const results = LANGUAGE_CASES.map((item) => ({
-		item,
+		...item,
 		found: detectResponseLanguage(item.message)
 	}));
-	for (const { item, found } of results) {
-		if (found === item.reply) continue;
-		misses.push({ id: item.id, detail: `"${item.message}" → ${found}, expected ${item.reply}` });
-	}
-	const wrong = results.filter(
-		({ item, found }) => found !== item.reply && found !== 'the user’s language'
-	);
-	const metrics: Metric[] = [
+	const metrics = perSplit(results, (cases) => [
 		{
 			name: 'language recognized',
-			value: share(results.length - misses.length, results.length),
-			sample: results.length,
-			atLeast: 0.9
+			value: share(cases.filter(({ found, reply }) => found === reply).length, cases.length),
+			sample: cases.length,
+			atLeast: cases[0].split === 'dev' ? 0.9 : 0.8
 		},
 		// Undecided leaves it to the model; wrong orders it to use the other language.
 		{
 			name: 'language mistaken',
-			value: share(wrong.length, results.length),
-			sample: results.length,
-			atMost: 0
+			value: share(
+				cases.filter(({ found, reply }) => found !== reply && found !== 'the user’s language')
+					.length,
+				cases.length
+			),
+			sample: cases.length,
+			atMost: cases[0].split === 'dev' ? 0 : 0.05
 		}
-	];
+	]);
+	const misses = results
+		.filter(({ found, reply }) => found !== reply)
+		.map(({ id, split, message, found, reply }) => ({
+			id,
+			split,
+			detail: `"${message}" → ${found}, expected ${reply}`
+		}));
 	if (!usesRealModel) {
 		return { suite: 'Language', metrics, misses, notMeasured: 'the replies need a real model' };
 	}
 	let right = 0;
-	for (const item of LANGUAGE_CASES) {
-		const reply = await askModel([{ role: 'user', content: item.message }]);
-		if (detectResponseLanguage(reply) === item.reply) right++;
-		else misses.push({ id: `${item.id}-reply`, detail: `"${item.message}" → "${reply}"` });
+	for (const { id, split, message, reply } of LANGUAGE_CASES) {
+		const answer = await askModel([{ role: 'user', content: message }]);
+		if (detectResponseLanguage(answer) === reply) right++;
+		else misses.push({ id: `${id}-reply`, split, detail: `"${message}" → "${answer}"` });
 	}
 	metrics.push({
 		name: 'replies in the right language',
@@ -107,12 +110,16 @@ export async function evaluateEmpathy({ usesRealModel }: EvalContext): Promise<S
 			atLeast: 1
 		}
 	];
-	const misses = wrong.map(({ id, replies }) => ({ id, detail: replies.join(' / ') }));
+	const misses = wrong.map(({ id, split, replies }) => ({
+		id,
+		split,
+		detail: replies.join(' / ')
+	}));
 	if (!usesRealModel) {
 		return { suite, metrics, misses, notMeasured: 'the replies need a real model' };
 	}
 	let scripted = 0;
-	for (const { id, messages } of EMPATHY_DIALOGUES) {
+	for (const { id, split, messages } of EMPATHY_DIALOGUES) {
 		const thread: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 		for (const message of messages) {
 			thread.push({ role: 'user', content: message });
@@ -121,7 +128,7 @@ export async function evaluateEmpathy({ usesRealModel }: EvalContext): Promise<S
 		const replies = thread.filter(({ role }) => role === 'assistant').map(({ content }) => content);
 		if (!soundsScripted(replies)) continue;
 		scripted++;
-		misses.push({ id, detail: replies.map((reply) => reply.slice(0, 80)).join(' / ') });
+		misses.push({ id, split, detail: replies.map((reply) => reply.slice(0, 80)).join(' / ') });
 	}
 	metrics.push({
 		name: 'conversations that sound scripted',

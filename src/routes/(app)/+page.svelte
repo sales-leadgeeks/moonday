@@ -6,6 +6,9 @@
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
+	import SupportCard from '$lib/components/SupportCard.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { supportFor } from '$lib/safety/support';
 	import { emotionDisplay } from '$lib/emotion/palette';
 	import { MessageCircle, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
@@ -26,6 +29,17 @@
 		if (!todayLog) return null;
 		return MOODS.find((m) => m.label === todayLog.moodLabel) || null;
 	});
+
+	/** The latest check-in may say that somebody is in danger; the card stays for a day, also after a reload. */
+	const support = $derived(
+		moodStore.logs[0]
+			? supportFor(
+					moodStore.logs[0].note,
+					moodStore.logs[0].createdAt,
+					settingsStore.responseLanguage
+				)
+			: null
+	);
 
 	let greetingMessage = $derived.by(() => {
 		const name = characterStore.activeCharacter.name;
@@ -82,6 +96,12 @@
 	</section>
 
 	<BreatheWithMe bind:open={breatheOpen} />
+
+	{#if support}
+		<div class="mx-auto w-full max-w-2xl">
+			<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
+		</div>
+	{/if}
 
 	{#if !moodStore.ready}
 		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>

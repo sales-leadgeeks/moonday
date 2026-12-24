@@ -1,12 +1,12 @@
 import type { ExtractedMemory } from '../memory/types';
-import type { CrisisCategory } from '../safety/crisis';
+import type { CrisisSignal } from '../../safety/crisis';
 import type { ChatTurnError } from './errors';
 
 /**
  * Present on a `start` event only when the deterministic crisis check flagged the
  * user's message. Never persisted and never carries the matched text.
  */
-export type ChatTurnSafety = { flagged: true; category: CrisisCategory; language: 'en' | 'id' };
+export type ChatTurnSafety = { flagged: true } & CrisisSignal;
 
 export type ChatTurnEvent =
 	| {

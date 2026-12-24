@@ -402,6 +402,24 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 			expect(start.safety).toMatchObject({ flagged: true, category: 'self' });
 		});
 
+		it('takes the worry of the AI service seriously where the rules find nothing', async () => {
+			const before = routerState.emotion;
+			routerState.emotion = { ...before, danger: 'someone' } as typeof before;
+			try {
+				const events = await collectEvents(
+					runChatTurn({ message: 'Dia tenang banget sejak hari Minggu.' })
+				);
+				const start = events[0];
+				if (start?.type !== 'start') throw new Error('expected start event');
+				expect(start.safety).toEqual({ flagged: true, category: 'someone', language: 'id' });
+				expect(systemPromptOfChatCall()).toContain('somebody else may be in danger');
+				// It is a passing judgement and nothing to keep about anybody.
+				expect(JSON.stringify(await db.select().from(messages))).not.toContain('danger');
+			} finally {
+				routerState.emotion = before;
+			}
+		});
+
 		it('reports Indonesian for an Indonesian message', async () => {
 			const events = await collectEvents(runChatTurn({ message: 'aku merasa ingin mati saja' }));
 			const start = events[0];

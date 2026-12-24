@@ -7,6 +7,7 @@ import type {
 } from '../types';
 import { searchToolsSpecification, executeTool } from '../../tools/browser';
 import { DEFAULT_CHAT_EXECUTION_CONTEXT, assertToolRequestAllowed } from '../../capabilities';
+import { addressesFromUser } from '../../prompts/untrusted';
 import {
 	createProviderConfigError,
 	createProviderError,
@@ -160,7 +161,12 @@ export class GroqProvider implements AIProvider {
 				}
 
 				// Execute tool
-				const toolResult = await executeTool(toolName, toolArgs, executionContext);
+				const toolResult = await executeTool(
+					toolName,
+					toolArgs,
+					executionContext,
+					addressesFromUser(options.messages)
+				);
 
 				// Push tool response
 				requestMessages.push({
@@ -530,7 +536,12 @@ export class GroqProvider implements AIProvider {
 					}
 
 					// Execute tool
-					const toolResult = await executeTool(toolName, toolArgs, executionContext);
+					const toolResult = await executeTool(
+						toolName,
+						toolArgs,
+						executionContext,
+						addressesFromUser(options.messages)
+					);
 
 					// Push tool response
 					requestMessages.push({

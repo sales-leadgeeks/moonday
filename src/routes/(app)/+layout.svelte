@@ -9,6 +9,7 @@
 	import { describeError } from '$lib/api/client';
 	import { signOut } from '$lib/auth/session';
 	import AppServices from '$lib/components/AppServices.svelte';
+	import SupportDialog from '$lib/components/SupportDialog.svelte';
 	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
 	import {
@@ -284,6 +285,7 @@
 	</nav>
 
 	<AppServices />
+	<SupportDialog />
 
 	<!-- `ready` stays false on the server and until stored settings are loaded, so the
 	     tour never flashes for someone who has already finished it. -->

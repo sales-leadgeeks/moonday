@@ -1,20 +1,22 @@
 import { isEmotionLabel, UNKNOWN_CONFIDENCE } from '$lib/emotion/palette';
 import { pulseForToken } from '$lib/moon/mouth';
 import { uiStore } from '$lib/stores/ui.svelte';
-import type { ChatMessage, MessageSafety, UsedMemoryContext } from './types';
+import { CRISIS_CATEGORIES } from '$lib/safety/crisis';
+import type { Support } from '$lib/safety/support';
+import type { ChatMessage, UsedMemoryContext } from './types';
 
 /** Reading one `/api/chat` reply: the event stream, its validation, and what the moon does meanwhile. */
 
-/** How long the moon stays gentle (no sparkles or bounce) after a flagged message. */
+/** How long the moon stays gentle (no sparkles or bounce) after a message about somebody in danger. */
 export const SAFETY_GENTLE_MS = 120_000;
 
 /** Validates a `safety` payload; anything malformed is ignored. */
-function parseSafety(raw: unknown): MessageSafety | undefined {
+function parseSafety(raw: unknown): Support | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
 	const { flagged, category, language } = raw as Record<string, unknown>;
-	if (flagged !== true) return undefined;
-	if (category !== 'self' && category !== 'others') return undefined;
-	return { category, language: language === 'id' ? 'id' : 'en' };
+	const known = CRISIS_CATEGORIES.find((candidate) => candidate === category);
+	if (flagged !== true || !known) return undefined;
+	return { category: known, language: language === 'id' ? 'id' : 'en' };
 }
 
 /**
@@ -222,7 +224,7 @@ export async function consumeChatStream(
 	const { updateMessage, updateUserMessage, tokenBatcher } = hooks;
 	const applySafety = (raw: unknown) => {
 		const safety = parseSafety(raw);
-		// Always written so an edit that is no longer flagged drops the card.
+		// Always written, so that an edit that is no longer worrying drops the card.
 		updateUserMessage({ safety });
 		if (safety) uiStore.setGentle(SAFETY_GENTLE_MS);
 	};

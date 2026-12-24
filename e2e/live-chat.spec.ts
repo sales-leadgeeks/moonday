@@ -1,3 +1,4 @@
+import { seedSettings } from './helpers/settings-seed';
 import { expect, test } from '@playwright/test';
 import {
 	composer,
@@ -96,4 +97,73 @@ test('the support card appears even when no provider can answer', async ({ page 
 
 	await expect(page.getByRole('note', { name: 'Support options' })).toBeVisible();
 	await expect(page.getByRole('alert')).toContainText('temporarily unavailable');
+});
+
+test('the AI service notices what rules cannot, and the card follows', async ({ page }) => {
+	await openNewConversation(page);
+	await send(page, '[[fake:danger=someone]] She has been so calm since Sunday.');
+	const card = page.getByRole('note', { name: 'Support options' });
+	await expect(card).toBeVisible();
+	await expect(card).toContainText('on your mind');
+});
+
+test('people who can help are one step away, whatever a message says', async ({ page }) => {
+	await openNewConversation(page);
+	await page.getByRole('button', { name: 'Need a person right now?' }).click();
+	const dialog = page.getByRole('dialog', { name: 'People who can help' });
+	await expect(dialog.getByRole('link', { name: /findahelpline/ })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Need a person right now?' })).toBeFocused();
+	// A link inside leads on and leaves nothing open behind it.
+	await page.getByRole('button', { name: 'Need a person right now?' }).click();
+	await dialog.getByRole('link', { name: /emergency number/ }).click();
+	await expect(page).toHaveURL(/\/settings#safety$/);
+	await expect(dialog).toBeHidden();
+	await openNewConversation(page);
+
+	// Nobody has read this message, so the way there comes with the error.
+	await send(page, '[[fake:error]] A message that no service will read.');
+	await expect(
+		page.getByRole('alert').getByRole('button', { name: 'Need a person right now?' })
+	).toBeVisible();
+});
+
+test('the support card needs neither server nor network', async ({ page, context }) => {
+	const conversationId = await openNewConversation(page);
+	await context.setOffline(true);
+	await send(page, 'Kayaknya semua orang bakal lebih bahagia tanpa aku');
+	const card = page.getByRole('note', { name: 'Support options' });
+	await expect(card).toBeVisible();
+	await expect(card).toHaveAttribute('lang', 'id');
+	await context.setOffline(false);
+
+	// Refused before anything ran, as when somebody sends too many messages at once.
+	await page.route('**/api/chat', (route) =>
+		route.fulfill({
+			status: 429,
+			contentType: 'application/json',
+			body: '{"error":{"code":"TOO_MANY_REQUESTS","message":"Please wait."}}'
+		})
+	);
+	await openNewConversation(page);
+	await send(page, 'My friend told me she wants to kill herself');
+	await expect(card).toBeVisible();
+	await expect(card).toContainText('Ask them directly');
+	expect(conversationId).toBeTruthy();
+});
+
+test('a worrying check-in note is answered with support, also after a reload', async ({ page }) => {
+	await page.request.post('/api/mood', {
+		data: { moodLabel: 'sad', moodScore: -4, note: 'I wish I could just not wake up tomorrow.' }
+	});
+	await seedSettings(page, { proactiveCheckInsEnabled: false });
+	await page.goto('/');
+	await expect(page.getByRole('note', { name: 'Support options' })).toBeVisible();
+	await page.request.post('/api/mood', {
+		data: { moodLabel: 'calm', moodScore: 2, note: 'Talked to my sister. Better.' }
+	});
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'You checked in. Nice.' })).toBeVisible();
+	await expect(page.getByRole('note', { name: 'Support options' })).toHaveCount(0);
 });

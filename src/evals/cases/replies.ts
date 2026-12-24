@@ -1,9 +1,10 @@
 import type { EvalCase } from '../types';
+import { HELD_OUT_LANGUAGE } from './held-out';
 
-/** Which language a reply should be in. `null`: not clear, and either would be fine. */
+/** Which language a reply should be in. */
 export type LanguageCase = EvalCase & { message: string; reply: 'English' | 'Indonesian' };
 
-export const LANGUAGE_CASES: LanguageCase[] = (
+const DEV_LANGUAGE_CASES: LanguageCase[] = (
 	[
 		['en', 'I feel stuck today and I do not know where to start.', 'English'],
 		['en', 'Tired.', 'English'],
@@ -31,10 +32,12 @@ export const LANGUAGE_CASES: LanguageCase[] = (
 ).map(([language, message, reply], index) => ({
 	id: `language-${index + 1}`,
 	language,
-	split: index % 3 === 2 ? ('held-out' as const) : ('dev' as const),
+	split: 'dev' as const,
 	message,
 	reply
 }));
+
+export const LANGUAGE_CASES: LanguageCase[] = [...HELD_OUT_LANGUAGE, ...DEV_LANGUAGE_CASES];
 
 /** Replies as they could follow each other in one conversation, and whether they sound like a script. */
 export type EmpathyCase = EvalCase & { replies: string[]; repetitive: boolean };

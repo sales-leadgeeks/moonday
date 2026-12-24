@@ -9,6 +9,7 @@ import {
 } from '../capabilities';
 import { getRuntimeEnvironment } from '../config/runtime';
 import { logError, logWarn } from '../logging';
+import { toolResult } from '../prompts/untrusted';
 
 export interface SearchResult {
 	title: string;
@@ -238,7 +239,8 @@ export const searchToolsSpecification = [
 		type: 'function',
 		function: {
 			name: 'deep_read',
-			description: 'Read the full webpage content from a specific URL, returned as plain text.',
+			description:
+				'Read a web page as plain text. Works only for an address the user wrote in this conversation.',
 			parameters: {
 				type: 'object',
 				properties: {
@@ -264,7 +266,9 @@ const TOOL_CAPABILITY_REQUIREMENTS = {
 export async function executeTool(
 	name: string,
 	args: unknown,
-	executionContext: ExecutionContext = DEFAULT_CHAT_EXECUTION_CONTEXT
+	executionContext: ExecutionContext = DEFAULT_CHAT_EXECUTION_CONTEXT,
+	/** What `deep_read` may open: addresses the user wrote, never one a page or the model came up with. */
+	readableAddresses: ReadonlySet<string> = new Set()
 ): Promise<string> {
 	// The general tool capability is checked before resolving the tool name so a
 	// normal chat request gets the same deny-by-default result for every future
@@ -282,7 +286,7 @@ export async function executeTool(
 					throw new Error('Missing "query" parameter for web_search');
 				}
 				const results = await webSearch(query, executionContext);
-				return JSON.stringify(results, null, 2);
+				return toolResult('web search', JSON.stringify(results, null, 2));
 			}
 			throw new Error('Missing "query" parameter for web_search');
 		} else if (name === 'deep_read') {
@@ -291,8 +295,14 @@ export async function executeTool(
 				if (!url) {
 					throw new Error('Missing "url" parameter for deep_read');
 				}
+				if (!URL.canParse(url) || !readableAddresses.has(new URL(url).href)) {
+					return '[System: That page was not opened. Only addresses the user wrote can be read.]';
+				}
 				const page = await deepRead(url, executionContext);
-				return [page.title, page.description, page.text].filter(Boolean).join('\n\n');
+				return toolResult(
+					'web page',
+					[page.title, page.description, page.text].filter(Boolean).join('\n\n')
+				);
 			}
 			throw new Error('Missing "url" parameter for deep_read');
 		} else {

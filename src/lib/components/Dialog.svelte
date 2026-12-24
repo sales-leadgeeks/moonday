@@ -133,6 +133,8 @@
 		document.addEventListener('keydown', handleKeyDown);
 		return () => {
 			document.removeEventListener('keydown', handleKeyDown);
+			// Also when the page around an open dialog goes away, for example through a link inside it.
+			document.documentElement.classList.remove('overflow-hidden');
 		};
 	});
 </script>

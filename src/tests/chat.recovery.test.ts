@@ -152,18 +152,18 @@ describe('chat recovery', () => {
 		expect(store.error).toBe('Database trouble.');
 	});
 
-	it('shows the support card even when the turn fails before it starts', async () => {
-		vi.spyOn(globalThis, 'fetch')
-			.mockResolvedValueOnce(
-				new Response(
-					'data: {"type":"error","error":{"message":"Down."},"safety":{"flagged":true,"category":"self","language":"en"}}\n'
-				)
-			)
-			.mockResolvedValueOnce(page([saved('server-1', 'user', 'I want to end my life')]));
+	it.each([
+		['the server cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))],
+		['the request is refused', () => Promise.resolve(new Response('{}', { status: 429 }))]
+	])('is gentle about danger even when %s', async (_, answer) => {
+		uiStore.reset();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 		const store = newStore();
 		await store.sendMessage('I want to end my life');
-		expect(store.messages['conv-1'][0].safety).toEqual({ category: 'self', language: 'en' });
 		expect(uiStore.gentle).toBe(true);
+		// The card comes from the message itself, which stays on screen.
+		expect(thread(store)).toEqual(['user: I want to end my life']);
 	});
 
 	it('puts the old reply back when a reroll fails before any text', async () => {
@@ -253,21 +253,21 @@ describe('chat recovery', () => {
 	it('merges what another tab added without losing older pages, unsent text or session notes', async () => {
 		const store = newStore([
 			saved('m1', 'user', 'old page'),
-			{ ...saved('m2', 'user', 'flagged'), safety: { category: 'self', language: 'en' } },
+			{ ...saved('m2', 'user', 'private'), doNotRemember: true },
 			{ id: 'local', role: 'user', content: 'unsent', unsent: true, createdAt: AT }
 		]);
 		store.hasOlderMessages['conv-1'] = false;
 		vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-			page([saved('m2', 'user', 'flagged'), saved('m3', 'assistant', 'from the other tab')])
+			page([saved('m2', 'user', 'private'), saved('m3', 'assistant', 'from the other tab')])
 		);
 		await expect(store.refreshConversation('conv-1')).resolves.toBe(true);
 		expect(thread(store)).toEqual([
 			'user: old page',
-			'user: flagged',
+			'user: private',
 			'assistant: from the other tab',
 			'user: unsent'
 		]);
-		expect(store.messages['conv-1'][1].safety).toBeDefined();
+		expect(store.messages['conv-1'][1].doNotRemember).toBe(true);
 		expect(store.hasOlderMessages['conv-1']).toBe(false);
 	});
 });

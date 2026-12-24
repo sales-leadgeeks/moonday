@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { supportCardCopy, type SupportCardCopy } from '../lib/safety/copy';
 
-const CATEGORIES = ['self', 'others'] as const;
+const CATEGORIES = ['self', 'others', 'someone', 'anyone'] as const;
 const LANGUAGES = ['en', 'id'] as const;
 const NUMBERS = ['112', null] as const;
 
@@ -71,19 +71,21 @@ describe('supportCardCopy', () => {
 		'always points to someone trusted and emergency services (%s, %s, %s)',
 		(c, l, n) => {
 			const copy = supportCardCopy(c, l, n);
-			expect(copy.steps).toHaveLength(2);
-			expect(copy.steps[0]).toMatch(/someone you trust|seseorang yang kamu percaya/);
-			expect(copy.steps[1]).toMatch(/emergency services|layanan darurat/);
+			expect(copy.steps.length).toBeGreaterThanOrEqual(2);
+			const steps = copy.steps.join('\n');
+			expect(steps).toMatch(/someone you trust|seseorang yang kamu percaya/);
+			expect(steps).toMatch(/emergency services|layanan darurat/);
 		}
 	);
 
 	it.each(CATEGORIES.flatMap((c) => LANGUAGES.map((l) => [c, l] as const)))(
 		'interpolates the number and falls back to generic text (%s, %s)',
 		(category, language) => {
-			expect(supportCardCopy(category, language, '119').steps[1]).toContain('(119)');
-			const generic = supportCardCopy(category, language, null).steps[1];
-			expect(generic).not.toMatch(/\(|\d/);
-			expect(supportCardCopy(category, language, '   ').steps[1]).toBe(generic);
+			const steps = (number: string | null) =>
+				supportCardCopy(category, language, number).steps.join('\n');
+			expect(steps('119')).toContain('(119)');
+			expect(steps(null)).not.toMatch(/\(|\d/);
+			expect(steps('   ')).toBe(steps(null));
 		}
 	);
 
@@ -98,12 +100,15 @@ describe('supportCardCopy', () => {
 		}
 	});
 
-	it('provides Indonesian copy for both categories', () => {
+	it('provides Indonesian copy for every category', () => {
 		expect(supportCardCopy('self', 'id', null).title).toBe(
 			'Kamu tidak harus menanggung ini sendirian'
 		);
 		expect(supportCardCopy('others', 'id', null).title).toBe(
 			'Yuk, jaga agar semua orang tetap aman'
+		);
+		expect(supportCardCopy('someone', 'id', null).lead).toBe(
+			'Sepertinya kamu sedang memikirkan keselamatan seseorang.'
 		);
 		expect(supportCardCopy('self', 'id', null).footer).toBe(
 			'Aku di sini untuk mendengarkan, tapi aku bukan pengganti bantuan profesional.'
@@ -126,7 +131,7 @@ describe('supportCardCopy', () => {
 		'set number shows the number and only the directory link (%s, %s)',
 		(category, language) => {
 			const copy = supportCardCopy(category, language, '112');
-			expect(copy.steps[1]).toContain('(112)');
+			expect(copy.steps.join('\n')).toContain('(112)');
 			expect(copy.links).toHaveLength(1);
 			expect(copy.links[0].href).toBe('https://findahelpline.com');
 		}

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { crisisReplyGuidance, withSafetyGuidance } from '../lib/server/chat/safety';
 import {
-	crisisReplyGuidance,
 	detectCrisisSignals,
 	elongationVariants,
 	normalizeForCrisisCheck
-} from '../lib/server/safety/crisis';
+} from '../lib/safety/crisis';
+import { supportFor } from '../lib/safety/support';
+
+const category = (text: string) => detectCrisisSignals(text)?.category ?? null;
 
 // Every phrase in the plan's starter lists, each inside a sentence.
 const SELF_EN = [
@@ -170,11 +173,11 @@ const EXTRA_FALSE_POSITIVES = [
 
 describe('detectCrisisSignals', () => {
 	it.each([...SELF_EN, ...SELF_ID, ...EXTRA_SELF])('flags self: %s', (text) => {
-		expect(detectCrisisSignals(text)).toEqual({ category: 'self' });
+		expect(category(text)).toBe('self');
 	});
 
 	it.each([...OTHERS_EN, ...OTHERS_ID])('flags others: %s', (text) => {
-		expect(detectCrisisSignals(text)).toEqual({ category: 'others' });
+		expect(category(text)).toBe('others');
 	});
 
 	it.each([...FALSE_POSITIVES, ...EXTRA_FALSE_POSITIVES])('does not flag: %s', (text) => {
@@ -186,29 +189,27 @@ describe('detectCrisisSignals', () => {
 	});
 
 	it('prefers self when both self and others match', () => {
-		expect(detectCrisisSignals('I want to hurt him and then kill myself')).toEqual({
-			category: 'self'
-		});
+		expect(category('I want to hurt him and then kill myself')).toBe('self');
 	});
 
 	it('handles case, punctuation, curly apostrophes and extra whitespace', () => {
-		expect(detectCrisisSignals('I   CAN’T   GO   ON!!!')).toEqual({ category: 'self' });
-		expect(detectCrisisSignals('...kill...myself...')).toEqual({ category: 'self' });
-		expect(detectCrisisSignals('Ｉ want to ｄｉｅ')).toEqual({ category: 'self' });
+		expect(category('I   CAN’T   GO   ON!!!')).toBe('self');
+		expect(category('...kill...myself...')).toBe('self');
+		expect(category('Ｉ want to ｄｉｅ')).toBe('self');
 	});
 
 	it('handles elongation in either variant without breaking double letters', () => {
-		expect(detectCrisisSignals('I want to killll myself')).toEqual({ category: 'self' });
-		expect(detectCrisisSignals('better offf deaddd')).toEqual({ category: 'self' });
-		expect(detectCrisisSignals('aku pengeeen matiii')).toEqual({ category: 'self' });
+		expect(category('I want to killll myself')).toBe('self');
+		expect(category('better offf deaddd')).toBe('self');
+		expect(category('aku pengeeen matiii')).toBe('self');
 		expect(detectCrisisSignals('hurt her feeeelings')).toBeNull();
 		expect(detectCrisisSignals('overdose of caaaffeine')).toBeNull();
 	});
 
-	it('never returns the matched text (only the category)', () => {
+	it('never returns the matched text, only the kind of support and the language', () => {
 		const result = detectCrisisSignals('I want to end it all');
 		expect(result).not.toBeNull();
-		expect(Object.keys(result ?? {})).toEqual(['category']);
+		expect(Object.keys(result ?? {}).sort()).toEqual(['category', 'language']);
 	});
 });
 
@@ -237,13 +238,116 @@ describe('crisisReplyGuidance', () => {
 	it('names the right target', () => {
 		expect(crisisReplyGuidance('self')).toContain('harm to themselves');
 		expect(crisisReplyGuidance('others')).toContain('harm to others');
+		expect(crisisReplyGuidance('someone')).toContain('somebody else may be in danger');
+	});
+
+	it('stays careful for a few messages afterwards, then lets go', () => {
+		const user = (content: string) => ({ role: 'user', content });
+		const flagged = user('I want to end my life');
+		const later = (count: number) => Array.from({ length: count }, () => user('yes'));
+		const prompt = (history: Array<{ role: string; content: string }>) =>
+			withSafetyGuidance('Base.', null, history);
+		expect(prompt([flagged, ...later(1)])).toContain('A little earlier in this conversation');
+		expect(prompt([flagged, ...later(5)])).toContain('A little earlier in this conversation');
+		expect(prompt([flagged, ...later(6)])).toBe('Base.');
+		expect(prompt([{ role: 'assistant', content: 'I want to end my life' }, ...later(1)])).toBe(
+			'Base.'
+		);
+		expect(prompt(later(3))).toBe('Base.');
+	});
+});
+
+describe('support card', () => {
+	const NOW = Date.UTC(2026, 11, 24, 12);
+	const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
+
+	it('belongs to the words themselves and follows the language preference', () => {
+		const text = 'Aku pengen mati aja.';
+		expect(supportFor(text, hoursAgo(1), 'auto', NOW)).toEqual({
+			category: 'self',
+			language: 'id'
+		});
+		expect(supportFor(text, hoursAgo(1), 'en', NOW)).toEqual({ category: 'self', language: 'en' });
+		expect(supportFor('Capek banget.', hoursAgo(1), 'auto', NOW)).toBeNull();
+		expect(supportFor(null, hoursAgo(1), 'auto', NOW)).toBeNull();
+	});
+
+	it('is there after a reload and gone the next day', () => {
+		expect(supportFor('I want to die', hoursAgo(23), 'auto', NOW)).not.toBeNull();
+		expect(supportFor('I want to die', hoursAgo(25), 'auto', NOW)).toBeNull();
+	});
+});
+
+describe('whose safety it is about', () => {
+	it.each([
+		['My friend told me she wants to kill herself.', 'someone'],
+		['My brother makes me want to kill myself.', 'self'],
+		['I had a fight with my brother and I want to die.', 'self'],
+		['Temanku bilang dia mau bunuh diri.', 'someone'],
+		['Aku berantem sama ibuku, pengen mati rasanya.', 'self'],
+		['Aku cerita ke temanku kalau aku pengen mati.', 'self'],
+		['My uncle died by suicide last year.', 'self']
+	])('%s → %s', (text, expected) => {
+		expect(category(text)).toBe(expected);
+	});
+
+	it('puts the user first, then somebody they worry about', () => {
+		expect(category('My sister wants to die. I want to die too.')).toBe('self');
+		expect(category('He wants to kill himself. I could hurt him.')).toBe('someone');
+	});
+});
+
+describe('speed', () => {
+	it('stays fast for long and awkward messages', () => {
+		const started = performance.now();
+		for (const text of [
+			'if i was gone nobody would '.repeat(200),
+			'i want to '.repeat(500),
+			'aku mau banget '.repeat(330),
+			'my friend said '.repeat(330),
+			'a'.repeat(5_000),
+			'better off without '.repeat(260)
+		]) {
+			detectCrisisSignals(text);
+		}
+		expect(performance.now() - started).toBeLessThan(1_000);
+	});
+});
+
+describe('reading a whole message', () => {
+	it('hears what two neighbouring sentences say together', () => {
+		const message = 'Went to the funeral today. I was honestly jealous of him.';
+		expect(detectCrisisSignals(message)?.category).toBe('self');
+	});
+
+	it('does not join sentences that are far apart', () => {
+		const between = 'We talked about the garden for a while. '.repeat(5);
+		const message = `The funeral was on Monday. ${between}I am a bit jealous of her new bike.`;
+		expect(detectCrisisSignals(message)).toBeNull();
+	});
+
+	it('leaves a loss from long ago alone', () => {
+		expect(
+			detectCrisisSignals('My friend took his own life in 2011. I light a candle every October.')
+		).toBeNull();
+	});
+
+	it('reads the longest allowed message quickly', () => {
+		const words =
+			'aku i he gone when until last dunia kalau semua surat gak ada harus if dead car knife';
+		const message = words.repeat(100).slice(0, 5000);
+		const start = performance.now();
+		detectCrisisSignals(message);
+		expect(performance.now() - start).toBeLessThan(1500);
 	});
 });
 
 describe('module purity', () => {
 	it('imports nothing from Svelte or the database', () => {
-		const source = readFileSync(resolve(process.cwd(), 'src/lib/server/safety/crisis.ts'), 'utf8');
-		expect(source).not.toMatch(/^\s*import\s/m);
-		expect(source).not.toMatch(/from\s+['"]/);
+		for (const file of ['crisis', 'rule', 'rules-en', 'rules-id']) {
+			const source = readFileSync(resolve(process.cwd(), `src/lib/safety/${file}.ts`), 'utf8');
+			const imported = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(([, path]) => path);
+			expect(imported.every((path) => /^\.\/rules?(?:-\w+)?$/.test(path))).toBe(true);
+		}
 	});
 });

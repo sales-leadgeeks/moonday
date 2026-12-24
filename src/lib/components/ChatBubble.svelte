@@ -18,6 +18,7 @@
 	import MoodIcon from './MoodIcon.svelte';
 	import SupportCard from './SupportCard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { supportFor } from '$lib/safety/support';
 	import { SHARED_CONTEXT_NOTE } from '$lib/chat/shared-context';
 	import {
 		Bookmark,
@@ -177,15 +178,11 @@
 		return { label: message.emotionLabel, copy, hex: emotionHex(message.emotionLabel) };
 	});
 
-	// Crisis support card under a flagged user message (session-only flag). An
-	// explicit response-language preference wins over the server's detection.
 	const supportCard = $derived.by(() => {
-		if (message.role !== 'user' || !message.safety) return null;
+		if (message.role !== 'user') return null;
 		const preferred = settingsStore.responseLanguage;
-		return {
-			category: message.safety.category,
-			language: preferred === 'en' || preferred === 'id' ? preferred : message.safety.language
-		};
+		if (!message.safety) return supportFor(message.content, message.createdAt, preferred);
+		return preferred === 'auto' ? message.safety : { ...message.safety, language: preferred };
 	});
 
 	// True only for the reply currently being streamed into.

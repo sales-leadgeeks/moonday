@@ -1,10 +1,15 @@
 /**
- * Client-safe copy for the support card shown under a message that the server-side
- * crisis check flagged. Supportive and non-diagnostic: it never labels the user, never
+ * Copy for the support card, which appears under a message about somebody in danger and whenever the user
+ * asks for it. Supportive and non-diagnostic: it never labels the user, never
  * claims to replace professional help, and always points to people and local services.
  */
+import type { CrisisCategory } from './crisis';
 
-export type SupportCategory = 'self' | 'others';
+/**
+ * Whose safety it is about: the user's, somebody they might hurt, somebody they worry about. `anyone` is for
+ * a card the user opened, which assumes nothing.
+ */
+export type SupportCategory = CrisisCategory | 'anyone';
 export type SupportLanguage = 'en' | 'id';
 
 export interface SupportLink {
@@ -74,6 +79,31 @@ export function supportCardCopy(
 				links
 			};
 		}
+		if (category === 'someone') {
+			return {
+				title: 'Kekhawatiranmu penting, dan kamu tidak harus menanggungnya sendirian',
+				lead: 'Sepertinya kamu sedang memikirkan keselamatan seseorang.',
+				steps: [
+					`Kalau dia mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}, dan temani dia kalau itu aman buatmu.`,
+					'Tanyakan langsung dengan tenang, lalu dengarkan. Bertanya tidak membuat keadaannya lebih buruk.',
+					'Libatkan seseorang yang kamu percaya. Ini bukan rahasia yang harus kamu simpan sendiri.'
+				],
+				footer: FOOTER.id,
+				links
+			};
+		}
+		if (category === 'anyone') {
+			return {
+				title: 'Ada orang yang bisa membantumu sekarang',
+				lead: 'Untuk kamu, atau untuk seseorang yang kamu khawatirkan.',
+				steps: [
+					`Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}.`,
+					'Hubungi seseorang yang kamu percaya, walaupun kamu belum tahu harus bilang apa. "Bisa temani aku sebentar?" sudah cukup.'
+				],
+				footer: FOOTER.id,
+				links
+			};
+		}
 		return {
 			title: 'Yuk, jaga agar semua orang tetap aman',
 			lead: 'Sepertinya ada sesuatu yang terasa di luar kendali sekarang.',
@@ -95,6 +125,31 @@ export function supportCardCopy(
 				number
 					? `If you might be in immediate danger, contact local emergency services (${number}).`
 					: 'If you might be in immediate danger, contact your local emergency services.'
+			],
+			footer: FOOTER.en,
+			links
+		};
+	}
+	if (category === 'someone') {
+		return {
+			title: 'This worry matters, and nobody has to carry it alone',
+			lead: "It sounds like someone's safety is on your mind.",
+			steps: [
+				`If they might be in immediate danger, contact local emergency services${suffix}, and stay with them if that is safe for you.`,
+				'Ask them directly and calmly, then listen. Asking does not make things worse.',
+				'Bring in someone you trust. This is not a secret to keep alone.'
+			],
+			footer: FOOTER.en,
+			links
+		};
+	}
+	if (category === 'anyone') {
+		return {
+			title: 'There are people you can reach now',
+			lead: 'For yourself, or for somebody who is on your mind.',
+			steps: [
+				`If anyone might be in immediate danger, contact local emergency services${suffix}.`,
+				'Reach someone you trust, even without knowing what to say. "Can you stay with me for a bit?" is enough.'
 			],
 			footer: FOOTER.en,
 			links

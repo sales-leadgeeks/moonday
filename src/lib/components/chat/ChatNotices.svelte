@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
 	import { chatStore } from '$lib/stores/chat.svelte';
+	import SupportLink from '$lib/components/SupportLink.svelte';
 	import { X } from 'lucide-svelte';
 
 	let {
@@ -43,6 +44,10 @@
 						{/if}
 					{/if}
 				</div>
+				<!-- Nobody has read the message, so nobody can have noticed that it is urgent. -->
+				<p class="mt-2 text-pale-silver">
+					If it cannot wait: <SupportLink class="hover:text-soft-white" />
+				</p>
 			{/if}
 		</div>
 		<button

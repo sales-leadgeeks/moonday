@@ -11,6 +11,7 @@ import {
 	consumeChatStream,
 	createReplyTokenBatcher,
 	parseUsedMemories,
+	SAFETY_GENTLE_MS,
 	type DoneEvent,
 	type StartEvent
 } from '$lib/chat/reply-stream';
@@ -22,15 +23,15 @@ import type {
 	UsedMemoryContext
 } from '$lib/chat/types';
 import { uiStore } from '$lib/stores/ui.svelte';
+import { detectCrisisSignals } from '$lib/safety/crisis';
 import { characterStore } from './character.svelte';
 import { settingsStore } from './settings.svelte';
 
-export { SAFETY_GENTLE_MS } from '$lib/chat/reply-stream';
+export { SAFETY_GENTLE_MS };
 export type {
 	ChatMessage,
 	Conversation,
 	ConversationArtifacts,
-	MessageSafety,
 	PendingMemory,
 	SendMessageOptions,
 	UsedMemoryContext
@@ -92,7 +93,7 @@ export class ChatStore extends ConversationStore {
 	/**
 	 * Merge `updates` into a user message of `conversationId`: the one with
 	 * `userMessageId` when it is given, otherwise the most recent user message.
-	 * A given ID that isn't found is a no-op, so emotion and safety data never
+	 * A given ID that isn't found is a no-op, so emotion data never
 	 * land on some other message.
 	 */
 	private updateUserMessageIn(
@@ -337,6 +338,7 @@ export class ChatStore extends ConversationStore {
 		this.error = null;
 		this.usedMemories = [];
 		uiStore.setActivity('thinking');
+		if (detectCrisisSignals(String(flow.body.message ?? ''))) uiStore.setGentle(SAFETY_GENTLE_MS);
 
 		let accepted = false;
 		let finished = false;
@@ -533,7 +535,7 @@ type ReplyFlow = {
 	conversationId: string;
 	assistantMessageId: string;
 	mode: 'append' | 'reset';
-	/** Resolves the user message this reply responds to (start-event emotion/safety). */
+	/** Resolves the user message this reply responds to (start-event emotion). */
 	resolveUserMessageId: () => string | undefined;
 	/** Send only: locate the conversation in `done` by the server's ID when present. */
 	followServerConversationId?: boolean;

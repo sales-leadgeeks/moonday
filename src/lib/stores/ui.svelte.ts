@@ -52,6 +52,8 @@ function inactiveBreathing(): BreathingSession {
 
 export class UIStore {
 	notice = $state<UINotice | null>(null);
+	/** Whether the support card the user asked for is open. */
+	supportOpen = $state(false);
 
 	// Activity inputs. `activity` is derived from these by precedence.
 	turnActivity = $state<MoonActivity>('idle');
