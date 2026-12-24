@@ -5,14 +5,14 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 0 (Foundation)
+- Phase: 1 (Reliability and code health)
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-Phase 0 gate on Postgres with CI settings, then 1.1.
+1.1 client half and 1.4: move every client request to a shared helper while splitting the chat store.
 
 ## Environment notes
 
@@ -43,12 +43,17 @@ Phase 0 gate on Postgres with CI settings, then 1.1.
 ### Phase 1: Reliability and code health
 
 - [ ] 1.1 Shared API error helper, all routes and clients on `{ error: { code, message } }`
-- [ ] 1.2 One current-user resolver
-- [ ] 1.3 Split the chat route
+  - Server done: `src/lib/server/http/`, with `src/tests/api.contract.test.ts` running on every route.
+- [x] 1.2 One current-user resolver (`src/lib/server/auth/current-user.ts`)
+  - Parallel first requests create one user; a new profile claims nothing about the person.
+- [x] 1.3 Split the chat route
+  - The route is a thin adapter; ordinary and web-only turns share one generation path (`reply.ts`).
+  - Fixed on the way, each with a test that failed first: editing deleted the edited message; rerolling
+    after a failed reply deleted an earlier reply; deleting a conversation deleted approved memories.
 - [ ] 1.4 Split the chat store
-- [ ] 1.5 Zod validation with size limits for every body, query and parameter
-- [ ] 1.6 Bounded rate limiting on every costly or mutating route
-  - Known bug: chat and daily reflections share one bucket (both use the bare address as the key).
+- [x] 1.5 Zod validation with size limits for every body, query and parameter
+- [x] 1.6 Bounded rate limiting on every costly or mutating route
+  - At most 5,000 clients are tracked; finished windows go first. Each policy has its own budget.
 - [ ] 1.7 Foreign-key and list-query indexes; measure a vector index
 - [ ] 1.8 UI recovery: provider down, database down, cut stream, offline, two tabs, rapid sends
   - Known bug: Retry after a provider failure stores the user's message twice.
@@ -93,6 +98,8 @@ Phase 0 gate on Postgres with CI settings, then 1.1.
 - [ ] 5.1 Interface translation (English, Indonesian)
 - [ ] 5.2 Search and command palette
 - [ ] 5.3 Journal: free writing, drafts, calendar, timeline, links
+  - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
+  - Known gap: days are cut at midnight UTC, not at the user's midnight.
 - [ ] 5.4 WCAG 2.2 AA with axe checks
 - [ ] 5.5 Voice consistency
 - [ ] 5.6 Moon avatar transitions
@@ -125,6 +132,11 @@ Phase 0 gate on Postgres with CI settings, then 1.1.
   so routing and fallback are the real ones and the interface never lists it. The chat rate limit is
   relaxed while it is on, because that limit protects a paid provider.
 - 2026-12-24: drizzle-kit's own output in `migrations/meta/` is excluded from Prettier.
+
+- 2026-12-24: End-to-end tests run against the production build. It is what ships, it is three times
+  faster than the dev server, and it exposed a first-request failure the dev server hid.
+- 2026-12-24: Deleting a conversation detaches its memories instead of deleting them, as the dialog
+  promises. Editing a message still removes memories learned from the messages it discards.
 
 ## Blocked
 
