@@ -1,4 +1,4 @@
-import { gte, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import * as schema from './schema';
 import { aiProviderLogs, responseFeedback } from './schema';
 import { RESPONSE_FEEDBACK_LABELS, type ResponseFeedbackType } from '../../types/feedback';
@@ -6,8 +6,8 @@ import { safeErrorMessage } from '../security/redaction';
 import { createDatabase } from './connect';
 
 /**
- * Read back the two signals MOONDAY already collects but never surfaces:
- * response feedback and per-provider usage.
+ * Reads back the two signals MOONDAY collects but does not show: response feedback, and how each
+ * provider performs (answer rate, latency, error categories, fallback). Neither holds any content.
  *
  * Deliberately a script rather than a screen. The backlog asks for feedback to be
  * evaluated "offline or in aggregate", and prefers small companion moments over
@@ -103,12 +103,24 @@ async function report() {
 			}
 		}
 
-		const usage = await db
+		const answered = sql`${aiProviderLogs.outcome} = 'ok'`;
+		const reliability = await db
 			.select({
 				provider: aiProviderLogs.provider,
 				model: aiProviderLogs.model,
 				requests: sql<number>`count(*)::int`,
-				avgLatency: sql<number | null>`round(avg(${aiProviderLogs.latencyMs}))::int`,
+				answered: sql<number>`count(*) filter (where ${answered})::int`,
+				cancelled: sql<number>`count(*) filter (where ${aiProviderLogs.outcome} = 'cancelled')::int`,
+				asFallback: sql<number>`count(*) filter (where ${aiProviderLogs.fallbackFrom} is not null)::int`,
+				medianLatency: sql<
+					number | null
+				>`(percentile_cont(0.5) within group (order by ${aiProviderLogs.latencyMs}) filter (where ${answered}))::int`,
+				slowLatency: sql<
+					number | null
+				>`(percentile_cont(0.95) within group (order by ${aiProviderLogs.latencyMs}) filter (where ${answered}))::int`,
+				firstToken: sql<
+					number | null
+				>`(percentile_cont(0.5) within group (order by ${aiProviderLogs.firstTokenMs}) filter (where ${answered}))::int`,
 				inputTokens: sql<number>`coalesce(sum(${aiProviderLogs.inputTokens}), 0)::int`,
 				outputTokens: sql<number>`coalesce(sum(${aiProviderLogs.outputTokens}), 0)::int`
 			})
@@ -117,21 +129,43 @@ async function report() {
 			.groupBy(aiProviderLogs.provider, aiProviderLogs.model)
 			.orderBy(sql`count(*) desc`);
 
-		console.log('\nProvider usage');
-		if (usage.length === 0) {
+		console.log('\nProvider reliability');
+		if (reliability.length === 0) {
 			console.log('  No requests logged in this window.');
 		} else {
-			for (const row of usage) {
-				const name = `${row.provider}/${row.model}`;
-				const latency = row.avgLatency == null ? '   n/a' : `${row.avgLatency}ms`.padStart(6);
+			const ms = (value: number | null) => (value === null ? 'n/a' : `${value}ms`);
+			for (const row of reliability) {
+				// A reply the user stopped says nothing about the provider.
+				const settled = row.requests - row.cancelled;
 				console.log(
-					`  ${name.padEnd(38)} ${String(row.requests).padStart(4)} req  avg ${latency}  ` +
-						`tokens ${row.inputTokens}in / ${row.outputTokens}out`
+					`  ${`${row.provider}/${row.model}`.padEnd(38)} ${String(row.requests).padStart(4)} req  ` +
+						`${pct(row.answered, settled)} answered  median ${ms(row.medianLatency)}  ` +
+						`p95 ${ms(row.slowLatency)}  first token ${ms(row.firstToken)}`
+				);
+				console.log(
+					`  ${''.padEnd(38)} ${pct(row.asFallback, row.requests)} as fallback  ` +
+						`tokens ${row.inputTokens} in / ${row.outputTokens} out`
 				);
 			}
-			// cost_estimate exists on the table but nothing writes it, so reporting a
-			// total here would just be a confident zero.
-			console.log('  (cost is not recorded by the chat route, so no spend is shown)');
+		}
+
+		const failures = await db
+			.select({
+				provider: aiProviderLogs.provider,
+				category: aiProviderLogs.errorCategory,
+				count: sql<number>`count(*)::int`
+			})
+			.from(aiProviderLogs)
+			.where(and(gte(aiProviderLogs.createdAt, since), eq(aiProviderLogs.outcome, 'error')))
+			.groupBy(aiProviderLogs.provider, aiProviderLogs.errorCategory)
+			.orderBy(sql`count(*) desc`);
+		if (failures.length > 0) {
+			console.log('\nProvider failures');
+			for (const row of failures) {
+				console.log(
+					`  ${`${row.provider} ${row.category ?? 'unknown'}`.padEnd(38)} ${String(row.count).padStart(4)}`
+				);
+			}
 		}
 
 		console.log('');

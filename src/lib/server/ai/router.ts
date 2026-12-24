@@ -10,6 +10,7 @@ import {
 	assertToolRequestAllowed,
 	type ExecutionContext
 } from '../capabilities';
+import { observeStream, trackAttempt, type AttemptListener } from './attempts';
 import { isAIProviderError, normalizeProviderError } from './errors';
 import { logWarn } from '../logging';
 import { ClaudeProvider } from './providers/claude';
@@ -35,7 +36,8 @@ export class AIRouter {
 
 	constructor(
 		customRoutes?: Partial<Record<RoutingTaskType, { provider: AIProviderName; model: string }>>,
-		config: MoondayConfig = getConfig()
+		config: MoondayConfig = getConfig(),
+		private readonly onAttempt?: AttemptListener
 	) {
 		this.config = config;
 		this.providers = config.ai.fake
@@ -200,6 +202,7 @@ export class AIRouter {
 		if (options.model !== undefined) validateModelIdentifier(targetProvider, options.model);
 		const candidates = this.fallbackCandidates(taskType, options.provider, options.model);
 		let lastError: unknown;
+		let failedProvider: AIProviderName | undefined;
 
 		for (const providerName of candidates) {
 			if (
@@ -216,10 +219,33 @@ export class AIRouter {
 				task: taskType,
 				model: options.model ?? this.modelFor(providerName, taskType)
 			};
+			const tracker = trackAttempt(
+				{
+					provider: providerName,
+					model: mergedOptions.model,
+					task: taskType,
+					fallbackFrom: failedProvider
+				},
+				this.onAttempt
+			);
+			const ending = (error: unknown) =>
+				this.isAbort(error, options.signal)
+					? ({ outcome: 'cancelled' } as const)
+					: ({
+							outcome: 'error',
+							errorCategory: normalizeProviderError(error, providerName, mergedOptions.model)
+								.category
+						} as const);
 			try {
-				return await provider.generateChat(mergedOptions as GenerateChatOptions);
+				const reply = await provider.generateChat(mergedOptions as GenerateChatOptions);
+				if (Symbol.asyncIterator in reply) return observeStream(reply, tracker, ending);
+				const { inputTokens, outputTokens } = reply;
+				tracker.end({ outcome: 'ok', inputTokens, outputTokens });
+				return reply;
 			} catch (error) {
 				lastError = error;
+				failedProvider = providerName;
+				tracker.end(ending(error));
 				if (this.isAbort(error, options.signal)) throw error;
 				if (
 					!this.isRetryableProviderError(error, providerName, mergedOptions.model) ||
@@ -239,4 +265,9 @@ export class AIRouter {
 	}
 }
 
-export const aiRouter = new AIRouter();
+export const aiRouter = new AIRouter(undefined, undefined, (attempt) => {
+	// Loaded on use, so code that only needs routing does not need a database.
+	void import('../db/queries/provider-logs').then(({ recordProviderAttempt }) =>
+		recordProviderAttempt(attempt)
+	);
+});

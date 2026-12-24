@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { sentAfter } from '$lib/server/db/queries/messages';
-import { aiProviderLogs, conversations, memories, messages } from '$lib/server/db/schema';
+import { conversations, memories, messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
 import type { AIProviderName, ChatStreamChunk, GenerateChatResult } from '$lib/server/ai/types';
 import {
@@ -113,9 +113,6 @@ export type CompletedAssistantTurnOptions = {
 	content: string;
 	provider: AIProviderName;
 	model: string;
-	inputTokens?: number;
-	outputTokens?: number;
-	latencyMs?: number;
 	emotionLabel: string | null;
 	moodScore: number | null;
 	/** Normalised classifier confidence for the responded-to user message. */
@@ -129,10 +126,9 @@ export type CompletedAssistantTurnOptions = {
 };
 
 /**
- * Commits the provider log and complete assistant message at one boundary.
- * Reroll replacement is included in that same transaction, so a failed or
- * cancelled completion cannot leave a log without a response or delete the
- * previous response without replacing it. A memory the user saved from a
+ * Commits a complete assistant message. Reroll replacement is part of the same
+ * transaction, so a failed or cancelled completion cannot delete the previous
+ * response without replacing it. A memory the user saved from a
  * replaced reply is theirs and stays.
  */
 export async function persistCompletedAssistantTurn({
@@ -140,9 +136,6 @@ export async function persistCompletedAssistantTurn({
 	content,
 	provider,
 	model,
-	inputTokens,
-	outputTokens,
-	latencyMs,
 	emotionLabel,
 	moodScore,
 	emotionConfidence = null,
@@ -188,16 +181,6 @@ export async function persistCompletedAssistantTurn({
 			.returning({ id: messages.id });
 		throwIfCancelled(signal);
 
-		await tx.insert(aiProviderLogs).values({
-			provider,
-			model,
-			inputTokens: inputTokens ?? null,
-			outputTokens: outputTokens ?? null,
-			latencyMs: latencyMs ?? null,
-			requestType: 'daily_chat'
-		});
-		throwIfCancelled(signal);
-
 		await tx
 			.update(conversations)
 			.set({
@@ -239,22 +222,6 @@ export async function generateAndPersistConversationTitle(
 		});
 		throwIfCancelled(signal);
 		title = normalizeGeneratedConversationTitle(result.content, userMessage);
-
-		try {
-			await db.insert(aiProviderLogs).values({
-				provider: result.provider,
-				model: result.model,
-				inputTokens: result.inputTokens ?? null,
-				outputTokens: result.outputTokens ?? null,
-				latencyMs: result.latencyMs ?? null,
-				requestType: 'conversation_title'
-			});
-		} catch (error) {
-			logError('chat.title_provider_log_error', error, {
-				route: 'chat',
-				operation: 'persist_title_provider_log'
-			});
-		}
 	} catch (titleError) {
 		if (signal?.aborted) throw titleError;
 		logError('chat.title_generation_error', titleError, {

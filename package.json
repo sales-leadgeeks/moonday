@@ -43,6 +43,7 @@
 		"db:studio": "bun --preload ./src/cli/env-shim.ts node_modules/drizzle-kit/bin.cjs studio",
 		"db:seed": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/seed.ts",
 		"db:reset": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/reset.ts",
+		"bench:db": "bun scripts/bench-db.ts",
 		"db:report": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/report.ts",
 		"db:backfill-embeddings": "bun src/lib/server/db/backfill-embeddings.ts",
 		"db:up": "docker container inspect moonday-postgres >/dev/null 2>&1 && docker start moonday-postgres || docker compose -f docker-compose.postgres.yml up -d",

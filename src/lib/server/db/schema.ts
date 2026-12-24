@@ -8,6 +8,7 @@ import {
 	real,
 	jsonb,
 	customType,
+	index,
 	unique
 } from 'drizzle-orm/pg-core';
 import { vector } from 'drizzle-orm/pg-core';
@@ -63,95 +64,132 @@ export const characterProfiles = pgTable('character_profiles', {
 	updatedAt: timestamp('updated_at').defaultNow().notNull()
 });
 
-export const conversations = pgTable('conversations', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.references(() => users.id, { onDelete: 'cascade' })
-		.notNull(),
-	title: text('title'),
-	activeCharacterId: uuid('active_character_id').references(() => characterProfiles.id, {
-		onDelete: 'set null'
-	}),
-	summary: text('summary'),
-	memoryExtractionEnabled: boolean('memory_extraction_enabled').default(true).notNull(),
-	lastEmotionLabel: text('last_emotion_label'),
-	lastMoodScore: integer('last_mood_score'),
-	createdAt: timestamp('created_at').defaultNow().notNull(),
-	updatedAt: timestamp('updated_at').defaultNow().notNull()
-});
+export const conversations = pgTable(
+	'conversations',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		title: text('title'),
+		activeCharacterId: uuid('active_character_id').references(() => characterProfiles.id, {
+			onDelete: 'set null'
+		}),
+		summary: text('summary'),
+		memoryExtractionEnabled: boolean('memory_extraction_enabled').default(true).notNull(),
+		lastEmotionLabel: text('last_emotion_label'),
+		lastMoodScore: integer('last_mood_score'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [
+		index('conversations_user_updated_idx').on(table.userId, table.updatedAt),
+		index('conversations_active_character_idx').on(table.activeCharacterId)
+	]
+);
 
-export const messages = pgTable('messages', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	conversationId: uuid('conversation_id')
-		.references(() => conversations.id, { onDelete: 'cascade' })
-		.notNull(),
-	role: text('role').notNull(), // 'user' | 'assistant' | 'system'
-	content: encryptedText('content').notNull(),
-	provider: text('provider'), // e.g. 'deepseek' | 'claude'
-	model: text('model'),
-	emotionLabel: text('emotion_label'),
-	moodScore: integer('mood_score'),
-	emotionConfidence: real('emotion_confidence'),
-	createdAt: timestamp('created_at').defaultNow().notNull()
-});
+export const messages = pgTable(
+	'messages',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		conversationId: uuid('conversation_id')
+			.references(() => conversations.id, { onDelete: 'cascade' })
+			.notNull(),
+		role: text('role').notNull(), // 'user' | 'assistant' | 'system'
+		content: encryptedText('content').notNull(),
+		provider: text('provider'), // e.g. 'deepseek' | 'claude'
+		model: text('model'),
+		emotionLabel: text('emotion_label'),
+		moodScore: integer('mood_score'),
+		emotionConfidence: real('emotion_confidence'),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [
+		index('messages_conversation_created_idx').on(table.conversationId, table.createdAt, table.id)
+	]
+);
 
-export const moodLogs = pgTable('mood_logs', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.references(() => users.id, { onDelete: 'cascade' })
-		.notNull(),
-	moodLabel: text('mood_label').notNull(),
-	moodScore: integer('mood_score').notNull(), // -5 to 5
-	energyLevel: integer('energy_level'),
-	stressLevel: integer('stress_level'),
-	note: text('note'),
-	createdAt: timestamp('created_at').defaultNow().notNull()
-});
+export const moodLogs = pgTable(
+	'mood_logs',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		moodLabel: text('mood_label').notNull(),
+		moodScore: integer('mood_score').notNull(), // -5 to 5
+		energyLevel: integer('energy_level'),
+		stressLevel: integer('stress_level'),
+		note: text('note'),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [index('mood_logs_user_created_idx').on(table.userId, table.createdAt)]
+);
 
-export const memories = pgTable('memories', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.references(() => users.id, { onDelete: 'cascade' })
-		.notNull(),
-	type: text('type').notNull(), // e.g. 'core_memory', 'preference', 'emotional_pattern', 'project_memory', 'relationship_context', 'personal_goal', 'recurring_problem', 'reflection'
-	title: text('title').notNull(),
-	content: encryptedText('content').notNull(),
-	importance: integer('importance').notNull(), // 1 to 10
-	confidence: real('confidence').notNull(), // 0.0 to 1.0
-	sourceConversationId: uuid('source_conversation_id').references(() => conversations.id, {
-		onDelete: 'set null'
-	}),
-	sourceMessageId: uuid('source_message_id').references(() => messages.id, {
-		onDelete: 'cascade'
-	}),
-	lastReferencedAt: timestamp('last_referenced_at'),
-	isSensitive: boolean('is_sensitive').default(false).notNull(),
-	createdAt: timestamp('created_at').defaultNow().notNull(),
-	updatedAt: timestamp('updated_at').defaultNow().notNull()
-});
+export const memories = pgTable(
+	'memories',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		type: text('type').notNull(), // e.g. 'core_memory', 'preference', 'emotional_pattern', 'project_memory', 'relationship_context', 'personal_goal', 'recurring_problem', 'reflection'
+		title: text('title').notNull(),
+		content: encryptedText('content').notNull(),
+		importance: integer('importance').notNull(), // 1 to 10
+		confidence: real('confidence').notNull(), // 0.0 to 1.0
+		sourceConversationId: uuid('source_conversation_id').references(() => conversations.id, {
+			onDelete: 'set null'
+		}),
+		sourceMessageId: uuid('source_message_id').references(() => messages.id, {
+			onDelete: 'cascade'
+		}),
+		lastReferencedAt: timestamp('last_referenced_at'),
+		isSensitive: boolean('is_sensitive').default(false).notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [
+		index('memories_user_updated_idx').on(table.userId, table.updatedAt),
+		index('memories_source_conversation_idx').on(table.sourceConversationId),
+		index('memories_source_message_idx').on(table.sourceMessageId)
+	]
+);
 
-export const memoryEmbeddings = pgTable('memory_embeddings', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	memoryId: uuid('memory_id')
-		.references(() => memories.id, { onDelete: 'cascade' })
-		.notNull(),
-	embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSION }).notNull(),
-	createdAt: timestamp('created_at').defaultNow().notNull()
-});
+export const memoryEmbeddings = pgTable(
+	'memory_embeddings',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		memoryId: uuid('memory_id')
+			.references(() => memories.id, { onDelete: 'cascade' })
+			.notNull(),
+		embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSION }).notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [
+		// One vector per memory. There is deliberately no vector index: an exact scan over 5,000 memories
+		// takes about 6 ms, and an approximate one can miss matches once it is filtered by user.
+		unique('memory_embeddings_memory_idx').on(table.memoryId)
+	]
+);
 
-export const dailyReflections = pgTable('daily_reflections', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.references(() => users.id, { onDelete: 'cascade' })
-		.notNull(),
-	date: text('date').notNull(), // 'YYYY-MM-DD'
-	moodSummary: text('mood_summary'),
-	emotionalSummary: text('emotional_summary'),
-	importantEvents: text('important_events'),
-	suggestedFocus: text('suggested_focus'),
-	createdAt: timestamp('created_at').defaultNow().notNull(),
-	updatedAt: timestamp('updated_at').defaultNow().notNull()
-});
+export const dailyReflections = pgTable(
+	'daily_reflections',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		date: text('date').notNull(), // 'YYYY-MM-DD'
+		moodSummary: text('mood_summary'),
+		emotionalSummary: text('emotional_summary'),
+		importantEvents: text('important_events'),
+		suggestedFocus: text('suggested_focus'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [unique('daily_reflections_user_date_idx').on(table.userId, table.date)]
+);
 
 export const weeklyReflections = pgTable(
 	'weekly_reflections',
@@ -189,17 +227,31 @@ export const responseFeedback = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
-	(table) => [unique('response_feedback_user_message_idx').on(table.userId, table.messageId)]
+	(table) => [
+		unique('response_feedback_user_message_idx').on(table.userId, table.messageId),
+		index('response_feedback_message_idx').on(table.messageId)
+	]
 );
 
-export const aiProviderLogs = pgTable('ai_provider_logs', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	provider: text('provider').notNull(),
-	model: text('model').notNull(),
-	inputTokens: integer('input_tokens'),
-	outputTokens: integer('output_tokens'),
-	latencyMs: integer('latency_ms'),
-	costEstimate: real('cost_estimate'),
-	requestType: text('request_type').notNull(),
-	createdAt: timestamp('created_at').defaultNow().notNull()
-});
+export const aiProviderLogs = pgTable(
+	'ai_provider_logs',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		provider: text('provider').notNull(),
+		model: text('model').notNull(),
+		inputTokens: integer('input_tokens'),
+		outputTokens: integer('output_tokens'),
+		latencyMs: integer('latency_ms'),
+		costEstimate: real('cost_estimate'),
+		/** 'ok' | 'error' | 'cancelled' */
+		outcome: text('outcome').default('ok').notNull(),
+		/** A `ProviderErrorCategory`; never the provider's own message. */
+		errorCategory: text('error_category'),
+		firstTokenMs: integer('first_token_ms'),
+		/** The provider that failed just before this one was asked. */
+		fallbackFrom: text('fallback_from'),
+		requestType: text('request_type').notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [index('ai_provider_logs_created_idx').on(table.createdAt)]
+);

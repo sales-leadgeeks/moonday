@@ -53,11 +53,17 @@ export async function getDailyReflectionsByUserId(userId: string, limitVal = 30)
 
 /** Writes the reflection for a day, replacing the one that is there. */
 export async function saveDailyReflection(input: CreateReflectionInput) {
-	const { userId, date, ...content } = input;
-	const existing = await getDailyReflectionByDate(userId, date);
-	return existing
-		? updateDailyReflection(userId, existing.id, content)
-		: createDailyReflection(input);
+	const { moodSummary, emotionalSummary, importantEvents, suggestedFocus } = input;
+	const content = { moodSummary, emotionalSummary, importantEvents, suggestedFocus };
+	const [result] = await db
+		.insert(dailyReflections)
+		.values(input)
+		.onConflictDoUpdate({
+			target: [dailyReflections.userId, dailyReflections.date],
+			set: { ...content, updatedAt: new Date() }
+		})
+		.returning();
+	return result;
 }
 
 export async function updateDailyReflection(

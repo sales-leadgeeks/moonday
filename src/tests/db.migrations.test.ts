@@ -111,6 +111,54 @@ describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {
 	);
 
 	it(
+		'keeps the newest of duplicated reflections and vectors when they become unique',
+		async () => {
+			const database = await scratch();
+			const older = migrationsUpTo(RELEASE_0010);
+			try {
+				await database.handle.migrate(older.folder);
+			} finally {
+				older.remove();
+			}
+			for (const insert of RELEASE_0010_INSERTS) await database.rows(insert);
+			await database.rows(`
+				insert into daily_reflections (user_id, date, mood_summary, updated_at)
+				select user_id, date, 'Newest', now() + interval '1 hour' from daily_reflections`);
+			await database.rows(`
+				insert into memory_embeddings (memory_id, embedding, created_at)
+				select memory_id, embedding, now() + interval '1 hour' from memory_embeddings`);
+			const [{ id: newestVector }] = await database.rows(
+				'select id from memory_embeddings order by created_at desc limit 1'
+			);
+
+			await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
+
+			expect(await database.rows('select mood_summary from daily_reflections')).toEqual([
+				{ mood_summary: 'Newest' }
+			]);
+			expect(await database.rows('select id from memory_embeddings')).toEqual([
+				{ id: newestVector }
+			]);
+		},
+		TIMEOUT
+	);
+
+	it('indexes every foreign key', async () => {
+		const database = await scratch();
+		await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
+		// Without one, deleting a parent row scans the whole child table.
+		const unindexed = await database.rows(`
+			select c.conrelid::regclass::text as table_name, a.attname as column_name
+			from pg_constraint c
+			join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+			where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+				and not exists (
+					select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]
+				)`);
+		expect(unindexed).toEqual([]);
+	});
+
+	it(
 		'upgrades a database at 0010 and keeps every value it held',
 		async () => {
 			const database = await scratch();
