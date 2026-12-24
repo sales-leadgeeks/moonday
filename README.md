@@ -69,13 +69,25 @@ To put `moonday` on your PATH, run `bun link` in the project root.
 
 ## Local development
 
-1. Create a local environment file from the project example and add your AI provider credentials. The example selects an embedded PGlite database (`DATABASE_URL="pglite:./.pglite/dev"`), so no Docker or separate database server is needed.
-2. Install dependencies and start the app:
+1. Install dependencies and create a local `.env` with a fresh encryption key:
 
 ```sh
 bun install
+bun run setup
+```
+
+Keep a copy of the `ENCRYPTION_KEY` it writes: saved data cannot be read without it. See
+[Encryption](docs/encryption.md).
+
+2. Add at least one AI provider key to `.env`, or set `MOONDAY_FAKE_AI="1"` to look around with scripted
+   replies.
+3. Start the app:
+
+```sh
 bun run dev
 ```
+
+The example selects an embedded PGlite database, so no Docker or separate database server is needed.
 
 PGlite applies pending migrations automatically when it opens. `bun run db:seed` is optional and creates the initial character profiles; run it while the dev server is stopped, because only one process can open a PGlite data directory at a time.
 

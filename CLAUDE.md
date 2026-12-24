@@ -20,6 +20,7 @@ duplicate it. The rules most likely to be violated by accident:
 ## Commands
 
 ```sh
+bun run setup          # create .env with a fresh ENCRYPTION_KEY; never replaces an existing key
 bun run dev            # dev server on http://localhost:5180 (port set in vite.config.ts, not 5173)
 bun run build          # production build
 bun run start          # serve the production build on loopback:3000 by default
@@ -49,6 +50,7 @@ bun run db:push             # push schema directly (dev); Postgres only, not PGl
 bun run db:studio           # Drizzle Studio; Postgres only, not PGlite
 bun run db:seed             # src/lib/server/db/seed.ts
 bun run db:reset            # TRUNCATE ... CASCADE on all tables — does not drop the database
+bun run db:encrypt          # encrypts everything under the current ENCRYPTION_KEY; `-- --check` only reports
 bun run db:report           # response feedback and per-provider usage; read-only on Postgres, but on PGlite it opens (and migrates) the data directory
 bun run db:report -- --days=90   # defaults to the last 30 days
 bun run search:up / search:down   # SearXNG
@@ -137,7 +139,9 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `prompts/` — `compiler.ts`, `co-viewer.ts`, `index.ts`
 - `tools/browser.ts` — web search via SearXNG, Tavily, or Brave
 - `rateLimiter.ts`
-- `db/encryption.ts` — node `crypto` with `ENCRYPTION_KEY` from the shared runtime configuration adapter; server-side only
+- `db/encryption.ts` — versioned AES-256-GCM values with a key ID; `ENCRYPTION_KEY_PREVIOUS` is read during
+  a rotation. Personal free text uses the `encryptedText` column type, so it cannot be compared, sorted or
+  searched in SQL. See `docs/encryption.md`
 
 ### Client
 

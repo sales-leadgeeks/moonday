@@ -22,6 +22,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0007](0007-private-vps-staging.md)                 | Private VPS staging with explicit operational boundaries          |
 | [0008](0008-authorized-scope-beyond-v0-1.md)        | Authorized scope beyond v0.1                                      |
 | [0009](0009-provider-attempt-log.md)                | Provider attempts recorded by the router, without content         |
+| [0010](0010-versioned-encryption.md)                | All personal free text encrypted, with key rotation               |
 
 ## Creating an ADR
 

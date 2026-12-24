@@ -13,10 +13,7 @@ This is the short executable queue. The current build is tracked in [docs/autono
 
 ## Immediate engineering work
 
-- [ ] Run Playwright and visual snapshots at supported desktop and mobile sizes.
-- [ ] Audit every API handler for the documented structured-error envelope.
 - [ ] Add a privacy-focused integration test proving transient attachments are not persisted or extracted as memories by default.
-- [ ] Add an encryption operations note covering key generation, backup, loss, and future rotation.
 - [ ] Measure local embedding cold-start latency and document the expected first-query behavior.
 
 ## Before any public deployment

@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-Phase 2, starting with 2.1 versioned ciphertext and key rotation.
+2.3 security headers and CSP, with 2.4 origin checks.
 
 ## Environment notes
 
@@ -75,8 +75,15 @@ Phase 2, starting with 2.1 versioned ciphertext and key rotation.
 
 ### Phase 2: Privacy, security and data ownership
 
-- [ ] 2.1 Versioned ciphertext, previous key, rotation command
-- [ ] 2.2 Encrypt remaining personal free text, with a resumable backfill
+- [x] 2.1 Versioned ciphertext, previous key, rotation command (ADR 0010, `docs/encryption.md`)
+  - Tested: wrong key, missing key, interrupted rotation, tampered and cut values, concurrent edit; also
+    run by hand against the built server.
+  - The server refuses to start without a key or with one that cannot read the stored data.
+- [x] 2.2 Encrypt remaining personal free text, with a resumable backfill
+  - No SQL query filtered, sorted or searched on the newly encrypted columns.
+  - `bun run db:encrypt` finds encrypted columns through the schema, so new ones are covered.
+  - `bun run setup` creates `.env` with a key; the documented setup previously left it empty, and saving
+    any message failed.
 - [ ] 2.3 Security headers and CSP
 - [ ] 2.4 Origin/CSRF protection on every mutating route
 - [ ] 2.5 URL preview SSRF review

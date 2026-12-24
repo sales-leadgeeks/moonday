@@ -196,6 +196,7 @@ The staging environment must set these values:
 | `DEFAULT_AI_MODEL`           | A valid model for that provider, currently `openai/gpt-oss-20b` for Groq |
 | provider API key             | Present only for the selected provider and kept on the VPS               |
 | `ENCRYPTION_KEY`             | Exactly 32 bytes; preserve it across releases                            |
+| `ENCRYPTION_KEY_PREVIOUS`    | Only during a key rotation; see [Encryption](../encryption.md)           |
 | `MOONDAY_RELEASE_SHA`        | Full deployed commit SHA, set by the release process                     |
 | `MOONDAY_TRANSFORMERS_CACHE` | Writable cache path, normally `/var/cache/moonday/transformers`          |
 

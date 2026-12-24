@@ -127,7 +127,7 @@ The Drizzle schema in `src/lib/server/db/schema.ts` is authoritative. Its main a
 - **Memory:** `memories`, `memory_embeddings`.
 - **Operations and quality:** `ai_provider_logs`, `response_feedback`.
 
-Foreign keys use cascade or set-null behavior according to ownership. Conversation messages and memory content use the encrypted text type when `ENCRYPTION_KEY` is configured. Embeddings are 384-dimensional by default and must remain aligned with the selected embedding model.
+Foreign keys use cascade or set-null behavior according to ownership. Every column that can hold personal free text uses the encrypted text type; `ENCRYPTION_KEY` is required and the server does not start without it ([encryption](docs/encryption.md)). Embeddings are 384-dimensional by default and must remain aligned with the selected embedding model.
 
 ## State and ownership rules
 
@@ -143,7 +143,7 @@ Foreign keys use cascade or set-null behavior according to ownership. Conversati
 ## Security and privacy posture
 
 - Environment secrets are accessed only through server code.
-- Message and memory columns support application-level encryption.
+- Personal free text is encrypted in the application before it reaches the database. Labels, scores and times are not.
 - Sensitive memories are excluded from automatic ordinary-chat recall.
 - URL access requires explicit user action and server-side validation.
 - Normal logs should contain provider metadata and operational outcomes, not full private messages.
