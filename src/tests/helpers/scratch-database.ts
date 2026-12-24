@@ -37,10 +37,18 @@ export function scratchEngine(): 'postgres' | 'pglite' {
  * database on the configured Postgres server, or a private in-memory PGlite.
  */
 export async function createScratchDatabase(
-	engine: 'postgres' | 'pglite' = scratchEngine()
+	engine: 'postgres' | 'pglite' = scratchEngine(),
+	/** The zone the server is set to, as on a machine that is not in UTC. */
+	timeZone?: string
 ): Promise<ScratchDatabase> {
 	if (engine === 'pglite') {
+		const previous = process.env.TZ;
+		if (timeZone) process.env.TZ = timeZone;
 		const handle = await createDatabase('pglite:memory', { schema, quiet: true });
+		if (timeZone) {
+			if (previous === undefined) delete process.env.TZ;
+			else process.env.TZ = previous;
+		}
 		return {
 			handle,
 			rows: (query) => readRows(handle, query),
@@ -59,9 +67,16 @@ export async function createScratchDatabase(
 		}
 	};
 	await admin(`create database "${name}"`);
+	if (timeZone) await admin(`alter database "${name}" set timezone to '${timeZone}'`);
 	const url = new URL(baseUrl);
 	url.pathname = `/${name}`;
-	const handle = await createDatabase(url.toString(), { schema, quiet: true, max: 1 });
+	const handle = await createDatabase(url.toString(), {
+		schema,
+		quiet: true,
+		max: 1,
+		// As the migration runner connects, so migrations see the server's own zone.
+		keepServerTimeZone: true
+	});
 	return {
 		handle,
 		rows: (query) => readRows(handle, query),

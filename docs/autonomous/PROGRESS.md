@@ -94,6 +94,11 @@ first and resumes at **Next**.
   - Links are read directly by `src/lib/server/net/public-fetch.ts`: resolved once, every address checked,
     connected to a checked address, each redirect re-checked, size, time, port and type limited.
   - Tested on Node and on Bun, including a rebinding name, a zip bomb and a certificate for another name.
+- [x] 2.5b Times stored in the machine's zone (found while reviewing the export)
+  - PGlite dates `now()` in local time, and the application reads it as UTC: at UTC+7 every message was
+    seven hours in the future. Sessions now run in UTC, and migration 0013 corrects stored times once,
+    in the zone they were written in. It changes nothing on a server that was in UTC.
+  - Verified on both engines set to Asia/Jakarta; the whole unit suite also passes there.
 - [ ] 2.6 Import and restore, passphrase-encrypted backup
 - [ ] 2.7 Privacy page, selective and full deletion
 - [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)

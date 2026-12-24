@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from 'drizzle-kit/api';
 import * as schema from '../lib/server/db/schema';
 import { DEFAULT_MIGRATIONS_FOLDER } from '../lib/server/db/migrate';
@@ -77,6 +78,17 @@ describe('migration snapshots', () => {
 	});
 });
 
+describe.skipIf(!databaseAvailable)('session time zone', () => {
+	it('is UTC for the application, wherever the server is', async () => {
+		const { db, closeDatabase } = await import('../lib/server/db/client');
+		const { users } = await import('../lib/server/db/schema');
+		const [user] = await db.insert(users).values({ displayName: 'Clock' }).returning();
+		expect(Math.abs(user.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
+		await db.delete(users).where(eq(users.id, user.id));
+		await closeDatabase();
+	});
+});
+
 describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {
 	const open: ScratchDatabase[] = [];
 	const scratch = async () => {
@@ -143,6 +155,43 @@ describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {
 		TIMEOUT
 	);
 
+	it(
+		'corrects times that a server outside UTC wrote in its own zone, once',
+		async () => {
+			const database = await createScratchDatabase(scratchEngine(), 'Asia/Jakarta');
+			open.push(database);
+			const older = migrationsUpTo('0012_provider_attempts');
+			try {
+				await database.handle.migrate(older.folder);
+			} finally {
+				older.remove();
+			}
+			// What release 0010 stored at 14:28 UTC on a machine at UTC+7.
+			for (const insert of RELEASE_0010_INSERTS) await database.rows(insert);
+			for (const table of RELEASE_0010_TABLES.filter((name) => name !== 'user_profiles')) {
+				await database.rows(`update ${table} set created_at = '2026-12-24 21:28:00'`);
+			}
+			await database.rows(`update memories set updated_at = '2026-12-24 21:28:00'`);
+			// Renamed two minutes later by the application, which always used UTC.
+			await database.rows(`update conversations set updated_at = '2026-12-24 14:30:00'`);
+
+			await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
+			await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
+
+			const time = async (query: string) => (await database.rows(query))[0].at;
+			const text = (table: string, column = 'created_at') =>
+				time(`select to_char(${column}, 'YYYY-MM-DD HH24:MI') as at from ${table} limit 1`);
+			for (const table of ['messages', 'conversations', 'memories', 'ai_provider_logs']) {
+				expect(await text(table), table).toBe('2026-12-24 14:28');
+			}
+			expect(await text('memories', 'updated_at')).toBe('2026-12-24 14:28');
+			expect(await text('conversations', 'updated_at')).toBe('2026-12-24 14:30');
+			// Check-ins were dated by the application and were right all along.
+			expect(await text('mood_logs')).toBe('2026-12-24 21:28');
+		},
+		TIMEOUT
+	);
+
 	it('indexes every foreign key', async () => {
 		const database = await scratch();
 		await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
@@ -161,7 +210,9 @@ describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {
 	it(
 		'upgrades a database at 0010 and keeps every value it held',
 		async () => {
-			const database = await scratch();
+			// A server in UTC; the correction for others has its own test.
+			const database = await createScratchDatabase(scratchEngine(), 'UTC');
+			open.push(database);
 			const older = migrationsUpTo(RELEASE_0010);
 			try {
 				await database.handle.migrate(older.folder);

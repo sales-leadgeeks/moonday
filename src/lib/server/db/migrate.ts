@@ -55,7 +55,11 @@ export async function runMigrations(options: MigrationRunnerOptions = {}): Promi
 		nonEmpty(options.connectionString) ?? resolveMigrationDatabaseUrl(process.env);
 	// postgres: a short-lived `max: 1` connection with notices silenced.
 	// pglite: an in-process instance (sibling lock) migrated with the PGlite runner.
-	const handle = await createDatabase(connectionString, { quiet: true, max: 1 });
+	const handle = await createDatabase(connectionString, {
+		quiet: true,
+		max: 1,
+		keepServerTimeZone: true
+	});
 
 	try {
 		await handle.migrate(options.migrationsFolder ?? DEFAULT_MIGRATIONS_FOLDER);

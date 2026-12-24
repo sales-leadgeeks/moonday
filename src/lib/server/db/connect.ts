@@ -36,14 +36,20 @@ export interface CreateDatabaseOptions {
 	quiet?: boolean;
 	max?: number;
 	autoMigrate?: boolean;
+	/**
+	 * Every session runs in UTC, because times are stored without a zone and read as UTC. Only the
+	 * migration runner keeps the server's own zone: migration 0013 needs to know it.
+	 */
+	keepServerTimeZone?: boolean;
 }
 
 export function createPostgresDatabase(
 	url: string,
 	options: CreateDatabaseOptions = {}
 ): DatabaseHandle {
-	const { schema: schemaOption, quiet, max } = options;
+	const { schema: schemaOption, quiet, max, keepServerTimeZone } = options;
 	const client = postgres(url, {
+		...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
 		...(max ? { max } : {}),
 		...(quiet ? { onnotice: () => {} } : {})
 	});
@@ -333,6 +339,8 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		});
 		await pg.waitReady;
 		await pg.exec('CREATE EXTENSION IF NOT EXISTS vector');
+		// PGlite starts in the machine's zone; that stays available as the setting's `reset_val`.
+		await pg.exec("SET TIME ZONE 'UTC'");
 		return { pg, modules, lockPath, releaseOnExit, migration: null, closing: null };
 	} catch (error) {
 		if (pg && !pg.closed) await pg.close().catch(() => {});
