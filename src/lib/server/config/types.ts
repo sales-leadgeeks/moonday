@@ -15,6 +15,8 @@ export type MoondayConfig = {
 		environment: string;
 	};
 	ai: {
+		/** Scripted replies for tests and offline development; never true in production or staging. */
+		fake: boolean;
 		defaultProvider: AIProviderName;
 		defaultModel: string;
 		providers: Record<AIProviderName, AIProviderConfig>;

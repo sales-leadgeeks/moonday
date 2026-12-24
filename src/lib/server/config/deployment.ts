@@ -16,6 +16,7 @@ export type StagingConfigurationIssueCode =
 	| 'DATABASE_TLS'
 	| 'DATABASE_ROLE_SEPARATION'
 	| 'ENCRYPTION_KEY'
+	| 'FAKE_PROVIDER'
 	| 'PROVIDER_CONFIGURATION'
 	| 'PROVIDER_CREDENTIALS'
 	| 'TRANSFORMERS_CACHE';
@@ -221,6 +222,10 @@ export function inspectStagingConfiguration(
 
 	if (!isExactByteLength(exactValue(source, 'ENCRYPTION_KEY'), 32)) {
 		issues.push(issue('ENCRYPTION_KEY', 'ENCRYPTION_KEY must be exactly 32 bytes.'));
+	}
+
+	if (value(source, 'MOONDAY_FAKE_AI')) {
+		issues.push(issue('FAKE_PROVIDER', 'MOONDAY_FAKE_AI must not be set in staging.'));
 	}
 
 	let config: MoondayConfig | undefined;

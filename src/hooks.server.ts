@@ -1,11 +1,17 @@
 import { building } from '$app/environment';
-import { error, type Handle } from '@sveltejs/kit';
+import { error, type Handle, type ServerInit } from '@sveltejs/kit';
+import { getConfig } from '$lib/server/config';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
 import {
 	isAllowedHost,
 	isLoopbackAddress,
 	LOCAL_ONLY_MESSAGE
 } from '$lib/server/security/loopback';
+
+/** A configuration that must never serve anyone stops the server instead of failing per request. */
+export const init: ServerInit = () => {
+	if (!building) getConfig();
+};
 
 /** Keep the private MVP inaccessible from non-loopback clients. */
 export const handle: Handle = ({ event, resolve }) => {

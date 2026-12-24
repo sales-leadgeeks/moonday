@@ -2,6 +2,14 @@ import type { ExecutionContext } from '../capabilities';
 
 export type AIProviderName = 'deepseek' | 'claude' | 'groq' | 'kiwi';
 
+export type RoutingTaskType =
+	| 'daily_chat'
+	| 'conversation_title'
+	| 'memory_extract'
+	| 'reflection_deep'
+	| 'emotional_reason'
+	| 'fallback';
+
 export type ChatMessage = {
 	role: 'system' | 'user' | 'assistant' | 'tool';
 	content: string;
@@ -19,6 +27,8 @@ export type ChatMessage = {
 };
 
 export type GenerateChatOptions = {
+	/** Set by the router: what the reply is for. */
+	task?: RoutingTaskType;
 	provider?: AIProviderName;
 	model?: string;
 	messages: ChatMessage[];

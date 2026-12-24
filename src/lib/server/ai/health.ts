@@ -194,6 +194,18 @@ async function listModels(
 		);
 	}
 
+	if (config.ai.fake) {
+		return {
+			provider,
+			model,
+			status: 'available',
+			models: [model],
+			modelCatalog: catalog.modelListKind,
+			latencyMs: 0,
+			message: `${providerLabel(provider)} is scripted (MOONDAY_FAKE_AI).`
+		};
+	}
+
 	const apiKey = config.ai.providers[provider].apiKey;
 	if (!apiKey) {
 		return {

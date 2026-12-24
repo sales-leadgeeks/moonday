@@ -526,7 +526,9 @@ export const POST: RequestHandler = async (event) => {
 		} catch {
 			// Fallback
 		}
-		const rateLimitResult = checkRateLimit(ip, { limit: 15, windowMs: 60 * 1000 });
+		// The limit protects a paid provider; scripted replies cost nothing.
+		const limit = config.ai.fake ? 1_000 : 15;
+		const rateLimitResult = checkRateLimit(ip, { limit, windowMs: 60 * 1000 });
 		if (!rateLimitResult.success) {
 			return json(
 				{

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { env } from '$env/dynamic/private';
+import { getConfig } from '$lib/server/config';
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 
@@ -13,7 +13,9 @@ export const POST: RequestHandler = async ({ request }) => {
 				{ status: 413 }
 			);
 		}
-		if (!env.GROQ_API_KEY && !process.env.GROQ_API_KEY) {
+		const { ai } = getConfig();
+		const groq = ai.providers.groq;
+		if (!groq.apiKey) {
 			return json(
 				{
 					error: {
@@ -49,14 +51,16 @@ export const POST: RequestHandler = async ({ request }) => {
 				{ status: 400 }
 			);
 		}
+		if (ai.fake) return json({ text: 'This is a scripted transcript.' });
+
 		const groqForm = new FormData();
 		groqForm.append('file', audio, 'dictation.webm');
 		groqForm.append('model', 'whisper-large-v3');
 		groqForm.append('response_format', 'json');
 		if (language === 'en' || language === 'id') groqForm.append('language', language);
-		const response = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+		const response = await fetch(`${groq.baseUrl}/audio/transcriptions`, {
 			method: 'POST',
-			headers: { Authorization: `Bearer ${env.GROQ_API_KEY || process.env.GROQ_API_KEY}` },
+			headers: { Authorization: `Bearer ${groq.apiKey}` },
 			body: groqForm
 		});
 		const data = await response.json().catch(() => null);

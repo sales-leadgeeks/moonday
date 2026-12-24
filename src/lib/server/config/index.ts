@@ -31,7 +31,8 @@ export type {
 	StagingConfigurationOptions
 } from './deployment';
 
-export type ConfigErrorCode = 'INVALID_DEFAULT_PROVIDER' | 'INVALID_MODEL';
+export type ConfigErrorCode =
+	'INVALID_DEFAULT_PROVIDER' | 'INVALID_MODEL' | 'FAKE_PROVIDER_FORBIDDEN';
 
 /** A local configuration error, distinct from a remote provider failure. */
 export class MoondayConfigError extends Error {
@@ -139,12 +140,33 @@ function providerBaseUrl(source: ConfigSource, provider: AIProviderName): string
 }
 
 /**
+ * `MOONDAY_FAKE_AI` replaces every provider with scripted replies. A deployed instance must never
+ * answer someone with those, so the flag is an error there rather than being ignored.
+ */
+function fakeProviderEnabled(source: ConfigSource): boolean {
+	if (!parseBoolean(read(source, 'MOONDAY_FAKE_AI'), false)) return false;
+	const environment = read(source, 'APP_ENV')?.toLowerCase();
+	if (
+		environment === 'staging' ||
+		environment === 'production' ||
+		read(source, 'NODE_ENV')?.toLowerCase() === 'production'
+	) {
+		throw new MoondayConfigError(
+			'FAKE_PROVIDER_FORBIDDEN',
+			'MOONDAY_FAKE_AI must not be set in production or staging. Remove it and restart.'
+		);
+	}
+	return true;
+}
+
+/**
  * Parse host-provided environment values into one framework-neutral snapshot.
  * The optional source is the adapter seam: SvelteKit, Bun, tests, and future
  * runtimes can all provide the same simple string map without importing one
  * another's environment modules.
  */
 export function loadConfig(source: ConfigSource = processEnvironment()): MoondayConfig {
+	const fake = fakeProviderEnabled(source);
 	const rawProvider = read(source, 'DEFAULT_AI_PROVIDER')?.toLowerCase();
 	if (rawProvider && !isAIProviderName(rawProvider)) {
 		throw new MoondayConfigError(
@@ -174,7 +196,8 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 	const providers = {} as Record<AIProviderName, MoondayConfig['ai']['providers'][AIProviderName]>;
 	for (const provider of AI_PROVIDER_NAMES) {
 		providers[provider] = {
-			apiKey: readFirst(source, PROVIDER_API_KEY_ENV_KEYS[provider]),
+			// Real keys are not even read while replies are scripted.
+			apiKey: fake ? 'fake' : readFirst(source, PROVIDER_API_KEY_ENV_KEYS[provider]),
 			baseUrl: providerBaseUrl(source, provider),
 			model:
 				provider === defaultProvider
@@ -183,12 +206,15 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 		};
 	}
 
+	if (fake) warnings.push('MOONDAY_FAKE_AI is on: replies are scripted, not from an AI model.');
+
 	return {
 		app: {
 			name: read(source, 'APP_NAME') || 'MOONDAY',
 			environment: read(source, 'APP_ENV') || 'development'
 		},
 		ai: {
+			fake,
 			defaultProvider,
 			defaultModel,
 			providers

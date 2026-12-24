@@ -14,6 +14,7 @@ import { isAIProviderError, normalizeProviderError } from './errors';
 import { logWarn } from '../logging';
 import { ClaudeProvider } from './providers/claude';
 import { DeepSeekProvider } from './providers/deepseek';
+import { FakeProvider } from './providers/fake';
 import { GroqProvider } from './providers/groq';
 import { KiwiProvider } from './providers/kiwi';
 import type {
@@ -21,16 +22,11 @@ import type {
 	AIProviderName,
 	GenerateChatOptions,
 	GenerateChatResult,
-	ChatStreamChunk
+	ChatStreamChunk,
+	RoutingTaskType
 } from './types';
 
-export type RoutingTaskType =
-	| 'daily_chat'
-	| 'conversation_title'
-	| 'memory_extract'
-	| 'reflection_deep'
-	| 'emotional_reason'
-	| 'fallback';
+export type { RoutingTaskType } from './types';
 
 export class AIRouter {
 	private providers: Record<AIProviderName, AIProvider>;
@@ -42,12 +38,19 @@ export class AIRouter {
 		config: MoondayConfig = getConfig()
 	) {
 		this.config = config;
-		this.providers = {
-			claude: new ClaudeProvider(config),
-			deepseek: new DeepSeekProvider(config),
-			groq: new GroqProvider(config),
-			kiwi: new KiwiProvider(config)
-		};
+		this.providers = config.ai.fake
+			? {
+					claude: new FakeProvider('claude'),
+					deepseek: new FakeProvider('deepseek'),
+					groq: new FakeProvider('groq'),
+					kiwi: new FakeProvider('kiwi')
+				}
+			: {
+					claude: new ClaudeProvider(config),
+					deepseek: new DeepSeekProvider(config),
+					groq: new GroqProvider(config),
+					kiwi: new KiwiProvider(config)
+				};
 
 		this.routes = {
 			daily_chat: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
@@ -210,6 +213,7 @@ export class AIRouter {
 			const provider = this.providers[providerName];
 			const mergedOptions = {
 				...options,
+				task: taskType,
 				model: options.model ?? this.modelFor(providerName, taskType)
 			};
 			try {
