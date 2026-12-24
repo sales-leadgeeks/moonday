@@ -141,7 +141,9 @@ guards account management. The terminal client uses `localOwner()`. `bun run acc
 
 Each of these is small and single-purpose; the directory names are broader than their contents:
 
-- `conversations/summary.ts`, `continuity/daily.ts`, `journal/weekly.ts`
+- `conversations/summary.ts` (incremental recap) with `window.ts` (token budget): every message is in the recap
+  or goes along word for word, never neither. `continuity/daily.ts`, `journal/weekly.ts`
+- `background.ts` — work after the answer; `closeDatabase()` waits for it
 - `emotion/classify.ts` — emotion label and mood score for a message
 - `emotion/summarize.ts` / `narrative.ts` — deterministic weekly emotion summary and narrative (`/api/journal/weekly`)
 - `context/url-preview.ts` — link previews

@@ -1,0 +1,3 @@
+ALTER TABLE "conversations" ADD COLUMN "summary_through_message_id" uuid;--> statement-breakpoint
+ALTER TABLE "conversations" ADD CONSTRAINT "conversations_summary_through_message_id_messages_id_fk" FOREIGN KEY ("summary_through_message_id") REFERENCES "public"."messages"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "conversations_summary_through_idx" ON "conversations" USING btree ("summary_through_message_id");

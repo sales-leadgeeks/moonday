@@ -12,6 +12,7 @@ import {
 } from '../capabilities';
 import { observeStream, trackAttempt, type AttemptListener } from './attempts';
 import { isAIProviderError, normalizeProviderError } from './errors';
+import { runInBackground } from '../background';
 import { logWarn } from '../logging';
 import { ClaudeProvider } from './providers/claude';
 import { DeepSeekProvider } from './providers/deepseek';
@@ -57,6 +58,10 @@ export class AIRouter {
 		this.routes = {
 			daily_chat: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
 			conversation_title: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
+			conversation_summary: {
+				provider: config.ai.defaultProvider,
+				model: config.ai.defaultModel
+			},
 			memory_extract: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
 			reflection_deep: {
 				provider: 'claude',
@@ -267,7 +272,8 @@ export class AIRouter {
 
 export const aiRouter = new AIRouter(undefined, undefined, (attempt) => {
 	// Loaded on use, so code that only needs routing does not need a database.
-	void import('../db/queries/provider-logs').then(({ recordProviderAttempt }) =>
-		recordProviderAttempt(attempt)
-	);
+	runInBackground('record_attempt', async () => {
+		const { recordProviderAttempt } = await import('../db/queries/provider-logs');
+		await recordProviderAttempt(attempt);
+	});
 });

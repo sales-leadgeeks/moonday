@@ -5,6 +5,7 @@ export type AIProviderName = 'deepseek' | 'claude' | 'groq' | 'kiwi';
 export type RoutingTaskType =
 	| 'daily_chat'
 	| 'conversation_title'
+	| 'conversation_summary'
 	| 'memory_extract'
 	| 'reflection_deep'
 	| 'emotional_reason'

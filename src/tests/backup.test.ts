@@ -232,7 +232,13 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const [message] = backup.conversations[0].messages;
 		const exported: Array<[string, Parameters<typeof getTableColumns>[0], object, string[]]> = [
 			['profile', userProfiles, backup.profile, ['id']],
-			['conversations', conversations, backup.conversations[0], ['userId']],
+			// The recap itself is kept; how far it reaches is worked out again after restoring.
+			[
+				'conversations',
+				conversations,
+				backup.conversations[0],
+				['userId', 'summaryThroughMessageId']
+			],
 			['messages', messages, message, ['conversationId']],
 			['memories', memories, backup.memories[0], ['userId']],
 			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],

@@ -1,0 +1,276 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { databaseAvailable } from './helpers/database';
+import { apiEvent } from './helpers/api-event';
+
+vi.mock('$env/dynamic/private', async (importOriginal) =>
+	(await import('./helpers/env-mock')).mockPrivateEnv(
+		(await importOriginal()) as { env: Record<string, string | undefined> },
+		{ MOONDAY_FAKE_AI: '1' }
+	)
+);
+
+import { POST as chat } from '../routes/api/chat/+server';
+import { POST as recap } from '../routes/api/conversations/[id]/artifacts/+server';
+import { aiRouter } from '../lib/server/ai/router';
+import { runInBackground, settleBackground } from '../lib/server/background';
+import { loadConfig } from '../lib/server/config';
+import { condenseConversation, recapConversation } from '../lib/server/conversations/summary';
+import {
+	estimateTokens,
+	fitWindow,
+	historyBudget,
+	MIN_WINDOW_MESSAGES,
+	tokensOf
+} from '../lib/server/conversations/window';
+import { closeDatabase, db } from '../lib/server/db/client';
+import {
+	createConversation,
+	getConversation,
+	type Message
+} from '../lib/server/db/queries/conversations';
+import { getMessagesSince } from '../lib/server/db/queries/messages';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { conversations, messages } from '../lib/server/db/schema';
+
+/** About 100 tokens, so 24 of them fill the budget. */
+const PADDING = 'and a little more about how the evening went '.repeat(7);
+const text = (index: number) => `Thought ${index} ${PADDING}`;
+
+/** A conversation with `count` messages, alternating, one minute apart. */
+async function conversationWith(count: number) {
+	const { id: userId } = await getOrCreateLocalUser();
+	const { id } = await createConversation({ userId, title: 'A long evening' });
+	const rows =
+		count === 0
+			? []
+			: await db
+					.insert(messages)
+					.values(
+						Array.from({ length: count }, (_, index) => ({
+							conversationId: id,
+							role: index % 2 === 0 ? 'user' : 'assistant',
+							content: text(index),
+							createdAt: new Date(Date.UTC(2026, 0, 1, 8, index))
+						}))
+					)
+					.returning();
+	return { userId, id, rows };
+}
+const load = async (userId: string, id: string) => (await getConversation(userId, id))!;
+const open = async (userId: string, id: string) =>
+	getMessagesSince(id, (await load(userId, id)).summaryThroughMessageId, 1000);
+
+describe('how much of a conversation goes along', () => {
+	const messagesOf = (...sizes: number[]) =>
+		sizes.map((size, index) => ({ id: index, content: 'x'.repeat(size) }));
+
+	it('takes the newest messages that fit, in their order', () => {
+		const list = messagesOf(350, 350, 350, 350, 350, 350);
+		const budget = estimateTokens('x'.repeat(350)) * 5;
+		expect(fitWindow(list, budget).map(({ id }) => id)).toEqual([1, 2, 3, 4, 5]);
+		expect(fitWindow(list, 1_000_000)).toEqual(list);
+		expect(fitWindow([], 100)).toEqual([]);
+	});
+
+	it('always takes the last few, however long they are', () => {
+		const list = messagesOf(9000, 9000, 9000, 9000, 9000, 9000);
+		expect(fitWindow(list, 10)).toHaveLength(MIN_WINDOW_MESSAGES);
+	});
+
+	it('can be configured, and says so when the value makes no sense', () => {
+		expect(loadConfig({ MOONDAY_HISTORY_TOKENS: '8000' }).chat.historyTokens).toBe(8000);
+		for (const value of ['lots', '-1', '20', '1e9']) {
+			const { chat, warnings } = loadConfig({ MOONDAY_HISTORY_TOKENS: value });
+			expect(chat.historyTokens).toBe(loadConfig({}).chat.historyTokens);
+			expect(warnings.join()).toContain('MOONDAY_HISTORY_TOKENS');
+		}
+	});
+});
+
+describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
+	beforeEach(() => {
+		vi.restoreAllMocks();
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+	afterAll(() => closeDatabase());
+
+	const requests = () => vi.spyOn(aiRouter, 'generateChat');
+
+	it('leaves a short conversation alone', async () => {
+		const generate = requests();
+		const { userId, id } = await conversationWith(10);
+		await condenseConversation(userId, id);
+		expect(generate).not.toHaveBeenCalled();
+		expect(await load(userId, id)).toMatchObject({ summary: null, summaryThroughMessageId: null });
+	});
+
+	it('loses nothing: every message is in the recap or goes along word for word', async () => {
+		const generate = requests();
+		const { userId, id, rows } = await conversationWith(40);
+		const before = await load(userId, id);
+		await condenseConversation(userId, id);
+
+		const asked = JSON.stringify(generate.mock.calls[0]);
+		const kept = await open(userId, id);
+		const keptIds = new Set(kept.map((message: Message) => message.id));
+		for (const row of rows) {
+			const isCondensed = asked.includes(`${row.content.slice(0, 11)}`);
+			expect([row.content.slice(0, 11), isCondensed !== keptIds.has(row.id)]).toEqual([
+				row.content.slice(0, 11),
+				true
+			]);
+		}
+		expect(tokensOf(kept)).toBeLessThanOrEqual(historyBudget() / 2);
+		const after = await load(userId, id);
+		expect(after.summary).toContain('Thought 0');
+		// Nothing the user did, so the list of conversations stays in its order.
+		expect(after.updatedAt).toEqual(before.updatedAt);
+	});
+
+	it('grows step by step and reads each part once', async () => {
+		const generate = requests();
+		const { userId, id } = await conversationWith(40);
+		await condenseConversation(userId, id);
+		const { summary, summaryThroughMessageId } = await load(userId, id);
+		await condenseConversation(userId, id);
+		expect(generate).toHaveBeenCalledTimes(1);
+
+		await db.insert(messages).values(
+			Array.from({ length: 20 }, (_, index) => ({
+				conversationId: id,
+				role: 'user',
+				content: `Later ${text(index)}`,
+				createdAt: new Date(Date.UTC(2026, 0, 2, 8, index))
+			}))
+		);
+		await condenseConversation(userId, id);
+		const second = JSON.stringify(generate.mock.calls[1]);
+		expect(second).toContain('The recap so far');
+		expect(second).not.toContain('User: Thought 0 ');
+		const after = await load(userId, id);
+		expect(after.summary).toContain(summary);
+		expect(after.summaryThroughMessageId).not.toBe(summaryThroughMessageId);
+	});
+
+	it('waits when no service answers, and uses the user’s own words when it gets too much', async () => {
+		requests().mockRejectedValue(new Error('unavailable'));
+		const patient = await conversationWith(28);
+		await condenseConversation(patient.userId, patient.id);
+		expect((await load(patient.userId, patient.id)).summary).toBeNull();
+
+		const full = await conversationWith(60);
+		await condenseConversation(full.userId, full.id);
+		const { summary } = await load(full.userId, full.id);
+		expect(summary).toContain('Thought');
+		expect(summary!.length).toBeLessThanOrEqual(2000);
+		expect(tokensOf(await open(full.userId, full.id))).toBeLessThanOrEqual(historyBudget() / 2);
+	});
+
+	it('is not stored when the conversation changed while it was written', async () => {
+		const { userId, id, rows } = await conversationWith(40);
+		const generate = aiRouter.generateChat.bind(aiRouter);
+		requests().mockImplementation(async (task, options) => {
+			await db.update(messages).set({ content: 'Edited' }).where(eq(messages.conversationId, id));
+			return generate(task, options) as never;
+		});
+		await condenseConversation(userId, id);
+		expect(await load(userId, id)).toMatchObject({ summary: null, summaryThroughMessageId: null });
+		expect(rows).toHaveLength(40);
+	});
+
+	it('goes along with a message, and is dropped when an edit reaches into it', async () => {
+		const { userId, id, rows } = await conversationWith(40);
+		await condenseConversation(userId, id);
+		const covered = (await load(userId, id)).summaryThroughMessageId;
+		const generate = requests();
+		const send = async (body: Record<string, unknown>) => {
+			generate.mockClear();
+			const response = await chat(
+				apiEvent('POST', '/api/chat', { stream: false, conversationId: id, ...body })
+			);
+			expect(response.status).toBe(200);
+			await settleBackground();
+			const [, options] = generate.mock.calls.find(([task]) => task === 'daily_chat')!;
+			return options.messages.map(({ content }) => content);
+		};
+
+		const [system, ...history] = await send({ message: 'And one more thing' });
+		expect(system).toContain('[Conversation Recap]');
+		expect(system).toContain('Thought 0');
+		const firstKept = rows[rows.findIndex((row) => row.id === covered) + 1];
+		expect(history[0]).toBe(firstKept.content);
+		expect(history.at(-1)).toBe('And one more thing');
+
+		// Something recent: the recap still holds.
+		const lastUserMessage = rows.findLast(({ role }) => role === 'user')!;
+		const [afterRecent] = await send({ message: 'Said differently', editId: lastUserMessage.id });
+		expect(afterRecent).toContain('[Conversation Recap]');
+		expect((await load(userId, id)).summaryThroughMessageId).toBe(covered);
+
+		// Something it covers: it would tell of what is gone.
+		const [afterEarly] = await send({ message: 'Said differently', editId: rows[2].id });
+		expect(afterEarly).not.toContain('[Conversation Recap]');
+		expect(await load(userId, id)).toMatchObject({ summary: null, summaryThroughMessageId: null });
+	});
+
+	it('can be asked for, with or without a service, and is not stored then', async () => {
+		const { userId, id } = await conversationWith(6);
+		const answer = await recap(
+			apiEvent('POST', `/api/conversations/${id}/artifacts`, undefined, { params: { id } })
+		);
+		expect((await answer.json()).summary).toContain('Thought 4');
+
+		requests().mockRejectedValue(new Error('unavailable'));
+		const conversation = await load(userId, id);
+		expect(await recapConversation(conversation)).toContain('Thought 4');
+		expect((await load(userId, id)).summary).toBeNull();
+
+		const empty = await conversationWith(0);
+		expect(await recapConversation(await load(empty.userId, empty.id))).toBeNull();
+	});
+
+	it('forgets how far it reached when that message is gone', async () => {
+		const { userId, id } = await conversationWith(40);
+		await condenseConversation(userId, id);
+		const { summaryThroughMessageId } = await load(userId, id);
+		await db.delete(messages).where(eq(messages.id, summaryThroughMessageId!));
+		expect((await load(userId, id)).summaryThroughMessageId).toBeNull();
+		await db.delete(conversations).where(eq(conversations.id, id));
+		expect(await getConversation(userId, id)).toBeNull();
+	});
+});
+
+describe('work in the background', () => {
+	it('is waited for, including what it starts itself, but not for ever', async () => {
+		const done: string[] = [];
+		const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		runInBackground('first', async () => {
+			await pause(5);
+			runInBackground('second', async () => {
+				await pause(5);
+				done.push('second');
+			});
+			done.push('first');
+		});
+		await settleBackground();
+		expect(done).toEqual(['first', 'second']);
+
+		let finish = () => {};
+		runInBackground('stuck', () => new Promise<void>((resolve) => (finish = resolve)));
+		const start = performance.now();
+		await settleBackground(20);
+		expect(performance.now() - start).toBeLessThan(1000);
+		finish();
+	});
+
+	it('logs a failure and carries on', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		runInBackground('broken', async () => {
+			throw new Error('no');
+		});
+		await settleBackground();
+		expect(log).toHaveBeenCalled();
+		log.mockRestore();
+	});
+});

@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { isAutomaticConversationTitle } from '../conversations/title';
 import { db } from '../db';
 import { conversations, memories, messages, moodLogs } from '../db/schema';
 import { buildDailyContinuity, type DailyContinuity } from './daily';
@@ -44,7 +45,7 @@ export async function loadDailyContinuity(userId: string): Promise<DailyContinui
 			.orderBy(desc(memories.importance), desc(memories.updatedAt))
 			.limit(1),
 		db
-			.select({ summary: conversations.summary })
+			.select({ title: conversations.title })
 			.from(conversations)
 			.where(eq(conversations.userId, userId))
 			.orderBy(desc(conversations.updatedAt))
@@ -53,6 +54,8 @@ export async function loadDailyContinuity(userId: string): Promise<DailyContinui
 	return buildDailyContinuity({
 		latestMood,
 		goal,
-		conversationSummary: latestConversation?.summary
+		conversationTitle: isAutomaticConversationTitle(latestConversation?.title)
+			? null
+			: latestConversation?.title
 	});
 }

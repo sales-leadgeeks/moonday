@@ -18,6 +18,7 @@ export const RATE_LIMITS = {
 	chat: { limit: 15, windowMs: MINUTE, paid: true },
 	reflection: { limit: 5, windowMs: MINUTE, paid: true },
 	narrative: { limit: 5, windowMs: MINUTE, paid: true },
+	recap: { limit: 10, windowMs: MINUTE, paid: true },
 	transcription: { limit: 20, windowMs: MINUTE, paid: true },
 	speech: { limit: 60, windowMs: MINUTE },
 	linkPreview: { limit: 20, windowMs: MINUTE },

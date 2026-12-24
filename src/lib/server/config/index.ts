@@ -176,6 +176,20 @@ function loginRequired(source: ConfigSource): boolean {
 	);
 }
 
+const DEFAULT_HISTORY_TOKENS = 2_400;
+const HISTORY_TOKENS_RANGE = { min: 500, max: 100_000 } as const;
+
+function historyTokens(source: ConfigSource, warnings: string[]): number {
+	const value = read(source, 'MOONDAY_HISTORY_TOKENS');
+	if (!value) return DEFAULT_HISTORY_TOKENS;
+	const { min, max } = HISTORY_TOKENS_RANGE;
+	if (/^\d+$/.test(value) && Number(value) >= min && Number(value) <= max) return Number(value);
+	warnings.push(
+		`MOONDAY_HISTORY_TOKENS must be a whole number from ${min} to ${max}; using ${DEFAULT_HISTORY_TOKENS}.`
+	);
+	return DEFAULT_HISTORY_TOKENS;
+}
+
 /**
  * Parse host-provided environment values into one framework-neutral snapshot.
  * The optional source is the adapter seam: SvelteKit, Bun, tests, and future
@@ -241,6 +255,7 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 			vectorSearch: parseBoolean(read(source, 'ENABLE_VECTOR_SEARCH'), true),
 			voice: parseBoolean(read(source, 'ENABLE_VOICE_FEATURES'), true)
 		},
+		chat: { historyTokens: historyTokens(source, warnings) },
 		auth: { required: loginRequired(source) },
 		warnings
 	};

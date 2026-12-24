@@ -6,7 +6,7 @@ export type DailyContinuityInput = {
 		stressLevel?: number | null;
 	} | null;
 	goal?: { title: string; content: string } | null;
-	conversationSummary?: string | null;
+	conversationTitle?: string | null;
 };
 
 export type DailyContinuity = {
@@ -35,10 +35,10 @@ export function buildDailyContinuity(input: DailyContinuityInput): DailyContinui
 		};
 	}
 
-	if (input.conversationSummary) {
+	if (input.conversationTitle) {
 		return {
 			source: 'conversation',
-			prompt: `Yesterday left a thread worth revisiting: ${compact(input.conversationSummary, 180)} Would you like to continue, reflect, or start fresh?`
+			prompt: `Last time we talked about “${compact(input.conversationTitle, 90)}.” Would you like to continue, reflect, or start fresh?`
 		};
 	}
 

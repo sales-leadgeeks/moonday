@@ -1,4 +1,5 @@
 import {
+	type AnyPgColumn,
 	pgTable,
 	uuid,
 	text,
@@ -128,7 +129,12 @@ export const conversations = pgTable(
 		activeCharacterId: uuid('active_character_id').references(() => characterProfiles.id, {
 			onDelete: 'set null'
 		}),
+		/** A recap of everything up to `summaryThroughMessageId`. Without that message it says nothing. */
 		summary: encryptedText('summary'),
+		summaryThroughMessageId: uuid('summary_through_message_id').references(
+			(): AnyPgColumn => messages.id,
+			{ onDelete: 'set null' }
+		),
 		memoryExtractionEnabled: boolean('memory_extraction_enabled').default(true).notNull(),
 		lastEmotionLabel: text('last_emotion_label'),
 		lastMoodScore: integer('last_mood_score'),
@@ -137,7 +143,8 @@ export const conversations = pgTable(
 	},
 	(table) => [
 		index('conversations_user_updated_idx').on(table.userId, table.updatedAt),
-		index('conversations_active_character_idx').on(table.activeCharacterId)
+		index('conversations_active_character_idx').on(table.activeCharacterId),
+		index('conversations_summary_through_idx').on(table.summaryThroughMessageId)
 	]
 );
 

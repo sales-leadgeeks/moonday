@@ -130,6 +130,17 @@ function scriptedTitle(prompt: string): string {
 	return `About ${message.split(' ').slice(0, 5).join(' ')}`;
 }
 
+/** Names what the user wrote, so a test can tell what a recap covers. */
+function scriptedRecap(prompt: string): string {
+	const said = [...prompt.matchAll(/^User: (.+)$/gm)].map(([, text]) =>
+		shorten(withoutDirectives(text), 40)
+	);
+	const earlier = /The recap so far:\n<[^>]+>\n([^<]*)\n</.exec(prompt)?.[1] ?? '';
+	return [earlier, said.length > 0 ? `You wrote about: ${said.join('; ')}.` : '']
+		.filter(Boolean)
+		.join(' ');
+}
+
 function scriptedReflection(options: GenerateChatOptions): string {
 	const wantsJson = options.messages.some(
 		(message) => message.role === 'system' && message.content.includes('JSON')
@@ -164,6 +175,8 @@ function scriptedContent(options: GenerateChatOptions, directives: Directives): 
 			return scriptedEmotion(text);
 		case 'memory_extract':
 			return scriptedMemories(text);
+		case 'conversation_summary':
+			return scriptedRecap(text);
 		case 'conversation_title':
 			return scriptedTitle(text);
 		case 'reflection_deep':

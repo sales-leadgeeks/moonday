@@ -26,6 +26,10 @@ export type MoondayConfig = {
 		vectorSearch: boolean;
 		voice: boolean;
 	};
+	chat: {
+		/** Roughly how many tokens of a conversation go along word for word before it is condensed. */
+		historyTokens: number;
+	};
 	auth: {
 		/** Everyone signs in. Off by default: on a personal machine the local user is the only one. */
 		required: boolean;

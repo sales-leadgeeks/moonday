@@ -2,8 +2,9 @@ import { aiRouter } from '../ai/router';
 import type { AIProviderName, ChatMessage, GenerateChatResult } from '../ai/types';
 import type { ExecutionContext } from '../capabilities';
 import { getConfig } from '../config';
-import { refreshConversationSummary } from '../conversations/summary';
-import { logError, logWarn } from '../logging';
+import { runInBackground } from '../background';
+import { condenseConversation } from '../conversations/summary';
+import { logError } from '../logging';
 import type { MemorySuggestion, UsedMemory } from '../../types/memory';
 import { asksToRemember, extractMemories, mayHoldMemory } from '../memory/extract';
 import { findRelevantMemories } from '../memory/retrieve';
@@ -134,16 +135,6 @@ async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> 
 	}
 }
 
-async function refreshSummary(turn: PreparedTurn): Promise<void> {
-	try {
-		await refreshConversationSummary(turn.userId, turn.conversationId);
-	} catch (error) {
-		if (turn.signal?.aborted) throw error;
-		// A recap is auxiliary; it must not turn a stored reply into an error that invites a retry.
-		logWarn('chat.summary_refresh_failed', { route: 'chat', operation: 'refresh_summary' });
-	}
-}
-
 /**
  * Generates and stores one reply. Yields `start`, the reply as it arrives, and exactly one `done` or
  * `error`. The reply is stored only once it is complete; a cancelled turn ends without a terminal
@@ -208,9 +199,10 @@ export async function* runPreparedTurn(
 			? await generateAndPersistConversationTitle(conversationId, turn.userMessage, content, signal)
 			: null;
 		throwIfCancelled(signal);
-		await refreshSummary(turn);
-		throwIfCancelled(signal);
 		const pendingMemories = await suggestMemories(turn);
+		runInBackground('condense_conversation', () =>
+			condenseConversation(turn.userId, conversationId)
+		);
 
 		yield emit({
 			type: 'done',

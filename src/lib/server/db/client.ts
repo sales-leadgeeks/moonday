@@ -1,4 +1,5 @@
 import { building } from '$app/environment';
+import { settleBackground } from '../background';
 import * as schema from './schema';
 import { getRuntimeEnvironment } from '../config/runtime';
 import {
@@ -37,5 +38,9 @@ const handle: DatabaseHandle = isPgliteUrl(connectionString)
 
 export const db: MoondayDatabase = handle.db;
 export const databaseKind: DatabaseKind = handle.kind;
-export const closeDatabase = (options?: { timeout?: number }): Promise<void> =>
-	handle.close(options);
+
+/** Closes the database once the work that still uses it has ended. */
+export async function closeDatabase(options?: { timeout?: number }): Promise<void> {
+	await settleBackground();
+	await handle.close(options);
+}

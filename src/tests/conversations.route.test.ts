@@ -3,7 +3,6 @@ import { databaseAvailable } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { DELETE, PATCH } from '../routes/api/conversations/[id]/+server';
 import { POST as createConversation } from '../routes/api/conversations/+server';
-import { refreshConversationSummary } from '../lib/server/conversations/summary';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations, messages, users } from '../lib/server/db/schema';
 import { eq, inArray } from 'drizzle-orm';
@@ -63,10 +62,7 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 		await closeDatabase();
 	});
 
-	it('renames an owned conversation and stores a recap after a meaningful exchange', async () => {
-		const summary = await refreshConversationSummary(userId, conversationId);
-		expect(summary?.summary).toContain('project outline');
-
+	it('renames an owned conversation', async () => {
 		const response = await PATCH(
 			createMockConversationEvent(
 				new Request(`http://localhost/api/conversations/${conversationId}`, {

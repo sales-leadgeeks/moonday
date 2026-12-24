@@ -85,12 +85,15 @@
 		<button
 			type="button"
 			onclick={onSummary}
-			disabled={!activeConv || chatStore.isThinking || chatStore.isStreaming}
+			disabled={!activeConv ||
+				chatStore.isThinking ||
+				chatStore.isStreaming ||
+				chatStore.isRecapping}
 			class="hidden h-9 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver hover:bg-soft-white/5 disabled:opacity-50 md:flex"
 			title="Create conversation summary and action items"
 		>
 			<BookOpenText size={16} aria-hidden="true" />
-			<span>Summary</span>
+			<span>{chatStore.isRecapping ? 'Reading back…' : 'Summary'}</span>
 		</button>
 		<button
 			type="button"
@@ -150,14 +153,17 @@
 						type="button"
 						role="menuitem"
 						class={menuItemClass}
-						disabled={!activeConv || chatStore.isThinking || chatStore.isStreaming}
+						disabled={!activeConv ||
+							chatStore.isThinking ||
+							chatStore.isStreaming ||
+							chatStore.isRecapping}
 						onclick={() => {
 							moreOpen = false;
 							onSummary();
 						}}
 					>
 						<BookOpenText size={16} aria-hidden="true" />
-						<span>Summary</span>
+						<span>{chatStore.isRecapping ? 'Reading back…' : 'Summary'}</span>
 					</button>
 					<button
 						type="button"

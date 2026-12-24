@@ -4,6 +4,7 @@ import { decryptBackup, isEncryptedBackup, WrongPassphraseError } from '$lib/ser
 import { BackupFormatError, readBackup, type UserBackup } from '$lib/server/backup/format';
 import { restoreBackup } from '$lib/server/db/queries/restore';
 import { ApiError, userRoute } from '$lib/server/http';
+import { runInBackground } from '$lib/server/background';
 import { indexRestoredMemories } from '$lib/server/memory/backfill';
 import { MAX_BACKUP_BYTES } from '$lib/types/backup';
 
@@ -54,7 +55,7 @@ export const POST = userRoute(
 			mode,
 			preview
 		});
-		if (!preview) void indexRestoredMemories();
+		if (!preview) runInBackground('index_memories', indexRestoredMemories);
 		return json(report);
 	}
 );

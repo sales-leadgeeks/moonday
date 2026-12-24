@@ -1,6 +1,6 @@
 import type { CrisisCategory } from '../../safety/crisis';
-import { and, desc, eq, lte } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { eq } from 'drizzle-orm';
+import { fitWindow, historyBudget } from '../conversations/window';
 import { db } from '../db';
 import { conversations, messages, userProfiles } from '../db/schema';
 import {
@@ -9,6 +9,7 @@ import {
 	type Conversation,
 	type Message
 } from '../db/queries/conversations';
+import { getMessagesSince } from '../db/queries/messages';
 import { classifyEmotion } from '../emotion/classify';
 import { toStoredConfidence } from '../emotion/confidence';
 import { logError } from '../logging';
@@ -17,8 +18,6 @@ import { buildSystemPrompt, compileUserPersona, type CharacterProfile } from '..
 import { throwIfCancelled } from './lifecycle';
 
 /** What a reply is based on, shared by ordinary turns and the web-only variants. */
-
-const HISTORY_WINDOW = 12;
 
 export type TurnEmotion = {
 	primaryEmotion: string;
@@ -88,34 +87,22 @@ export async function recordUserMessage(
 	return { message, emotion };
 }
 
+/** A conversation this long since its last recap has never had one; `summary.ts` is about to catch up. */
+const MAX_HISTORY_MESSAGES = 200;
+
 /**
- * The newest messages up to and including the one being answered, oldest first. The end is fixed by
- * that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
- * Times are compared inside the database, which keeps more digits than a JavaScript date.
+ * The messages after the recap, up to and including the one being answered, oldest first. The end is fixed
+ * by that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
  */
-async function loadHistory(conversationId: string, answeredMessageId: string) {
-	const answered = alias(messages, 'answered');
-	const newestFirst = await db
-		.select()
-		.from(messages)
-		.where(
-			and(
-				eq(messages.conversationId, conversationId),
-				lte(
-					messages.createdAt,
-					db
-						.select({ createdAt: answered.createdAt })
-						.from(answered)
-						.where(eq(answered.id, answeredMessageId))
-				)
-			)
-		)
-		.orderBy(desc(messages.createdAt), desc(messages.id))
-		.limit(HISTORY_WINDOW + 1);
-	return {
-		history: newestFirst.slice(0, HISTORY_WINDOW).reverse(),
-		hasEarlier: newestFirst.length > HISTORY_WINDOW
-	};
+async function loadHistory(conversation: Conversation, answeredMessageId: string) {
+	const since = await getMessagesSince(
+		conversation.id,
+		conversation.summaryThroughMessageId,
+		MAX_HISTORY_MESSAGES,
+		answeredMessageId
+	);
+	// Twice the budget, because the recap follows only after a reply and one may be under way.
+	return fitWindow(since, historyBudget() * 2);
 }
 
 export type HistoryRecord = { role: 'user' | 'assistant'; content: string };
@@ -171,7 +158,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		? await retrieveRelevantMemories(userId, message.content)
 		: [];
 	throwIfCancelled(signal);
-	const { history, hasEarlier } = await loadHistory(conversation.id, message.id);
+	const history = await loadHistory(conversation, message.id);
 	const persona = await loadPersona(userId);
 	throwIfCancelled(signal);
 
@@ -184,8 +171,8 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		persona,
 		message.content,
 		language,
-		// The recap only adds something once messages have dropped out of the window.
-		hasEarlier ? conversation.summary || '' : ''
+		// Without the message it reaches to, nobody knows what the recap covers.
+		(conversation.summaryThroughMessageId && conversation.summary) || ''
 	);
 	return { systemPrompt, history, usedMemories };
 }

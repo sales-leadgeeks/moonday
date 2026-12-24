@@ -1,7 +1,7 @@
 import { db } from '../client';
 import { conversations, messages } from '../schema';
 import { alias } from 'drizzle-orm/pg-core';
-import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, not, or } from 'drizzle-orm';
 
 export interface CreateMessageInput {
 	conversationId: string;
@@ -85,6 +85,36 @@ function sortsBefore(conversationId: string, messageId: string) {
 		lt(messages.createdAt, anchorTime),
 		and(eq(messages.createdAt, anchorTime), lt(messages.id, messageId))
 	);
+}
+
+/**
+ * The newest `limit` messages after one of them, oldest first; without one, of the whole conversation. The
+ * end can be fixed too, so that a message from another tab does not slip in. The caller has checked whose
+ * conversation it is.
+ */
+export async function getMessagesSince(
+	conversationId: string,
+	afterId: string | null,
+	limit: number,
+	throughId?: string
+) {
+	const rows = await db
+		.select()
+		.from(messages)
+		.where(
+			and(
+				eq(messages.conversationId, conversationId),
+				afterId
+					? not(or(eq(messages.id, afterId), sortsBefore(conversationId, afterId))!)
+					: undefined,
+				throughId
+					? or(eq(messages.id, throughId), sortsBefore(conversationId, throughId))
+					: undefined
+			)
+		)
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(limit);
+	return rows.reverse();
 }
 
 /** One page of a conversation, oldest first, and whether earlier messages exist. */

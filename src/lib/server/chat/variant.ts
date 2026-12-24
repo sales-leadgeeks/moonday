@@ -17,6 +17,7 @@ import {
 	recordUserMessage,
 	type TurnEmotion
 } from './context';
+import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
 import { getCharacterProfile } from './profiles';
 import type { PreparedTurn } from './reply';
@@ -80,11 +81,13 @@ async function editMessage(
 			await tx.delete(messages).where(inArray(messages.id, laterIds));
 		}
 
+		// A recap that reaches this far (or nobody knows how far) may quote what was just removed.
+		const covered = conversation.summaryThroughMessageId;
+		const isRecapOutdated = covered === null || [messageId, ...laterIds].includes(covered);
 		await tx
 			.update(conversations)
 			.set({
-				// The recap may quote what was just removed; it is rebuilt after the reply.
-				summary: null,
+				...(isRecapOutdated ? { summary: null, summaryThroughMessageId: null } : {}),
 				lastEmotionLabel: emotion.primaryEmotion,
 				lastMoodScore: emotion.moodScore,
 				updatedAt: new Date()
@@ -146,7 +149,8 @@ export async function prepareVariantTurn(
 	const { systemPrompt, history, usedMemories } = await loadPromptContext({
 		userId,
 		character,
-		conversation: editId ? { ...conversation, summary: null } : conversation,
+		// An edit may have dropped the recap.
+		conversation: (editId && (await getConversation(userId, conversation.id))) || conversation,
 		message,
 		recallMemories: features.vectorSearch,
 		language: request.language,

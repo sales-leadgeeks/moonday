@@ -109,6 +109,19 @@ test('two memories that say nearly the same are sorted out by the user', async (
 	await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
 });
 
+test('a recap can be asked for and closed again', async ({ page }, info) => {
+	await openNewConversation(page);
+	await send(page, 'I planted tomatoes. I will water them on Sunday.');
+	const isPhone = info.project.name.startsWith('mobile');
+	if (isPhone) await page.getByRole('button', { name: 'More chat actions' }).click();
+	await page.getByRole(isPhone ? 'menuitem' : 'button', { name: 'Summary' }).click();
+	const recap = page.getByRole('region', { name: 'Conversation recap' });
+	await expect(recap).toContainText('You wrote about: I planted tomatoes');
+	await expect(recap.getByRole('listitem')).toContainText('water them on Sunday');
+	await recap.getByRole('button', { name: 'Close the recap' }).click();
+	await expect(recap).toBeHidden();
+});
+
 test('a provider failure is explained and nothing half-finished is stored', async ({ page }) => {
 	const conversationId = await openNewConversation(page);
 	await send(page, '[[fake:error=rate_limit]] Are you there?');

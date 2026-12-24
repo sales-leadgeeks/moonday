@@ -13,9 +13,16 @@ describe('daily continuity', () => {
 	it('follows up on a user goal before a generic conversation recap', () => {
 		const result = buildDailyContinuity({
 			goal: { title: 'Finish MOONDAY memory controls', content: 'Complete the privacy flow.' },
-			conversationSummary: 'User discussed an unfinished task.'
+			conversationTitle: 'An unfinished task'
 		});
 		expect(result.source).toBe('goal');
 		expect(result.prompt).toContain('Finish MOONDAY');
+	});
+
+	it('names what the last conversation was about, and nothing that was said in it', () => {
+		const result = buildDailyContinuity({ conversationTitle: 'An unfinished task' });
+		expect(result).toMatchObject({ source: 'conversation' });
+		expect(result.prompt).toContain('“An unfinished task.”');
+		expect(buildDailyContinuity({}).source).toBe('check_in');
 	});
 });

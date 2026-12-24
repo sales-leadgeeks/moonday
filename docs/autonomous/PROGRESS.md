@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.5 token budget and incremental summaries.
+4.6 goals and open threads.
 
 ## Environment notes
 
@@ -191,10 +191,14 @@ first and resumes at **Next**.
   - Private details are recognized by their form: 80 % of unseen ones refused (from 7 %), no ordinary
     sentence. Messages worth remembering reach the model in 97 % (from 3 %).
   - Used memories and suggestions now follow the reply instead of covering it on phones.
-- [ ] 4.5 Hybrid retrieval, token budget, incremental summaries
-  - Done with 4.4: recall by meaning and words together, across both languages. By words alone it finds 47 %
-    of the unseen questions (target 50 %), from none.
-  - Left: token budget for very long conversations, incremental summaries.
+- [x] 4.5 Hybrid retrieval, token budget, incremental summaries (migration 0018)
+  - Recall by meaning and words together came with 4.4. By words alone it finds 47 % of the unseen questions
+    (target 50 %), from none.
+  - A conversation goes along by tokens instead of twelve messages: everything since the recap, word for
+    word. Past the budget the older half becomes part of the recap, after the answer has gone out. A test
+    checks that every message is in one of the two.
+  - Without a service the recap waits, then uses the user's own words. An edit that reaches into it drops it.
+  - The Summary button now sums up instead of quoting, and its panel can be closed.
 - [ ] 4.6 Goals and open threads
 - [ ] 4.7 Gentle pattern insights
 - [ ] 4.8 Guided reflections

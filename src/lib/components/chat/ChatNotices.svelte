@@ -59,10 +59,19 @@
 {/if}
 
 {#if chatStore.artifacts}
-	<div
-		class="mb-3 rounded-xl border border-cyan-glow/20 bg-cyan-glow/5 p-3 text-xs text-slate-gray"
+	<section
+		aria-labelledby="conversation-recap"
+		class="relative mb-3 max-h-[40dvh] shrink-0 overflow-y-auto rounded-xl border border-cyan-glow/20 bg-cyan-glow/5 p-3 pr-12 text-xs text-slate-gray"
 	>
-		<p class="font-semibold text-pale-silver">Conversation recap</p>
+		<h2 id="conversation-recap" class="font-semibold text-pale-silver">Conversation recap</h2>
+		<button
+			type="button"
+			onclick={() => (chatStore.artifacts = null)}
+			aria-label="Close the recap"
+			class="icon-button absolute top-1 right-1 text-slate-gray hover:text-soft-white"
+		>
+			<X size={16} aria-hidden="true" />
+		</button>
 		<p class="mt-1 leading-relaxed">{chatStore.artifacts.summary}</p>
 		{#if chatStore.artifacts.actionItems.length > 0}
 			<p class="mt-3 font-semibold text-pale-silver">Possible next steps</p>
@@ -70,5 +79,5 @@
 				{#each chatStore.artifacts.actionItems as item (item)}<li>{item}</li>{/each}
 			</ul>
 		{/if}
-	</div>
+	</section>
 {/if}

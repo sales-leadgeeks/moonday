@@ -30,6 +30,7 @@ export class ConversationStore {
 	/** The saved conversations could not be loaded; `reload()` tries again. */
 	loadFailed = $state<boolean>(false);
 	artifacts = $state<ConversationArtifacts | null>(null);
+	isRecapping = $state(false);
 	error = $state<string | null>(null);
 	/** What failed, and so what trying again would mean. */
 	errorSource = $state<'connection' | 'reply' | 'action'>('action');
@@ -262,14 +263,24 @@ export class ConversationStore {
 		return branched !== null;
 	}
 
+	/** Asks for a recap. It may take a moment, and belongs only to the conversation that is open then. */
 	async createConversationArtifacts() {
-		if (!this.activeId) return null;
-		return this.attempt(
-			`/api/conversations/${this.activeId}/artifacts`,
-			{ method: 'POST' },
-			'Unable to create a conversation summary.',
-			async (response) => (this.artifacts = (await response.json()) as ConversationArtifacts)
-		);
+		const conversationId = this.activeId;
+		if (!conversationId || this.isRecapping) return;
+		this.isRecapping = true;
+		try {
+			await this.attempt(
+				`/api/conversations/${conversationId}/artifacts`,
+				{ method: 'POST' },
+				'Unable to create a conversation summary.',
+				async (response) => {
+					const artifacts = (await response.json()) as ConversationArtifacts;
+					if (this.activeId === conversationId) this.artifacts = artifacts;
+				}
+			);
+		} finally {
+			this.isRecapping = false;
+		}
 	}
 
 	/** Opens a conversation by ID, now or as soon as the conversations have loaded. */
