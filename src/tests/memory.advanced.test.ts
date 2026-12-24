@@ -1,17 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import { isSensitiveContent } from '../lib/server/memory/extract';
-import { saveMemory, clearAllLocalData } from '../lib/server/memory/save';
+import { saveMemory } from '../lib/server/memory/save';
 import { embeddingService } from '../lib/server/ai/embeddings';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { users, conversations, moodLogs, dailyReflections } from '../lib/server/db/schema';
+import { users } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import {
-	deleteMemory,
-	getMemory,
-	getMemoriesByUserId,
-	type CreateMemoryInput
-} from '../lib/server/db/queries/memories';
+import { deleteMemory, getMemory, type CreateMemoryInput } from '../lib/server/db/queries/memories';
 
 /** The new memory's ID, or null when it was refused. */
 async function saveId(input: CreateMemoryInput) {
@@ -211,56 +206,6 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 				const afterDelete = await getMemory(testUserId, id);
 				expect(afterDelete).toBeNull();
 			}
-		});
-
-		it('should successfully wipe all user data with clearAllLocalData', async () => {
-			// Create user data across tables
-			await db.insert(conversations).values({
-				userId: testUserId,
-				title: 'Test conversation'
-			});
-
-			await db.insert(moodLogs).values({
-				userId: testUserId,
-				moodLabel: 'calm',
-				moodScore: 4
-			});
-
-			await db.insert(dailyReflections).values({
-				userId: testUserId,
-				date: '2026-07-01',
-				moodSummary: 'A good test day.'
-			});
-
-			const memoryId = await saveId({
-				userId: testUserId,
-				type: 'reflection',
-				title: 'Wipe reflection',
-				content: 'Wipe me out.',
-				importance: 5,
-				confidence: 0.9
-			});
-			expect(memoryId).not.toBeNull();
-
-			// Run clearance
-			await clearAllLocalData(testUserId);
-
-			// Assertions
-			const userConvs = await db
-				.select()
-				.from(conversations)
-				.where(eq(conversations.userId, testUserId));
-			const userMoods = await db.select().from(moodLogs).where(eq(moodLogs.userId, testUserId));
-			const userReflections = await db
-				.select()
-				.from(dailyReflections)
-				.where(eq(dailyReflections.userId, testUserId));
-			const userMemories = await getMemoriesByUserId(testUserId);
-
-			expect(userConvs.length).toBe(0);
-			expect(userMoods.length).toBe(0);
-			expect(userReflections.length).toBe(0);
-			expect(userMemories.length).toBe(0);
 		});
 	});
 });

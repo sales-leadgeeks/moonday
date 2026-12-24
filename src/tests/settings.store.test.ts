@@ -172,10 +172,7 @@ describe('SettingsStore server sync', () => {
 		await flush();
 
 		expect(patches()).toEqual([]);
-		expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-			'DELETE /api/settings',
-			'DELETE /api/memories'
-		]);
+		expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual(['DELETE /api/data']);
 	});
 
 	it('initial GET that never resolves times out and sets ready', async () => {
@@ -334,7 +331,7 @@ describe('SettingsStore server sync', () => {
 		expect(second.onboardingCompleted).toBe(true);
 	});
 
-	it('clearAllData sends DELETE /api/settings before clearing localStorage', async () => {
+	it('clearAllData deletes everything on the server before clearing localStorage', async () => {
 		storage.set('moonday_settings', JSON.stringify({ theme: 'light' }));
 		storage.set('moonday_settings_dirty', '[]');
 		handler = serverHandler({});
@@ -344,18 +341,44 @@ describe('SettingsStore server sync', () => {
 		const order: string[] = [];
 		handler = (call) => {
 			order.push(`${call.method} ${call.url} (storage ${storage.size > 0 ? 'present' : 'empty'})`);
-			return call.method === 'DELETE' && call.url === '/api/settings'
-				? new Response(null, { status: 204 })
-				: jsonResponse({});
+			return new Response(null, { status: 204 });
 		};
 		await store.clearAllData();
 		order.push(`cleared (storage ${storage.size > 0 ? 'present' : 'empty'})`);
 
-		expect(order).toEqual([
-			'DELETE /api/settings (storage present)',
-			'DELETE /api/memories (storage present)',
-			'cleared (storage empty)'
-		]);
+		expect(order).toEqual(['DELETE /api/data (storage present)', 'cleared (storage empty)']);
 		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not write deleted preferences back after the profile was deleted', async () => {
+		storage.set('moonday_settings_dirty', '[]');
+		handler = serverHandler({ localEmergencyNumber: '112', onboardingCompleted: true });
+		const store = await createStore();
+		store.setProactiveCheckInTime('evening');
+		await vi.runAllTimersAsync();
+		await flush();
+		calls = [];
+
+		handler = serverHandler({});
+		await store.reloadPreferences();
+		await vi.runAllTimersAsync();
+		await flush();
+
+		expect(patches()).toEqual([]);
+		expect(store.localEmergencyNumber).toBe('');
+		expect(store.proactiveCheckInTime).toBe('morning');
+		expect(store.onboardingCompleted).toBe(true);
+	});
+
+	it('clearAllData keeps the browser as it is when the server did not confirm', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		storage.set('moonday_settings', JSON.stringify({ theme: 'light' }));
+		storage.set('moonday_settings_dirty', '[]');
+		handler = serverHandler({});
+		const store = await createStore();
+		handler = () => jsonResponse({ error: { code: 'DELETE_FAILED', message: 'No.' } }, 500);
+		expect(await store.clearAllData()).toBe(false);
+		expect(storage.has('moonday_settings')).toBe(true);
+		expect(reload).not.toHaveBeenCalled();
 	});
 });

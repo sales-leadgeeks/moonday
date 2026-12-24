@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-2.7 privacy page with selective and full deletion.
+2.8 tests that attachments, links, transcripts and audio are never persisted, logged or remembered.
 
 ## Environment notes
 
@@ -113,7 +113,15 @@ first and resumes at **Next**.
     rolls it back, and a failure in the last table changes nothing.
   - IDs of another user are neither overwritten nor revealed. 5,000 messages restore in under 2 s.
   - `e2e/backup.spec.ts`: encrypted download, deletion, wrong passphrase, preview, restore.
-- [ ] 2.7 Privacy page, selective and full deletion
+- [x] 2.7 Privacy page, selective and full deletion (`/privacy`, `/api/data`)
+  - Counts and dates per kind, the services this installation really uses, what is encrypted, what is
+    never kept; export, backup, restore and deletion moved there from Settings.
+  - After full deletion every table is empty except the shipped characters. The test walks the schema, so
+    a new table is covered. Another user's rows are untouched.
+  - Fixed on the way: deleting all conversations also deleted approved memories, because the database
+    cascaded (now `SET NULL`, migration 0014); "clear all data" left weekly reflections, the profile and
+    ratings behind; deleted preferences came back from the browser; on phones the end of every long page
+    was hidden behind the navigation bar.
 - [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)
 
 ### Phase 3: Accounts and isolation
@@ -191,6 +199,10 @@ first and resumes at **Next**.
   saving disappears next to the embedding itself, while filtering by user could cost it matches.
 - 2026-12-24: Memories and check-ins are no longer cached in the browser. Check-ins that an earlier
   release kept only there are sent to the server once, then the copy is removed.
+- 2026-12-24: "Delete everything" removes the user row, so nothing can be forgotten. Provider statistics
+  name no user and go when nobody is left.
+- 2026-12-24: One endpoint deletes data (`DELETE /api/data`). `DELETE /api/settings` and the `clearAll`
+  and `clearMemories` forms of `DELETE /api/memories` are gone; nothing else used them.
 
 ## Blocked
 

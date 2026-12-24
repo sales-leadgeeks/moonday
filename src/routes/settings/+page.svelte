@@ -1,10 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
-	import { refreshAllStores } from '$lib/stores/refresh';
-	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { uiStore } from '$lib/stores/ui.svelte';
-	import Dialog from '$lib/components/Dialog.svelte';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
 	import CompanionSection from '$lib/components/settings/CompanionSection.svelte';
 	import SafetySection from '$lib/components/settings/SafetySection.svelte';
@@ -14,7 +9,6 @@
 	import ContinuitySection from '$lib/components/settings/ContinuitySection.svelte';
 	import MemorySection from '$lib/components/settings/MemorySection.svelte';
 	import DataSection from '$lib/components/settings/DataSection.svelte';
-	import DangerZoneSection from '$lib/components/settings/DangerZoneSection.svelte';
 
 	let { data, form } = $props<{
 		data: { profile: unknown };
@@ -22,7 +16,6 @@
 	}>();
 
 	let isSubmitting = $state(false);
-	let clearDataDialogOpen = $state(false);
 	let expandedSections = $state({
 		profile: true,
 		companion: false,
@@ -32,8 +25,7 @@
 		memory: false,
 		safety: false,
 		appearance: false,
-		data: false,
-		privacy: false
+		data: false
 	});
 
 	onMount(() => {
@@ -47,30 +39,10 @@
 				memory: true,
 				safety: true,
 				appearance: true,
-				data: true,
-				privacy: true
+				data: true
 			};
 		}
 	});
-
-	/** The profile form keeps what is typed, so it has to start over to show a restored profile. */
-	let profileVersion = $state(0);
-	async function showRestoredData() {
-		await Promise.all([refreshAllStores(), invalidateAll()]);
-		profileVersion++;
-	}
-
-	function handleClearData() {
-		clearDataDialogOpen = true;
-	}
-
-	async function confirmClearData() {
-		if (await settingsStore.clearAllData()) return;
-		uiStore.setNotice(
-			'Your data was not deleted. Check that MOONDAY is running and try again.',
-			'error'
-		);
-	}
 </script>
 
 <div class="space-y-8 select-none w-full">
@@ -85,14 +57,12 @@
 		</p>
 	</div>
 
-	{#key profileVersion}
-		<ProfileSection
-			bind:open={expandedSections.profile}
-			bind:isSubmitting
-			profile={data.profile}
-			{form}
-		/>
-	{/key}
+	<ProfileSection
+		bind:open={expandedSections.profile}
+		bind:isSubmitting
+		profile={data.profile}
+		{form}
+	/>
 	<CompanionSection bind:open={expandedSections.companion} />
 	<SafetySection bind:open={expandedSections.safety} />
 	<AppearanceSection bind:open={expandedSections.appearance} />
@@ -100,15 +70,5 @@
 	<VoiceSection bind:open={expandedSections.voice} />
 	<ContinuitySection bind:open={expandedSections.continuity} />
 	<MemorySection bind:open={expandedSections.memory} />
-	<DataSection bind:open={expandedSections.data} onrestored={showRestoredData} />
-	<DangerZoneSection bind:open={expandedSections.privacy} onClearData={handleClearData} />
+	<DataSection bind:open={expandedSections.data} />
 </div>
-
-<Dialog
-	bind:open={clearDataDialogOpen}
-	title="Permanently clear all local data?"
-	description="This will wipe your conversation logs, check-in history, and saved memories from this browser. This action cannot be undone."
-	variant="destructive"
-	confirmLabel="Clear everything"
-	onconfirm={confirmClearData}
-/>

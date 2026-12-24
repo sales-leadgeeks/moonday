@@ -1,14 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import { databaseAvailable } from './helpers/database';
-import { DELETE, GET, PATCH } from '../routes/api/settings/+server';
-import { closeDatabase } from '../lib/server/db/client';
+import { GET, PATCH } from '../routes/api/settings/+server';
+import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
-import {
-	getOrCreateProfile,
-	getPreferences,
-	resetPreferences
-} from '../lib/server/db/queries/profiles';
+import { getOrCreateProfile, getPreferences } from '../lib/server/db/queries/profiles';
+import { userProfiles } from '../lib/server/db/schema';
 
 /**
  * `/api/settings` (P7.3). DB-gated and re-runnable: it uses the default local
@@ -28,6 +25,7 @@ function settingsEvent(method: string, body?: unknown): SettingsEvent {
 
 describe.skipIf(!databaseAvailable)('/api/settings', () => {
 	let userId: string;
+	const resetPreferences = () => db.update(userProfiles).set({ preferences: {} });
 
 	beforeAll(async () => {
 		userId = (await getOrCreateLocalUser()).id;
@@ -35,11 +33,11 @@ describe.skipIf(!databaseAvailable)('/api/settings', () => {
 	});
 
 	beforeEach(async () => {
-		await resetPreferences(userId);
+		await resetPreferences();
 	});
 
 	afterEach(async () => {
-		await resetPreferences(userId);
+		await resetPreferences();
 	});
 
 	afterAll(async () => {
@@ -86,15 +84,6 @@ describe.skipIf(!databaseAvailable)('/api/settings', () => {
 		expect((await PATCH(settingsEvent('PATCH', { theme: 'light' }))).status).toBe(400);
 		expect((await PATCH(settingsEvent('PATCH', ['x']))).status).toBe(400);
 		expect((await PATCH(settingsEvent('PATCH', '{not json'))).status).toBe(400);
-		expect(await getPreferences(userId)).toEqual({});
-	});
-
-	it('DELETE resets preferences to {}', async () => {
-		await PATCH(settingsEvent('PATCH', { proactiveCheckInsEnabled: false }));
-		expect(await getPreferences(userId)).toEqual({ proactiveCheckInsEnabled: false });
-
-		const response = await DELETE(settingsEvent('DELETE'));
-		expect(response.status).toBe(204);
 		expect(await getPreferences(userId)).toEqual({});
 	});
 });

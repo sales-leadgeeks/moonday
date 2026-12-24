@@ -1,6 +1,7 @@
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
 import { apiJson, apiSend, describeError } from '$lib/api/client';
+import { deleteStoredData } from '$lib/settings/privacy';
 import type { MemoryType } from '$lib/types/memory';
 import { uiStore } from './ui.svelte';
 
@@ -117,7 +118,7 @@ export class MemoryStore {
 
 	async clearAllMemories() {
 		try {
-			await apiSend('/api/memories', { method: 'DELETE', body: { clearMemories: true } });
+			await deleteStoredData(['memories']);
 			this.list = [];
 			return true;
 		} catch (error) {

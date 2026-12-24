@@ -6,7 +6,9 @@ import {
 	DEFAULT_PROVIDER_MODELS,
 	type ProviderName
 } from '$lib/config/provider-defaults';
+import { deleteStoredData } from '$lib/settings/privacy';
 import {
+	DEFAULT_SETTINGS,
 	SETTINGS_STORAGE_KEY,
 	parseSettings,
 	sanitizeEmergencyNumber,
@@ -178,8 +180,18 @@ export class SettingsStore {
 		}
 	}
 
-	/** After the server's data was replaced as a whole. */
+	/**
+	 * After the server's data was replaced or deleted as a whole. What this browser remembers of it goes
+	 * first, or the next sync would write deleted values back. The welcome tour does not start again.
+	 */
 	async reloadPreferences(): Promise<void> {
+		this.cancelScheduledPatch();
+		this.dirty = [];
+		this.persistDirty();
+		this.pending = {};
+		this.persistPending();
+		const { onboardingCompleted } = this;
+		this.applyPreferences({ ...pickSyncedPreferences(DEFAULT_SETTINGS), onboardingCompleted });
 		await this.syncFromServer();
 	}
 
@@ -306,8 +318,7 @@ export class SettingsStore {
 		// A late debounced PATCH must not re-create preferences after the reset.
 		this.cancelScheduledPatch();
 		try {
-			await apiSend(SETTINGS_ENDPOINT, { method: 'DELETE' });
-			await apiSend('/api/memories', { method: 'DELETE', body: { clearAll: true } });
+			await deleteStoredData('everything');
 		} catch (error) {
 			console.error('Failed to clear the data:', error);
 			return false;

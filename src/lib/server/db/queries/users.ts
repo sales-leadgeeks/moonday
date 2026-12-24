@@ -4,6 +4,9 @@ import { users } from '../schema';
 
 export type User = typeof users.$inferSelect;
 
+/** Until the person says who they are. */
+export const DEFAULT_DISPLAY_NAME = 'Local User';
+
 export async function createUser(input: { displayName: string }): Promise<User> {
 	const [user] = await db.insert(users).values(input).returning();
 	return user;
@@ -36,7 +39,8 @@ let creation: Promise<User> | null = null;
 export async function getOrCreateLocalUser(): Promise<User> {
 	const existing = await getLocalUser();
 	if (existing) return existing;
-	creation ??= (async () => (await getLocalUser()) ?? createUser({ displayName: 'Local User' }))();
+	creation ??= (async () =>
+		(await getLocalUser()) ?? createUser({ displayName: DEFAULT_DISPLAY_NAME }))();
 	try {
 		return await creation;
 	} finally {

@@ -3,7 +3,8 @@ import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { saveMemory, clearAllLocalData } from '../lib/server/memory/save';
+import { saveMemory } from '../lib/server/memory/save';
+import { deleteUserData } from '../lib/server/db/queries/user-data';
 import type { CreateMemoryInput } from '../lib/server/db/queries/memories';
 import { retrieveMemories } from '../lib/server/memory/retrieve';
 import { embeddingService } from '../lib/server/ai/embeddings';
@@ -33,7 +34,6 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 
 	afterAll(async () => {
 		if (testUserId) {
-			await clearAllLocalData(testUserId);
 			await db.delete(users).where(eq(users.id, testUserId));
 		}
 		await closeDatabase();
@@ -67,7 +67,7 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 
 		try {
 			// Clear any memories
-			await clearAllLocalData(testUserId);
+			await deleteUserData(testUserId, ['memories']);
 
 			// Save 3 memories
 			const m1 = await saveId({
@@ -142,7 +142,7 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 		};
 
 		try {
-			await clearAllLocalData(testUserId);
+			await deleteUserData(testUserId, ['memories']);
 			const memoryId = await saveId({
 				userId: testUserId,
 				type: 'project_memory',

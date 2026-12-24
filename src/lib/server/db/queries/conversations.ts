@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '../client';
-import { characterProfiles, conversations, memories, messages } from '../schema';
+import { characterProfiles, conversations, messages } from '../schema';
 
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
@@ -95,31 +95,13 @@ export async function updateConversation(
 	return conversation ?? null;
 }
 
-/**
- * Deletes a conversation and its messages. Memories the user approved from it stay: they are
- * detached first, because deleting a memory's source message would delete the memory as well.
- */
+/** Deletes a conversation and its messages. Memories the user approved from it stay. */
 export async function deleteConversation(userId: string, id: string): Promise<boolean> {
-	return db.transaction(async (tx) => {
-		const [conversation] = await tx
-			.select({ id: conversations.id })
-			.from(conversations)
-			.where(owned(userId, id))
-			.limit(1);
-		if (!conversation) return false;
-
-		await tx
-			.update(memories)
-			.set({ sourceMessageId: null })
-			.where(
-				inArray(
-					memories.sourceMessageId,
-					tx.select({ id: messages.id }).from(messages).where(eq(messages.conversationId, id))
-				)
-			);
-		await tx.delete(conversations).where(eq(conversations.id, id));
-		return true;
-	});
+	const deleted = await db
+		.delete(conversations)
+		.where(owned(userId, id))
+		.returning({ id: conversations.id });
+	return deleted.length > 0;
 }
 
 /**

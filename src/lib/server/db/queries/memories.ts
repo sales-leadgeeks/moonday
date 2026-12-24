@@ -113,10 +113,6 @@ export async function deleteMemory(userId: string, id: string) {
 	return result || null;
 }
 
-export async function deleteAllMemories(userId: string): Promise<void> {
-	await db.delete(memories).where(eq(memories.userId, userId));
-}
-
 export async function searchMemories(userId: string, queryEmbedding: number[], limitVal = 20) {
 	const embeddingString = `[${queryEmbedding.join(',')}]`;
 	const distance = sql<number>`${memoryEmbeddings.embedding} <=> ${embeddingString}::vector`;

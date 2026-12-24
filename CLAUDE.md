@@ -153,7 +153,7 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 `speechSynthesis.ts`), `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
-Routes: `/`, `/chat`, `/journal`, `/memories`, `/settings`, with endpoints under `src/routes/api/`.
+Routes: `/`, `/chat`, `/journal`, `/memories`, `/privacy`, `/settings`, with endpoints under `src/routes/api/`.
 Only `/settings` has a server `load`; every other route fetches from the client after mount.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never
@@ -181,7 +181,7 @@ including `src/**/*.{test,spec}.{js,ts}` and excluding `*.svelte.{test,spec}.*`.
   fail with `ECONNREFUSED`; this is environmental, not a code regression. Check against a running
   database before concluding anything is broken.
 
-Playwright runs two projects, `chromium` and `mobile-chrome`, with snapshots in
+Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs that erase shared data, with snapshots in
 `e2e/visual.spec.ts-snapshots/`. Two things to know:
 
 - `PLAYWRIGHT_PORT` defaults to **5180**, the same port as `bun run dev`, and `reuseExistingServer` is

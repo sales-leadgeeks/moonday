@@ -82,7 +82,7 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 		vi.restoreAllMocks();
 	});
 
-	it('should automatically cascade delete memory and its embeddings when the source message is deleted at DB level', async () => {
+	it('keeps an approved memory and its embedding when the source message is deleted at DB level', async () => {
 		// 1. Create a message
 		const [msg] = await db
 			.insert(messages)
@@ -126,15 +126,18 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 		// 4. Delete the message
 		await db.delete(messages).where(eq(messages.id, msg.id));
 
-		// 5. Verify the memory and its embedding are deleted via database cascade
-		const memoryDeleted = await db.select().from(memories).where(eq(memories.id, memory.id));
-		expect(memoryDeleted.length).toBe(0);
-
-		const embeddingDeleted = await db
+		// 5. The memory stays, detached from the message that is gone
+		const [kept] = await db.select().from(memories).where(eq(memories.id, memory.id));
+		expect(kept).toMatchObject({
+			content: 'User prefers TypeScript for scripting.',
+			sourceMessageId: null
+		});
+		const embeddingKept = await db
 			.select()
 			.from(memoryEmbeddings)
 			.where(eq(memoryEmbeddings.memoryId, memory.id));
-		expect(embeddingDeleted.length).toBe(0);
+		expect(embeddingKept.length).toBe(1);
+		await db.delete(memories).where(eq(memories.id, memory.id));
 	});
 
 	it('should successfully sweep associated memories of subsequent deleted messages during timeline truncation / edit', async () => {

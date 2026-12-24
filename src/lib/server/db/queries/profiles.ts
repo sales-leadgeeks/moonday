@@ -74,8 +74,3 @@ export async function updatePreferences(
 		return merged;
 	});
 }
-
-/** Resets the stored preferences to `{}`. */
-export async function resetPreferences(userId: string): Promise<void> {
-	await db.update(userProfiles).set({ preferences: {} }).where(eq(userProfiles.id, userId));
-}

@@ -1,6 +1,3 @@
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { conversations, dailyReflections, memories, moodLogs } from '../db/schema';
 import {
 	createMemory,
 	getMemoriesByUserId,
@@ -88,15 +85,4 @@ export async function saveMemory(input: CreateMemoryInput): Promise<SaveMemoryRe
 	const memory = await createMemory(input);
 	if (embedding) await indexMemory(memory.id, embedding);
 	return { saved: true, memory };
-}
-
-/** Deletes the user's conversations, moods, memories and reflections. */
-export async function clearAllLocalData(userId: string): Promise<void> {
-	await db.transaction(async (tx) => {
-		await tx.delete(dailyReflections).where(eq(dailyReflections.userId, userId));
-		await tx.delete(moodLogs).where(eq(moodLogs.userId, userId));
-		// Embeddings go with their memories, messages and feedback with their conversations.
-		await tx.delete(memories).where(eq(memories.userId, userId));
-		await tx.delete(conversations).where(eq(conversations.userId, userId));
-	});
 }

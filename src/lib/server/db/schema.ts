@@ -143,11 +143,12 @@ export const memories = pgTable(
 		content: encryptedText('content').notNull(),
 		importance: integer('importance').notNull(), // 1 to 10
 		confidence: real('confidence').notNull(), // 0.0 to 1.0
+		// The user approved the memory itself, so it outlives the conversation it came from.
 		sourceConversationId: uuid('source_conversation_id').references(() => conversations.id, {
 			onDelete: 'set null'
 		}),
 		sourceMessageId: uuid('source_message_id').references(() => messages.id, {
-			onDelete: 'cascade'
+			onDelete: 'set null'
 		}),
 		lastReferencedAt: timestamp('last_referenced_at'),
 		isSensitive: boolean('is_sensitive').default(false).notNull(),

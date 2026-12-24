@@ -47,6 +47,9 @@
 	const nothingToDo = $derived(
 		preview !== null && mode === 'merge' && describe(preview, 'added') === ''
 	);
+	const announcement = $derived(
+		result ?? (nothingToDo ? 'You already have everything in this backup.' : '')
+	);
 	/** The last column says what matters for the chosen way of restoring. */
 	const lastColumn = $derived(
 		mode === 'merge'
@@ -214,8 +217,8 @@
 	{#if error}
 		<p role="alert" class="text-xs text-soft-red">{error}</p>
 	{/if}
-	<p role="status" class="text-xs text-pale-silver empty:hidden">
-		{result ?? (nothingToDo ? 'You already have everything in this backup.' : '')}
+	<p role="status" class="text-xs text-pale-silver {announcement ? '' : 'sr-only'}">
+		{announcement}
 	</p>
 </div>
 

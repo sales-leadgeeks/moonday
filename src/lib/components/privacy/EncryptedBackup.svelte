@@ -49,7 +49,12 @@
 		class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 		>{isWorking ? 'Encrypting…' : 'Download encrypted backup'}</button
 	>
-	<p role="status" class="text-xs {status?.failed ? 'text-soft-red' : 'text-pale-silver'}">
+	<p
+		role="status"
+		class="text-xs {status ? '' : 'sr-only'} {status?.failed
+			? 'text-soft-red'
+			: 'text-pale-silver'}"
+	>
 		{status?.text ?? ''}
 	</p>
 </form>

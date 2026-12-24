@@ -72,7 +72,8 @@ Use the dark green-navy foundation across all screens. Cyan communicates active 
 - **Chat / Reflections:** prioritize messages and composer; show thinking, speech, memory use, and steering without crowding the transcript.
 - **Journal:** present daily/weekly reflection and mood trends as narrative aids, not clinical charts.
 - **Memories:** make search, type, importance, sensitivity, edit, and deletion understandable.
-- **Settings:** group personality, provider, voice, memory, privacy, and destructive controls progressively.
+- **Settings:** group personality, provider, voice, and memory controls progressively.
+- **Privacy:** say plainly what is kept, who else sees it, and for how long; export, restore, and delete from the same page.
 
 ## Moon avatar
 

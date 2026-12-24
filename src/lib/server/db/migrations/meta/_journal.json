@@ -99,6 +99,13 @@
       "when": 1798122563962,
       "tag": "0013_utc_times",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798124828080,
+      "tag": "0014_keep_approved_memories",
+      "breakpoints": true
     }
   ]
 }

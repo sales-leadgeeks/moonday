@@ -2,14 +2,12 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, notFound, userRoute } from '$lib/server/http';
 import {
-	deleteAllMemories,
 	deleteMemory,
 	getMemoriesByUserId,
 	getMemory,
 	updateMemory
 } from '$lib/server/db/queries/memories';
 import {
-	clearAllLocalData,
 	embedMemory,
 	indexMemory,
 	saveMemory,
@@ -30,11 +28,6 @@ const createSchema = memoryFields.extend({
 	sourceMessageId: z.uuid().nullish()
 });
 const updateSchema = memoryFields.partial().extend({ id: z.uuid() });
-const deleteSchema = z.union([
-	z.object({ clearAll: z.literal(true) }),
-	z.object({ clearMemories: z.literal(true) }),
-	z.object({ id: z.uuid() })
-]);
 
 const REJECTIONS: Record<MemoryRejection, [status: number, code: string, message: string]> = {
 	confidence_threshold: [
@@ -100,18 +93,10 @@ export const DELETE = userRoute(
 	{
 		operation: 'memories.delete',
 		rateLimit: 'write',
-		body: deleteSchema,
+		body: z.object({ id: z.uuid() }),
 		failure: { code: 'DATABASE_ERROR', message: 'The memory could not be deleted.' }
 	},
 	async ({ user, body }) => {
-		if ('clearAll' in body) {
-			await clearAllLocalData(user.id);
-			return json({ success: true, message: 'All local data cleared successfully.' });
-		}
-		if ('clearMemories' in body) {
-			await deleteAllMemories(user.id);
-			return json({ success: true, message: 'All saved memories were cleared.' });
-		}
 		const deleted = await deleteMemory(user.id, body.id);
 		if (!deleted) throw notFound('Memory');
 		return json({ success: true, deleted });

@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { sentAfter } from '$lib/server/db/queries/messages';
-import { conversations, memories, messages } from '$lib/server/db/schema';
+import { conversations, messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
 import type { AIProviderName, ChatStreamChunk, GenerateChatResult } from '$lib/server/ai/types';
 import {
@@ -158,10 +158,6 @@ export async function persistCompletedAssistantTurn({
 				);
 			const replacedIds = replaced.map(({ id }) => id);
 			if (replacedIds.length > 0) {
-				await tx
-					.update(memories)
-					.set({ sourceMessageId: null })
-					.where(inArray(memories.sourceMessageId, replacedIds));
 				await tx.delete(messages).where(inArray(messages.id, replacedIds));
 			}
 		}

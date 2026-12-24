@@ -13,8 +13,7 @@ import {
 	users
 } from '../schema';
 import {
-	deleteUserData,
-	OWNED_TABLES,
+	deleteSections,
 	ownedTable,
 	type OwnedSection,
 	type SectionCounts,
@@ -94,10 +93,7 @@ class Restore {
 
 	async run(): Promise<RestoreReport> {
 		const { backup, mode, tx, userId } = this;
-		const removed =
-			mode === 'replace'
-				? await deleteUserData(tx, userId, Object.keys(OWNED_TABLES) as OwnedSection[])
-				: null;
+		const removed = mode === 'replace' ? await deleteSections(tx, userId) : null;
 
 		const conversationIds = await this.conversations();
 		const messageIds = await this.messages(conversationIds);

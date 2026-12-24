@@ -5,14 +5,11 @@ import { seedSettings } from './helpers/settings-seed';
 
 const PASSPHRASE = 'tidal pools at dusk';
 
-async function openDataSection(page: Page) {
-	const synced = page.waitForResponse((response) => response.url().endsWith('/api/settings'));
-	await page.goto('/settings');
-	await synced;
-	// Collapsed on small screens.
-	const section = page.locator('details', { has: page.getByText('Your data', { exact: true }) });
-	if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
-	return section;
+async function openPrivacyPage(page: Page) {
+	const loaded = page.waitForResponse((response) => response.url().endsWith('/api/data'));
+	await page.goto('/privacy');
+	await loaded;
+	return page.locator('main');
 }
 
 test('an encrypted backup brings a deleted conversation back', async ({ page }, testInfo) => {
@@ -23,7 +20,7 @@ test('an encrypted backup brings a deleted conversation back', async ({ page }, 
 		.toEqual(['assistant', 'user', 'assistant']);
 	const before = await savedMessages(page, conversationId);
 
-	let section = await openDataSection(page);
+	let section = await openPrivacyPage(page);
 	await section.getByLabel('Passphrase for an encrypted backup').fill(PASSPHRASE);
 	const downloading = page.waitForEvent('download');
 	await section.getByRole('button', { name: 'Download encrypted backup' }).click();
@@ -36,7 +33,7 @@ test('an encrypted backup brings a deleted conversation back', async ({ page }, 
 	const deleted = await page.request.delete(`/api/conversations/${conversationId}`);
 	expect(deleted.ok()).toBe(true);
 
-	section = await openDataSection(page);
+	section = await openPrivacyPage(page);
 	await section.getByLabel('Choose a backup file').setInputFiles(file);
 	const passphrase = section.getByLabel('Passphrase of this backup');
 	await passphrase.fill('not the passphrase');
@@ -70,7 +67,7 @@ test('an encrypted backup brings a deleted conversation back', async ({ page }, 
 
 test('a file that is not a backup is refused with a reason', async ({ page }) => {
 	await seedSettings(page, { proactiveCheckInsEnabled: false });
-	const section = await openDataSection(page);
+	const section = await openPrivacyPage(page);
 	const choose = (name: string, content: string) =>
 		section
 			.getByLabel(/Choose (a backup|another) file/)

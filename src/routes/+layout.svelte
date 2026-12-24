@@ -158,7 +158,9 @@
 		<nav class="flex-1 space-y-1.5 mt-3">
 			{#each navItems as item (item.href)}
 				{@const isActive = matchesRoute(currentPath, item.href)}
-				{@const isHighlighted = matchesRoute(highlightPath, item.href)}
+				{@const isHighlighted =
+					matchesRoute(highlightPath, item.href) ||
+					(item.href === '/settings' && matchesRoute(highlightPath, '/privacy'))}
 				<a
 					href={resolveRoute(item.href)}
 					aria-current={isActive ? 'page' : undefined}
@@ -178,7 +180,11 @@
 		<!-- Bottom Footer / Info -->
 		<div class="mt-auto border-t border-cyan-glow/10 pt-4">
 			<p class="text-xs leading-relaxed text-slate-gray">
-				Private by design<br />
+				<a
+					href={resolveRoute('/privacy')}
+					class="underline decoration-slate-gray/40 underline-offset-4 transition-colors hover:text-soft-white"
+					>Private by design</a
+				><br />
 				<span class="text-pale-silver">Your orbit, your pace.</span>
 			</p>
 		</div>
@@ -211,10 +217,12 @@
 			? 'pb-[calc(4rem+env(safe-area-inset-bottom))]'
 			: 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'}"
 	>
+		<!-- Chat fits the screen and scrolls inside itself. Every other page keeps its full height, or the
+		     space kept free for the bottom navigation would not come after its end. -->
 		<div
-			class="mx-auto flex min-h-0 w-full flex-1 flex-col {isChatRoute
-				? 'max-w-[1800px] p-0 md:p-5'
-				: 'max-w-4xl px-4 py-4 sm:px-6 md:px-8 md:py-8'}"
+			class="mx-auto flex w-full flex-col {isChatRoute
+				? 'min-h-0 max-w-[1800px] flex-1 p-0 md:p-5'
+				: 'max-w-4xl flex-[1_0_auto] px-4 py-4 sm:px-6 md:px-8 md:py-8'}"
 		>
 			{@render children()}
 		</div>
@@ -253,7 +261,9 @@
 	>
 		{#each navItems as item (item.href)}
 			{@const isActive = matchesRoute(currentPath, item.href)}
-			{@const isHighlighted = matchesRoute(highlightPath, item.href)}
+			{@const isHighlighted =
+				matchesRoute(highlightPath, item.href) ||
+				(item.href === '/settings' && matchesRoute(highlightPath, '/privacy'))}
 			<a
 				href={resolveRoute(item.href)}
 				aria-current={isActive ? 'page' : undefined}

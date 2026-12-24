@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const playwrightPort = process.env.PLAYWRIGHT_PORT || '5180';
 const playwrightBaseUrl = `http://127.0.0.1:${playwrightPort}`;
 
+const DELETES_DATA = /privacy\.spec\.ts$/;
+
 /**
  * Playwright configuration for MOONDAY E2E and Visual Regression Testing.
  */
@@ -38,11 +40,20 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'chromium',
+			testIgnore: DELETES_DATA,
 			use: { ...devices['Desktop Chrome'] }
 		},
 		{
 			name: 'mobile-chrome',
+			testIgnore: DELETES_DATA,
 			use: { ...devices['Pixel 5'] }
+		},
+		{
+			// All specs share one server, so the ones that delete everything wait for the others.
+			name: 'deletion',
+			testMatch: DELETES_DATA,
+			dependencies: ['chromium', 'mobile-chrome'],
+			use: { ...devices['Desktop Chrome'] }
 		}
 	],
 	webServer: {

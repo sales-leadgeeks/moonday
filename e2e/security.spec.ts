@@ -61,11 +61,11 @@ test('another website cannot read or change anything', async ({ page, baseURL })
 				);
 			return {
 				read: await attempt('/api/memories'),
-				change: await attempt('/api/memories', {
+				change: await attempt('/api/data', {
 					method: 'DELETE',
 					// A form-like type is sent without asking first.
 					headers: { 'Content-Type': 'text/plain' },
-					body: '{"clearAll":true}'
+					body: '{"everything":true}'
 				}),
 				simplePost: await fetch(target + '/api/conversations', {
 					method: 'POST',

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { eq, getTableColumns } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
+import { insertFullUser } from './helpers/full-user';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { collectUserExport } from '../lib/server/db/queries/export';
 import { restoreBackup } from '../lib/server/db/queries/restore';
@@ -13,7 +14,6 @@ import {
 	memories,
 	messages,
 	moodLogs,
-	responseFeedback,
 	userProfiles,
 	users,
 	weeklyReflections
@@ -166,7 +166,6 @@ describe('passphrase protection', () => {
 });
 
 describe.skipIf(!databaseAvailable)('restore', () => {
-	const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 8, minute));
 	let characterId: string;
 	const created: string[] = [];
 
@@ -176,108 +175,9 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		return user.id;
 	}
 
-	/** A user with something in every column that is exported. */
-	async function createFullUser(): Promise<string> {
-		const userId = await createUser('Mira');
-		await db.insert(userProfiles).values({
-			id: userId,
-			name: 'Mira',
-			bio: 'Grows tomatoes',
-			occupation: 'Gardener',
-			communicationStyle: { tone: 'Analytical', formality: 'Professional' },
-			preferences: { proactiveCheckInTime: 'evening' }
-		});
-		const [long, short] = await db
-			.insert(conversations)
-			.values([
-				{
-					userId,
-					title: 'Harvest',
-					summary: 'Talked about the garden.',
-					activeCharacterId: characterId,
-					memoryExtractionEnabled: false,
-					lastEmotionLabel: 'calm',
-					lastMoodScore: 2,
-					createdAt: at(0),
-					updatedAt: at(30)
-				},
-				{ userId, createdAt: at(1), updatedAt: at(1) }
-			])
-			.returning();
-		// All in the same millisecond: only the order tells them apart.
-		const rows = await db
-			.insert(messages)
-			.values(
-				Array.from({ length: 12 }, (_, index) => ({
-					id: `50000000-0000-4000-8000-0000000000${String(index).padStart(2, '0')}`,
-					conversationId: long.id,
-					role: index % 2 ? 'assistant' : 'user',
-					content: `Line ${index} 🌿\nwith a second line`,
-					provider: index % 2 ? 'groq' : null,
-					model: index % 2 ? 'test-model' : null,
-					emotionLabel: index % 2 ? null : 'calm',
-					moodScore: index % 2 ? null : 1,
-					emotionConfidence: index % 2 ? null : 0.73,
-					createdAt: at(2)
-				}))
-			)
-			.returning();
-		await db.insert(messages).values({ conversationId: short.id, role: 'user', content: 'Alone' });
-		await db.insert(responseFeedback).values({
-			userId,
-			messageId: rows[1].id,
-			feedbackType: 'helpful',
-			provider: 'groq',
-			model: 'test-model'
-		});
-		await db.insert(memories).values([
-			{
-				userId,
-				type: 'preference',
-				title: 'Tomatoes',
-				content: 'Mira is proud of her tomatoes.',
-				importance: 7,
-				confidence: 0.85,
-				sourceConversationId: long.id,
-				sourceMessageId: rows[0].id,
-				lastReferencedAt: at(20)
-			},
-			{
-				userId,
-				type: 'emotional_pattern',
-				title: 'Rain',
-				content: 'Rainy days make Mira tired.',
-				importance: 4,
-				confidence: 0.75,
-				isSensitive: true
-			}
-		]);
-		await db.insert(moodLogs).values({
-			userId,
-			moodLabel: 'calm',
-			moodScore: 2,
-			energyLevel: 3,
-			stressLevel: 1,
-			note: 'Slept well'
-		});
-		await db.insert(dailyReflections).values({
-			userId,
-			date: '2026-10-01',
-			moodSummary: 'Calm',
-			emotionalSummary: 'A quiet day',
-			importantEvents: 'First harvest',
-			suggestedFocus: 'Rest'
-		});
-		await db.insert(weeklyReflections).values({
-			userId,
-			weekStart: '2026-09-28',
-			summary: 'A good week',
-			whatHelped: 'The garden',
-			whatFeltHeavy: 'Little',
-			suggestedFocus: 'More of it',
-			status: 'corrected',
-			correction: 'It was a great week'
-		});
+	async function createFullUser() {
+		const userId = await insertFullUser(characterId);
+		created.push(userId);
 		return userId;
 	}
 
