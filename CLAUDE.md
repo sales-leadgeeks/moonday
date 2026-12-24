@@ -201,6 +201,9 @@ adds replies to `ConversationStore` (`chat/conversation-store.svelte.ts`). Send,
 stored message is answered again, an unsent one is sent again, never both. Open tabs tell each other
 which conversation changed over a `BroadcastChannel`; only IDs travel over it.
 
+What covers the page is `Modal`, `Dialog` or `Drawer` (the browser's own modal dialog); menus are `Popover`.
+`e2e/accessibility.spec.ts` has to know a new page or dialog (`docs/accessibility.md`).
+
 The `/chat` and `/settings` pages are thin shells over components in `src/lib/components/chat/` and
 `src/lib/components/settings/`; scroll and voice-playback logic live in `src/lib/chat/*.svelte.ts`.
 Synced check-in preferences (five keys, in `user_profiles.preferences`) go through `/api/settings`;

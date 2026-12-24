@@ -41,8 +41,8 @@ export const memories = messages({
 		id: 'Simpan yang lebih cocok, atau keduanya.'
 	},
 	keepOnlyNamed: {
-		en: (title: string, content: string) => `Keep only “${title}”: ${content}`,
-		id: (title, content) => `Simpan hanya “${title}”: ${content}`
+		en: (title: string, content: string) => `Keep only this: “${title}”, ${content}`,
+		id: (title, content) => `Simpan ini saja: “${title}”, ${content}`
 	},
 	keepOnly: { en: 'Keep only this', id: 'Simpan ini saja' },
 	moreSimilar: {
@@ -118,5 +118,6 @@ export const memories = messages({
 	openAgainNamed: {
 		en: (title: string) => `Open again: ${title}`,
 		id: (title) => `Buka lagi: ${title}`
-	}
+	},
+	rememberThis: { en: 'Remember this', id: 'Ingat ini' }
 });

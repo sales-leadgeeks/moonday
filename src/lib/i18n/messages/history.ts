@@ -5,7 +5,6 @@ export const history = messages({
 	leftOpen: { en: 'The thoughts we left open', id: 'Pikiran yang masih terbuka' },
 	startNew: { en: 'Start a new conversation', id: 'Mulai percakapan baru' },
 	titleField: { en: 'Conversation title', id: 'Judul percakapan' },
-	openNamed: { en: (title: string) => `Open ${title}`, id: (title) => `Buka ${title}` },
 	rename: { en: 'Rename conversation', id: 'Ganti judul percakapan' },
 	renameNamed: { en: (title: string) => `Rename ${title}`, id: (title) => `Ganti judul ${title}` },
 	deleteOne: { en: 'Delete conversation', id: 'Hapus percakapan' },
@@ -20,5 +19,6 @@ export const history = messages({
 		id: 'Setiap percakapan punya alurnya sendiri. MOONDAY hanya menyarankan ingatan; kamu yang memutuskan apa yang disimpan.'
 	},
 	startOne: { en: 'Start a conversation', id: 'Mulai percakapan' },
-	quietSpace: { en: 'A quiet space to begin.', id: 'Ruang tenang untuk memulai.' }
+	quietSpace: { en: 'A quiet space to begin.', id: 'Ruang tenang untuk memulai.' },
+	deleteTitle: { en: (title: string) => `Delete “${title}”?`, id: (title) => `Hapus “${title}”?` }
 });

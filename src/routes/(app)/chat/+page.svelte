@@ -27,14 +27,13 @@
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
 	import ChatThread from '$lib/components/chat/ChatThread.svelte';
 	import CompanionContextDrawer from '$lib/components/chat/CompanionContextDrawer.svelte';
-	import MobileHistoryDrawer, {
-		setHistoryDrawer
-	} from '$lib/components/chat/MobileHistoryDrawer.svelte';
+	import MobileHistoryDrawer from '$lib/components/chat/MobileHistoryDrawer.svelte';
 
 	let scrollContainer = $state<HTMLDivElement | null>(null);
 	let threadContent = $state<HTMLDivElement | null>(null);
 	let drawerOpen = $state(false);
 	let historyPanelOpen = $state(true);
+	let historyDrawerOpen = $state(false);
 	let clearChatDialogOpen = $state(false);
 	let dailyPromptDismissed = $state(false);
 	let dailyContinuity = $state<DailyContinuity | null>(null);
@@ -105,7 +104,10 @@
 
 	// The open conversation is part of the address, so a reload or a link comes back to it.
 	// Also when the page is open already and only the address changes, for example from the search.
+	/** The router cannot change the address while the page is still starting. */
+	let hasArrived = $state(false);
 	afterNavigate(({ to }) => {
+		hasArrived = true;
 		const conversationId = to?.url.searchParams.get('conversation');
 		const messageId = to?.url.searchParams.get('message');
 		if (!conversationId) {
@@ -127,7 +129,7 @@
 	});
 	$effect(() => {
 		const id = chatStore.activeConversation?.id;
-		if (!id) return;
+		if (!id || !hasArrived) return;
 		// Only when another conversation is opened. A new address is an order to open one, not a mistake.
 		untrack(() => {
 			if (page.url.searchParams.get('conversation') === id) return;
@@ -213,7 +215,7 @@
 
 	function handleSelectChat(id: string) {
 		chatStore.selectConversation(id);
-		setHistoryDrawer(false);
+		historyDrawerOpen = false;
 		scrollToBottom('auto');
 	}
 
@@ -221,9 +223,11 @@
 	let activeCompanionName = $derived(characterStore.activeCharacter.name);
 </script>
 
-<div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
-	<input id="conversation-history-toggle" type="checkbox" class="peer sr-only xl:hidden" />
+<svelte:head>
+	<title>{t.app.navChat} · MOONDAY</title>
+</svelte:head>
 
+<div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
 	{#if historyPanelOpen}
 		<aside
 			class="ambient-panel hidden min-h-0 w-[280px] flex-shrink-0 overflow-hidden rounded-[2rem] xl:block"
@@ -245,7 +249,7 @@
 			bind:drawerOpen
 			bind:breatheOpen={uiStore.breatheOpen}
 			onSummary={() => chatStore.createConversationArtifacts()}
-			onToggleHistoryDrawer={() => setHistoryDrawer(true)}
+			bind:historyDrawerOpen
 		/>
 
 		<ChatNotices
@@ -305,7 +309,7 @@
 		</div>
 	</div>
 
-	<MobileHistoryDrawer onSelect={handleSelectChat} />
+	<MobileHistoryDrawer bind:open={historyDrawerOpen} onSelect={handleSelectChat} />
 
 	<!-- Right Drawer (Remembered Context / Memories & Settings Drawer) -->
 	<CompanionContextDrawer

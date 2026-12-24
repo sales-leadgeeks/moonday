@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
+	import Dialog from '$lib/components/Dialog.svelte';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { Edit3, MessageCircle, Plus, Trash2 } from 'lucide-svelte';
 	import { conversationPreview, formatConversationDate } from '$lib/conversationPresentation';
@@ -16,6 +17,9 @@
 
 	let renameId = $state<string | null>(null);
 	let renameValue = $state('');
+	let toDelete = $state.raw<Conversation | null>(null);
+	let deleteOpen = $state(false);
+	let list = $state<HTMLDivElement | null>(null);
 
 	function handleSelect(id: string) {
 		chatStore.selectConversation(id);
@@ -35,13 +39,28 @@
 	async function saveRename() {
 		if (renameId && renameValue.trim()) {
 			const renamed = await chatStore.updateConversationTitle(renameId, renameValue.trim());
-			if (renamed) renameId = null;
+			if (renamed) await endRename();
+		}
+	}
+
+	/** Where the field was, there is the conversation again, and it has the focus. */
+	async function endRename() {
+		const id = renameId;
+		const hadFocus = list?.contains(document.activeElement);
+		renameId = null;
+		await tick();
+		if (id && hadFocus) {
+			list?.querySelector<HTMLElement>(`[data-conversation="${CSS.escape(id)}"]`)?.focus();
 		}
 	}
 
 	async function handleRenameKeyDown(event: KeyboardEvent) {
 		if (event.key === 'Enter') await saveRename();
-		if (event.key === 'Escape') renameId = null;
+		if (event.key !== 'Escape') return;
+		// The drawer around it stays open.
+		event.preventDefault();
+		event.stopPropagation();
+		await endRename();
 	}
 
 	async function createConversation() {
@@ -55,7 +74,7 @@
 >
 	<div class="mb-4 flex items-center justify-between gap-3">
 		<div>
-			<p class="font-display text-sm font-semibold text-soft-white">{t.history.recentMoments}</p>
+			<h2 class="font-display text-sm font-semibold text-soft-white">{t.history.recentMoments}</h2>
 			<p class="mt-0.5 text-xs text-slate-gray">{t.history.leftOpen}</p>
 		</div>
 		<div class="flex items-center gap-1">
@@ -72,7 +91,7 @@
 		</div>
 	</div>
 
-	<div class="flex-1 space-y-2 overflow-y-auto pr-1">
+	<div bind:this={list} class="flex-1 space-y-2 overflow-y-auto pr-1">
 		{#each chatStore.conversations as conversation (conversation.id)}
 			{@const isActive = chatStore.activeId === conversation.id}
 			<article
@@ -88,14 +107,18 @@
 						onblur={saveRename}
 						onkeydown={handleRenameKeyDown}
 						aria-label={t.history.titleField}
+						{@attach (field) => {
+							field.focus();
+							field.select();
+						}}
 						class="w-full rounded-lg border border-cyan-glow/40 bg-deep-navy px-2 py-1.5 text-sm text-soft-white"
 					/>
 				{:else}
 					<button
 						type="button"
 						onclick={() => handleSelect(conversation.id)}
-						class="block w-full pr-12 text-left"
-						aria-label={t.history.openNamed(conversation.title)}
+						data-conversation={conversation.id}
+						class="block w-full pr-12 text-left [@media(hover:none)]:pr-24"
 					>
 						<span class="line-clamp-2 text-sm font-semibold leading-5 text-pale-silver">
 							{conversation.title}
@@ -109,7 +132,7 @@
 					</button>
 
 					<div
-						class="absolute right-2 top-2 flex gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+						class="absolute right-2 top-2 flex gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
 					>
 						<button
 							type="button"
@@ -123,7 +146,10 @@
 						{#if chatStore.conversations.length > 1}
 							<button
 								type="button"
-								onclick={() => chatStore.deleteConversation(conversation.id)}
+								onclick={() => {
+									toDelete = conversation;
+									deleteOpen = true;
+								}}
 								class="icon-button h-11 w-11 text-slate-gray md:h-7 md:w-7 hover:text-soft-red"
 								title={t.history.deleteOne}
 								aria-label={t.history.deleteNamed(conversation.title)}
@@ -155,6 +181,15 @@
 		{/each}
 	</div>
 </div>
+
+<Dialog
+	bind:open={deleteOpen}
+	title={t.history.deleteTitle(toDelete?.title ?? '')}
+	description={t.chat.clearDescription}
+	variant="destructive"
+	confirmLabel={t.common.delete}
+	onconfirm={() => toDelete && void chatStore.deleteConversation(toDelete.id)}
+/>
 
 <style>
 	/* Declare Tailwind's layer order here too: in dev this sheet can be injected before

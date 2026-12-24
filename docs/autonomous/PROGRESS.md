@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.4 WCAG 2.2 AA.
+5.5 Voice.
 
 ## Environment notes
 
@@ -298,7 +298,15 @@ first and resumes at **Next**.
   - Check-in notes are found by the search, and what is found opens on its day.
   - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
   - Known gap: days are cut at midnight UTC, not at the user's midnight.
-- [ ] 5.4 WCAG 2.2 AA with axe checks
+- [x] 5.4 WCAG 2.2 AA
+  - axe on every page and main dialog, in both themes and both sizes, plus checks of the keyboard, focus marks,
+    320 pixels, 200%, reduced motion and announcements (`e2e/accessibility.spec.ts`, `docs/accessibility.md`).
+  - Dialogs and drawers are the browser's own modal dialogs. The conversation list on phones had been a hidden
+    checkbox, and the companion drawer had let the focus walk behind it.
+  - Deleting a conversation from the list asks first, and the buttons for it can be seen on touch screens.
+  - Errors stay until dismissed. They had gone after four seconds.
+  - Fixed on the way: the chat page sometimes failed to start, because it changed the address before the router
+    was ready; every page had the same title; "Remember this" and "Save changes" were English for everyone.
 - [ ] 5.5 Voice consistency
 - [ ] 5.6 Moon avatar transitions
 - [ ] 5.7 Offline and drafts
@@ -371,6 +379,7 @@ first and resumes at **Next**.
   a shared account on two devices may well be read in two languages.
 - 2026-12-24: Titles, reflections and greetings are stored in the language they were written in and are not
   translated later. They are the user's data by then.
+- 2026-12-24: `@axe-core/playwright` (MPL-2.0) is a development dependency only; nothing of it ships.
 
 ## Blocked
 
@@ -378,6 +387,7 @@ Nothing yet.
 
 ## Needs a human
 
+- A walk through the main pages with real screen readers (`docs/accessibility.md`).
 - **CI does not run.** The repository is a fork, and GitHub holds Actions on forks until the owner
   enables them in the Actions tab (Actions → "I understand my workflows, go ahead and enable them").
   Until then every CI step is run locally against PostgreSQL 16 with the CI environment.

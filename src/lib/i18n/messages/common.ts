@@ -36,5 +36,6 @@ export const common = messages({
 	tryAgain: { en: 'Try again', id: 'Coba lagi' },
 	confirm: { en: 'Confirm', id: 'Konfirmasi' },
 	close: { en: 'Close', id: 'Tutup' },
-	undo: { en: 'Undo', id: 'Urungkan' }
+	undo: { en: 'Undo', id: 'Urungkan' },
+	saveChanges: { en: 'Save changes', id: 'Simpan perubahan' }
 });

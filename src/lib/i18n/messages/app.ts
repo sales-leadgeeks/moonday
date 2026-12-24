@@ -36,5 +36,7 @@ export const app = messages({
 	yourOrbit: { en: 'Your orbit, your pace.', id: 'Orbitmu, langkahmu.' },
 	signOut: { en: 'Sign out', id: 'Keluar' },
 	dismissNotification: { en: 'Dismiss notification', id: 'Tutup pemberitahuan' },
-	title: { en: 'MOONDAY - AI Emotional Companion', id: 'MOONDAY - Pendamping Emosional AI' }
+	title: { en: 'MOONDAY - AI Emotional Companion', id: 'MOONDAY - Pendamping Emosional AI' },
+	skipToContent: { en: 'Skip to the content', id: 'Langsung ke isi' },
+	mainNavigation: { en: 'Main', id: 'Utama' }
 });

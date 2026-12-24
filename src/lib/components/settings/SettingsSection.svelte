@@ -53,7 +53,7 @@
 		{#if summary}
 			{@render summary()}
 		{:else}
-			<span class="text-sm font-bold {titleColor} uppercase tracking-wider">{title}</span>
+			<h2 class="text-sm font-bold {titleColor} uppercase tracking-wider">{title}</h2>
 		{/if}
 		{#if icon}
 			{@render icon()}

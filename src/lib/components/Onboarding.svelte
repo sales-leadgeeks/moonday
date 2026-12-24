@@ -48,9 +48,12 @@
 		<p class="text-xs font-semibold tracking-wide text-slate-gray uppercase">
 			{t.onboarding.step(stepIndex + 1, copy.steps.length)}
 		</p>
-		{#each step.paragraphs as paragraph (paragraph)}
-			<p>{paragraph}</p>
-		{/each}
+		<!-- The focus stays on "Next", so the new step has to speak for itself. -->
+		<div class="space-y-3" aria-live="polite">
+			{#each step.paragraphs as paragraph (paragraph)}
+				<p>{paragraph}</p>
+			{/each}
+		</div>
 
 		{#if step.id === 'memory'}
 			<a
@@ -89,7 +92,7 @@
 	</div>
 
 	{#snippet footer({ confirm, cancel })}
-		<!-- "Next" comes first in the DOM so Dialog focuses it on open. -->
+		<!-- "Next" comes first in the DOM, so it has the focus when the tour opens. -->
 		<div class="flex flex-wrap items-center gap-3">
 			<button
 				bind:this={nextButton}

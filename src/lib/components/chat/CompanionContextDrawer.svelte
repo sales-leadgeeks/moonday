@@ -3,6 +3,7 @@
 	import { resolveRoute } from '$app/paths';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
+	import Drawer from '$lib/components/Drawer.svelte';
 	import ProviderSelector from '$lib/components/ProviderSelector.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { X } from 'lucide-svelte';
@@ -24,14 +25,15 @@
 	});
 </script>
 
-{#if open}
-	<div
-		class="ambient-panel absolute inset-y-0 right-0 z-30 flex w-full animate-[slideIn_0.3s_ease-out] flex-col rounded-3xl p-6 shadow-2xl sm:w-80 sm:rounded-r-none sm:rounded-l-3xl"
-	>
-		<div
-			class="flex justify-between items-center pb-4 border-b border-slate-gray/10 mb-6 select-none"
-		>
-			<h3 class="font-display font-bold text-soft-white text-md">{t.chat.companionContext}</h3>
+<Drawer
+	bind:open
+	side="right"
+	label={t.chat.companionContext}
+	class="w-screen bg-surface-raised sm:w-80"
+>
+	<div class="flex h-full flex-col p-6">
+		<div class="flex justify-between items-center pb-4 border-b border-slate-gray/10 mb-6">
+			<h2 class="font-display font-bold text-soft-white">{t.chat.companionContext}</h2>
 			<button
 				type="button"
 				onclick={() => (open = false)}
@@ -44,7 +46,7 @@
 		</div>
 
 		<!-- Drawer Scrollable Content -->
-		<div class="flex-1 overflow-y-auto space-y-6 pr-1 select-none">
+		<div class="flex-1 overflow-y-auto space-y-6 pr-1">
 			<!-- Recalled Memories Panel -->
 			<div class="space-y-3">
 				<div
@@ -146,14 +148,14 @@
 						aria-label={t.chat.toggleMemories}
 						aria-pressed={activeConv?.memoryExtractionEnabled !== false}
 						disabled={!activeConv}
-						class="w-9 h-5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
+						class="w-11 h-6 shrink-0 rounded-full p-0.5 transition-colors duration-300 cursor-pointer disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
 						false
 							? 'bg-cyan-glow'
 							: 'bg-slate-gray/30'}"
 					>
 						<div
-							class="h-4 w-4 rounded-full border border-cyan-glow/35 bg-deep-navy transition-transform duration-300"
-							class:translate-x-4={activeConv?.memoryExtractionEnabled !== false}
+							class="h-5 w-5 rounded-full border border-cyan-glow/35 bg-deep-navy transition-transform duration-300"
+							class:translate-x-5={activeConv?.memoryExtractionEnabled !== false}
 						></div>
 					</button>
 				</div>
@@ -161,24 +163,13 @@
 		</div>
 
 		<!-- Drawer Footer Action -->
-		<div class="pt-4 border-t border-slate-gray/10 mt-4 select-none">
+		<div class="pt-4 border-t border-slate-gray/10 mt-4">
 			<button
 				onclick={onClearChat}
-				class="w-full py-2 px-3 border border-soft-red/20 text-soft-red/80 hover:bg-soft-red/10 rounded-xl text-xs font-semibold transition-all duration-300 cursor-pointer"
+				class="min-h-11 w-full py-2 px-3 border border-soft-red/20 text-soft-red hover:bg-soft-red/10 rounded-xl text-xs font-semibold transition-all duration-300 cursor-pointer"
 			>
 				{t.chat.clearHistory}
 			</button>
 		</div>
 	</div>
-{/if}
-
-<style>
-	@keyframes slideIn {
-		from {
-			transform: translateX(100%);
-		}
-		to {
-			transform: translateX(0);
-		}
-	}
-</style>
+</Drawer>

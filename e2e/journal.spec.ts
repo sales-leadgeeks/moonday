@@ -39,7 +39,7 @@ test('what is written saves itself, survives a reload, and is finished later', a
 	await expect(entry.getByRole('heading', { name: 'The lamp' })).toBeVisible();
 
 	await entry.getByRole('button', { name: 'Delete entry: The lamp' }).click();
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(entry).toBeHidden();
 });
 
@@ -120,7 +120,7 @@ test('a day brings together how it felt, what was said and what was written', as
 	await page.goBack();
 
 	await checkIn.getByRole('button', { name: /^Delete check-in: Hopeful/ }).click();
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(checkIn).toBeHidden();
 	await expect(entry).toBeVisible();
 });

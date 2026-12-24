@@ -134,7 +134,7 @@ test.describe('breathe with me', () => {
 		await expect(dialog).toBeVisible();
 		await expect(page.locator(RUNNING_MOON)).toHaveCount(1);
 		await expect(dialog.locator(RUNNING_MOON)).toHaveCount(1);
-		await expect(dialog.getByText(/Breathe (in|out)…/)).toBeVisible();
+		await expect(dialog.getByText(/Breathe (in|out)… \d/)).toBeVisible();
 
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();

@@ -19,6 +19,7 @@
 	let selectedType = $state<string>('all');
 
 	let isAdding = $state(false);
+	let addButton = $state<HTMLButtonElement | null>(null);
 	let recentlyDeleted = $state<Memory | null>(null);
 	let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -168,7 +169,18 @@
 			uiStore.setNotice(t.memories.notCleared, 'error');
 		}
 	}
+
+	/** The form gives way to the button that opened it, and the focus goes back there. */
+	async function stopAdding() {
+		isAdding = false;
+		await tick();
+		addButton?.focus();
+	}
 </script>
+
+<svelte:head>
+	<title>{t.app.navMemories} · MOONDAY</title>
+</svelte:head>
 
 {#snippet constellation(className: string)}
 	<svg
@@ -298,17 +310,18 @@
 					type: selectedType === 'ongoing' ? 'personal_goal' : 'preference',
 					importance: 5
 				}}
-				saveLabel="Remember this"
-				onCancel={() => (isAdding = false)}
+				saveLabel={t.memories.rememberThis}
+				onCancel={stopAdding}
 				onSave={async (fields) => {
 					const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
-					if (saved) isAdding = false;
+					if (saved) await stopAdding();
 					return saved;
 				}}
 			/>
 		</section>
 	{:else}
 		<button
+			bind:this={addButton}
 			type="button"
 			onclick={() => (isAdding = true)}
 			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"

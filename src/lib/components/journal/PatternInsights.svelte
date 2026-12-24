@@ -114,7 +114,7 @@
 								<p class="mb-3 text-sm text-pale-silver">{t.patterns.yourWords}</p>
 								<MemoryForm
 									initial={{ ...words.memory, type: 'emotional_pattern', importance: 5 }}
-									saveLabel="Remember this"
+									saveLabel={t.memories.rememberThis}
 									onCancel={() => (keeping = null)}
 									onSave={async (fields) => {
 										const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });

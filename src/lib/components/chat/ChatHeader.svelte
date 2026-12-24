@@ -22,20 +22,22 @@
 		activeConv,
 		activeCompanionName,
 		historyPanelOpen = $bindable(true),
+		// Write-only here, like `breatheOpen`: the page shows the drawer.
+		// eslint-disable-next-line no-useless-assignment
+		historyDrawerOpen = $bindable(false),
 		drawerOpen = $bindable(false),
 		// Write-only here: the page reads it to open BreatheWithMe.
 		// eslint-disable-next-line no-useless-assignment
 		breatheOpen = $bindable(false),
-		onSummary,
-		onToggleHistoryDrawer
+		onSummary
 	}: {
 		activeConv: Conversation | null | undefined;
 		activeCompanionName: string;
 		historyPanelOpen?: boolean;
+		historyDrawerOpen?: boolean;
 		drawerOpen?: boolean;
 		breatheOpen?: boolean;
 		onSummary: () => void;
-		onToggleHistoryDrawer: () => void;
 	} = $props();
 
 	let moreOpen = $state(false);
@@ -50,27 +52,20 @@
 	<div class="row-span-2 h-11 w-11 shrink-0 md:h-14 md:w-14">
 		<AvatarMoon detail="compact" />
 	</div>
-	<h2 class="font-display min-w-0 truncate text-base font-semibold text-soft-white md:text-lg">
+	<h1 class="font-display min-w-0 truncate text-base font-semibold text-soft-white md:text-lg">
 		{activeConv?.title || t.chat.chattingWith(activeCompanionName)}
-	</h2>
+	</h1>
 	<div class="flex shrink-0 items-center justify-end gap-1">
-		<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-		<label
-			for="conversation-history-toggle"
-			role="button"
-			tabindex="0"
-			onkeydown={(event) => {
-				if (event.key === 'Enter' || event.key === ' ') {
-					event.preventDefault();
-					onToggleHistoryDrawer();
-				}
-			}}
-			class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-gray hover:bg-soft-white/6 md:h-9 md:w-9 xl:hidden"
+		<button
+			type="button"
+			onclick={() => (historyDrawerOpen = true)}
+			class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9 xl:hidden"
 			title={t.chat.openHistory}
 			aria-label={t.chat.openHistory}
+			aria-haspopup="dialog"
 		>
 			<History size={18} aria-hidden="true" />
-		</label>
+		</button>
 		<button
 			type="button"
 			onclick={() => (historyPanelOpen = !historyPanelOpen)}
@@ -140,7 +135,7 @@
 			class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
 			title={t.chat.openCompanionContext}
 			aria-label={t.chat.openCompanionContext}
-			aria-expanded={drawerOpen}
+			aria-haspopup="dialog"
 		>
 			<Settings2 size={18} aria-hidden="true" />
 		</button>

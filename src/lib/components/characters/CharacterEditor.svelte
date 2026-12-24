@@ -239,11 +239,7 @@
 			type="submit"
 			disabled={isSaving}
 			class="primary-action min-h-11 cursor-pointer rounded-xl px-5 text-sm font-bold disabled:opacity-60"
-			>{isSaving
-				? t.common.saving
-				: id
-					? t.characters.saveChanges
-					: t.characters.saveAndChoose}</button
+			>{isSaving ? t.common.saving : id ? t.common.saveChanges : t.characters.saveAndChoose}</button
 		>
 		<a
 			href={resolve('/settings')}

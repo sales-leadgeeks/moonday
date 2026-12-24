@@ -60,7 +60,7 @@
 					<span class="mt-1 text-xs text-slate-gray">{STRENGTHS[name]}</span>
 					{#if isAnswering}
 						<span
-							class="mt-2 max-w-full truncate rounded border border-cyan-glow/20 bg-cyan-glow/10 px-1.5 py-0.5 text-xs text-cyan-glow"
+							class="mt-2 max-w-full truncate rounded border border-cyan-glow/20 bg-cyan-glow/10 px-1.5 py-0.5 text-xs text-soft-white"
 							title={model}
 						>
 							{model}

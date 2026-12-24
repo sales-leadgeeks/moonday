@@ -168,7 +168,7 @@
 				maxlength="32"
 				disabled={busy}
 				aria-describedby="people-name-hint"
-				class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white focus:border-violet-glow/60 focus:outline-none"
+				class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 			/>
 		</label>
 		<p id="people-name-hint" class="text-xs text-slate-gray">{t.settings.usernameHint}</p>

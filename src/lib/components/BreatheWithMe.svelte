@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate } from '$app/navigation';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { SESSION_MS, breathPhase, sessionSecondsLeft } from '$lib/breathing/session';
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
+	import Modal from '$lib/components/Modal.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -13,11 +14,8 @@
 	const DONE_MS = 2500;
 
 	const uid = $props.id();
-	let dialogRef = $state<HTMLDivElement | null>(null);
-	let stopButton = $state<HTMLButtonElement | null>(null);
 	let now = $state(Date.now());
 	let done = $state(false);
-	let previouslyFocused: Element | null = null;
 	let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const elapsed = $derived(
@@ -35,20 +33,15 @@
 	);
 
 	function start() {
-		previouslyFocused = document.activeElement;
 		done = false;
 		now = Date.now();
 		uiStore.startBreathing(SESSION_MS);
-		void tick().then(() => stopButton?.focus());
 	}
 
 	function finish() {
 		if (doneTimer) clearTimeout(doneTimer);
 		doneTimer = null;
 		uiStore.stopBreathing();
-		const element = previouslyFocused;
-		previouslyFocused = null;
-		if (element instanceof HTMLElement) void tick().then(() => element.focus());
 	}
 
 	function close() {
@@ -89,84 +82,52 @@
 		if (doneTimer) clearTimeout(doneTimer);
 		uiStore.stopBreathing();
 	});
-
-	function handleKeyDown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			close();
-			return;
-		}
-		if (event.key === 'Tab' && dialogRef) {
-			const elements = Array.from(
-				dialogRef.querySelectorAll<HTMLElement>(
-					'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-				)
-			).filter((el) => !el.hasAttribute('disabled'));
-			if (elements.length === 0) return;
-			const first = elements.at(0)!;
-			const last = elements.at(-1)!;
-			if (!dialogRef.contains(document.activeElement)) {
-				event.preventDefault();
-				first.focus();
-			} else if (event.shiftKey && document.activeElement === first) {
-				event.preventDefault();
-				last.focus();
-			} else if (!event.shiftKey && document.activeElement === last) {
-				event.preventDefault();
-				first.focus();
-			}
-		}
-	}
 </script>
 
-<svelte:window onkeydown={open ? handleKeyDown : undefined} />
+<Modal
+	bind:open
+	aria-labelledby="{uid}-title"
+	aria-describedby="{uid}-description"
+	class="m-auto w-full max-w-sm p-4 [--dim:95%]"
+>
+	<div class="flex flex-col items-center gap-[min(1.25rem,2.5dvh)] text-center">
+		<h2 id="{uid}-title" class="font-display text-xl font-bold text-soft-white">
+			{t.breathing.title}
+		</h2>
+		<p id="{uid}-description" class="text-sm leading-relaxed text-pale-silver">
+			{t.breathing.intro}
+		</p>
 
-{#if open}
-	<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-		<div class="absolute inset-0 bg-deep-navy/90 backdrop-blur-md" aria-hidden="true"></div>
-		<div
-			bind:this={dialogRef}
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="{uid}-title"
-			aria-describedby="{uid}-description"
-			class="relative flex w-full max-w-sm flex-col items-center gap-5 text-center"
-		>
-			<h2 id="{uid}-title" class="font-display text-xl font-bold text-soft-white">
-				{t.breathing.title}
-			</h2>
-			<p id="{uid}-description" class="text-sm leading-relaxed text-pale-silver">
-				{t.breathing.intro}
-			</p>
-
-			<div class="h-48 w-48 shrink-0">
-				{#if done || prefersReducedMotion.current}
-					<!-- Reduced motion: the countdown text below is the guide. -->
-					<AvatarMoon mode="static" />
-				{:else}
-					<AvatarMoon breathingHost decorative />
-				{/if}
-			</div>
-
-			<p
-				class="font-display min-h-8 text-2xl font-semibold text-soft-white tabular-nums"
-				aria-live="polite"
-				aria-atomic="true"
-			>
-				{guide}
-			</p>
-			{#if !done}
-				<p class="text-xs text-slate-gray tabular-nums">{remaining}</p>
+		<div class="size-[min(12rem,38dvh)] shrink-0">
+			{#if done || prefersReducedMotion.current}
+				<!-- Reduced motion: the countdown text below is the guide. -->
+				<AvatarMoon mode="static" />
+			{:else}
+				<AvatarMoon breathingHost decorative />
 			{/if}
-
-			<button
-				bind:this={stopButton}
-				type="button"
-				onclick={close}
-				class="min-h-11 rounded-xl border border-border-subtle px-6 text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
-			>
-				{done ? t.common.close : t.breathing.stop}
-			</button>
 		</div>
+
+		<p
+			class="font-display min-h-8 text-2xl font-semibold text-soft-white tabular-nums"
+			aria-hidden={!done}
+			role={done ? 'status' : undefined}
+		>
+			{guide}
+		</p>
+		<!-- Heard when the breath turns, not every second. -->
+		<p class="sr-only" aria-live="polite">
+			{done ? '' : phase.phase === 'in' ? t.breathing.in : t.breathing.out}
+		</p>
+		{#if !done}
+			<p class="text-xs text-slate-gray tabular-nums">{remaining}</p>
+		{/if}
+
+		<button
+			type="button"
+			onclick={close}
+			class="min-h-11 rounded-xl border border-border-subtle px-6 text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
+		>
+			{done ? t.common.close : t.breathing.stop}
+		</button>
 	</div>
-{/if}
+</Modal>

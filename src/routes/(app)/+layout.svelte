@@ -14,20 +14,11 @@
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
+	import Notice from '$lib/components/Notice.svelte';
 	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { untrack } from 'svelte';
-	import {
-		Bookmark,
-		CircleAlert,
-		CircleCheck,
-		Home,
-		MessageCircle,
-		NotebookTabs,
-		Search,
-		Settings,
-		X
-	} from 'lucide-svelte';
+	import { Bookmark, Home, MessageCircle, NotebookTabs, Search, Settings } from 'lucide-svelte';
 
 	let { children, data } = $props();
 
@@ -118,6 +109,11 @@
 <div
 	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row"
 >
+	<a
+		href="#content"
+		class="fixed top-2 left-2 z-50 -translate-y-20 rounded-xl bg-cyan-glow px-4 py-3 text-sm font-bold text-deep-navy focus:translate-y-0"
+		>{t.app.skipToContent}</a
+	>
 	{#if navigating.to}
 		<div class="nav-progress" role="status" aria-label={t.app.loadingPage}></div>
 	{/if}
@@ -173,7 +169,7 @@
 		</button>
 
 		<!-- Navigation Menu -->
-		<nav class="flex-1 space-y-1.5 mt-3">
+		<nav class="flex-1 space-y-1.5 mt-3" aria-label={t.app.mainNavigation}>
 			{#each navItems as item (item.href)}
 				{@const isActive = matchesRoute(currentPath, item.href)}
 				{@const isHighlighted =
@@ -252,9 +248,11 @@
 
 	<!-- Main App Content Area -->
 	<main
-		class="relative z-[1] flex min-h-0 flex-1 flex-col overflow-y-auto md:pb-0 {isChatRoute
+		id="content"
+		tabindex="-1"
+		class="relative z-[1] flex min-h-0 flex-1 scroll-pt-4 flex-col overflow-y-auto outline-none md:pb-0 {isChatRoute
 			? 'pb-[calc(4rem+env(safe-area-inset-bottom))]'
-			: 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'}"
+			: 'scroll-pb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:scroll-pb-4'}"
 	>
 		<!-- Chat fits the screen and scrolls inside itself. Every other page keeps its full height, or the
 		     space kept free for the bottom navigation would not come after its end. -->
@@ -267,35 +265,11 @@
 		</div>
 	</main>
 
-	{#if uiStore.notice}
-		<div
-			role="status"
-			class="fixed top-4 right-4 z-50 max-w-sm flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl text-sm font-medium {uiStore
-				.notice.tone === 'error'
-				? 'bg-soft-red/15 border-soft-red/30 text-soft-white'
-				: uiStore.notice.tone === 'info'
-					? 'bg-cyan-glow/15 border-cyan-glow/30 text-soft-white'
-					: 'bg-calm-green/15 border-calm-green/30 text-soft-white'}"
-		>
-			{#if uiStore.notice.tone === 'error'}
-				<CircleAlert size={18} aria-hidden="true" />
-			{:else}
-				<CircleCheck size={18} aria-hidden="true" />
-			{/if}
-			<span>{uiStore.notice.message}</span>
-			<button
-				type="button"
-				onclick={() => uiStore.clearNotice()}
-				aria-label={t.app.dismissNotification}
-				class="ml-1 cursor-pointer text-slate-gray hover:text-soft-white"
-			>
-				<X size={16} aria-hidden="true" />
-			</button>
-		</div>
-	{/if}
+	<Notice />
 
 	<!-- Mobile Bottom Navigation Bar -->
 	<nav
+		aria-label={t.app.mainNavigation}
 		class="fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-cyan-glow/10 bg-surface-sunken/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none md:hidden"
 	>
 		{#each navItems as item (item.href)}

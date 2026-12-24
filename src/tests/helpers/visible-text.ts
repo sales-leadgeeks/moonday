@@ -7,7 +7,7 @@ type Node = any;
 
 /** Attributes and component properties that somebody sees or hears. */
 const SPOKEN =
-	/^(aria-(label|description|roledescription|valuetext)|title|placeholder|alt|label|description|hint|heading|text|message|confirmLabel|cancelLabel)$/;
+	/^(aria-(label|description|roledescription|valuetext)|title|placeholder|alt|label|description|hint|heading|text|message|\w+Label)$/;
 const hasWords = (text: string) => /\p{L}{2,}/u.test(text.replace(/&\w+;/g, ''));
 /** Several words, or one that begins like a sentence. Class lists and selectors are neither. */
 const readsLikeText = (text: string) =>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { formatDate, t } from '$lib/i18n';
 	import { Check, Pencil, RotateCcw, Trash2 } from 'lucide-svelte';
 	import { memoryTypeLabel } from '$lib/memory/labels';
@@ -17,6 +18,12 @@
 	const isDone = $derived(Boolean(memory.completedAt));
 	const actionClass =
 		'inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray transition-colors duration-300 cursor-pointer md:h-8 md:w-8';
+	let editButton = $state<HTMLButtonElement | null>(null);
+	async function stopEditing() {
+		isEditing = false;
+		await tick();
+		editButton?.focus();
+	}
 	const date = (value: string) => formatDate(value);
 </script>
 
@@ -30,11 +37,11 @@
 	{#if isEditing}
 		<MemoryForm
 			initial={memory}
-			saveLabel="Save changes"
-			onCancel={() => (isEditing = false)}
+			saveLabel={t.common.saveChanges}
+			onCancel={stopEditing}
 			onSave={async (fields) => {
 				const saved = await memoryStore.updateMemory(memory.id, fields);
-				if (saved) isEditing = false;
+				if (saved) await stopEditing();
 				return saved;
 			}}
 		/>
@@ -46,6 +53,7 @@
 			>
 			<div class="flex items-center gap-1.5">
 				<button
+					bind:this={editButton}
 					type="button"
 					onclick={() => (isEditing = true)}
 					class="{actionClass} hover:text-cyan-glow"

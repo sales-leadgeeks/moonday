@@ -50,6 +50,10 @@
 	});
 </script>
 
+<svelte:head>
+	<title>{t.app.title}</title>
+</svelte:head>
+
 <div class="flex w-full flex-1 flex-col space-y-8 py-2">
 	<section
 		class="flex flex-col items-center gap-3 text-center md:gap-4"

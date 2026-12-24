@@ -53,6 +53,7 @@
 			type="text"
 			maxlength="255"
 			bind:value={fields.title}
+			{@attach (field) => field.focus()}
 			class={inputClass}
 			aria-invalid={error !== null && !fields.title.trim()}
 			aria-describedby={error ? `${id}-error` : undefined}

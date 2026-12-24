@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
 	// The webfonts are only referenced from inside layout.css, so the browser cannot
@@ -18,7 +17,6 @@
 	     a mismatch here makes the browser ignore the preload and download twice. -->
 	<link rel="preload" href={soraLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={nunitoSansLatin} as="font" type="font/woff2" crossorigin="anonymous" />
-	<title>{t.app.title}</title>
 </svelte:head>
 
 {@render children()}

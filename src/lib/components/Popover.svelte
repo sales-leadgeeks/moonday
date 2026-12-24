@@ -1,6 +1,10 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 
+	/**
+	 * A menu next to the button that opens it. Works the way menus do on a keyboard: the first item gets the
+	 * focus, the arrows, Home and End move it, and Escape brings it back to the button.
+	 */
 	let {
 		open = $bindable(false),
 		children,
@@ -27,32 +31,50 @@
 	let triggerRef = $state<HTMLDivElement | null>(null);
 	let contentRef = $state<HTMLDivElement | null>(null);
 
-	function handleOpen() {
-		open = !open;
+	const items = () => [
+		...(contentRef?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])
+	];
+
+	/** Where an arrow leads, around the ends. */
+	const STEPS: Record<string, (index: number, count: number) => number> = {
+		ArrowDown: (index, count) => (index + 1) % count,
+		ArrowUp: (index, count) => (index <= 0 ? count : index) - 1,
+		Home: () => 0,
+		End: (_, count) => count - 1
+	};
+
+	function handleKeyDown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			// Only the menu closes, not the dialog it may be in.
+			event.stopPropagation();
+			close();
+			return;
+		}
+		if (event.key === 'Tab') return close();
+		const step = STEPS[event.key];
+		const choices = items();
+		if (!step || choices.length === 0) return;
+		event.preventDefault();
+		choices[step(choices.indexOf(document.activeElement as HTMLElement), choices.length)].focus();
 	}
 
-	function handleClose() {
+	/** Back to the button, unless the focus has already gone somewhere on purpose. */
+	function close() {
+		if (contentRef?.contains(document.activeElement)) {
+			triggerRef?.querySelector<HTMLElement>('button')?.focus();
+		}
 		open = false;
 	}
 
-	function handleKeyDown(event: KeyboardEvent) {
-		if (!open) return;
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			handleClose();
-		}
-	}
-
 	function handleClickOutside(event: MouseEvent) {
-		if (!open) return;
 		const target = event.target as Node;
-		if (contentRef && !contentRef.contains(target) && triggerRef && !triggerRef.contains(target)) {
-			handleClose();
-		}
+		if (!contentRef?.contains(target) && !triggerRef?.contains(target)) open = false;
 	}
 
 	$effect(() => {
 		if (!open) return;
+		void tick().then(() => items()[0]?.focus({ preventScroll: true }));
 		document.addEventListener('keydown', handleKeyDown);
 		document.addEventListener('click', handleClickOutside, { capture: true });
 		return () => {
@@ -64,7 +86,7 @@
 
 <div class="relative inline-block" bind:this={triggerRef}>
 	{@render trigger({
-		onclick: handleOpen,
+		onclick: () => (open = !open),
 		'aria-haspopup': 'menu',
 		'aria-expanded': open
 	})}

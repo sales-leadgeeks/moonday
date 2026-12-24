@@ -100,10 +100,13 @@ export class UIStore {
 	setNotice(message: string, tone: NoticeTone = 'success') {
 		this.notice = { message, tone };
 		if (this.noticeTimeoutId) clearTimeout(this.noticeTimeoutId);
+		this.noticeTimeoutId = null;
+		// What went wrong stays until the user has seen it.
+		if (tone === 'error') return;
 		this.noticeTimeoutId = setTimeout(() => {
 			this.notice = null;
 			this.noticeTimeoutId = null;
-		}, 4000);
+		}, 6000);
 	}
 
 	clearNotice() {

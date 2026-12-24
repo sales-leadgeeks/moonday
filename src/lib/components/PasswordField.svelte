@@ -29,7 +29,7 @@
 			{disabled}
 			spellcheck="false"
 			aria-describedby={hint ? `${id}-hint` : undefined}
-			class="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white focus:border-violet-glow/60 focus:outline-none"
+			class="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 		/>
 		<button
 			type="button"

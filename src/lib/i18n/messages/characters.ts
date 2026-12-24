@@ -56,7 +56,6 @@ export const characters = messages({
 	},
 	listening: { en: 'Listening…', id: 'Menyimak…' },
 	tryIt: { en: 'Try it', id: 'Coba' },
-	saveChanges: { en: 'Save changes', id: 'Simpan perubahan' },
 	saveAndChoose: { en: 'Save and choose', id: 'Simpan dan pilih' },
 	myVersion: { en: (name: string) => `My ${name}`, id: (name) => `${name} versiku` },
 	pageTitle: {

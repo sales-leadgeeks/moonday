@@ -130,8 +130,8 @@
 									aria-label={isFuture ? undefined : describe(day)}
 									aria-current={day === today ? 'date' : undefined}
 									class="mx-auto flex aspect-square w-full max-w-14 flex-col items-center justify-center rounded-xl text-xs tabular-nums transition-colors {isFuture
-										? 'text-slate-gray/40'
-										: 'text-pale-silver hover:bg-soft-white/5'} {day === today
+										? 'text-slate-gray'
+										: 'font-semibold text-soft-white hover:bg-soft-white/5'} {day === today
 										? 'ring-1 ring-cyan-glow'
 										: ''}"
 								>

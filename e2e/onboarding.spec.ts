@@ -72,17 +72,29 @@ test.describe('welcome tour', () => {
 		const skipButton = dialog.getByRole('button', { name: 'Skip for now' });
 		await expect(nextButton).toBeFocused();
 
-		// Step one has no focusable content, so Next is the first focusable element
-		// in the dialog and "Skip for now" the last.
-		await skipButton.focus();
+		// All the way around, both ways. The browser may stop at its own controls in between, but the page
+		// behind is never reached.
+		const isBehind = () =>
+			page.evaluate(() => {
+				const { activeElement } = document;
+				return activeElement !== document.body && !activeElement?.closest('dialog');
+			});
 		await page.keyboard.press('Tab');
-		await expect(nextButton).toBeFocused();
-		await page.keyboard.press('Shift+Tab');
 		await expect(skipButton).toBeFocused();
+		for (const key of ['Tab', 'Shift+Tab']) {
+			const seen = new Set<string>();
+			for (let step = 0; step < 6; step++) {
+				await page.keyboard.press(key);
+				expect(await isBehind()).toBe(false);
+				seen.add((await page.evaluate(() => document.activeElement?.textContent)) ?? '');
+			}
+			expect([...seen]).toEqual(expect.arrayContaining(['Next', 'Skip for now']));
+		}
 
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
-		expect(await storedOnboardingCompleted(page)).toBe(true);
+		// The browser tells the page a moment after it has closed the dialog.
+		await expect.poll(() => storedOnboardingCompleted(page)).toBe(true);
 	});
 
 	// The store waits for /api/settings before showing the tour (P7.4).

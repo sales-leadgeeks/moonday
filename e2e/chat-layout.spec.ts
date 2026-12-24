@@ -75,13 +75,18 @@ test('narrow desktop opens conversation history as a drawer', async ({ page }) =
 	await page.setViewportSize({ width: 1024, height: 800 });
 	await page.goto('/chat');
 
-	const drawer = page.locator('aside[aria-label="Conversation history"]').last();
-	await expect(drawer.getByText('Recent moments')).toBeHidden();
-	await page.getByRole('button', { name: 'Open conversation history', exact: true }).click();
-	await expect(page.locator('#conversation-history-toggle')).toBeChecked();
-	await expect(drawer.getByText('Recent moments')).toBeVisible();
-	await page.getByRole('button', { name: 'Close conversation history' }).last().click();
-	await expect(drawer.getByText('Recent moments')).toBeHidden();
+	const drawer = page.getByRole('dialog', { name: 'Conversation history' });
+	const opener = page.getByRole('button', { name: 'Open conversation history', exact: true });
+	await expect(drawer).toBeHidden();
+	// Before the page has taken over, nobody listens yet.
+	await expect(async () => {
+		await opener.click();
+		await expect(drawer.getByText('Recent moments')).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await page.getByRole('button', { name: 'Close conversation history' }).click();
+	await expect(drawer).toBeHidden();
+	// The focus goes back to where it came from.
+	await expect(opener).toBeFocused();
 });
 
 test('mobile header collapses secondary actions into a More menu', async ({ page }) => {

@@ -53,7 +53,11 @@
 	});
 </script>
 
-<div class="space-y-8 select-none w-full">
+<svelte:head>
+	<title>{t.app.navSettings} · MOONDAY</title>
+</svelte:head>
+
+<div class="w-full space-y-8">
 	<!-- Page Header -->
 	<div class="space-y-2">
 		<p class="eyebrow">{t.settings.eyebrow}</p>

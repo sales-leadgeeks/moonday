@@ -109,6 +109,8 @@ MOONDAY copy is concise, specific, and gently human.
 
 ## Accessibility baseline
 
+WCAG 2.2 AA; how it is built and checked is in [docs/accessibility.md](docs/accessibility.md).
+
 - All functionality is keyboard-operable.
 - Focus indicators remain visible and high contrast.
 - Icons used as controls have accessible names.

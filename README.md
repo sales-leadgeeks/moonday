@@ -131,6 +131,7 @@ For planned work, see the [product backlog](docs/product-backlog.md) and the [Th
 - [Encryption](docs/encryption.md) and [backups](docs/backup.md) — keys, rotation, export, and restore.
 - [Evaluation](docs/evaluation.md) — how good MOONDAY is at noticing, remembering, and answering.
 - [Design](DESIGN.md) — interface behavior, visual language, content, motion, and accessibility.
+- [Accessibility](docs/accessibility.md) — what is checked, how it is built, and what still needs a person.
 - [Agent instructions](AGENTS.md) — how coding agents should work in this repository.
 - [Roadmap](ROADMAP.md) — forward-looking product and engineering priorities.
 - [TODO](TODO.md) — the short executable work queue.

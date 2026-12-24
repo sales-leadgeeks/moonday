@@ -40,6 +40,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{copy.title} · MOONDAY</title>
+</svelte:head>
+
 <div class="flex min-h-0 flex-1 flex-col items-center justify-center px-4 py-10 text-center">
 	<div class="ambient-panel w-full max-w-md rounded-[2rem] p-8">
 		<div class="mx-auto mb-5 h-20 w-20">

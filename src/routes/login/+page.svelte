@@ -112,7 +112,7 @@
 						spellcheck="false"
 						required
 						maxlength="100"
-						class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white focus:border-violet-glow/60 focus:outline-none"
+						class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 					/>
 				</label>
 				<label class="block text-xs font-semibold text-pale-silver">
@@ -124,7 +124,7 @@
 						autocomplete="current-password"
 						required
 						maxlength="1000"
-						class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white focus:border-violet-glow/60 focus:outline-none"
+						class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 					/>
 				</label>
 				{#if error}
