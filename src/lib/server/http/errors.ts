@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isAIProviderError } from '../ai/errors';
 import { classifyChatTurnError, httpStatusForChatTurnError } from '../chat/errors';
 import { classifyDatabaseError } from '../db/errors';
+import { DecryptionError } from '../db/encryption';
 import { logError } from '../logging';
 
 /**
@@ -58,6 +59,14 @@ function validationMessage(error: z.ZodError): string {
 		.join(', ');
 }
 
+/** Drizzle wraps what a column's decoder throws, so the cause is looked at as well. */
+function isDecryptionError(error: unknown): boolean {
+	return (
+		error instanceof DecryptionError ||
+		(error instanceof Error && error.cause instanceof DecryptionError)
+	);
+}
+
 /** Turns anything a handler throws into the API error shape, logging only what is unexpected. */
 export function failureResponse(
 	error: unknown,
@@ -82,6 +91,13 @@ export function failureResponse(
 			503,
 			'DATABASE_UNAVAILABLE',
 			'MOONDAY cannot reach its database right now. Nothing was lost; please try again in a moment.'
+		);
+	}
+	if (isDecryptionError(error)) {
+		return errorResponse(
+			500,
+			'DECRYPTION_FAILED',
+			'Some saved data cannot be read with the current encryption key. Nothing was changed.'
 		);
 	}
 	if (isAIProviderError(error)) {

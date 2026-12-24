@@ -16,6 +16,7 @@ export type StagingConfigurationIssueCode =
 	| 'DATABASE_TLS'
 	| 'DATABASE_ROLE_SEPARATION'
 	| 'ENCRYPTION_KEY'
+	| 'ENCRYPTION_KEY_PREVIOUS'
 	| 'FAKE_PROVIDER'
 	| 'PROVIDER_CONFIGURATION'
 	| 'PROVIDER_CREDENTIALS'
@@ -220,8 +221,18 @@ export function inspectStagingConfiguration(
 		);
 	}
 
-	if (!isExactByteLength(exactValue(source, 'ENCRYPTION_KEY'), 32)) {
+	const encryptionKey = exactValue(source, 'ENCRYPTION_KEY');
+	if (!isExactByteLength(encryptionKey, 32)) {
 		issues.push(issue('ENCRYPTION_KEY', 'ENCRYPTION_KEY must be exactly 32 bytes.'));
+	}
+	const previousKey = exactValue(source, 'ENCRYPTION_KEY_PREVIOUS');
+	if (previousKey && (!isExactByteLength(previousKey, 32) || previousKey === encryptionKey)) {
+		issues.push(
+			issue(
+				'ENCRYPTION_KEY_PREVIOUS',
+				'ENCRYPTION_KEY_PREVIOUS must be exactly 32 bytes and differ from ENCRYPTION_KEY.'
+			)
+		);
 	}
 
 	if (value(source, 'MOONDAY_FAKE_AI')) {

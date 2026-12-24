@@ -1,6 +1,7 @@
 import { building } from '$app/environment';
 import { error, type Handle, type ServerInit } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
+import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
 import {
 	isAllowedHost,
@@ -18,7 +19,10 @@ import {
 export const init: ServerInit = async () => {
 	if (building) return;
 	getConfig();
+	assertEncryptionKeys();
 	await import('$lib/server/db/client');
+	const { assertKeyMatchesData } = await import('$lib/server/db/key-check');
+	await assertKeyMatchesData();
 };
 
 /** Keep the private MVP inaccessible from non-loopback clients. */

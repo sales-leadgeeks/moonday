@@ -3,6 +3,13 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
+if (process.env.VITEST) {
+	// Suites share one Postgres database, so they must share one key, and never a developer's own.
+	// Set before SvelteKit reads `.env`, whose values would otherwise win.
+	process.env.ENCRYPTION_KEY = 'abcdefghijklmnopqrstuvwxyz123456';
+	delete process.env.ENCRYPTION_KEY_PREVIOUS;
+}
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),

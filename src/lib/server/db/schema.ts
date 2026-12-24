@@ -15,6 +15,11 @@ import { vector } from 'drizzle-orm/pg-core';
 import { encrypt, decrypt } from './encryption';
 import type { UserPreferences } from '../../settings/preferences';
 
+/**
+ * Personal free text. Every column that can hold something the user wrote, or something written about
+ * them, uses this type. Values cannot be compared, sorted or searched in SQL. Labels, scores and times
+ * stay readable because the database needs them for trends.
+ */
 export const encryptedText = customType<{ data: string }>({
 	dataType() {
 		return 'text';
@@ -31,7 +36,7 @@ export const EMBEDDING_DIMENSION = 384;
 
 export const users = pgTable('users', {
 	id: uuid('id').defaultRandom().primaryKey(),
-	displayName: text('display_name').notNull(),
+	displayName: encryptedText('display_name').notNull(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at').defaultNow().notNull()
 });
@@ -40,9 +45,9 @@ export const userProfiles = pgTable('user_profiles', {
 	id: uuid('id')
 		.references(() => users.id, { onDelete: 'cascade' })
 		.primaryKey(),
-	name: text('name').notNull(),
-	bio: text('bio'),
-	occupation: text('occupation'),
+	name: encryptedText('name').notNull(),
+	bio: encryptedText('bio'),
+	occupation: encryptedText('occupation'),
 	communicationStyle: jsonb('communication_style')
 		.$type<Record<string, unknown>>()
 		.default({})
@@ -71,11 +76,11 @@ export const conversations = pgTable(
 		userId: uuid('user_id')
 			.references(() => users.id, { onDelete: 'cascade' })
 			.notNull(),
-		title: text('title'),
+		title: encryptedText('title'),
 		activeCharacterId: uuid('active_character_id').references(() => characterProfiles.id, {
 			onDelete: 'set null'
 		}),
-		summary: text('summary'),
+		summary: encryptedText('summary'),
 		memoryExtractionEnabled: boolean('memory_extraction_enabled').default(true).notNull(),
 		lastEmotionLabel: text('last_emotion_label'),
 		lastMoodScore: integer('last_mood_score'),
@@ -120,7 +125,7 @@ export const moodLogs = pgTable(
 		moodScore: integer('mood_score').notNull(), // -5 to 5
 		energyLevel: integer('energy_level'),
 		stressLevel: integer('stress_level'),
-		note: text('note'),
+		note: encryptedText('note'),
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(table) => [index('mood_logs_user_created_idx').on(table.userId, table.createdAt)]
@@ -134,7 +139,7 @@ export const memories = pgTable(
 			.references(() => users.id, { onDelete: 'cascade' })
 			.notNull(),
 		type: text('type').notNull(), // e.g. 'core_memory', 'preference', 'emotional_pattern', 'project_memory', 'relationship_context', 'personal_goal', 'recurring_problem', 'reflection'
-		title: text('title').notNull(),
+		title: encryptedText('title').notNull(),
 		content: encryptedText('content').notNull(),
 		importance: integer('importance').notNull(), // 1 to 10
 		confidence: real('confidence').notNull(), // 0.0 to 1.0
@@ -181,10 +186,10 @@ export const dailyReflections = pgTable(
 			.references(() => users.id, { onDelete: 'cascade' })
 			.notNull(),
 		date: text('date').notNull(), // 'YYYY-MM-DD'
-		moodSummary: text('mood_summary'),
-		emotionalSummary: text('emotional_summary'),
-		importantEvents: text('important_events'),
-		suggestedFocus: text('suggested_focus'),
+		moodSummary: encryptedText('mood_summary'),
+		emotionalSummary: encryptedText('emotional_summary'),
+		importantEvents: encryptedText('important_events'),
+		suggestedFocus: encryptedText('suggested_focus'),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
@@ -199,12 +204,12 @@ export const weeklyReflections = pgTable(
 			.references(() => users.id, { onDelete: 'cascade' })
 			.notNull(),
 		weekStart: text('week_start').notNull(),
-		summary: text('summary').notNull(),
-		whatHelped: text('what_helped').notNull(),
-		whatFeltHeavy: text('what_felt_heavy').notNull(),
-		suggestedFocus: text('suggested_focus').notNull(),
+		summary: encryptedText('summary').notNull(),
+		whatHelped: encryptedText('what_helped').notNull(),
+		whatFeltHeavy: encryptedText('what_felt_heavy').notNull(),
+		suggestedFocus: encryptedText('suggested_focus').notNull(),
 		status: text('status').default('active').notNull(),
-		correction: text('correction'),
+		correction: encryptedText('correction'),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},

@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { POST as chatPOST } from '../routes/api/chat/+server';
 import { POST as moodPOST } from '../routes/api/mood/+server';
 import { POST as reflectionPOST } from '../routes/api/reflections/+server';
-import { closeDatabase, db } from '../lib/server/db/client';
-import { users } from '../lib/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { closeDatabase } from '../lib/server/db/client';
 
 function createMockEvent(request: Request): RequestEvent<Record<string, string>, '/api/chat'> {
 	return {
@@ -70,11 +68,11 @@ function createMockReflectionEvent(
 describe.skipIf(!databaseAvailable)('API Route Validation & Security', () => {
 	beforeAll(async () => {
 		// Clean up any test users
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 	});
 
 	afterAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 		await closeDatabase();
 	});
 

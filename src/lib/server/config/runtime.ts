@@ -13,3 +13,8 @@ export function getRuntimeEnvironment(): ConfigSource {
 	const processEnvironment = typeof process === 'undefined' ? {} : process.env;
 	return { ...processEnvironment, ...env };
 }
+
+/** One value, without copying the whole environment; for code that runs once per database value. */
+export function getRuntimeVariable(name: string): string | undefined {
+	return env[name] ?? (typeof process === 'undefined' ? undefined : process.env[name]);
+}

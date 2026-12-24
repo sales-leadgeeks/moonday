@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { GET as trendsGET } from '../routes/api/journal/trends/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users, moodLogs } from '../lib/server/db/schema';
-import { eq } from 'drizzle-orm';
 
 function createMockTrendsEvent(): RequestEvent<Record<string, string>, '/api/journal/trends'> {
 	return {
@@ -42,11 +41,11 @@ async function getOrCreateDefaultUser() {
 describe.skipIf(!databaseAvailable)('Journal Trends API Route Chronological Check', () => {
 	beforeAll(async () => {
 		// Clean up any test users
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 	});
 
 	afterAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 		await closeDatabase();
 	});
 

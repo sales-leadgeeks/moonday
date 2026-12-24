@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 
 /**
  * Terminal session helpers: pure formatting, conversation resolution against
@@ -46,7 +46,7 @@ import {
 } from '../cli/session';
 import { CliError } from '../cli/errors';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { users, conversations } from '../lib/server/db/schema';
+import { conversations } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 
@@ -128,11 +128,11 @@ describe('conversation reference resolution', () => {
 
 describe.skipIf(!databaseAvailable)('conversation resolution', () => {
 	beforeAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 	});
 
 	afterAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 		await closeDatabase();
 	});
 

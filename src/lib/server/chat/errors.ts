@@ -26,6 +26,13 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 			detail: 'The database query failed.'
 		};
 	}
+	if (e?.code === 'DECRYPTION_FAILED') {
+		return {
+			code: 'DECRYPTION_FAILED',
+			message:
+				'Some saved data cannot be read with the current encryption key. Nothing was changed.'
+		};
+	}
 	const detail = safeErrorMessage(error);
 	if (e?.code === 'INVALID_DEFAULT_PROVIDER' || e?.code === 'INVALID_MODEL') {
 		return {

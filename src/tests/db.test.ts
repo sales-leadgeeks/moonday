@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users } from '../lib/server/db/schema';
 import {
@@ -46,7 +46,7 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 
 	beforeAll(async () => {
 		// Clean up any test users from previous runs
-		await db.delete(users).where(eq(users.displayName, 'Test User'));
+		await deleteUsersNamed('Test User');
 
 		// Insert a test user
 		const [user] = await db

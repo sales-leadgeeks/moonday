@@ -20,6 +20,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"setup": "bun scripts/setup.ts",
 		"moonday": "bun src/cli/moonday.ts",
 		"build": "vite build",
 		"preview": "vite preview",
@@ -45,6 +46,7 @@
 		"db:reset": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/reset.ts",
 		"bench:db": "bun scripts/bench-db.ts",
 		"db:report": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/report.ts",
+		"db:encrypt": "bun src/lib/server/db/encrypt-command.ts",
 		"db:backfill-embeddings": "bun src/lib/server/db/backfill-embeddings.ts",
 		"db:up": "docker container inspect moonday-postgres >/dev/null 2>&1 && docker start moonday-postgres || docker compose -f docker-compose.postgres.yml up -d",
 		"db:down": "docker container inspect moonday-postgres >/dev/null 2>&1 && docker stop moonday-postgres || docker compose -f docker-compose.postgres.yml down",

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 
 /**
  * Tests for the client-agnostic chat turn service (`$lib/server/chat/turn.ts`)
@@ -116,7 +116,7 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 import { classifyChatTurnError } from '../lib/server/chat/errors';
 import { runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { users, conversations, messages, memories } from '../lib/server/db/schema';
+import { conversations, messages, memories } from '../lib/server/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import type { RequestEvent } from '@sveltejs/kit';
 import { POST as chatPOST } from '../routes/api/chat/+server';
@@ -202,11 +202,11 @@ beforeEach(resetMocks);
 
 describe.skipIf(!databaseAvailable)('chat turn service', () => {
 	beforeAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 	});
 
 	afterAll(async () => {
-		await db.delete(users).where(eq(users.displayName, 'Local User'));
+		await deleteUsersNamed('Local User');
 		await closeDatabase();
 	});
 

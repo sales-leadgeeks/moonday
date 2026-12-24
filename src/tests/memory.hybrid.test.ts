@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
@@ -19,7 +19,7 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 
 	beforeAll(async () => {
 		// Clean up any test users from previous runs
-		await db.delete(users).where(eq(users.displayName, 'Hybrid Test User'));
+		await deleteUsersNamed('Hybrid Test User');
 
 		// Insert a test user
 		const [user] = await db

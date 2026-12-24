@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { databaseAvailable } from './helpers/database';
+import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import { isSensitiveContent } from '../lib/server/memory/extract';
 import { saveMemory, clearAllLocalData } from '../lib/server/memory/save';
 import { embeddingService } from '../lib/server/ai/embeddings';
@@ -24,7 +24,7 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 
 	beforeAll(async () => {
 		// Clean up any test users from previous runs
-		await db.delete(users).where(eq(users.displayName, 'Advanced Test User'));
+		await deleteUsersNamed('Advanced Test User');
 
 		// Insert a test user
 		const [user] = await db
