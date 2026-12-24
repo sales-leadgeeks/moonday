@@ -35,7 +35,7 @@
 		showDailyContinuity: boolean;
 		dailyContinuity: { prompt: string } | null;
 		starterPrompts: string[];
-		onSend: (text: string) => void;
+		onSend: (text: string) => unknown;
 		onOpenCoViewer: () => void;
 		onDismissDailyPrompt: () => void;
 		onLoadEarlier: () => void;
@@ -132,6 +132,20 @@
 				/>
 			{/if}
 		{/each}
+
+		{#if chatStore.awaitsReply && !chatStore.error}
+			<!-- The reply was stopped or failed, possibly before this page was opened. -->
+			<div class="my-4 flex flex-wrap items-center gap-2 px-1 text-xs text-slate-gray">
+				<span>{activeCompanionName} has not answered this yet.</span>
+				<button
+					type="button"
+					onclick={() => chatStore.retryLastMessage()}
+					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-glow hover:border-cyan-glow/50 md:min-h-8"
+				>
+					Get a reply
+				</button>
+			</div>
+		{/if}
 
 		{#if showStarterPrompts}
 			<div class="max-w-lg mx-auto w-full px-2 pb-6 pt-3 text-center">

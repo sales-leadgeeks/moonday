@@ -1,15 +1,15 @@
-import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
 import { emotionHex, isEmotionLabel } from '$lib/emotion/palette';
+import { ApiRequestError, apiJson, apiRequest, describeError } from '$lib/api/client';
 import { uiStore } from './ui.svelte';
 
 export interface MoodLog {
 	id: string;
 	moodLabel: string;
 	moodScore: number; // -5 to 5
-	energyLevel: number; // 1 to 5
-	stressLevel: number; // 1 to 5
-	note: string;
+	energyLevel: number | null; // 1 to 5
+	stressLevel: number | null; // 1 to 5
+	note: string | null;
 	createdAt: string;
 }
 
@@ -108,9 +108,16 @@ export const MOODS: {
 	}
 ];
 
-// Helper to generate some dummy historical data if none exists
+/** Where earlier releases kept check-ins, notes included, in plaintext in the browser. */
+const LEGACY_CACHE_KEY = 'moonday_mood_logs';
+
+/** Check-ins as the server has them. Nothing is cached in the browser. */
 export class MoodStore {
 	logs = $state<MoodLog[]>([]);
+	/** False until the first load has finished, whether or not it worked. */
+	ready = $state(false);
+	private loading: Promise<boolean> | null = null;
+
 	checkedInToday = $derived.by(() => {
 		if (this.logs.length === 0) return false;
 		const todayStr = new SvelteDate().toDateString();
@@ -131,22 +138,53 @@ export class MoodStore {
 		note: ''
 	});
 
-	constructor() {
-		if (!browser) return;
+	/** Loads the check-ins. Calls made while a load is running share it. */
+	load(): Promise<boolean> {
+		this.loading ??= this.fetchLogs().finally(() => {
+			this.loading = null;
+			this.ready = true;
+		});
+		return this.loading;
+	}
 
-		// Start empty rather than seeding invented check-ins. These logs drive the
-		// mood trend chart and weekly reflection, so fabricated entries would put
-		// feelings the user never recorded into their own emotional history.
-		const saved = localStorage.getItem('moonday_mood_logs');
-		if (!saved) return;
-
+	private async fetchLogs(): Promise<boolean> {
 		try {
-			const parsed = JSON.parse(saved);
-			if (Array.isArray(parsed)) this.logs = parsed;
-		} catch (e) {
-			console.error('Failed to parse cached mood logs:', e);
-			localStorage.removeItem('moonday_mood_logs');
+			const saved = await apiJson<MoodLog[]>('/api/mood');
+			this.logs = [...saved, ...(await this.moveLegacyCache(saved))].sort((a, b) =>
+				b.createdAt.localeCompare(a.createdAt)
+			);
+			return true;
+		} catch (error) {
+			console.warn('Unable to load check-ins.', error);
+			return false;
 		}
+	}
+
+	/**
+	 * Earlier releases kept a check-in only in the browser when the server could not take it. Those are
+	 * sent now, and the readable copy is removed once nothing in it would be lost.
+	 */
+	private async moveLegacyCache(saved: MoodLog[]): Promise<MoodLog[]> {
+		const raw = localStorage.getItem(LEGACY_CACHE_KEY);
+		if (raw === null) return [];
+		let cached: MoodLog[] = [];
+		try {
+			const parsed = JSON.parse(raw) as unknown;
+			if (Array.isArray(parsed)) cached = parsed as MoodLog[];
+		} catch {
+			// Unreadable: there is nothing to keep.
+		}
+		const moved: MoodLog[] = [];
+		for (const log of cached.filter((entry) => !saved.some(({ id }) => id === entry.id))) {
+			try {
+				moved.push(await apiJson<MoodLog>('/api/mood', { method: 'POST', body: log }));
+			} catch (error) {
+				// Refused entries can never be stored; anything else is tried again on the next load.
+				if (!(error instanceof ApiRequestError && error.status === 400)) return moved;
+			}
+		}
+		localStorage.removeItem(LEGACY_CACHE_KEY);
+		return moved;
 	}
 
 	selectMood(label: string) {
@@ -157,50 +195,34 @@ export class MoodStore {
 		}
 	}
 
-	async submitCheckIn() {
-		const newLog: MoodLog = {
+	/** Saves the current check-in. Resolves `false`, with everything still filled in, if that fails. */
+	async submitCheckIn(): Promise<boolean> {
+		const log: MoodLog = {
 			id: crypto.randomUUID(),
-			moodLabel: this.currentCheckIn.moodLabel,
-			moodScore: this.currentCheckIn.moodScore,
-			energyLevel: this.currentCheckIn.energyLevel,
-			stressLevel: this.currentCheckIn.stressLevel,
-			note: this.currentCheckIn.note,
+			...$state.snapshot(this.currentCheckIn),
 			createdAt: new SvelteDate().toISOString()
 		};
 
 		// The moon reflects a deliberate check-in right away, bypassing the affect hold.
-		if (isEmotionLabel(newLog.moodLabel)) {
+		if (isEmotionLabel(log.moodLabel)) {
 			uiStore.setAffect(
-				{ label: newLog.moodLabel, confidence: 1, moodScore: newLog.moodScore },
+				{ label: log.moodLabel, confidence: 1, moodScore: log.moodScore },
 				{ force: true }
 			);
 		}
 
-		this.logs = [newLog, ...this.logs];
-		if (browser) {
-			localStorage.setItem('moonday_mood_logs', JSON.stringify(this.logs));
-		}
-
-		// Reset note field
-		this.currentCheckIn.note = '';
-
-		// Optional: post to backend API /api/mood
 		try {
-			await fetch('/api/mood', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(newLog)
-			});
-		} catch {
-			console.log('API is offline or mock environment active. Saved locally.');
+			await apiRequest('/api/mood', { method: 'POST', body: log });
+		} catch (error) {
+			uiStore.setNotice(
+				`Check-in not saved. ${describeError(error, 'MOONDAY could not reach the server.')}`,
+				'error'
+			);
+			return false;
 		}
-	}
-
-	deleteLog(id: string) {
-		this.logs = this.logs.filter((log) => log.id !== id);
-		if (browser) {
-			localStorage.setItem('moonday_mood_logs', JSON.stringify(this.logs));
-		}
+		this.logs = [log, ...this.logs];
+		this.currentCheckIn.note = '';
+		return true;
 	}
 }
 

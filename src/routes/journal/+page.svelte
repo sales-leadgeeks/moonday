@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { moodStore } from '$lib/stores/mood.svelte';
+	import { apiJson, describeError } from '$lib/api/client';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { buildTrendSeries, type TrendRange } from '$lib/journal/trends';
 	import { onMount } from 'svelte';
@@ -71,46 +71,50 @@
 	];
 
 	onMount(async () => {
-		try {
-			const [trendsResponse, reflectionsResponse, weeklyResponse] = await Promise.all([
-				fetch('/api/journal/trends'),
-				fetch('/api/reflections'),
-				fetch('/api/journal/weekly')
-			]);
-			if (trendsResponse.ok) trendsData = await trendsResponse.json();
-			if (reflectionsResponse.ok) reflections = await reflectionsResponse.json();
-			if (weeklyResponse.ok) {
-				const data = await weeklyResponse.json();
-				weekly = data.reflection;
-				weeklyDraft = data.draft;
-				weekStart = data.weekStart;
-				emotionSummary = data.emotionSummary ?? null;
-			}
+		const [trends, saved, week] = await Promise.allSettled([
+			apiJson<typeof trendsData>('/api/journal/trends'),
+			apiJson<typeof reflections>('/api/reflections'),
+			apiJson<{
+				weekStart: string;
+				reflection: typeof weekly;
+				draft: typeof weeklyDraft;
+				emotionSummary?: EmotionSummaryData | null;
+			}>('/api/journal/weekly')
+		]);
+		if (trends.status === 'fulfilled') trendsData = trends.value;
+		if (saved.status === 'fulfilled') reflections = saved.value;
+		if (week.status === 'fulfilled') {
+			weekly = week.value.reflection;
+			weeklyDraft = week.value.draft;
+			weekStart = week.value.weekStart;
+			emotionSummary = week.value.emotionSummary ?? null;
+		}
 
-			// A non-ok response left the page looking simply empty, which reads as
-			// "you have no entries" rather than "this did not load".
-			if (!trendsResponse.ok || !reflectionsResponse.ok || !weeklyResponse.ok) {
-				uiStore.setNotice('Part of your journal could not be loaded.', 'error');
-			}
-		} catch (e) {
-			console.error('Failed to fetch journal:', e);
-			uiStore.setNotice('Could not reach the server. Your journal may be incomplete.', 'error');
+		// Without a word, a part that did not load reads as "you have no entries".
+		const failures = [trends, saved, week].filter(({ status }) => status === 'rejected').length;
+		if (failures === 3) {
+			uiStore.setNotice('Your journal could not be loaded. Please try again in a moment.', 'error');
+		} else if (failures > 0) {
+			uiStore.setNotice('Part of your journal could not be loaded.', 'error');
 		}
 	});
 
 	async function generateWeeklyReflection() {
 		weeklyLoading = true;
 		try {
-			const response = await fetch('/api/journal/weekly', { method: 'POST' });
-			if (!response.ok) throw new Error('Unable to create weekly reflection.');
-			weekly = (await response.json()).reflection;
+			const data = await apiJson<{ reflection: typeof weekly }>('/api/journal/weekly', {
+				method: 'POST'
+			});
+			weekly = data.reflection;
 			showCorrection = false;
 			correction = '';
 		} catch (error) {
-			console.error(error);
 			// Without this the button just reverts from "Generating…" and nothing
 			// appears, which is indistinguishable from the click not registering.
-			uiStore.setNotice('Could not create the weekly reflection. Please try again.', 'error');
+			uiStore.setNotice(
+				describeError(error, 'Could not create the weekly reflection. Please try again.'),
+				'error'
+			);
 		} finally {
 			weeklyLoading = false;
 		}
@@ -119,17 +123,16 @@
 	async function reflectDeeper() {
 		narrativeLoading = true;
 		try {
-			const response = await fetch('/api/journal/weekly/narrative', { method: 'POST' });
-			if (response.status === 429) {
-				uiStore.setNotice('That was a few requests in a row. Try again in a minute.', 'error');
-				return;
-			}
-			if (!response.ok) throw new Error('Unable to reflect on this week.');
-			const data = await response.json();
+			const data = await apiJson<{ narrative: string; source: 'ai' | 'deterministic' }>(
+				'/api/journal/weekly/narrative',
+				{ method: 'POST' }
+			);
 			deeperNarrative = { text: data.narrative, source: data.source };
 		} catch (error) {
-			console.error(error);
-			uiStore.setNotice('Could not reflect on this week right now. Please try again.', 'error');
+			uiStore.setNotice(
+				describeError(error, 'Could not reflect on this week right now. Please try again.'),
+				'error'
+			);
 		} finally {
 			narrativeLoading = false;
 		}
@@ -152,15 +155,17 @@
 
 	async function giveWeeklyFeedback(action: 'dismiss' | 'correct') {
 		if (!weekly || (action === 'correct' && !correction.trim())) return;
-		const response = await fetch('/api/journal/weekly', {
-			method: 'PATCH',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ id: weekly.id, action, correction: correction.trim() || undefined })
-		});
-		if (response.ok) {
-			weekly = (await response.json()).reflection;
-		} else {
-			uiStore.setNotice('Could not save that response. Please try again.', 'error');
+		try {
+			const data = await apiJson<{ reflection: typeof weekly }>('/api/journal/weekly', {
+				method: 'PATCH',
+				body: { id: weekly.id, action, ...(action === 'correct' ? { correction } : {}) }
+			});
+			weekly = data.reflection;
+		} catch (error) {
+			uiStore.setNotice(
+				describeError(error, 'Could not save that response. Please try again.'),
+				'error'
+			);
 		}
 	}
 
@@ -172,8 +177,7 @@
 		});
 	}
 
-	let trendSource = $derived(trendsData.length > 0 ? trendsData : moodStore.logs);
-	let trendSeries = $derived.by(() => buildTrendSeries(trendSource, trendRange));
+	let trendSeries = $derived.by(() => buildTrendSeries(trendsData, trendRange));
 	let trendDescription = $derived.by(() => {
 		if (trendRange === 'day') {
 			return `${trendSeries.length} individual check-in${trendSeries.length === 1 ? '' : 's'} today`;

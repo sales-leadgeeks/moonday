@@ -158,7 +158,7 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 		});
 
 		expect(mood).not.toBeNull();
-		expect(mood.moodLabel).toBe('hopeful');
+		expect(mood?.moodLabel).toBe('hopeful');
 
 		const latest = await getLatestMoodLogByUserId(testUserId);
 		expect(latest).not.toBeNull();

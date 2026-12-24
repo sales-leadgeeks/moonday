@@ -14,12 +14,23 @@ export interface CreateMoodLogInput {
 	createdAt?: Date;
 }
 
+/**
+ * Stores a check-in. Repeating a request with the same ID returns the check-in that is already there,
+ * and `null` when that ID belongs to someone else.
+ */
 export async function createMoodLog(input: CreateMoodLogInput) {
 	const [result] = await db
 		.insert(moodLogs)
 		.values({ ...input, createdAt: input.createdAt ?? new Date() })
+		.onConflictDoNothing({ target: moodLogs.id })
 		.returning();
-	return result;
+	if (result || !input.id) return result ?? null;
+	const [existing] = await db
+		.select()
+		.from(moodLogs)
+		.where(and(eq(moodLogs.id, input.id), eq(moodLogs.userId, input.userId)))
+		.limit(1);
+	return existing ?? null;
 }
 
 export async function getMoodLogsByUserId(userId: string, limitVal = 50) {

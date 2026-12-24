@@ -5,7 +5,7 @@
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { shouldSubmitOnEnter } from '$lib/chat/composer';
-	import { BrainCircuit, Globe2, LoaderCircle, Paperclip, Send, Sparkles, X } from 'lucide-svelte';
+	import { BrainCircuit, Globe2, Square, Paperclip, Send, Sparkles, X } from 'lucide-svelte';
 
 	let {
 		onSend,
@@ -48,8 +48,12 @@
 	// Handle sending messages
 	function handleSend() {
 		if (!textValue.trim() || isThinking) return;
-		onSend(textValue);
+		const text = textValue;
 		textValue = '';
+		void Promise.resolve(onSend(text)).then((sent) => {
+			// Nothing took the message, so it goes back where it was written.
+			if (sent === false && !textValue) textValue = text;
+		});
 	}
 
 	// Submit on Enter key (without Shift)
@@ -202,14 +206,14 @@
 			</button>
 			<button
 				type="button"
-				onclick={handleSend}
-				disabled={!textValue.trim() || isThinking}
+				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
+				disabled={!isThinking && !textValue.trim()}
 				class="flex h-11 w-11 items-center justify-center rounded-full md:h-10 md:w-10 send-button border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none"
-				title="Send message"
-				aria-label="Send message"
+				title={isThinking ? 'Stop this reply' : 'Send message'}
+				aria-label={isThinking ? 'Stop this reply' : 'Send message'}
 			>
 				{#if isThinking}
-					<LoaderCircle size={19} class="animate-spin" aria-hidden="true" />
+					<Square size={15} fill="currentColor" aria-hidden="true" />
 				{:else}
 					<Send size={19} aria-hidden="true" />
 				{/if}

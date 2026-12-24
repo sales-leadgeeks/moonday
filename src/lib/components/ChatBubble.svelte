@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ChatMessage } from '$lib/stores/chat.svelte';
+	import { uiStore } from '$lib/stores/ui.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
@@ -136,8 +137,8 @@
 		chatStore.editMessage(message.id, editedContent);
 	}
 
-	function saveReflection() {
-		void memoryStore.saveSuggestion({
+	async function saveReflection() {
+		const saved = await memoryStore.saveSuggestion({
 			type: 'reflection',
 			title: `MOONDAY reflection — ${new Date(message.createdAt).toLocaleDateString()}`,
 			content: message.content,
@@ -146,6 +147,7 @@
 			sourceConversationId: chatStore.activeId || undefined,
 			sourceMessageId: message.persisted ? message.id : undefined
 		});
+		if (saved) uiStore.setNotice('Saved to your memories.');
 	}
 
 	// Format time helper
@@ -368,7 +370,7 @@
 						<span
 							class="rounded-full border border-moon-amber/30 bg-moon-amber/10 px-2 py-0.5 font-medium text-moon-amber"
 						>
-							Interrupted
+							{message.stopped ? 'Stopped' : 'Interrupted'}
 						</span>
 						{#if isLastAssistant}
 							<button
@@ -382,6 +384,33 @@
 								<span>Retry</span>
 							</button>
 						{/if}
+					</div>
+				{/if}
+
+				{#if message.role === 'user' && message.unsent && !chatStore.isBusy}
+					<div class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
+						<span
+							class="rounded-full border border-soft-red/30 bg-soft-red/10 px-2 py-0.5 font-medium text-soft-red"
+						>
+							Not sent
+						</span>
+						<button
+							type="button"
+							onclick={() => chatStore.retryLastMessage()}
+							class="message-action min-h-11 md:min-h-8"
+							aria-label="Send this message again"
+						>
+							<RefreshCw size={15} aria-hidden="true" />
+							<span>Send again</span>
+						</button>
+						<button
+							type="button"
+							onclick={() => chatStore.discardUnsent(message.id)}
+							class="message-action min-h-11 md:min-h-8"
+							aria-label="Discard this unsent message"
+						>
+							<span>Discard</span>
+						</button>
 					</div>
 				{/if}
 

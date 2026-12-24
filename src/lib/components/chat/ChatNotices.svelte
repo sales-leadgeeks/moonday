@@ -23,21 +23,27 @@
 	>
 		<div class="min-w-0">
 			<span>{chatStore.error}</span>
-			<div class="mt-2 flex flex-wrap gap-2">
-				<button type="button" onclick={onRetry} class="font-semibold hover:text-soft-white"
-					>Retry</button
-				>
-				<button type="button" onclick={onSwitchProvider} class="font-semibold hover:text-soft-white"
-					>Switch provider</button
-				>
-				{#if chatStore.isWebSearchEnabled}
-					<button
-						type="button"
-						onclick={onRetryWithoutWebSearch}
-						class="font-semibold hover:text-soft-white">Continue without web search</button
+			{#if chatStore.errorSource !== 'action'}
+				<div class="mt-2 flex flex-wrap gap-2">
+					<button type="button" onclick={onRetry} class="font-semibold hover:text-soft-white"
+						>Retry</button
 					>
-				{/if}
-			</div>
+					{#if chatStore.errorSource === 'reply'}
+						<button
+							type="button"
+							onclick={onSwitchProvider}
+							class="font-semibold hover:text-soft-white">Switch provider</button
+						>
+						{#if chatStore.isWebSearchEnabled}
+							<button
+								type="button"
+								onclick={onRetryWithoutWebSearch}
+								class="font-semibold hover:text-soft-white">Continue without web search</button
+							>
+						{/if}
+					{/if}
+				</div>
+			{/if}
 		</div>
 		<button
 			type="button"

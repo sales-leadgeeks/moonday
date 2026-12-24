@@ -17,6 +17,10 @@
 		activeCompanionName: string;
 		onClearChat: () => void;
 	} = $props();
+
+	$effect(() => {
+		if (open && !memoryStore.loaded) void memoryStore.loadMemories();
+	});
 </script>
 
 {#if open}

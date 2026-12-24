@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
 	import MoodIcon from '$lib/components/MoodIcon.svelte';
@@ -10,6 +11,8 @@
 	import { resolveRoute } from '$app/paths';
 
 	let breatheOpen = $state(false);
+
+	onMount(() => void moodStore.load());
 
 	let todayLog = $derived.by(() => {
 		if (moodStore.logs.length === 0) return null;
@@ -80,7 +83,9 @@
 
 	<BreatheWithMe bind:open={breatheOpen} />
 
-	{#if !moodStore.checkedInToday}
+	{#if !moodStore.ready}
+		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>
+	{:else if !moodStore.checkedInToday}
 		<section class="ambient-panel w-full rounded-[2rem] p-4 shadow-xl md:p-6">
 			<MoodCheckIn />
 		</section>

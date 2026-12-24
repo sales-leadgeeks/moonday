@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { apiJson, apiRequest, describeError } from '$lib/api/client';
 import { buildAmplitudeEnvelope, envelopeSource } from '../moon/audioLevel';
 import { settingsStore } from './settings.svelte';
 import { uiStore } from './ui.svelte';
@@ -189,16 +190,19 @@ export class VoiceStore {
 					const formData = new FormData();
 					formData.append('audio', audio, 'dictation.webm');
 					formData.append('language', settingsStore.responseLanguage);
-					const response = await fetch('/api/transcribe', { method: 'POST', body: formData });
-					const data = await response.json();
-					if (!response.ok) throw new Error(data.error?.message || 'Unable to transcribe audio.');
+					const data = await apiJson<{ text?: string }>('/api/transcribe', {
+						method: 'POST',
+						body: formData
+					});
 					this.transcript = String(data.text || '').trim();
 					if (!this.transcript)
 						this.errorMessage = 'No speech was detected. Try a little closer to the microphone.';
 					else this.onTranscriptChange?.(this.transcript);
 				} catch (error) {
-					this.errorMessage =
-						error instanceof Error ? error.message : 'Unable to transcribe audio.';
+					this.errorMessage = describeError(
+						error,
+						'MOONDAY could not reach the server to transcribe that. Please try again.'
+					);
 				} finally {
 					this.isTranscribing = false;
 				}
@@ -268,16 +272,11 @@ export class VoiceStore {
 		this.isPreparingSpeech = true;
 		this.speechAbortController = new AbortController();
 		try {
-			const response = await fetch('/api/speech', {
+			const response = await apiRequest('/api/speech', {
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ text, speed: settingsStore.voiceRate, lang: 'en-us' }),
+				body: { text, speed: settingsStore.voiceRate, lang: 'en-us' },
 				signal: this.speechAbortController.signal
 			});
-			if (!response.ok) {
-				const failure = await response.json().catch(() => null);
-				throw new Error(failure?.error?.message || 'Local MOONDAY voice is unavailable.');
-			}
 			const audioBlob = await response.blob();
 			if (!audioBlob.size) throw new Error('Local MOONDAY voice returned no audio.');
 			if (requestId !== this.speechRequestId) return;
@@ -334,8 +333,7 @@ export class VoiceStore {
 			this.isSpeaking = false;
 			this.isPreparingSpeech = false;
 			this.pendingSpeechChunks = [];
-			this.errorMessage =
-				error instanceof Error ? error.message : 'Local MOONDAY voice could not generate audio.';
+			this.errorMessage = describeError(error, 'Local MOONDAY voice could not generate audio.');
 		}
 	}
 

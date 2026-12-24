@@ -1,0 +1,86 @@
+/**
+ * The one way the browser talks to the API. A refused request becomes an `ApiRequestError` with the
+ * server's stable code and its message; a request that never arrived has the code `NETWORK_ERROR`.
+ */
+export class ApiRequestError extends Error {
+	constructor(
+		readonly code: string,
+		message: string,
+		/** HTTP status; 0 when no response arrived. */
+		readonly status: number
+	) {
+		super(message);
+		this.name = 'ApiRequestError';
+	}
+}
+
+export const NETWORK_ERROR = 'NETWORK_ERROR';
+
+export function isNetworkError(error: unknown): boolean {
+	return error instanceof ApiRequestError && error.code === NETWORK_ERROR;
+}
+
+export function isAbortError(error: unknown): boolean {
+	return error instanceof Error && error.name === 'AbortError';
+}
+
+async function errorFrom(response: Response): Promise<ApiRequestError> {
+	let code = `HTTP_${response.status}`;
+	let message = `MOONDAY could not complete this request (HTTP ${response.status}).`;
+	try {
+		const { error } = (await response.json()) as { error?: { code?: string; message?: string } };
+		if (error?.code) code = error.code;
+		if (error?.message) message = error.message;
+	} catch {
+		// Not the API's own error, such as a proxy page: the status has to do.
+	}
+	return new ApiRequestError(code, message, response.status);
+}
+
+export interface ApiRequestOptions {
+	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+	/** Sent as JSON, unless it is form data. */
+	body?: unknown;
+	signal?: AbortSignal;
+}
+
+/** Resolves with a successful response and throws for every other outcome. */
+export async function apiRequest(path: string, options?: ApiRequestOptions): Promise<Response> {
+	let response: Response;
+	try {
+		if (!options) {
+			response = await fetch(path);
+		} else {
+			const { method = 'GET', body, signal } = options;
+			const isForm = body instanceof FormData;
+			response = await fetch(path, {
+				method,
+				...(body === undefined
+					? {}
+					: isForm
+						? { body }
+						: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+				...(signal ? { signal } : {})
+			});
+		}
+	} catch (error) {
+		if (isAbortError(error)) throw error;
+		throw new ApiRequestError(NETWORK_ERROR, 'MOONDAY could not reach the server.', 0);
+	}
+	if (!response.ok) throw await errorFrom(response);
+	return response;
+}
+
+export async function apiJson<T>(path: string, options?: ApiRequestOptions): Promise<T> {
+	const response = await apiRequest(path, options);
+	return (await response.json()) as T;
+}
+
+/**
+ * What to tell the user: the server's reason when it gave one, otherwise the caller's description of
+ * what did not happen.
+ */
+export function describeError(error: unknown, fallback: string): string {
+	if (isNetworkError(error)) return fallback;
+	return error instanceof Error && error.message ? error.message : fallback;
+}

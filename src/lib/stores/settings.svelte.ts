@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { apiJson, apiRequest } from '$lib/api/client';
 import {
 	DEFAULT_AI_MODEL,
 	DEFAULT_AI_PROVIDER,
@@ -147,11 +148,9 @@ export class SettingsStore {
 		this.initialSyncInFlight = true;
 		let server: unknown;
 		try {
-			const response = await fetch(SETTINGS_ENDPOINT, {
+			const body = await apiJson<{ preferences?: unknown } | null>(SETTINGS_ENDPOINT, {
 				signal: AbortSignal.timeout(INITIAL_SYNC_TIMEOUT_MS)
 			});
-			if (!response.ok) throw new Error(`GET ${SETTINGS_ENDPOINT} failed: ${response.status}`);
-			const body = (await response.json()) as { preferences?: unknown } | null;
 			server = body?.preferences ?? {};
 		} catch (error) {
 			// Offline, timed out or server error: keep the local values.
@@ -181,12 +180,7 @@ export class SettingsStore {
 
 	private async pushPreferences(patch: UserPreferences) {
 		try {
-			const response = await fetch(SETTINGS_ENDPOINT, {
-				method: 'PATCH',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(patch)
-			});
-			if (!response.ok) throw new Error(`PATCH ${SETTINGS_ENDPOINT} failed: ${response.status}`);
+			await apiRequest(SETTINGS_ENDPOINT, { method: 'PATCH', body: patch });
 			const pending: Record<string, unknown> = { ...this.pending };
 			for (const [key, value] of Object.entries(patch)) {
 				// A newer local edit queued meanwhile stays pending.
@@ -298,29 +292,24 @@ export class SettingsStore {
 		this.markSynced('onboardingCompleted');
 	}
 
-	async clearAllData() {
-		if (browser) {
-			// A late debounced PATCH must not re-create preferences after the reset.
-			this.cancelScheduledPatch();
-			try {
-				// Server first, so cleared preferences do not come back on the next load.
-				const response = await fetch(SETTINGS_ENDPOINT, { method: 'DELETE' });
-				if (!response.ok) throw new Error(`DELETE ${SETTINGS_ENDPOINT} failed: ${response.status}`);
-			} catch (e) {
-				console.error('Failed to reset synced settings:', e);
-			}
-			try {
-				await fetch('/api/memories', {
-					method: 'DELETE',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ clearAll: true })
-				});
-			} catch (e) {
-				console.error('Failed to clear database data:', e);
-			}
-			localStorage.clear();
-			window.location.reload();
+	/**
+	 * Deletes everything on the server, then this browser's own settings. Resolves `false` and keeps
+	 * the browser as it is when the server did not confirm, so nobody believes data is gone that is not.
+	 */
+	async clearAllData(): Promise<boolean> {
+		if (!browser) return false;
+		// A late debounced PATCH must not re-create preferences after the reset.
+		this.cancelScheduledPatch();
+		try {
+			await apiRequest(SETTINGS_ENDPOINT, { method: 'DELETE' });
+			await apiRequest('/api/memories', { method: 'DELETE', body: { clearAll: true } });
+		} catch (error) {
+			console.error('Failed to clear the data:', error);
+			return false;
 		}
+		localStorage.clear();
+		window.location.reload();
+		return true;
 	}
 }
 

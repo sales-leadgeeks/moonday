@@ -1,3 +1,4 @@
+import { apiJson, describeError } from '$lib/api/client';
 import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
 // Limits mirror the `/api/chat` request schema (images ≤ 2, video ≤ 1) with
@@ -100,17 +101,14 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		isPreviewing = true;
 		error = null;
 		try {
-			const response = await fetch('/api/context-preview', {
+			const data = await apiJson<{ preview: UrlContext }>('/api/context-preview', {
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ url, confirmed: true })
+				body: { url, confirmed: true }
 			});
-			const data = await response.json();
-			if (!response.ok) throw new Error(data.error?.message || 'Preview unavailable.');
 			preview = data.preview;
 			return true;
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Preview unavailable.';
+			error = describeError(err, 'MOONDAY could not reach the server to fetch that link.');
 			return false;
 		} finally {
 			isPreviewing = false;

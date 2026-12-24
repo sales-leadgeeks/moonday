@@ -32,7 +32,7 @@
 		if (!picked || saving) return;
 		saving = true;
 		try {
-			await moodStore.submitCheckIn();
+			if (!(await moodStore.submitCheckIn())) return;
 			uiStore.setNotice('Check-in saved. MOONDAY will carry this forward.');
 			onCheckedIn?.();
 		} finally {

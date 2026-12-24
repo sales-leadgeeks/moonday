@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { notFound, userRoute } from '$lib/server/http';
+import { ApiError, notFound, userRoute } from '$lib/server/http';
 import { createMoodLog, deleteMoodLog, getMoodLogsByUserId } from '$lib/server/db/queries/mood';
 
 const level = z.number().int().min(1).max(5).nullish();
@@ -36,6 +36,7 @@ export const POST = userRoute(
 			note: note || null,
 			createdAt: createdAt ? new Date(createdAt) : undefined
 		});
+		if (!log) throw new ApiError(409, 'DUPLICATE_ID', 'This check-in could not be saved.');
 		return json(log, { status: 201 });
 	}
 );

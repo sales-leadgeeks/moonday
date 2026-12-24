@@ -155,7 +155,7 @@ describe('session-only shared context', () => {
 				}
 			})
 		} as unknown as Response);
-		await store['hydrateFromServer']();
+		await store.reload();
 
 		expect(store.messages['conv-1']).toHaveLength(2);
 		for (const message of store.messages['conv-1']) {

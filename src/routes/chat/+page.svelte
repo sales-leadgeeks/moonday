@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { replaceState } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { apiJson } from '$lib/api/client';
 	import { createThreadScroll } from '$lib/chat/thread-scroll.svelte';
 	import { createVoicePlayback } from '$lib/chat/voice-playback.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -100,13 +104,23 @@
 	const { scrollToBottom, handleMessagesScroll, loadEarlierMessages } = threadScroll;
 	createVoicePlayback();
 
+	// The open conversation is part of the address, so a reload or a link comes back to it.
+	onMount(() => {
+		const requested = page.url.searchParams.get('conversation');
+		if (requested) chatStore.openById(requested);
+	});
+	$effect(() => {
+		const id = chatStore.activeConversation?.id;
+		if (!id || page.url.searchParams.get('conversation') === id) return;
+		replaceState(resolve(`/chat?conversation=${id}`), page.state);
+	});
+
 	onMount(() => {
 		scrollToBottom('auto');
 		if (settingsStore.proactiveCheckInsEnabled && isPreferredContinuityTime()) {
-			void fetch('/api/daily-continuity')
-				.then((response) => (response.ok ? response.json() : null))
+			void apiJson<{ continuity?: typeof dailyContinuity }>('/api/daily-continuity')
 				.then((data) => {
-					dailyContinuity = data?.continuity || null;
+					dailyContinuity = data.continuity || null;
 				})
 				.catch(() => {
 					dailyContinuity = null;
@@ -127,7 +141,9 @@
 		voiceStore.stopSpeaking(); // Stop speaking user's current speech if they type/send new message
 		const doNotRemember = doNotRememberNextMessage;
 		doNotRememberNextMessage = false;
-		await chatStore.sendMessage(text, { doNotRemember });
+		const sent = await chatStore.sendMessage(text, { doNotRemember });
+		if (!sent) doNotRememberNextMessage = doNotRemember;
+		return sent;
 	}
 
 	async function handleCoViewerSubmit(submission: CoViewerSubmission) {

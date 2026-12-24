@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { uiStore } from '$lib/stores/ui.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
 	import CompanionSection from '$lib/components/settings/CompanionSection.svelte';
@@ -54,8 +55,12 @@
 		clearDataDialogOpen = true;
 	}
 
-	function confirmClearData() {
-		settingsStore.clearAllData();
+	async function confirmClearData() {
+		if (await settingsStore.clearAllData()) return;
+		uiStore.setNotice(
+			'Your data was not deleted. Check that MOONDAY is running and try again.',
+			'error'
+		);
 	}
 </script>
 

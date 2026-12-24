@@ -40,3 +40,81 @@ describe('MoodStore check-in drives the moon', () => {
 		expect(store.logs).toHaveLength(1);
 	});
 });
+
+describe('MoodStore persistence', () => {
+	const cached = {
+		id: '00000000-0000-4000-8000-000000000001',
+		moodLabel: 'calm',
+		moodScore: 2,
+		energyLevel: 3,
+		stressLevel: 2,
+		note: 'Only ever in this browser',
+		createdAt: '2026-01-01T08:00:00.000Z'
+	};
+	const storage = new Map<string, string>();
+
+	beforeEach(() => {
+		uiStore.reset();
+		storage.clear();
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => storage.get(key) ?? null,
+			setItem: (key: string, value: string) => void storage.set(key, value),
+			removeItem: (key: string) => void storage.delete(key)
+		});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+		uiStore.reset();
+	});
+
+	it('keeps the form and says so when a check-in cannot be saved', async () => {
+		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+		const store = new MoodStore();
+		store.selectMood('calm');
+		store.currentCheckIn.note = 'A long note';
+
+		await expect(store.submitCheckIn()).resolves.toBe(false);
+		expect(store.logs).toEqual([]);
+		expect(store.currentCheckIn.note).toBe('A long note');
+		expect(uiStore.notice).toMatchObject({ tone: 'error' });
+	});
+
+	it('leaves nothing readable in the browser', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }));
+		const store = new MoodStore();
+		store.currentCheckIn.note = 'Private';
+		await store.submitCheckIn();
+		expect(storage.size).toBe(0);
+	});
+
+	it('sends check-ins that an earlier release kept only in the browser, then removes the copy', async () => {
+		storage.set('moonday_mood_logs', JSON.stringify([cached]));
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(new Response('[]'))
+			.mockResolvedValueOnce(new Response(JSON.stringify(cached), { status: 201 }));
+		const store = new MoodStore();
+		await expect(store.load()).resolves.toBe(true);
+
+		expect(fetchSpy).toHaveBeenLastCalledWith(
+			'/api/mood',
+			expect.objectContaining({ method: 'POST', body: JSON.stringify(cached) })
+		);
+		expect(store.logs).toEqual([cached]);
+		expect(storage.has('moonday_mood_logs')).toBe(false);
+	});
+
+	it('keeps the copy while the server cannot take it', async () => {
+		storage.set('moonday_mood_logs', JSON.stringify([cached]));
+		vi.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(new Response('[]'))
+			.mockRejectedValueOnce(new TypeError('offline'));
+		const store = new MoodStore();
+		await store.load();
+		expect(storage.has('moonday_mood_logs')).toBe(true);
+		expect(store.ready).toBe(true);
+	});
+});

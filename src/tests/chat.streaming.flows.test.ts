@@ -109,7 +109,7 @@ async function onFirstRead(callback: () => void) {
 type Flow = {
 	name: string;
 	messages: () => ChatMessage[];
-	run: (store: ChatStore) => Promise<void>;
+	run: (store: ChatStore) => Promise<unknown>;
 	fallback: string;
 };
 

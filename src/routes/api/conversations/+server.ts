@@ -5,7 +5,6 @@ import { getCharacterProfile } from '$lib/server/chat/profiles';
 import { hydrateAssistantEmotions } from '$lib/server/conversations/emotion';
 import {
 	branchConversation,
-	getConversation,
 	listConversations,
 	startConversation
 } from '$lib/server/db/queries/conversations';
@@ -48,8 +47,9 @@ export const GET = userRoute(
 	},
 	async ({ user, query: { conversationId, ...cursor } }) => {
 		if (conversationId) {
-			if (!(await getConversation(user.id, conversationId))) throw notFound('Conversation');
-			return json(await loadPage(user.id, conversationId, cursor));
+			const [conversation] = await listConversations(user.id, conversationId);
+			if (!conversation) throw notFound('Conversation');
+			return json({ conversation, ...(await loadPage(user.id, conversationId, cursor)) });
 		}
 
 		const conversations = await listConversations(user.id);

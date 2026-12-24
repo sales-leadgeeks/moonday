@@ -65,13 +65,16 @@ export async function getConversation(userId: string, id: string): Promise<Conve
 	return conversation ?? null;
 }
 
-/** Most recently active first, with the tone of the character each one was started with. */
-export async function listConversations(userId: string) {
+/**
+ * Most recently active first, with the tone of the character each one was started with. With an ID,
+ * only that conversation.
+ */
+export async function listConversations(userId: string, id?: string) {
 	const rows = await db
 		.select({ conversation: conversations, characterTone: characterProfiles.tone })
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
-		.where(eq(conversations.userId, userId))
+		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
 	return rows.map(({ conversation, characterTone }) => ({
 		...conversation,
