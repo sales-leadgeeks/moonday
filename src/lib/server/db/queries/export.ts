@@ -1,174 +1,80 @@
+import { asc, eq, sql, type AnyColumn } from 'drizzle-orm';
 import { db } from '../client';
+import { decrypt, UNREADABLE_TEXT } from '../encryption';
 import {
+	characterProfiles,
 	conversations,
 	dailyReflections,
 	memories,
 	messages,
 	moodLogs,
+	responseFeedback,
 	userProfiles,
 	users,
 	weeklyReflections
 } from '../schema';
-import { decrypt } from '../encryption';
-import { sanitizePreferences, type UserPreferences } from '../../../settings/preferences';
-import { asc, eq, sql } from 'drizzle-orm';
+import { sanitizePreferences } from '../../../settings/preferences';
+import {
+	BACKUP_VERSION,
+	orderedTimes,
+	type BackupMessage,
+	type UserBackup
+} from '../../backup/format';
 
 /**
- * Read-only collector for the user's data export (`GET /api/export`).
+ * Collects everything a user owns, for the export and the backup.
  *
- * Security notes for reviewers:
- * - Every select below names its columns explicitly. That list is the export's
- *   allow-list: adding a column to the schema never adds it to the export.
- * - Only tables owned by the user are read, each filtered by `userId` (messages
- *   via the user's own conversation ids). `memory_embeddings`,
- *   `ai_provider_logs`, `response_feedback` and `character_profiles` are never
- *   read, and no `userId` column is emitted.
- * - Encrypted columns (`messages.content`, `memories.content`) are selected raw
- *   and decrypted per row, so one corrupt row (or a rotated key) yields a
- *   placeholder instead of failing the whole export. Drizzle's `encryptedText`
- *   would decrypt inside the driver mapping and throw for the whole query.
- * - All reads run in one read-only REPEATABLE READ transaction, so the export
- *   is a single consistent snapshot (no message without its conversation, no
- *   half-applied concurrent write).
+ * - Every select names its columns. That list is the allow-list: a new column is never exported by
+ *   accident. Embeddings, provider logs, characters and the user's ID are left out.
+ * - Encrypted columns are read raw and decrypted one by one, so a single damaged value becomes a
+ *   placeholder instead of making the whole export fail.
+ * - Everything is read in one read-only snapshot, so nothing is half there.
  */
 
-export const UNDECRYPTABLE_PLACEHOLDER = '[could not decrypt]';
-export const EXPORT_SCHEMA_VERSION = 1;
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export interface ExportMemory {
-	id: string;
-	type: string;
-	title: string;
-	content: string;
-	importance: number;
-	confidence: number;
-	isSensitive: boolean;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ExportMoodLog {
-	id: string;
-	moodLabel: string;
-	moodScore: number;
-	energyLevel: number | null;
-	stressLevel: number | null;
-	note: string | null;
-	createdAt: string;
-}
-
-export interface ExportDailyReflection {
-	id: string;
-	date: string;
-	moodSummary: string | null;
-	emotionalSummary: string | null;
-	importantEvents: string | null;
-	suggestedFocus: string | null;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ExportWeeklyReflection {
-	id: string;
-	weekStart: string;
-	summary: string;
-	whatHelped: string;
-	whatFeltHeavy: string;
-	suggestedFocus: string;
-	status: string;
-	correction: string | null;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ExportMessage {
-	id: string;
-	role: string;
-	content: string;
-	provider: string | null;
-	model: string | null;
-	emotionLabel: string | null;
-	moodScore: number | null;
-	emotionConfidence: number | null;
-	createdAt: string;
-}
-
-export interface ExportConversation {
-	id: string;
-	title: string | null;
-	summary: string | null;
-	activeCharacterId: string | null;
-	lastEmotionLabel: string | null;
-	createdAt: string;
-	updatedAt: string;
-	messages: ExportMessage[];
-}
-
-export interface UserExport {
-	exportedAt: string;
-	app: { name: 'MOONDAY'; schemaVersion: typeof EXPORT_SCHEMA_VERSION };
-	profile: {
-		name: string;
-		bio: string | null;
-		occupation: string | null;
-		/** Synced preferences only (see `SYNCED_PREFERENCE_KEYS`). */
-		preferences: UserPreferences;
-	};
-	memories: ExportMemory[];
-	moodLogs: ExportMoodLog[];
-	dailyReflections: ExportDailyReflection[];
-	weeklyReflections: ExportWeeklyReflection[];
-	conversations: ExportConversation[];
-	undecryptableRows: number;
-}
-
-/**
- * Decrypts one raw column value. `decrypt` passes legacy plaintext through
- * unchanged and throws only for a well-formed value it cannot authenticate
- * (wrong key or tampered data). The error is deliberately not logged: it
- * carries no useful detail and the row content must stay out of logs.
- */
-function decryptRow(raw: string, counter: { failed: number }): string {
-	try {
-		return decrypt(raw);
-	} catch {
-		counter.failed += 1;
-		return UNDECRYPTABLE_PLACEHOLDER;
-	}
-}
-
-const iso = (value: Date) => value.toISOString();
-
-/** Thrown when a fetched message has no emitted conversation (never silently dropped). */
-export class ExportIntegrityError extends Error {
-	constructor() {
-		super('Export integrity check failed: message without an emitted conversation.');
-		this.name = 'ExportIntegrityError';
-	}
-}
-
-export async function collectUserExport(userId: string, now = new Date()): Promise<UserExport> {
+export async function collectUserExport(userId: string, now = new Date()): Promise<UserBackup> {
 	return db.transaction((tx) => collectInSnapshot(tx, userId, now), {
 		isolationLevel: 'repeatable read',
 		accessMode: 'read only'
 	});
 }
 
-type ExportTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** The stored value, past the column's own decryption. */
+const raw = (column: AnyColumn) => sql<string | null>`${column}`;
+const iso = (value: Date) => value.toISOString();
+const isoOrNull = (value: Date | null) => value && iso(value);
 
-async function collectInSnapshot(tx: ExportTx, userId: string, now: Date): Promise<UserExport> {
-	const counter = { failed: 0 };
+/** Written the way it will be restored, so that a restored backup exports to the very same file. */
+function withOrderedTimes(thread: BackupMessage[]): BackupMessage[] {
+	const times = orderedTimes(thread.map(({ createdAt }) => new Date(createdAt)));
+	return thread.map((message, index) => ({ ...message, createdAt: iso(times[index]) }));
+}
 
-	const [userRow] = await tx
-		.select({ displayName: users.displayName })
+async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Promise<UserBackup> {
+	let undecryptableRows = 0;
+	const openOrNull = (value: string | null): string | null => {
+		if (value === null) return null;
+		try {
+			return decrypt(value);
+		} catch {
+			undecryptableRows++;
+			return UNREADABLE_TEXT;
+		}
+	};
+	const open = (value: string | null): string => openOrNull(value) ?? '';
+
+	const [user] = await tx
+		.select({ displayName: raw(users.displayName) })
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
-	const [profileRow] = await tx
+	const [profile] = await tx
 		.select({
-			name: userProfiles.name,
-			bio: userProfiles.bio,
-			occupation: userProfiles.occupation,
+			name: raw(userProfiles.name),
+			bio: raw(userProfiles.bio),
+			occupation: raw(userProfiles.occupation),
+			communicationStyle: userProfiles.communicationStyle,
 			preferences: userProfiles.preferences
 		})
 		.from(userProfiles)
@@ -179,12 +85,14 @@ async function collectInSnapshot(tx: ExportTx, userId: string, now: Date): Promi
 		.select({
 			id: memories.id,
 			type: memories.type,
-			title: memories.title,
-			// Raw ciphertext: bypasses encryptedText's driver mapping (see header).
-			rawContent: sql<string>`${memories.content}`,
+			title: raw(memories.title),
+			content: raw(memories.content),
 			importance: memories.importance,
 			confidence: memories.confidence,
 			isSensitive: memories.isSensitive,
+			sourceConversationId: memories.sourceConversationId,
+			sourceMessageId: memories.sourceMessageId,
+			lastReferencedAt: memories.lastReferencedAt,
 			createdAt: memories.createdAt,
 			updatedAt: memories.updatedAt
 		})
@@ -192,8 +100,6 @@ async function collectInSnapshot(tx: ExportTx, userId: string, now: Date): Promi
 		.where(eq(memories.userId, userId))
 		.orderBy(asc(memories.createdAt), asc(memories.id));
 
-	// Full history: the existing list helpers cap mood logs (50) and daily
-	// reflections (30), which would silently truncate an export.
 	const moodRows = await tx
 		.select({
 			id: moodLogs.id,
@@ -201,7 +107,7 @@ async function collectInSnapshot(tx: ExportTx, userId: string, now: Date): Promi
 			moodScore: moodLogs.moodScore,
 			energyLevel: moodLogs.energyLevel,
 			stressLevel: moodLogs.stressLevel,
-			note: moodLogs.note,
+			note: raw(moodLogs.note),
 			createdAt: moodLogs.createdAt
 		})
 		.from(moodLogs)
@@ -212,134 +118,146 @@ async function collectInSnapshot(tx: ExportTx, userId: string, now: Date): Promi
 		.select({
 			id: dailyReflections.id,
 			date: dailyReflections.date,
-			moodSummary: dailyReflections.moodSummary,
-			emotionalSummary: dailyReflections.emotionalSummary,
-			importantEvents: dailyReflections.importantEvents,
-			suggestedFocus: dailyReflections.suggestedFocus,
+			moodSummary: raw(dailyReflections.moodSummary),
+			emotionalSummary: raw(dailyReflections.emotionalSummary),
+			importantEvents: raw(dailyReflections.importantEvents),
+			suggestedFocus: raw(dailyReflections.suggestedFocus),
 			createdAt: dailyReflections.createdAt,
 			updatedAt: dailyReflections.updatedAt
 		})
 		.from(dailyReflections)
 		.where(eq(dailyReflections.userId, userId))
-		.orderBy(asc(dailyReflections.date), asc(dailyReflections.id));
+		.orderBy(asc(dailyReflections.date));
 
 	const weeklyRows = await tx
 		.select({
 			id: weeklyReflections.id,
 			weekStart: weeklyReflections.weekStart,
-			summary: weeklyReflections.summary,
-			whatHelped: weeklyReflections.whatHelped,
-			whatFeltHeavy: weeklyReflections.whatFeltHeavy,
-			suggestedFocus: weeklyReflections.suggestedFocus,
+			summary: raw(weeklyReflections.summary),
+			whatHelped: raw(weeklyReflections.whatHelped),
+			whatFeltHeavy: raw(weeklyReflections.whatFeltHeavy),
+			suggestedFocus: raw(weeklyReflections.suggestedFocus),
 			status: weeklyReflections.status,
-			correction: weeklyReflections.correction,
+			correction: raw(weeklyReflections.correction),
 			createdAt: weeklyReflections.createdAt,
 			updatedAt: weeklyReflections.updatedAt
 		})
 		.from(weeklyReflections)
 		.where(eq(weeklyReflections.userId, userId))
-		.orderBy(asc(weeklyReflections.weekStart), asc(weeklyReflections.id));
+		.orderBy(asc(weeklyReflections.weekStart));
 
 	const conversationRows = await tx
 		.select({
 			id: conversations.id,
-			title: conversations.title,
-			summary: conversations.summary,
+			title: raw(conversations.title),
+			summary: raw(conversations.summary),
 			activeCharacterId: conversations.activeCharacterId,
+			characterTone: characterProfiles.tone,
+			memoryExtractionEnabled: conversations.memoryExtractionEnabled,
 			lastEmotionLabel: conversations.lastEmotionLabel,
+			lastMoodScore: conversations.lastMoodScore,
 			createdAt: conversations.createdAt,
 			updatedAt: conversations.updatedAt
 		})
 		.from(conversations)
+		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
 		.where(eq(conversations.userId, userId))
 		.orderBy(asc(conversations.createdAt), asc(conversations.id));
 
-	// Joined on the owning conversation so only this user's messages are read
-	// (and no id list is bound as parameters).
+	// Joined on the owning conversation, so only this user's messages are read.
 	const messageRows = await tx
 		.select({
-			id: messages.id,
 			conversationId: messages.conversationId,
+			id: messages.id,
 			role: messages.role,
-			rawContent: sql<string>`${messages.content}`,
+			content: raw(messages.content),
 			provider: messages.provider,
 			model: messages.model,
 			emotionLabel: messages.emotionLabel,
 			moodScore: messages.moodScore,
 			emotionConfidence: messages.emotionConfidence,
+			ratingType: responseFeedback.feedbackType,
+			ratedAt: responseFeedback.createdAt,
+			ratingUpdatedAt: responseFeedback.updatedAt,
 			createdAt: messages.createdAt
 		})
 		.from(messages)
 		.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+		.leftJoin(responseFeedback, eq(responseFeedback.messageId, messages.id))
 		.where(eq(conversations.userId, userId))
 		.orderBy(asc(messages.createdAt), asc(messages.id));
 
-	const messagesByConversation = new Map<string, ExportMessage[]>();
+	const threads = new Map<string, BackupMessage[]>(conversationRows.map(({ id }) => [id, []]));
 	for (const row of messageRows) {
-		const list = messagesByConversation.get(row.conversationId) ?? [];
-		list.push({
-			id: row.id,
-			role: row.role,
-			content: decryptRow(row.rawContent, counter),
-			provider: row.provider,
-			model: row.model,
-			emotionLabel: row.emotionLabel,
-			moodScore: row.moodScore,
-			emotionConfidence: row.emotionConfidence,
-			createdAt: iso(row.createdAt)
+		const { conversationId, ratingType, ratedAt, ratingUpdatedAt, ...message } = row;
+		threads.get(conversationId)!.push({
+			...message,
+			role: message.role as BackupMessage['role'],
+			content: open(message.content),
+			rating:
+				ratingType && ratedAt && ratingUpdatedAt
+					? {
+							type: ratingType as NonNullable<BackupMessage['rating']>['type'],
+							createdAt: iso(ratedAt),
+							updatedAt: iso(ratingUpdatedAt)
+						}
+					: null,
+			createdAt: iso(message.createdAt)
 		});
-		messagesByConversation.set(row.conversationId, list);
-	}
-
-	const emittedConversationIds = new Set(conversationRows.map((row) => row.id));
-	for (const conversationId of messagesByConversation.keys()) {
-		if (!emittedConversationIds.has(conversationId)) throw new ExportIntegrityError();
 	}
 
 	return {
 		exportedAt: iso(now),
-		app: { name: 'MOONDAY', schemaVersion: EXPORT_SCHEMA_VERSION },
+		app: { name: 'MOONDAY', schemaVersion: BACKUP_VERSION },
 		profile: {
-			name: profileRow?.name ?? userRow?.displayName ?? '',
-			bio: profileRow?.bio ?? null,
-			occupation: profileRow?.occupation ?? null,
-			preferences: sanitizePreferences(profileRow?.preferences ?? {})
+			name: open(profile?.name ?? user?.displayName ?? ''),
+			bio: openOrNull(profile?.bio ?? null),
+			occupation: openOrNull(profile?.occupation ?? null),
+			communicationStyle: profile?.communicationStyle ?? {},
+			preferences: sanitizePreferences(profile?.preferences ?? {})
 		},
 		memories: memoryRows.map((row) => ({
-			id: row.id,
-			type: row.type,
-			title: row.title,
-			content: decryptRow(row.rawContent, counter),
-			importance: row.importance,
-			confidence: row.confidence,
-			isSensitive: row.isSensitive,
+			...row,
+			type: row.type as UserBackup['memories'][number]['type'],
+			title: open(row.title),
+			content: open(row.content),
+			lastReferencedAt: isoOrNull(row.lastReferencedAt),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),
-		moodLogs: moodRows.map((row) => ({ ...row, createdAt: iso(row.createdAt) })),
+		moodLogs: moodRows.map((row) => ({
+			...row,
+			note: openOrNull(row.note),
+			createdAt: iso(row.createdAt)
+		})),
 		dailyReflections: dailyRows.map((row) => ({
 			...row,
+			moodSummary: openOrNull(row.moodSummary),
+			emotionalSummary: openOrNull(row.emotionalSummary),
+			importantEvents: openOrNull(row.importantEvents),
+			suggestedFocus: openOrNull(row.suggestedFocus),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),
 		weeklyReflections: weeklyRows.map((row) => ({
-			id: row.id,
-			weekStart: row.weekStart,
-			summary: row.summary,
-			whatHelped: row.whatHelped,
-			whatFeltHeavy: row.whatFeltHeavy,
-			suggestedFocus: row.suggestedFocus,
-			status: row.status,
-			correction: row.correction,
+			...row,
+			summary: open(row.summary),
+			whatHelped: open(row.whatHelped),
+			whatFeltHeavy: open(row.whatFeltHeavy),
+			suggestedFocus: open(row.suggestedFocus),
+			status: row.status as UserBackup['weeklyReflections'][number]['status'],
+			correction: openOrNull(row.correction),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),
 		conversations: conversationRows.map((row) => ({
 			...row,
+			title: openOrNull(row.title),
+			summary: openOrNull(row.summary),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt),
-			messages: messagesByConversation.get(row.id) ?? []
+			messages: withOrderedTimes(threads.get(row.id)!)
 		})),
-		undecryptableRows: counter.failed
+		undecryptableRows
 	};
 }

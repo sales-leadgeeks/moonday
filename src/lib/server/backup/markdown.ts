@@ -1,4 +1,4 @@
-import type { ExportMessage, UserExport } from '$lib/server/db/queries/export';
+import type { BackupMessage, UserBackup } from './format';
 import { SYNCED_PREFERENCE_KEYS, sanitizePreferences } from '$lib/settings/preferences';
 
 /**
@@ -91,11 +91,11 @@ function speaker(role: string): string {
 	return text(role.charAt(0).toUpperCase() + role.slice(1));
 }
 
-function renderMessage(message: ExportMessage): string[] {
+function renderMessage(message: BackupMessage): string[] {
 	return [`**${speaker(message.role)}:**`, ...quoted(message.content)];
 }
 
-export function renderExportMarkdown(data: UserExport): string {
+export function renderExportMarkdown(data: UserBackup): string {
 	const lines: string[] = [];
 	const section = (title: string, count: number) => {
 		lines.push(`## ${title} (${count})`, '');

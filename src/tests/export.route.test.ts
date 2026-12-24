@@ -16,8 +16,9 @@ import {
 } from '../lib/server/db/schema';
 import { createMessage } from '../lib/server/db/queries/messages';
 import { updatePreferences } from '../lib/server/db/queries/profiles';
-import { collectUserExport, UNDECRYPTABLE_PLACEHOLDER } from '../lib/server/db/queries/export';
-import { setTestKeyOverride } from '../lib/server/db/encryption';
+import { collectUserExport } from '../lib/server/db/queries/export';
+import { BACKUP_VERSION } from '../lib/server/backup/format';
+import { setTestKeyOverride, UNREADABLE_TEXT } from '../lib/server/db/encryption';
 import { getRuntimeEnvironment } from '../lib/server/config/runtime';
 
 /**
@@ -127,11 +128,12 @@ describe.skipIf(!databaseAvailable)('GET /api/export', () => {
 		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
 
 		const body = await response.json();
-		expect(body.app).toEqual({ name: 'MOONDAY', schemaVersion: 1 });
+		expect(body.app).toEqual({ name: 'MOONDAY', schemaVersion: BACKUP_VERSION });
 		expect(body.profile).toEqual({
 			name: 'Noah',
 			bio: 'Night owl',
 			occupation: 'Designer',
+			communicationStyle: {},
 			preferences: {}
 		});
 		expect(body.undecryptableRows).toBe(0);
@@ -214,7 +216,7 @@ describe.skipIf(!databaseAvailable)('GET /api/export', () => {
 			const data = await collectUserExport(userId);
 			expect(data.undecryptableRows).toBe(1);
 			const contents = data.conversations[0].messages.map((m) => m.content);
-			expect(contents).toContain(UNDECRYPTABLE_PLACEHOLDER);
+			expect(contents).toContain(UNREADABLE_TEXT);
 			expect(contents).toContain(USER_TEXT);
 
 			// The route logs a count-only warning (no ids, no content).

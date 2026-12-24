@@ -100,7 +100,7 @@ export const messages = pgTable(
 		conversationId: uuid('conversation_id')
 			.references(() => conversations.id, { onDelete: 'cascade' })
 			.notNull(),
-		role: text('role').notNull(), // 'user' | 'assistant' | 'system'
+		role: text('role').notNull(), // 'user' | 'assistant'
 		content: encryptedText('content').notNull(),
 		provider: text('provider'), // e.g. 'deepseek' | 'claude'
 		model: text('model'),

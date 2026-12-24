@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { refreshAllStores } from '$lib/stores/refresh';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -51,6 +53,13 @@
 		}
 	});
 
+	/** The profile form keeps what is typed, so it has to start over to show a restored profile. */
+	let profileVersion = $state(0);
+	async function showRestoredData() {
+		await Promise.all([refreshAllStores(), invalidateAll()]);
+		profileVersion++;
+	}
+
 	function handleClearData() {
 		clearDataDialogOpen = true;
 	}
@@ -76,12 +85,14 @@
 		</p>
 	</div>
 
-	<ProfileSection
-		bind:open={expandedSections.profile}
-		bind:isSubmitting
-		profile={data.profile}
-		{form}
-	/>
+	{#key profileVersion}
+		<ProfileSection
+			bind:open={expandedSections.profile}
+			bind:isSubmitting
+			profile={data.profile}
+			{form}
+		/>
+	{/key}
 	<CompanionSection bind:open={expandedSections.companion} />
 	<SafetySection bind:open={expandedSections.safety} />
 	<AppearanceSection bind:open={expandedSections.appearance} />
@@ -89,7 +100,7 @@
 	<VoiceSection bind:open={expandedSections.voice} />
 	<ContinuitySection bind:open={expandedSections.continuity} />
 	<MemorySection bind:open={expandedSections.memory} />
-	<DataSection bind:open={expandedSections.data} />
+	<DataSection bind:open={expandedSections.data} onrestored={showRestoredData} />
 	<DangerZoneSection bind:open={expandedSections.privacy} onClearData={handleClearData} />
 </div>
 

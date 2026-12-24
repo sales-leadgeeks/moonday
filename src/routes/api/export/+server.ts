@@ -1,18 +1,22 @@
 import { z } from 'zod';
 import { existingUser } from '$lib/server/auth/current-user';
 import { ApiError, apiRoute } from '$lib/server/http';
+import { encryptBackup } from '$lib/server/backup/crypto';
+import type { UserBackup } from '$lib/server/backup/format';
+import { renderExportMarkdown } from '$lib/server/backup/markdown';
 import { collectUserExport } from '$lib/server/db/queries/export';
-import { renderExportMarkdown } from '$lib/server/export/markdown';
-import { isSameOriginFetch } from '$lib/server/security/same-origin';
 import { logWarn } from '$lib/server/logging';
+import { isSameOriginFetch } from '$lib/server/security/same-origin';
+import { MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
 
 /**
- * GET /api/export?format=json|markdown — read-only download of the user's data.
+ * Downloads of everything the user owns.
  *
- * The global hook already restricts every request to loopback clients and an allow-listed Host
- * header (DNS rebinding). This route adds a `Sec-Fetch-Site` check so a cross-site page cannot
- * trigger the download. The body never includes embeddings, provider logs, feedback, or any
- * configuration value; see `collectUserExport` for the column allow-list.
+ * - `GET ?format=json|markdown`: readable. The JSON file is also a complete backup.
+ * - `POST { passphrase }`: the same backup, encrypted. A passphrase never belongs in an address.
+ *
+ * The body never includes embeddings, provider logs or any configuration value; `collectUserExport`
+ * has the list of columns.
  */
 
 const FORMATS = {
@@ -27,38 +31,70 @@ const querySchema = z.object({
 		.transform((format) => format || 'json')
 });
 
+const failure = { code: 'EXPORT_FAILED', message: 'The export could not be created.' };
+
+async function collect(): Promise<UserBackup> {
+	// Reading never creates a user: an empty installation has nothing to export.
+	const user = await existingUser();
+	if (!user) throw new ApiError(404, 'NOTHING_TO_EXPORT', 'There is no data to export yet.');
+
+	const data = await collectUserExport(user.id);
+	if (data.undecryptableRows > 0) {
+		// Count only: never row ids or content.
+		logWarn('export.undecryptable_rows', { route: '/api/export', count: data.undecryptableRows });
+	}
+	return data;
+}
+
+function download(body: string, contentType: string, filename: string): Response {
+	return new Response(body, {
+		headers: {
+			'Content-Type': contentType,
+			'Content-Disposition': `attachment; filename="${filename}"`,
+			'Cache-Control': 'no-store',
+			'X-Content-Type-Options': 'nosniff'
+		}
+	});
+}
+
+const dayOf = (data: UserBackup) => data.exportedAt.slice(0, 10); // YYYY-MM-DD (UTC)
+
 export const GET = apiRoute(
-	{
-		operation: 'export.download',
-		rateLimit: 'export',
-		query: querySchema,
-		failure: { code: 'EXPORT_FAILED', message: 'The export could not be created.' }
-	},
+	{ operation: 'export.download', rateLimit: 'export', query: querySchema, failure },
 	async ({ event, query: { format } }) => {
+		// The hook refuses other sites already; a download of everything is worth a second lock.
 		if (!isSameOriginFetch(event.request.headers)) {
 			throw new ApiError(403, 'CROSS_SITE_REQUEST', 'Cross-site requests are not allowed.');
 		}
-
-		// Reading never creates a user: an empty installation has nothing to export.
-		const user = await existingUser();
-		if (!user) throw new ApiError(404, 'NOTHING_TO_EXPORT', 'There is no data to export yet.');
-
-		const data = await collectUserExport(user.id);
-		if (data.undecryptableRows > 0) {
-			// Count only: never row ids or content.
-			logWarn('export.undecryptable_rows', { route: '/api/export', count: data.undecryptableRows });
-		}
+		const data = await collect();
 		const body = format === 'json' ? JSON.stringify(data, null, 2) : renderExportMarkdown(data);
 		const { contentType, extension } = FORMATS[format];
-		const date = data.exportedAt.slice(0, 10); // YYYY-MM-DD (UTC)
+		return download(body, contentType, `moonday-export-${dayOf(data)}.${extension}`);
+	}
+);
 
-		return new Response(body, {
-			headers: {
-				'Content-Type': contentType,
-				'Content-Disposition': `attachment; filename="moonday-export-${date}.${extension}"`,
-				'Cache-Control': 'no-store',
-				'X-Content-Type-Options': 'nosniff'
-			}
-		});
+export const POST = apiRoute(
+	{
+		operation: 'export.encrypted',
+		rateLimit: 'export',
+		body: z.object({
+			passphrase: z
+				.string()
+				.min(
+					MIN_PASSPHRASE_LENGTH,
+					`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`
+				)
+				.max(1_000)
+		}),
+		failure
+	},
+	async ({ body: { passphrase } }) => {
+		const data = await collect();
+		const encrypted = await encryptBackup(JSON.stringify(data), passphrase);
+		return download(
+			JSON.stringify(encrypted),
+			'application/json',
+			`moonday-backup-${dayOf(data)}.encrypted.json`
+		);
 	}
 );

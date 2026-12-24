@@ -23,6 +23,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0008](0008-authorized-scope-beyond-v0-1.md)        | Authorized scope beyond v0.1                                      |
 | [0009](0009-provider-attempt-log.md)                | Provider attempts recorded by the router, without content         |
 | [0010](0010-versioned-encryption.md)                | All personal free text encrypted, with key rotation               |
+| [0011](0011-restorable-backups.md)                  | One versioned backup format, restored completely or not at all    |
 
 ## Creating an ADR
 

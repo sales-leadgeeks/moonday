@@ -30,6 +30,7 @@ _A cinematic, full-dark reflection space with conversation history, companion co
 - Response controls such as regenerate, shorter, more practical, and go deeper
 - Browser-native voice input and text-to-speech
 - Multiple AI providers behind a shared abstraction
+- [Backups](docs/backup.md) of everything you own, optionally encrypted, that can be previewed and restored
 
 ## Terminal client
 
@@ -124,6 +125,7 @@ For planned work, see the [product backlog](docs/product-backlog.md) and the [Th
 - [Architecture](ARCHITECTURE.md) — the implemented system, boundaries, data flow, and operational shape.
 - [Architecture decisions](docs/adr/README.md) — durable technical and privacy constraints.
 - [VPS staging runbook](docs/deployment/vps-staging.md) — private deployment, secrets, migration gates, smoke tests, and rollback.
+- [Encryption](docs/encryption.md) and [backups](docs/backup.md) — keys, rotation, export, and restore.
 - [Design](DESIGN.md) — interface behavior, visual language, content, motion, and accessibility.
 - [Agent instructions](AGENTS.md) — how coding agents should work in this repository.
 - [Roadmap](ROADMAP.md) — forward-looking product and engineering priorities.

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { escapeMarkdownText, renderExportMarkdown } from '../lib/server/export/markdown';
-import type { UserExport } from '../lib/server/db/queries/export';
+import { escapeMarkdownText, renderExportMarkdown } from '../lib/server/backup/markdown';
+import type { UserBackup } from '../lib/server/backup/format';
 
-function fixture(): UserExport {
+function fixture(): UserBackup {
 	return {
 		exportedAt: '2026-10-04T08:00:00.000Z',
-		app: { name: 'MOONDAY', schemaVersion: 1 },
+		app: { name: 'MOONDAY', schemaVersion: 2 },
 		profile: {
 			name: 'Noah',
 			bio: 'Likes <b>tea</b>',
 			occupation: null,
+			communicationStyle: {},
 			preferences: { proactiveCheckInTime: 'evening', localEmergencyNumber: '112' }
 		},
 		memories: [
@@ -21,6 +22,9 @@ function fixture(): UserExport {
 				importance: 5,
 				confidence: 0.8,
 				isSensitive: false,
+				sourceConversationId: null,
+				sourceMessageId: null,
+				lastReferencedAt: null,
 				createdAt: '2026-10-02T10:00:00.000Z',
 				updatedAt: '2026-10-02T10:00:00.000Z'
 			},
@@ -32,6 +36,9 @@ function fixture(): UserExport {
 				importance: 7,
 				confidence: 0.9,
 				isSensitive: true,
+				sourceConversationId: null,
+				sourceMessageId: null,
+				lastReferencedAt: null,
 				createdAt: '2026-10-01T10:00:00.000Z',
 				updatedAt: '2026-10-01T10:00:00.000Z'
 			}
@@ -80,6 +87,9 @@ function fixture(): UserExport {
 				summary: 'Talked about sleep.',
 				activeCharacterId: null,
 				lastEmotionLabel: 'calm',
+				lastMoodScore: null,
+				characterTone: null,
+				memoryExtractionEnabled: true,
 				createdAt: '2026-10-03T20:00:00.000Z',
 				updatedAt: '2026-10-03T20:05:00.000Z',
 				messages: [
@@ -92,6 +102,7 @@ function fixture(): UserExport {
 						emotionLabel: null,
 						moodScore: null,
 						emotionConfidence: null,
+						rating: null,
 						createdAt: '2026-10-03T20:01:00.000Z'
 					},
 					{
@@ -103,6 +114,7 @@ function fixture(): UserExport {
 						emotionLabel: 'calm',
 						moodScore: 2,
 						emotionConfidence: 0.82,
+						rating: null,
 						createdAt: '2026-10-03T20:00:00.000Z'
 					}
 				]

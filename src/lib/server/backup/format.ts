@@ -1,0 +1,220 @@
+import { z } from 'zod';
+import { MEMORY_TYPES } from '../../types/memory';
+import { RESPONSE_FEEDBACK_TYPES } from '../../types/feedback';
+import { userPreferencesSchema } from '../../settings/preferences';
+
+/**
+ * The backup file: everything a user owns, in a form that does not depend on this installation's
+ * database. The number goes up whenever something is added or changes meaning, and older files are
+ * brought up to date on reading, so every backup ever made stays usable.
+ *
+ * - 1: first export, which could not be read back in.
+ * - 2: complete enough to restore from: communication style, message ratings, memory sources, and which
+ *   character and memory setting a conversation has.
+ */
+export const BACKUP_VERSION = 2;
+
+const id = z.uuid();
+const time = z.iso.datetime();
+const text = z.string().max(200_000);
+const optionalText = text.nullable();
+const score = z.number().int().min(-5).max(5);
+const level = z.number().int().min(1).max(5).nullable();
+const label = z.string().max(50);
+
+const unique = <T extends { id: string }>(schema: z.ZodType<T>) =>
+	z
+		.array(schema)
+		.refine((rows) => new Set(rows.map(({ id }) => id)).size === rows.length, 'Repeated ID');
+
+const messageSchema = z.object({
+	id,
+	role: z.enum(['user', 'assistant']),
+	content: text,
+	provider: z.string().max(100).nullable(),
+	model: z.string().max(200).nullable(),
+	emotionLabel: label.nullable(),
+	moodScore: score.nullable(),
+	emotionConfidence: z.number().min(0).max(1).nullable(),
+	rating: z
+		.object({ type: z.enum(RESPONSE_FEEDBACK_TYPES), createdAt: time, updatedAt: time })
+		.nullable(),
+	createdAt: time
+});
+
+const conversationSchema = z.object({
+	id,
+	title: optionalText,
+	summary: optionalText,
+	/** Characters differ between installations, so the tone is the way to find an equivalent one. */
+	activeCharacterId: id.nullable(),
+	characterTone: z.string().max(100).nullable(),
+	memoryExtractionEnabled: z.boolean(),
+	lastEmotionLabel: label.nullable(),
+	lastMoodScore: score.nullable(),
+	createdAt: time,
+	updatedAt: time,
+	messages: unique(messageSchema)
+});
+
+const memorySchema = z.object({
+	id,
+	type: z.enum(MEMORY_TYPES),
+	title: text,
+	content: text,
+	importance: z.number().int().min(1).max(10),
+	confidence: z.number().min(0).max(1),
+	isSensitive: z.boolean(),
+	sourceConversationId: id.nullable(),
+	sourceMessageId: id.nullable(),
+	lastReferencedAt: time.nullable(),
+	createdAt: time,
+	updatedAt: time
+});
+
+export const backupSchema = z.object({
+	exportedAt: time,
+	app: z.object({ name: z.literal('MOONDAY'), schemaVersion: z.literal(BACKUP_VERSION) }),
+	profile: z.object({
+		name: text,
+		bio: optionalText,
+		occupation: optionalText,
+		communicationStyle: z.record(z.string().max(100), z.unknown()),
+		preferences: userPreferencesSchema
+	}),
+	memories: unique(memorySchema),
+	moodLogs: unique(
+		z.object({
+			id,
+			moodLabel: label,
+			moodScore: score,
+			energyLevel: level,
+			stressLevel: level,
+			note: optionalText,
+			createdAt: time
+		})
+	),
+	dailyReflections: unique(
+		z.object({
+			id,
+			date: z.iso.date(),
+			moodSummary: optionalText,
+			emotionalSummary: optionalText,
+			importantEvents: optionalText,
+			suggestedFocus: optionalText,
+			createdAt: time,
+			updatedAt: time
+		})
+	),
+	weeklyReflections: unique(
+		z.object({
+			id,
+			weekStart: z.iso.date(),
+			summary: text,
+			whatHelped: text,
+			whatFeltHeavy: text,
+			suggestedFocus: text,
+			status: z.enum(['active', 'dismissed', 'corrected']),
+			correction: optionalText,
+			createdAt: time,
+			updatedAt: time
+		})
+	),
+	conversations: unique(conversationSchema).refine((conversations) => {
+		const ids = conversations.flatMap(({ messages }) => messages.map((message) => message.id));
+		return new Set(ids).size === ids.length;
+	}, 'Repeated ID'),
+	/** Items this installation could not decrypt when it made the file; they hold a placeholder. */
+	undecryptableRows: z.number().int().min(0)
+});
+
+export type UserBackup = z.infer<typeof backupSchema>;
+export type BackupConversation = UserBackup['conversations'][number];
+export type BackupMessage = BackupConversation['messages'][number];
+export type BackupMemory = UserBackup['memories'][number];
+
+/**
+ * Times in a file have milliseconds, the database has finer ones. Two messages from the same millisecond
+ * would lose their order, so a later message is always at least one millisecond later.
+ */
+export function orderedTimes(times: Date[]): Date[] {
+	let previous = -Infinity;
+	return times.map((time) => {
+		previous = Math.max(time.getTime(), previous + 1);
+		return new Date(previous);
+	});
+}
+
+export type BackupProblem = 'not_a_backup' | 'newer_version' | 'invalid';
+
+export class BackupFormatError extends Error {
+	constructor(
+		readonly problem: BackupProblem,
+		message: string
+	) {
+		super(message);
+		this.name = 'BackupFormatError';
+	}
+}
+
+type Json = Record<string, unknown>;
+
+/** Adds what an entry lacks. Anything that is not a list of entries is left for the validation to refuse. */
+function withDefaults(entries: unknown, defaults: Json, change = (entry: Json): Json => entry) {
+	if (!Array.isArray(entries)) return entries;
+	return entries.map((entry) => change({ ...defaults, ...(entry as Json) }));
+}
+
+/** Version 1 lacked these fields; the defaults are what the application assumes without them. */
+function fromVersion1(file: Json): Json {
+	return {
+		...file,
+		app: { name: 'MOONDAY', schemaVersion: 2 },
+		profile: { communicationStyle: {}, ...(file.profile as Json) },
+		memories: withDefaults(file.memories, {
+			sourceConversationId: null,
+			sourceMessageId: null,
+			lastReferencedAt: null
+		}),
+		conversations: withDefaults(
+			file.conversations,
+			{ characterTone: null, memoryExtractionEnabled: true, lastMoodScore: null },
+			(conversation) => ({
+				...conversation,
+				messages: withDefaults(conversation.messages, { rating: null })
+			})
+		)
+	};
+}
+
+const UPGRADES: Record<number, (file: Json) => Json> = { 1: fromVersion1 };
+
+/** Checks a parsed file and brings it to the current version. Throws `BackupFormatError`. */
+export function readBackup(file: unknown): UserBackup {
+	const app = (file as { app?: { name?: unknown; schemaVersion?: unknown } } | null)?.app;
+	const version = app?.schemaVersion;
+	if (app?.name !== 'MOONDAY' || typeof version !== 'number' || !Number.isInteger(version)) {
+		throw new BackupFormatError('not_a_backup', 'This file is not a MOONDAY backup.');
+	}
+	if (version > BACKUP_VERSION) {
+		throw new BackupFormatError(
+			'newer_version',
+			'This backup was made by a newer version of MOONDAY. Update MOONDAY, then restore it.'
+		);
+	}
+
+	let current = file as Json;
+	for (let step = version; step < BACKUP_VERSION; step++) {
+		const upgrade = UPGRADES[step];
+		if (!upgrade) throw new BackupFormatError('not_a_backup', 'This file is not a MOONDAY backup.');
+		current = upgrade(current);
+	}
+	const parsed = backupSchema.safeParse(current);
+	if (parsed.success) return parsed.data;
+	// Where the problem is, never what was there: values are private.
+	const [{ path, code }] = parsed.error.issues;
+	throw new BackupFormatError(
+		'invalid',
+		`This backup is damaged: ${path.join('.') || 'the file'} is not valid (${code}).`
+	);
+}

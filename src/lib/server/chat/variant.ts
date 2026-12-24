@@ -11,6 +11,7 @@ import { buildCoViewerInstructions } from '../prompts/co-viewer';
 import {
 	findOrStartConversation,
 	loadPromptContext,
+	toHistoryRecord,
 	readEmotion,
 	recordUserMessage,
 	type TurnEmotion
@@ -175,10 +176,7 @@ export async function prepareVariantTurn(
 				}
 			: {})
 	};
-	const historyRecords = history.map(({ role, content }) => ({
-		role: role as 'system' | 'user' | 'assistant',
-		content
-	}));
+	const historyRecords = history.map(toHistoryRecord);
 
 	return {
 		conversationId: conversation.id,

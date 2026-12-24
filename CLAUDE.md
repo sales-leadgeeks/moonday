@@ -142,6 +142,9 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `db/encryption.ts` — versioned AES-256-GCM values with a key ID; `ENCRYPTION_KEY_PREVIOUS` is read during
   a rotation. Personal free text uses the `encryptedText` column type, so it cannot be compared, sorted or
   searched in SQL. See `docs/encryption.md`
+- `backup/` — `format.ts` (the versioned file, Zod), `crypto.ts` (passphrase), `markdown.ts`. Collecting and
+  restoring are `db/queries/export.ts` and `restore.ts`; a new table with user data belongs in all three and in
+  `OWNED_TABLES` (`db/queries/user-data.ts`). See `docs/adr/0011-restorable-backups.md`
 
 ### Client
 

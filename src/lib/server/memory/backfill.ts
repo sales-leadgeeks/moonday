@@ -11,8 +11,8 @@ export type MemoryEmbeddingBackfillResult = Readonly<{
 }>;
 
 /**
- * Adds missing vector rows for metadata-only memories. This is deliberately an
- * explicit maintenance operation; ordinary chat never performs unbounded
+ * Adds missing vector rows for metadata-only memories. This only runs when asked for, by the
+ * maintenance command or after a restore; ordinary chat never performs unbounded
  * embedding work or changes a user's stored memories in the background.
  */
 export async function backfillMissingMemoryEmbeddings(
@@ -47,4 +47,17 @@ export async function backfillMissingMemoryEmbeddings(
 	}
 
 	return { scanned: missing.length, embedded, failed };
+}
+
+/**
+ * Indexes memories that came in all at once, after the user asked for that. One attempt decides whether
+ * local inference works at all; without it, recall is lexical and nothing else is lost.
+ */
+export async function indexRestoredMemories(): Promise<void> {
+	try {
+		let { embedded } = await backfillMissingMemoryEmbeddings(1);
+		while (embedded > 0) ({ embedded } = await backfillMissingMemoryEmbeddings(100));
+	} catch {
+		logWarn('memory.index_after_restore_failed', { operation: 'backfill' });
+	}
 }

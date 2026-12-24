@@ -6,7 +6,7 @@ import { refreshConversationSummary } from '../conversations/summary';
 import { logError, logWarn } from '../logging';
 import { extractMemories } from '../memory/extract';
 import type { ExtractedMemory } from '../memory/types';
-import type { TurnEmotion } from './context';
+import type { HistoryRecord, TurnEmotion } from './context';
 import { classifyChatTurnError } from './errors';
 import { createEventGuard, type ChatTurnEvent, type ChatTurnSafety } from './events';
 import {
@@ -29,7 +29,7 @@ export type PreparedTurn = {
 	/** Crisis flag of the answered message; its guidance is already in `chatMessages`. */
 	safety?: ChatTurnSafety;
 	chatMessages: ChatMessage[];
-	historyRecords: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+	historyRecords: HistoryRecord[];
 	provider?: AIProviderName;
 	model?: string;
 	temperature: number;

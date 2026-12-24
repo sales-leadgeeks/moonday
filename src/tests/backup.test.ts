@@ -1,0 +1,557 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq, getTableColumns } from 'drizzle-orm';
+import { databaseAvailable } from './helpers/database';
+import { apiEvent } from './helpers/api-event';
+import { closeDatabase, db } from '../lib/server/db/client';
+import { collectUserExport } from '../lib/server/db/queries/export';
+import { restoreBackup } from '../lib/server/db/queries/restore';
+import type { RestoreReport } from '../lib/types/backup';
+import {
+	characterProfiles,
+	conversations,
+	dailyReflections,
+	memories,
+	messages,
+	moodLogs,
+	responseFeedback,
+	userProfiles,
+	users,
+	weeklyReflections
+} from '../lib/server/db/schema';
+import {
+	BACKUP_VERSION,
+	BackupFormatError,
+	readBackup,
+	type UserBackup
+} from '../lib/server/backup/format';
+import { decryptBackup, encryptBackup, isEncryptedBackup } from '../lib/server/backup/crypto';
+import { resetRateLimits } from '../lib/server/rateLimiter';
+import { POST as exportEncrypted } from '../routes/api/export/+server';
+import { POST as importBackup } from '../routes/api/import/+server';
+
+const PASSPHRASE = 'tidal pools at dusk';
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+/** Everything but the moment it was made. */
+const contents = (backup: UserBackup) => ({ ...backup, exportedAt: null });
+
+/** A file as the first export wrote it. */
+const VERSION_1 = {
+	exportedAt: '2026-10-04T08:00:00.000Z',
+	app: { name: 'MOONDAY', schemaVersion: 1 },
+	profile: { name: 'Mira', bio: null, occupation: 'Gardener', preferences: {} },
+	memories: [
+		{
+			id: '10000000-0000-4000-8000-000000000001',
+			type: 'preference',
+			title: 'Tea',
+			content: 'Mira drinks jasmine tea in the evening.',
+			importance: 5,
+			confidence: 0.9,
+			isSensitive: false,
+			createdAt: '2026-10-01T08:00:00.000Z',
+			updatedAt: '2026-10-01T08:00:00.000Z'
+		}
+	],
+	moodLogs: [],
+	dailyReflections: [],
+	weeklyReflections: [],
+	conversations: [
+		{
+			id: '20000000-0000-4000-8000-000000000001',
+			title: 'First evening',
+			summary: null,
+			activeCharacterId: '30000000-0000-4000-8000-000000000001',
+			lastEmotionLabel: 'calm',
+			createdAt: '2026-10-01T08:00:00.000Z',
+			updatedAt: '2026-10-01T08:05:00.000Z',
+			messages: ['Hello', 'Good evening'].map((content, index) => ({
+				id: `40000000-0000-4000-8000-00000000000${index}`,
+				role: index ? 'assistant' : 'user',
+				content,
+				provider: null,
+				model: null,
+				emotionLabel: null,
+				moodScore: null,
+				emotionConfidence: null,
+				createdAt: '2026-10-01T08:00:00.000Z'
+			}))
+		}
+	],
+	undecryptableRows: 0
+};
+
+describe('backup file', () => {
+	it('reads the first version and fills in what it did not have', () => {
+		const backup = readBackup(copy(VERSION_1));
+		expect(backup.app.schemaVersion).toBe(BACKUP_VERSION);
+		expect(backup.conversations[0]).toMatchObject({ memoryExtractionEnabled: true });
+		expect(backup.conversations[0].messages[0]).toMatchObject({ content: 'Hello', rating: null });
+		expect(backup.memories[0]).toMatchObject({ title: 'Tea', sourceMessageId: null });
+	});
+
+	it.each([
+		['something else', { hello: 'world' }, 'not_a_backup'],
+		['a list', [1, 2], 'not_a_backup'],
+		['nothing', null, 'not_a_backup'],
+		['version 0', { app: { name: 'MOONDAY', schemaVersion: 0 } }, 'not_a_backup'],
+		[
+			'a newer version',
+			{ app: { name: 'MOONDAY', schemaVersion: BACKUP_VERSION + 1 } },
+			'newer_version'
+		],
+		['a missing part', { ...VERSION_1, moodLogs: undefined }, 'invalid'],
+		['a conversation without messages', { ...VERSION_1, conversations: [{}] }, 'invalid'],
+		['a wrong type', { ...VERSION_1, memories: 'none' }, 'invalid'],
+		[
+			'a repeated entry',
+			{ ...VERSION_1, conversations: [VERSION_1.conversations[0], VERSION_1.conversations[0]] },
+			'invalid'
+		],
+		[
+			'a message that speaks as the system',
+			{
+				...VERSION_1,
+				conversations: [
+					{
+						...VERSION_1.conversations[0],
+						messages: [{ ...VERSION_1.conversations[0].messages[0], role: 'system' }]
+					}
+				]
+			},
+			'invalid'
+		]
+	])('refuses %s', (_, file, problem) => {
+		expect(() => readBackup(copy(file))).toThrow(expect.objectContaining({ problem }));
+	});
+
+	it('names the damaged place but never its content', () => {
+		const file = copy(VERSION_1) as unknown as UserBackup;
+		file.conversations[0].messages[1].createdAt = 'my private words';
+		try {
+			readBackup(file);
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(BackupFormatError);
+			expect((error as Error).message).toContain('conversations.0.messages.1.createdAt');
+			expect((error as Error).message).not.toContain('private');
+		}
+	});
+});
+
+describe('passphrase protection', () => {
+	it('opens with the passphrase only, however it was typed', async () => {
+		const text = JSON.stringify({ note: 'Très privé 🌙' });
+		const file = copy(await encryptBackup(text, 'café au clair de lune'));
+		expect(isEncryptedBackup(file)).toBe(true);
+		expect(JSON.stringify(file)).not.toContain('privé');
+		// The same letters as separate accents.
+		expect(await decryptBackup(file, 'café au clair de lune')).toBe(text);
+		await expect(decryptBackup(file, 'cafe au clair de lune')).rejects.toThrow('passphrase');
+	});
+
+	it('notices any change to the file and refuses costly or weak parameters', async () => {
+		const file = await encryptBackup('{}', PASSPHRASE);
+		const changes = [
+			{ data: Buffer.from('[]').toString('base64') },
+			{ cipher: { ...file.cipher, tag: file.cipher.tag.slice(0, 8) } },
+			{ kdf: { ...file.kdf, salt: Buffer.alloc(16).toString('base64') } },
+			{ kdf: { ...file.kdf, N: 2 ** 30 } },
+			{ kdf: { ...file.kdf, N: 2 } },
+			{ kdf: { ...file.kdf, N: 100_000 } }
+		];
+		for (const change of changes) {
+			await expect(decryptBackup({ ...file, ...change }, PASSPHRASE)).rejects.toThrow('passphrase');
+		}
+	});
+});
+
+describe.skipIf(!databaseAvailable)('restore', () => {
+	const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 8, minute));
+	let characterId: string;
+	const created: string[] = [];
+
+	async function createUser(displayName: string) {
+		const [user] = await db.insert(users).values({ displayName }).returning();
+		created.push(user.id);
+		return user.id;
+	}
+
+	/** A user with something in every column that is exported. */
+	async function createFullUser(): Promise<string> {
+		const userId = await createUser('Mira');
+		await db.insert(userProfiles).values({
+			id: userId,
+			name: 'Mira',
+			bio: 'Grows tomatoes',
+			occupation: 'Gardener',
+			communicationStyle: { tone: 'Analytical', formality: 'Professional' },
+			preferences: { proactiveCheckInTime: 'evening' }
+		});
+		const [long, short] = await db
+			.insert(conversations)
+			.values([
+				{
+					userId,
+					title: 'Harvest',
+					summary: 'Talked about the garden.',
+					activeCharacterId: characterId,
+					memoryExtractionEnabled: false,
+					lastEmotionLabel: 'calm',
+					lastMoodScore: 2,
+					createdAt: at(0),
+					updatedAt: at(30)
+				},
+				{ userId, createdAt: at(1), updatedAt: at(1) }
+			])
+			.returning();
+		// All in the same millisecond: only the order tells them apart.
+		const rows = await db
+			.insert(messages)
+			.values(
+				Array.from({ length: 12 }, (_, index) => ({
+					id: `50000000-0000-4000-8000-0000000000${String(index).padStart(2, '0')}`,
+					conversationId: long.id,
+					role: index % 2 ? 'assistant' : 'user',
+					content: `Line ${index} 🌿\nwith a second line`,
+					provider: index % 2 ? 'groq' : null,
+					model: index % 2 ? 'test-model' : null,
+					emotionLabel: index % 2 ? null : 'calm',
+					moodScore: index % 2 ? null : 1,
+					emotionConfidence: index % 2 ? null : 0.73,
+					createdAt: at(2)
+				}))
+			)
+			.returning();
+		await db.insert(messages).values({ conversationId: short.id, role: 'user', content: 'Alone' });
+		await db.insert(responseFeedback).values({
+			userId,
+			messageId: rows[1].id,
+			feedbackType: 'helpful',
+			provider: 'groq',
+			model: 'test-model'
+		});
+		await db.insert(memories).values([
+			{
+				userId,
+				type: 'preference',
+				title: 'Tomatoes',
+				content: 'Mira is proud of her tomatoes.',
+				importance: 7,
+				confidence: 0.85,
+				sourceConversationId: long.id,
+				sourceMessageId: rows[0].id,
+				lastReferencedAt: at(20)
+			},
+			{
+				userId,
+				type: 'emotional_pattern',
+				title: 'Rain',
+				content: 'Rainy days make Mira tired.',
+				importance: 4,
+				confidence: 0.75,
+				isSensitive: true
+			}
+		]);
+		await db.insert(moodLogs).values({
+			userId,
+			moodLabel: 'calm',
+			moodScore: 2,
+			energyLevel: 3,
+			stressLevel: 1,
+			note: 'Slept well'
+		});
+		await db.insert(dailyReflections).values({
+			userId,
+			date: '2026-10-01',
+			moodSummary: 'Calm',
+			emotionalSummary: 'A quiet day',
+			importantEvents: 'First harvest',
+			suggestedFocus: 'Rest'
+		});
+		await db.insert(weeklyReflections).values({
+			userId,
+			weekStart: '2026-09-28',
+			summary: 'A good week',
+			whatHelped: 'The garden',
+			whatFeltHeavy: 'Little',
+			suggestedFocus: 'More of it',
+			status: 'corrected',
+			correction: 'It was a great week'
+		});
+		return userId;
+	}
+
+	const added = (report: RestoreReport) =>
+		Object.fromEntries(Object.entries(report.sections).map(([name, { added }]) => [name, added]));
+	const FULL = {
+		conversations: 2,
+		messages: 13,
+		memories: 2,
+		moodLogs: 1,
+		dailyReflections: 1,
+		weeklyReflections: 1
+	};
+	const NONE = Object.fromEntries(Object.keys(FULL).map((name) => [name, 0]));
+
+	beforeEach(async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		resetRateLimits();
+		const [character] = await db
+			.insert(characterProfiles)
+			.values({ name: 'Backup test', tone: 'backup-test', systemPrompt: 'Be kind.' })
+			.returning();
+		characterId = character.id;
+	});
+	afterEach(async () => {
+		vi.restoreAllMocks();
+		for (const id of created.splice(0)) await db.delete(users).where(eq(users.id, id));
+		await db.delete(characterProfiles).where(eq(characterProfiles.id, characterId));
+	});
+	afterAll(() => closeDatabase());
+
+	it('brings everything back exactly as it was, on a new installation', async () => {
+		const original = await createFullUser();
+		const backup = await collectUserExport(original);
+		await db.delete(users).where(eq(users.id, original));
+
+		const report = await restoreBackup(await createUser('New'), readBackup(copy(backup)), {
+			mode: 'replace'
+		});
+		expect(added(report)).toEqual(FULL);
+		const restored = await collectUserExport(created.at(-1)!);
+		expect(contents(restored)).toEqual(contents(backup));
+		expect(restored.conversations[0].messages.map(({ content }) => content)[11]).toContain(
+			'Line 11'
+		);
+	});
+
+	it('leaves out no column without saying so', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const [message] = backup.conversations[0].messages;
+		const exported: Array<[string, Parameters<typeof getTableColumns>[0], object, string[]]> = [
+			['profile', userProfiles, backup.profile, ['id']],
+			['conversations', conversations, backup.conversations[0], ['userId']],
+			['messages', messages, message, ['conversationId']],
+			['memories', memories, backup.memories[0], ['userId']],
+			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],
+			['dailyReflections', dailyReflections, backup.dailyReflections[0], ['userId']],
+			['weeklyReflections', weeklyReflections, backup.weeklyReflections[0], ['userId']]
+		];
+		for (const [name, table, row, internal] of exported) {
+			const missing = Object.keys(getTableColumns(table)).filter(
+				(column) => !(column in row) && !internal.includes(column)
+			);
+			expect([name, missing]).toEqual([name, []]);
+		}
+	});
+
+	it('merges only what is missing and leaves the rest as the user has it now', async () => {
+		const userId = await createFullUser();
+		const backup = await collectUserExport(userId);
+		const [long, short] = backup.conversations;
+
+		// Since the backup: one conversation gone, one shortened, one renamed, a memory reworded, a new
+		// check-in, another reflection for the same day.
+		await db.delete(conversations).where(eq(conversations.id, short.id));
+		await db.delete(messages).where(eq(messages.id, long.messages[11].id));
+		await db
+			.update(conversations)
+			.set({ title: 'My own title' })
+			.where(eq(conversations.id, long.id));
+		await db
+			.update(memories)
+			.set({ content: 'Mira is proud of her beans.' })
+			.where(eq(memories.id, backup.memories[0].id));
+		await db.insert(moodLogs).values({ userId, moodLabel: 'happy', moodScore: 4 });
+		await db.delete(dailyReflections).where(eq(dailyReflections.userId, userId));
+		await db
+			.insert(dailyReflections)
+			.values({ userId, date: '2026-10-01', moodSummary: 'Written again' });
+		await db.update(userProfiles).set({ bio: 'Grows beans', occupation: null });
+
+		const options = { mode: 'merge' } as const;
+		const report = await restoreBackup(userId, backup, options);
+		expect(added(report)).toEqual({ ...NONE, conversations: 1, messages: 2 });
+		expect(report.sections.dailyReflections).toEqual({
+			inBackup: 1,
+			added: 0,
+			kept: 1,
+			removed: 0
+		});
+
+		const now = await collectUserExport(userId);
+		expect(now.conversations.map(({ title }) => title)).toEqual(['My own title', null]);
+		expect(now.conversations[0].messages).toEqual(long.messages);
+		expect(now.memories.map(({ content }) => content)).toContain('Mira is proud of her beans.');
+		expect(now.memories).toHaveLength(2);
+		expect(now.moodLogs).toHaveLength(2);
+		expect(now.dailyReflections[0].moodSummary).toBe('Written again');
+		expect(now.profile).toMatchObject({ bio: 'Grows beans', occupation: 'Gardener' });
+		// A second time there is nothing left to do.
+		expect(added(await restoreBackup(userId, backup, options))).toEqual(NONE);
+	});
+
+	it('does not add a memory twice when it was saved again under another ID', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const other = await createUser('Other');
+		await db.insert(memories).values({
+			userId: other,
+			type: 'preference',
+			title: 'Known',
+			content: ' mira is proud of her TOMATOES. ',
+			importance: 5,
+			confidence: 0.9
+		});
+		const report = await restoreBackup(other, backup, { mode: 'merge' });
+		expect(report.sections.memories).toMatchObject({ added: 1, kept: 1 });
+	});
+
+	it('replaces everything the user has', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const userId = await createUser('Second');
+		const [old] = await db.insert(conversations).values({ userId, title: 'Will go' }).returning();
+		await db.insert(messages).values({ conversationId: old.id, role: 'user', content: 'Gone' });
+		await db.insert(moodLogs).values({ userId, moodLabel: 'sad', moodScore: -3 });
+
+		const report = await restoreBackup(userId, backup, { mode: 'replace' });
+		expect(report.sections.messages).toEqual({ inBackup: 13, added: 13, kept: 0, removed: 1 });
+		expect(report.sections.moodLogs.removed).toBe(1);
+		const now = await collectUserExport(userId);
+		expect(now.conversations.map(({ title }) => title)).toEqual(['Harvest', null]);
+		expect(now.moodLogs).toHaveLength(1);
+		expect(now.profile).toEqual(backup.profile);
+	});
+
+	it("neither touches nor reveals another user's data that has the same IDs", async () => {
+		const owner = await createFullUser();
+		const backup = await collectUserExport(owner);
+		const stranger = await createUser('Stranger');
+		const file = copy(backup);
+		file.conversations[0].messages[0].content = 'Overwritten?';
+
+		const report = await restoreBackup(stranger, file, { mode: 'replace' });
+		expect(added(report)).toEqual(FULL);
+		expect(contents(await collectUserExport(owner))).toEqual(contents(backup));
+
+		const own = await collectUserExport(stranger);
+		expect(own.conversations[0].id).not.toBe(backup.conversations[0].id);
+		expect(own.conversations[0].messages.map(({ content }) => content)).toEqual(
+			file.conversations[0].messages.map(({ content }) => content)
+		);
+		// References follow the new IDs.
+		const memory = own.memories.find(({ title }) => title === 'Tomatoes')!;
+		expect(memory.sourceConversationId).toBe(own.conversations[0].id);
+		expect(memory.sourceMessageId).toBe(own.conversations[0].messages[0].id);
+		expect(own.conversations[0].messages[1].rating?.type).toBe('helpful');
+	});
+
+	it('previews exactly what a restore does and changes nothing', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const userId = await createUser('Careful');
+		await db.insert(moodLogs).values({ userId, moodLabel: 'okay', moodScore: 0 });
+		const before = await collectUserExport(userId);
+
+		for (const mode of ['merge', 'replace'] as const) {
+			const preview = await restoreBackup(userId, backup, { mode, preview: true });
+			expect(contents(await collectUserExport(userId))).toEqual(contents(before));
+			if (mode === 'merge') continue;
+			expect(await restoreBackup(userId, backup, { mode })).toEqual(preview);
+		}
+	});
+
+	it('changes nothing at all when it fails halfway', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const userId = await createUser('Unlucky');
+		await db.insert(conversations).values({ userId, title: 'Still here' });
+		const before = await collectUserExport(userId);
+
+		// The last table fails, after everything else was replaced.
+		const broken = copy(backup);
+		broken.weeklyReflections[0].updatedAt = 'no date';
+		await expect(restoreBackup(userId, broken, { mode: 'replace' })).rejects.toThrow();
+		expect(contents(await collectUserExport(userId))).toEqual(contents(before));
+	});
+
+	it('restores a version 1 file and finds no character for an unknown one', async () => {
+		const userId = await createUser('Early');
+		await restoreBackup(userId, readBackup(copy(VERSION_1)), { mode: 'merge' });
+		const now = await collectUserExport(userId);
+		expect(now.conversations[0].activeCharacterId).toBeNull();
+		expect(now.conversations[0].messages.map(({ content }) => content)).toEqual([
+			'Hello',
+			'Good evening'
+		]);
+	});
+
+	it('handles a large library', async () => {
+		const file = readBackup(copy(VERSION_1));
+		const [conversation] = file.conversations;
+		conversation.messages = Array.from({ length: 5_000 }, (_, index) => ({
+			...conversation.messages[0],
+			id: `60000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+			content: `Message ${index}`
+		}));
+		const userId = await createUser('Talkative');
+		await restoreBackup(userId, file, { mode: 'merge' });
+		const [restored] = (await collectUserExport(userId)).conversations;
+		expect(restored.messages.map(({ content }) => content)).toEqual(
+			conversation.messages.map(({ content }) => content)
+		);
+	}, 60_000);
+
+	describe('over the API', () => {
+		const post = async (body: unknown) => {
+			const response = await importBackup(apiEvent('POST', '/api/import', body));
+			return { status: response.status, body: await response.json() };
+		};
+
+		it('restores an encrypted download with its passphrase', async () => {
+			await db.delete(users);
+			const userId = await createFullUser();
+			const before = await collectUserExport(userId);
+			const download = await exportEncrypted(
+				apiEvent('POST', '/api/export', { passphrase: PASSPHRASE })
+			);
+			expect(download.headers.get('content-disposition')).toMatch(
+				/^attachment; filename="moonday-backup-\d{4}-\d{2}-\d{2}\.encrypted\.json"$/
+			);
+			const text = await download.text();
+			for (const word of ['Mira', 'Harvest', 'conversations', PASSPHRASE]) {
+				expect(text).not.toContain(word);
+			}
+			const backup = JSON.parse(text);
+			await db.delete(conversations).where(eq(conversations.userId, userId));
+
+			const request = { backup, mode: 'merge', preview: false };
+			expect(await post(request)).toMatchObject({
+				status: 400,
+				body: { error: { code: 'PASSPHRASE_REQUIRED' } }
+			});
+			expect(await post({ ...request, passphrase: 'not the passphrase' })).toMatchObject({
+				status: 400,
+				body: { error: { code: 'WRONG_PASSPHRASE' } }
+			});
+			const restored = await post({ ...request, passphrase: PASSPHRASE });
+			expect(restored).toMatchObject({
+				status: 200,
+				body: { sections: { conversations: { added: 2 } }, unreadable: 0 }
+			});
+			expect((await collectUserExport(userId)).conversations).toEqual(before.conversations);
+		});
+
+		it('refuses a short passphrase and explains a file it cannot use', async () => {
+			const short = await exportEncrypted(apiEvent('POST', '/api/export', { passphrase: 'short' }));
+			expect(short.status).toBe(400);
+			for (const [backup, code] of [
+				[{ hello: 1 }, 'BACKUP_NOT_A_BACKUP'],
+				[{ app: { name: 'MOONDAY', schemaVersion: 99 } }, 'BACKUP_NEWER_VERSION'],
+				[{ app: { name: 'MOONDAY', schemaVersion: 2 } }, 'BACKUP_INVALID']
+			]) {
+				expect(await post({ backup, mode: 'merge', preview: true })).toMatchObject({
+					status: 400,
+					body: { error: { code } }
+				});
+			}
+		});
+	});
+});

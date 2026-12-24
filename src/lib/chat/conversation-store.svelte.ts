@@ -50,7 +50,8 @@ export class ConversationStore {
 		if (!browser) return;
 		this.sync = createConversationSync({
 			changed: (id) => void this.refreshConversation(id),
-			deleted: (id) => this.forgetConversation(id)
+			deleted: (id) => this.forgetConversation(id),
+			reset: () => void this.reload()
 		});
 		void this.reload();
 	}
@@ -80,6 +81,11 @@ export class ConversationStore {
 	protected fail(source: 'connection' | 'reply' | 'action', message: string) {
 		this.errorSource = source;
 		this.error = message;
+	}
+
+	/** Tells other tabs that everything may have changed, for example after a restore. */
+	announceReset() {
+		this.sync?.announceReset();
 	}
 
 	async reload() {

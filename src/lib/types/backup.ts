@@ -1,0 +1,35 @@
+/** What a person would call their data. The server counts, restores and removes it section by section. */
+export const DATA_SECTIONS = [
+	'conversations',
+	'messages',
+	'memories',
+	'moodLogs',
+	'dailyReflections',
+	'weeklyReflections'
+] as const;
+export type DataSection = (typeof DATA_SECTIONS)[number];
+
+/**
+ * - `merge` only adds: whatever the user has now stays exactly as it is.
+ * - `replace` first removes the user's data, so the result is the backup and nothing else.
+ */
+export type RestoreMode = 'merge' | 'replace';
+
+export type RestoreCounts = {
+	inBackup: number;
+	added: number;
+	/** In the backup, but the user already has it or its counterpart, so theirs stays. */
+	kept: number;
+	/** The user's current data that `replace` removes. */
+	removed: number;
+};
+
+export type RestoreReport = {
+	sections: Record<DataSection, RestoreCounts>;
+	/** Values that were already unreadable when the backup was made. */
+	unreadable: number;
+};
+
+/** The file can be guessed at offline and forever, so this is longer than for a login. */
+export const MIN_PASSPHRASE_LENGTH = 12;
+export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;

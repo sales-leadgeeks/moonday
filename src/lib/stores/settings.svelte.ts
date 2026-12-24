@@ -178,6 +178,11 @@ export class SettingsStore {
 		}
 	}
 
+	/** After the server's data was replaced as a whole. */
+	async reloadPreferences(): Promise<void> {
+		await this.syncFromServer();
+	}
+
 	private async pushPreferences(patch: UserPreferences) {
 		try {
 			await apiSend(SETTINGS_ENDPOINT, { method: 'PATCH', body: patch });

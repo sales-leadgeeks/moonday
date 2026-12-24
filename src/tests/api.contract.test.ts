@@ -100,7 +100,9 @@ describe('API contract', () => {
 				expect(wrongShape.status).toBe(400);
 				expect((await expectApiError(wrongShape)).code).toBe('VALIDATION_ERROR');
 
-				const tooLarge = await route.handler(event(route, JSON.stringify('x'.repeat(9_500_000))));
+				const tooLarge = await route.handler(
+					event(route, JSON.stringify('x'.repeat(route.handler.policy.maxBodyBytes)))
+				);
 				expect(tooLarge.status).toBe(413);
 				expect((await expectApiError(tooLarge)).code).toBe('PAYLOAD_TOO_LARGE');
 			});
@@ -118,6 +120,11 @@ describe('API contract', () => {
 				if (expected) expect(error.code).toBe(expected);
 				expect(JSON.stringify(logged.mock.calls)).not.toContain(SECRET_DETAIL);
 			});
+	});
+
+	it('accepts more than an attachment only where a backup is restored', () => {
+		const generous = routes.filter(({ handler }) => handler.policy.maxBodyBytes > 13_000_000);
+		expect(generous.map(({ path }) => path)).toEqual(['/api/import']);
 	});
 
 	it.each([

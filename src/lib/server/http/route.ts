@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { z } from 'zod';
 import { currentUser, type CurrentUser } from '../auth/current-user';
-import { readJsonBody } from './body';
+import { DEFAULT_MAX_BODY_BYTES, readJsonBody } from './body';
 import { failureResponse, type UnexpectedFailure } from './errors';
 import { enforceRateLimit, type RateLimitName } from './rate-limit';
 
@@ -44,6 +44,7 @@ export interface RouteHandler {
 		operation: string;
 		rateLimit?: RateLimitName;
 		validatesBody: boolean;
+		maxBodyBytes: number;
 		needsUser: boolean;
 	}>;
 }
@@ -88,6 +89,7 @@ function build<Body, Query, Params, Context>(
 			operation: options.operation,
 			rateLimit: options.rateLimit,
 			validatesBody: Boolean(options.body),
+			maxBodyBytes: options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES,
 			needsUser
 		})
 	});

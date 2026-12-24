@@ -6,6 +6,7 @@ import { logError } from '../logging';
 import {
 	findOrStartConversation,
 	loadPromptContext,
+	toHistoryRecord,
 	recordUserMessage,
 	type ResponseLanguagePreference
 } from './context';
@@ -88,10 +89,7 @@ async function prepareTurn(
 	const suppliedContext = transientContext
 		? `\n\n[Context supplied via ${transientContextLabel} — use only for this response]\n${transientContext}`
 		: '';
-	const historyRecords = history.map(({ role, content }) => ({
-		role: role as 'system' | 'user' | 'assistant',
-		content
-	}));
+	const historyRecords = history.map(toHistoryRecord);
 
 	return {
 		conversationId: conversation.id,

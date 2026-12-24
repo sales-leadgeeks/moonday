@@ -21,6 +21,7 @@ export const RATE_LIMITS = {
 	speech: { limit: 60, windowMs: MINUTE },
 	linkPreview: { limit: 20, windowMs: MINUTE },
 	export: { limit: 20, windowMs: MINUTE },
+	import: { limit: 20, windowMs: MINUTE },
 	write: { limit: 120, windowMs: MINUTE }
 } as const satisfies Record<string, RateLimitPolicy>;
 

@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-2.6 import, restore and passphrase-encrypted backups.
+2.7 privacy page with selective and full deletion.
 
 ## Environment notes
 
@@ -107,7 +107,12 @@ first and resumes at **Next**.
   - Under Bun, a link to a bare IP address skipped the check of the certificate's name.
   - Also: half-received pages, slow lookups outside the time limit, `/%61pi/…`, endless titles.
   - Found while fixing: "database unreachable" was never recognized, because Drizzle's error has no name.
-- [ ] 2.6 Import and restore, passphrase-encrypted backup
+- [x] 2.6 Import and restore, passphrase-encrypted backup (ADR 0011, `docs/backup.md`)
+  - The restored user exports to the same file; every column of every exported table is covered by a test.
+  - Merge adds only what is missing, replace leaves only the backup, a preview runs the real restore and
+    rolls it back, and a failure in the last table changes nothing.
+  - IDs of another user are neither overwritten nor revealed. 5,000 messages restore in under 2 s.
+  - `e2e/backup.spec.ts`: encrypted download, deletion, wrong passphrase, preview, restore.
 - [ ] 2.7 Privacy page, selective and full deletion
 - [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)
 

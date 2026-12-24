@@ -116,6 +116,19 @@ async function loadHistory(conversationId: string, answeredMessageId: string) {
 	};
 }
 
+export type HistoryRecord = { role: 'user' | 'assistant'; content: string };
+
+/**
+ * A stored message as the model sees it. Only MOONDAY itself speaks as `system`; a stored message that
+ * claims to, for example from an edited backup, is something the user said.
+ */
+export function toHistoryRecord({
+	role,
+	content
+}: Pick<Message, 'role' | 'content'>): HistoryRecord {
+	return { role: role === 'assistant' ? 'assistant' : 'user', content };
+}
+
 async function loadPersona(userId: string): Promise<string> {
 	try {
 		const [profile] = await db
