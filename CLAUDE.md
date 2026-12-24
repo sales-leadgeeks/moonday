@@ -149,10 +149,15 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 Routes: `/`, `/chat`, `/journal`, `/memories`, `/settings`, with endpoints under `src/routes/api/`.
 Only `/settings` has a server `load`; every other route fetches from the client after mount.
 
-Chat responses stream as SSE from `src/routes/api/chat/+server.ts`. In `chat.svelte.ts`, send, edit
-and reroll share **one** private streaming helper, `streamAssistantReply()` (with `chatRequestBody()`
-for the common request fields); token handling changes go there. Each flow keeps its own `fetch` and
-`catch` so error copy stays flow-specific.
+Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never
+`fetch` directly. Conversations, messages, memories and check-ins are never cached in the browser.
+
+Chat responses stream as SSE from `src/routes/api/chat/+server.ts`. `ChatStore` (`stores/chat.svelte.ts`)
+adds replies to `ConversationStore` (`chat/conversation-store.svelte.ts`). Send, edit and reroll share
+`reply()` and **one** private streaming path, `streamAssistantReply()`; reading the stream lives in
+`chat/reply-stream.ts`. After a failure the store asks the server whether the message was stored: a
+stored message is answered again, an unsent one is sent again, never both. Open tabs tell each other
+which conversation changed over a `BroadcastChannel`; only IDs travel over it.
 
 The `/chat` and `/settings` pages are thin shells over components in `src/lib/components/chat/` and
 `src/lib/components/settings/`; scroll and voice-playback logic live in `src/lib/chat/*.svelte.ts`.

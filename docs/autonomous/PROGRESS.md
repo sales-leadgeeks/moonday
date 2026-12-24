@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-1.1 client half and 1.4: move every client request to a shared helper while splitting the chat store.
+1.7 indexes, then 1.9 provider metrics.
 
 ## Environment notes
 
@@ -42,22 +42,30 @@ first and resumes at **Next**.
 
 ### Phase 1: Reliability and code health
 
-- [ ] 1.1 Shared API error helper, all routes and clients on `{ error: { code, message } }`
-  - Server done: `src/lib/server/http/`, with `src/tests/api.contract.test.ts` running on every route.
+- [x] 1.1 Shared API error helper, all routes and clients on `{ error: { code, message } }`
+  - Server: `src/lib/server/http/`, with `src/tests/api.contract.test.ts` running on every route.
+  - Browser: `src/lib/api/client.ts` is the only place that calls `fetch`.
 - [x] 1.2 One current-user resolver (`src/lib/server/auth/current-user.ts`)
   - Parallel first requests create one user; a new profile claims nothing about the person.
 - [x] 1.3 Split the chat route
   - The route is a thin adapter; ordinary and web-only turns share one generation path (`reply.ts`).
   - Fixed on the way, each with a test that failed first: editing deleted the edited message; rerolling
     after a failed reply deleted an earlier reply; deleting a conversation deleted approved memories.
-- [ ] 1.4 Split the chat store
+- [x] 1.4 Split the chat store
+  - `ConversationStore` (loading, editing, syncing), `ChatStore` (replies), `reply-stream.ts` (reading a
+    stream). `streamAssistantReply()` is still the single streaming path.
 - [x] 1.5 Zod validation with size limits for every body, query and parameter
 - [x] 1.6 Bounded rate limiting on every costly or mutating route
   - At most 5,000 clients are tracked; finished windows go first. Each policy has its own budget.
 - [ ] 1.7 Foreign-key and list-query indexes; measure a vector index
-- [ ] 1.8 UI recovery: provider down, database down, cut stream, offline, two tabs, rapid sends
-  - Known bug: Retry after a provider failure stores the user's message twice.
-  - Missing: a control that stops a reply while it is being generated.
+- [x] 1.8 UI recovery: provider down, database down, cut stream, offline, two tabs, rapid sends
+  - Each case is an end-to-end spec in `e2e/recovery.spec.ts` or `e2e/live-chat.spec.ts`.
+  - A reply can be stopped; a stored message without a reply offers one, also after a reload.
+  - Retry never stores a message twice; an unsent message stays on screen until sent or discarded.
+  - The open conversation is in the address, so a reload or a link returns to it.
+  - Fixed on the way: memories and mood notes were kept in plaintext in `localStorage`; failed mood
+    saves were lost silently; "delete all data" cleared the browser even when the server had not deleted
+    anything.
 - [ ] 1.9 Provider reliability metrics without content
 
 ### Phase 2: Privacy, security and data ownership
@@ -137,6 +145,9 @@ first and resumes at **Next**.
   faster than the dev server, and it exposed a first-request failure the dev server hid.
 - 2026-12-24: Deleting a conversation detaches its memories instead of deleting them, as the dialog
   promises. Editing a message still removes memories learned from the messages it discards.
+
+- 2026-12-24: Memories and check-ins are no longer cached in the browser. Check-ins that an earlier
+  release kept only there are sent to the server once, then the copy is removed.
 
 ## Blocked
 
