@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-2.3 security headers and CSP, with 2.4 origin checks.
+2.6 import, restore and passphrase-encrypted backups.
 
 ## Environment notes
 
@@ -84,9 +84,16 @@ first and resumes at **Next**.
   - `bun run db:encrypt` finds encrypted columns through the schema, so new ones are covered.
   - `bun run setup` creates `.env` with a key; the documented setup previously left it empty, and saving
     any message failed.
-- [ ] 2.3 Security headers and CSP
-- [ ] 2.4 Origin/CSRF protection on every mutating route
-- [ ] 2.5 URL preview SSRF review
+- [x] 2.3 Security headers and CSP
+  - Nonce-based, no `unsafe` script source, nothing but this server's own files. `e2e/security.spec.ts`
+    visits every page and fails on any violation.
+- [x] 2.4 Origin/CSRF protection on every mutating route
+  - Decided in the server hook from `Sec-Fetch-Site` and `Origin`, tested from a real foreign page.
+  - Fixed on the way: the profile form was refused in production builds without `ORIGIN`.
+- [x] 2.5 URL preview SSRF review
+  - Links are read directly by `src/lib/server/net/public-fetch.ts`: resolved once, every address checked,
+    connected to a checked address, each redirect re-checked, size, time, port and type limited.
+  - Tested on Node and on Bun, including a rebinding name, a zip bomb and a certificate for another name.
 - [ ] 2.6 Import and restore, passphrase-encrypted backup
 - [ ] 2.7 Privacy page, selective and full deletion
 - [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)
@@ -158,6 +165,10 @@ first and resumes at **Next**.
 - 2026-12-24: Deleting a conversation detaches its memories instead of deleting them, as the dialog
   promises. Editing a message still removes memories learned from the messages it discards.
 
+- 2026-12-24: Link previews and web research read pages directly instead of through `r.jina.ai`, which
+  learned every link a user shared. Pages that need JavaScript to show text now give a short preview.
+- 2026-12-24: The page reader opens its own sockets, because Bun reuses a TLS connection to the same IP
+  address for another host name without checking the certificate again.
 - 2026-12-24: No vector index. An exact scan of 5,000 memories takes about 6 ms, HNSW 0.9 ms, and the
   saving disappears next to the embedding itself, while filtering by user could cost it matches.
 - 2026-12-24: Memories and check-ins are no longer cached in the browser. Check-ins that an earlier

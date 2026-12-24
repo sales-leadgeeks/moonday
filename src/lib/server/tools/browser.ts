@@ -1,3 +1,5 @@
+import { fetchPublicPage } from '../net/public-fetch';
+import { extractPageText, type PageText } from '../net/page-text';
 import {
 	DEFAULT_CHAT_EXECUTION_CONTEXT,
 	assertToolRequestAllowed,
@@ -194,39 +196,20 @@ export async function webSearch(
 	return [];
 }
 
-/**
- * Reads a web URL and returns its markdown contents via Jina Reader.
- * Truncates output to 6,000 characters.
- */
+const MAX_PAGE_CHARACTERS = 6_000;
+
+/** Reads a public web page as plain text. Pages are fetched directly, without a relay service. */
 export async function deepRead(
 	url: string,
-	executionContext: ExecutionContext = DEFAULT_CHAT_EXECUTION_CONTEXT
-): Promise<string> {
+	executionContext: ExecutionContext = DEFAULT_CHAT_EXECUTION_CONTEXT,
+	signal?: AbortSignal
+): Promise<PageText & { url: string }> {
 	assertToolRequestAllowed(executionContext, { requiredCapabilities: ['browser'] });
-	try {
-		// Zero-RAM Leak Law: Pure fetch to Jina AI Reader
-		const jinaUrl = 'https://r.jina.ai/' + url;
-		const res = await fetch(jinaUrl, {
-			headers: {
-				'X-Return-Format': 'markdown'
-			}
-		});
-
-		if (!res.ok) {
-			throw new Error(`Jina AI Reader responded with status ${res.status}: ${res.statusText}`);
-		}
-
-		const text = await res.text();
-
-		// Truncate if exceeds 6,000 characters
-		if (text.length > 6000) {
-			return text.substring(0, 6000) + '\n\n[Content truncated to 6000 characters...]';
-		}
-		return text;
-	} catch (error) {
-		logError('web_search.deep_read_failed', undefined, { operation: 'deep_read' });
-		throw error;
-	}
+	const page = await fetchPublicPage(url, {}, signal);
+	const content = page.contentType.startsWith('text/plain')
+		? { title: '', description: '', text: page.text.slice(0, MAX_PAGE_CHARACTERS) }
+		: extractPageText(page.text, MAX_PAGE_CHARACTERS);
+	return { url: page.url, ...content };
 }
 
 /**
@@ -255,8 +238,7 @@ export const searchToolsSpecification = [
 		type: 'function',
 		function: {
 			name: 'deep_read',
-			description:
-				'Read the full webpage content from a specific URL, returned in clean markdown format.',
+			description: 'Read the full webpage content from a specific URL, returned as plain text.',
 			parameters: {
 				type: 'object',
 				properties: {
@@ -309,8 +291,8 @@ export async function executeTool(
 				if (!url) {
 					throw new Error('Missing "url" parameter for deep_read');
 				}
-				const markdown = await deepRead(url, executionContext);
-				return markdown;
+				const page = await deepRead(url, executionContext);
+				return [page.title, page.description, page.text].filter(Boolean).join('\n\n');
 			}
 			throw new Error('Missing "url" parameter for deep_read');
 		} else {
