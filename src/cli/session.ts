@@ -3,7 +3,7 @@ import { closeDatabase } from '$lib/server/db/client';
 import { conversations } from '$lib/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import { runChatTurn, type ChatTurnEvent, type ChatTurnOptions } from '$lib/server/chat/turn';
-import { getOrCreateLocalUser } from '$lib/server/db/queries/users';
+import { currentUser } from '$lib/server/auth/current-user';
 import { CliError, redactSensitiveText, safeErrorMessage, toCliError } from './errors';
 import { registerCleanup } from './lifecycle';
 
@@ -184,7 +184,7 @@ export async function runTurnToStdout(
 export type ConversationSummary = typeof conversations.$inferSelect;
 
 async function listConversations(limit?: number): Promise<ConversationSummary[]> {
-	const user = await getOrCreateLocalUser();
+	const user = await currentUser();
 	const query = db
 		.select()
 		.from(conversations)

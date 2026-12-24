@@ -1,5 +1,5 @@
 import type { AIProviderName } from '../ai/types';
-import { getOrCreateLocalUser } from '../db/queries/users';
+import { currentUser } from '../auth/current-user';
 import { DEFAULT_CHAT_EXECUTION_CONTEXT, type ExecutionContext } from '../capabilities';
 import { getConfig } from '../config';
 import { logError } from '../logging';
@@ -62,7 +62,7 @@ async function prepareTurn(
 	const { message, transientContext, transientContextLabel = 'stdin', signal } = options;
 	const { features } = getConfig();
 	throwIfCancelled(signal);
-	const userId = options.userId ?? (await getOrCreateLocalUser()).id;
+	const userId = options.userId ?? (await currentUser()).id;
 	const character = await getCharacterProfile(options.characterId);
 	const conversation = await findOrStartConversation(userId, options.conversationId, character);
 

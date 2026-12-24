@@ -1,3 +1,5 @@
+import { describeQueryError } from '../db/errors';
+
 const REDACTED = '[REDACTED]';
 
 /**
@@ -37,6 +39,8 @@ export function redactSensitiveText(value: string): string {
 }
 
 function rawErrorMessage(error: unknown): string {
+	const failedQuery = describeQueryError(error);
+	if (failedQuery) return failedQuery;
 	if (error instanceof Error) return error.message || error.name;
 	if (typeof error === 'string') return error;
 	try {

@@ -6,10 +6,13 @@ import { safeErrorMessage } from '../security/redaction';
  * `bun run db:encrypt -- --check` only reports. Exits with 1 when something cannot be read.
  */
 const { closeDatabase, db } = await import('./client');
+const { assertKeyMatchesData } = await import('./key-check');
 const { reencryptAll } = await import('./reencrypt');
 
 const check = process.argv.includes('--check');
 try {
+	// Encrypting the readable rest under a key that opens none of the data would only add to the damage.
+	if (!check) await assertKeyMatchesData();
 	const reports = await reencryptAll(db, { check });
 	const total = (key: 'current' | 'previous_key' | 'legacy_format' | 'plaintext' | 'unreadable') =>
 		reports.reduce((sum, report) => sum + report[key], 0);

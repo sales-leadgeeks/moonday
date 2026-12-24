@@ -47,14 +47,18 @@ export function decodeEntities(text: string): string {
 	});
 }
 
+const MAX_TITLE = 500;
+
 const tidy = (text: string) => decodeEntities(text).replace(/\s+/g, ' ').trim();
 
 function attributes(tag: string): Record<string, string> {
 	const found: Record<string, string> = {};
-	for (const [, name, double, single, bare] of tag.matchAll(
-		/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+	// The value is optional so that a name without one is stepped over whole. Requiring it would make the
+	// search start again at every letter of a very long name.
+	for (const [, name, value, double, single, bare] of tag.matchAll(
+		/([\w:-]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
 	)) {
-		found[name.toLowerCase()] = double ?? single ?? bare ?? '';
+		if (value) found[name.toLowerCase()] = double ?? single ?? bare ?? '';
 	}
 	return found;
 }
@@ -66,7 +70,8 @@ export interface PageText {
 }
 
 export function extractPageText(html: string, maxCharacters = 20_000): PageText {
-	const lower = html.toLowerCase();
+	// Only ASCII letters: lower-casing others can change their length, and positions must agree.
+	const lower = html.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
 	const meta: Record<string, string> = {};
 	const out: string[] = [];
 	let title = '';
@@ -126,7 +131,7 @@ export function extractPageText(html: string, maxCharacters = 20_000): PageText 
 		.map(tidy)
 		.filter((line) => line.length > 0);
 	return {
-		title: meta['og:title'] || title || meta['twitter:title'] || '',
+		title: (meta['og:title'] || title || meta['twitter:title'] || '').slice(0, MAX_TITLE),
 		description: meta['og:description'] || meta['description'] || '',
 		text: paragraphs.join('\n').slice(0, maxCharacters)
 	};

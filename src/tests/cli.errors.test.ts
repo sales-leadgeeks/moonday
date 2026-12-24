@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { CliError, redactSensitiveText, safeErrorMessage, toCliError } from '../cli/errors';
 
 describe('CLI error redaction', () => {
@@ -34,5 +35,17 @@ describe('CLI error redaction', () => {
 		expect(safeErrorMessage('DATABASE_URL=postgres://user:password@example.test/db')).not.toContain(
 			'password@example.test'
 		);
+	});
+
+	it('never repeats the parameters of a failed query, which can be private text', () => {
+		const error = new DrizzleQueryError(
+			'update messages set content = $1',
+			['my private words'],
+			Object.assign(new Error('value "my private words" is not allowed'), { code: '23514' })
+		);
+		expect(safeErrorMessage(error)).toBe(
+			'A database query failed (23514): update messages set content = $1'
+		);
+		expect(toCliError(new Error('wrapped', { cause: error })).message).not.toContain('private');
 	});
 });

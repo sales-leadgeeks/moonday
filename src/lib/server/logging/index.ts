@@ -1,4 +1,4 @@
-import { redactSensitiveText } from '$lib/server/security/redaction';
+import { redactSensitiveText } from '../security/redaction';
 
 /**
  * Structured server logging deliberately accepts only operational metadata.

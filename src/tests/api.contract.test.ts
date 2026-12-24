@@ -3,16 +3,18 @@ import type { RouteHandler } from '../lib/server/http/route';
 import { resetRateLimits } from '../lib/server/rateLimiter';
 import { apiEvent } from './helpers/api-event';
 
-const SECRET_DETAIL = 'params: my private diary entry';
+const SECRET_DETAIL = 'my private diary entry';
 
 // Every query fails the way a real one does: with a message that quotes the user's words.
 const failure = vi.hoisted(() => ({ code: 'ECONNREFUSED' }));
-vi.mock('$lib/server/db/client', () => {
+vi.mock('$lib/server/db/client', async () => {
+	const { DrizzleQueryError } = await import('drizzle-orm');
 	const fail = () => {
-		throw Object.assign(new Error(`Failed query: select 1 ${SECRET_DETAIL}`), {
-			name: 'DrizzleQueryError',
-			cause: Object.assign(new Error('connect ECONNREFUSED 10.1.2.3:5432'), { code: failure.code })
-		});
+		throw new DrizzleQueryError(
+			'select 1',
+			[SECRET_DETAIL],
+			Object.assign(new Error('connect ECONNREFUSED 10.1.2.3:5432'), { code: failure.code })
+		);
 	};
 	return {
 		db: new Proxy({}, { get: () => fail }),

@@ -1,3 +1,5 @@
+import { DrizzleQueryError } from 'drizzle-orm';
+
 /**
  * Tells database failures apart without reading their messages: a query error's message contains the
  * query parameters, which can be user content.
@@ -24,6 +26,9 @@ const SQLSTATE = /^[0-9A-Z]{5}$/;
 
 type ErrorLike = { name?: unknown; code?: unknown; cause?: unknown; errors?: unknown };
 
+/** By class: Drizzle's error does not set its name. */
+const isQueryError = (link: unknown): boolean => link instanceof DrizzleQueryError;
+
 function* errorChain(error: unknown): Generator<ErrorLike> {
 	let current = error as ErrorLike | undefined;
 	for (let depth = 0; current && typeof current === 'object' && depth < 6; depth++) {
@@ -38,7 +43,7 @@ export function classifyDatabaseError(error: unknown): DatabaseErrorKind | null 
 	let sawQuery = false;
 	let unreachable = false;
 	for (const link of errorChain(error)) {
-		if (link.name === 'DrizzleQueryError' || link.name === 'PostgresError') sawQuery = true;
+		if (isQueryError(link) || link.name === 'PostgresError') sawQuery = true;
 		if (typeof link.code !== 'string') continue;
 		if (link.code.startsWith('CONNECT') || UNREACHABLE_SQLSTATE.test(link.code))
 			return 'unreachable';
@@ -49,4 +54,20 @@ export function classifyDatabaseError(error: unknown): DatabaseErrorKind | null 
 	// is about the database.
 	if (!sawQuery) return null;
 	return unreachable ? 'unreachable' : 'query';
+}
+
+/**
+ * What may be printed about a failed query, or `null` when no query failed. Never the message or the
+ * cause's message: both can repeat the query's parameters. The statement itself only has placeholders.
+ */
+export function describeQueryError(error: unknown): string | null {
+	const links = [...errorChain(error)];
+	const failed = links.find(isQueryError) as DrizzleQueryError | undefined;
+	if (!failed) return null;
+	const code = links.find((link) => typeof link.code === 'string')?.code;
+	const suffix = code ? ` (${code})` : '';
+	if (classifyDatabaseError(error) === 'unreachable') {
+		return `The database cannot be reached${suffix}.`;
+	}
+	return `A database query failed${suffix}: ${failed.query.trim().slice(0, 200)}`;
 }

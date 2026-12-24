@@ -99,6 +99,14 @@ first and resumes at **Next**.
     seven hours in the future. Sessions now run in UTC, and migration 0013 corrects stored times once,
     in the zone they were written in. It changes nothing on a server that was in UTC.
   - Verified on both engines set to Asia/Jakarta; the whole unit suite also passes there.
+- [x] 2.5c Independent security review of 2.1 to 2.5; every confirmed finding fixed with a test
+  - A page with one very long attribute name froze the server for 26 s from 214 bytes; now linear.
+  - One damaged value could stop the server from starting after `db:encrypt`; samples now decide.
+  - `db:encrypt` could print private text from a failed query, and could write under a wrong key.
+  - `bun run setup` overlooked `export ENCRYPTION_KEY=…` and added a second key.
+  - Under Bun, a link to a bare IP address skipped the check of the certificate's name.
+  - Also: half-received pages, slow lookups outside the time limit, `/%61pi/…`, endless titles.
+  - Found while fixing: "database unreachable" was never recognized, because Drizzle's error has no name.
 - [ ] 2.6 Import and restore, passphrase-encrypted backup
 - [ ] 2.7 Privacy page, selective and full deletion
 - [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)

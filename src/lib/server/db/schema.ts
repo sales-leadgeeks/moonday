@@ -12,7 +12,7 @@ import {
 	unique
 } from 'drizzle-orm/pg-core';
 import { vector } from 'drizzle-orm/pg-core';
-import { encrypt, decrypt } from './encryption';
+import { encrypt, decryptOrPlaceholder } from './encryption';
 import type { UserPreferences } from '../../settings/preferences';
 
 /**
@@ -28,7 +28,7 @@ export const encryptedText = customType<{ data: string }>({
 		return encrypt(value);
 	},
 	fromDriver(value: unknown): string {
-		return decrypt(value as string);
+		return decryptOrPlaceholder(value as string);
 	}
 });
 

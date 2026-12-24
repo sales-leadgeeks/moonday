@@ -59,3 +59,7 @@ Older backups still need the old key. Keep it as long as you keep them.
 `bun run db:encrypt -- --check` counts values that no configured key opens and exits with an error. They
 are left as they are. The usual cause is a changed key: restore the old one as `ENCRYPTION_KEY_PREVIOUS`.
 A value that was altered in the database cannot be read with any key.
+
+In the application such a value appears as `[could not decrypt]`; everything around it keeps working. When
+the key opens none of the encrypted data at all, MOONDAY and `db:encrypt` stop instead, because going on
+would write new data under the wrong key.

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getRuntimeVariable } from '../config/runtime';
+import { logWarn } from '../logging';
 
 /**
  * AES-256-GCM for personal text at rest. Three kinds of value can be in a column:
@@ -120,6 +121,23 @@ function open(
 /** Reads any stored value. Text that was never encrypted comes back unchanged. */
 export function decrypt(value: string): string {
 	return inspect(value).text;
+}
+
+/** Shown in place of a value that cannot be read. */
+export const UNREADABLE_TEXT = '[could not decrypt]';
+
+/**
+ * Reads a value for the application. One damaged value must not take everything around it down with
+ * it, so it is replaced and reported. A key that opens nothing at all is caught by the key check.
+ */
+export function decryptOrPlaceholder(value: string): string {
+	try {
+		return decrypt(value);
+	} catch (error) {
+		if (!(error instanceof DecryptionError)) throw error;
+		logWarn('database.unreadable_value', { operation: 'decrypt', code: error.reason });
+		return UNREADABLE_TEXT;
+	}
 }
 
 /** How a stored value is protected; `db:encrypt` acts on everything but `current`. */

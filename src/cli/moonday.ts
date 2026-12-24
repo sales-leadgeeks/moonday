@@ -21,8 +21,9 @@ try {
 	// for truly unexpected failures. No stack traces unless --debug is on.
 	const debug = process.argv.includes('--debug');
 	if (debug) {
-		const stack = error instanceof Error ? error.stack : undefined;
-		console.error(redactSensitiveText(stack || safeErrorMessage(error)));
+		// The stack starts with the message, which can hold private text; only the frames are printed.
+		const frames = error instanceof Error ? (error.stack ?? '').match(/^\s+at .+$/gm) : null;
+		console.error(redactSensitiveText([safeErrorMessage(error), ...(frames ?? [])].join('\n')));
 	} else {
 		console.error(`Error: ${safeErrorMessage(error)}`);
 	}

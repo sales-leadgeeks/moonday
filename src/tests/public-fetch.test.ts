@@ -110,6 +110,15 @@ describe('fetching a page', () => {
 			response.on('close', () => clearInterval(timer));
 		},
 		'/silent': () => {},
+		'/cut-short': (_, response) => {
+			response.setHeader('Content-Type', 'text/html');
+			response.setHeader('Content-Length', '1000');
+			response.write('<p>Only the start</p>', () => response.destroy());
+		},
+		'/cut-chunk': (_, response) => {
+			response.setHeader('Content-Type', 'text/html');
+			response.write('<p>Only the start</p>', () => response.socket!.end());
+		},
 		'/image': (_, response) => {
 			response.setHeader('Content-Type', 'image/png');
 			response.end('png');
@@ -204,6 +213,26 @@ describe('fetching a page', () => {
 		expect(answers).toBe(1);
 	});
 
+	it('does not present half a page as the whole one', async () => {
+		await expect(read('/cut-short')).rejects.toMatchObject({ reason: 'unreachable' });
+		await expect(read('/cut-chunk')).rejects.toMatchObject({ reason: 'unreachable' });
+	});
+
+	it('counts a slow name lookup against the time limit', async () => {
+		const resolve = () => new Promise<string[]>(() => {});
+		await expect(read('/page', { resolve, timeoutMs: 50 })).rejects.toMatchObject({
+			reason: 'timeout'
+		});
+	});
+
+	it('does not start for a reader who is already gone', async () => {
+		const before = requests.length;
+		await expect(
+			fetchPublicPage(`http://www.public.example:${port}/page`, internet(), AbortSignal.abort())
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(requests).toHaveLength(before);
+	});
+
 	it('stops when the reader goes away', async () => {
 		const controller = new AbortController();
 		const reading = fetchPublicPage(
@@ -243,6 +272,9 @@ describe('fetching a page', () => {
 				await expect(fetchPublicPage(at('b'), { ...options, ca })).rejects.toMatchObject({
 					reason: 'unreachable'
 				});
+				await expect(
+					fetchPublicPage(`https://127.0.0.1:${securePort}/`, { ...options, ca })
+				).rejects.toMatchObject({ reason: 'unreachable' });
 				await expect(fetchPublicPage(at('a'), options)).rejects.toMatchObject({
 					reason: 'unreachable'
 				});
@@ -280,7 +312,19 @@ describe('page text', () => {
 		extractPageText(`<script>${'<p>'.repeat(100_000)}`);
 		extractPageText('<!--'.repeat(100_000));
 		extractPageText(`<meta ${'a="b" '.repeat(100_000)}>`);
+		extractPageText(`<meta ${'a'.repeat(1_000_000)}>`);
+		extractPageText(`<meta ${'a = '.repeat(200_000)}>`);
+		extractPageText(`<meta ${`a="'b='"`.repeat(100_000)}>`);
+		extractPageText(`<meta a${' '.repeat(1_000_000)}>`);
 		expect(performance.now() - started).toBeLessThan(1_500);
 		expect(extractPageText('<p>unclosed <b>text').text).toBe('unclosed text');
+	});
+
+	it('is not confused by letters that get longer in lower case, or by an endless title', () => {
+		const page = extractPageText(
+			`<title>${'İ'.repeat(2_000)}</title><SCRIPT>secret()</SCRIPT><p>İyi geceler</p>`
+		);
+		expect(page.text).toBe('İyi geceler');
+		expect(page.title).toHaveLength(500);
 	});
 });

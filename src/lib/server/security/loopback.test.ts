@@ -27,6 +27,7 @@ const invoke = (
 		handle({
 			event: {
 				getClientAddress,
+				route: { id: '/' },
 				isSubRequest,
 				request: new Request('http://127.0.0.1:5180/', {
 					headers: host === null ? {} : { host }

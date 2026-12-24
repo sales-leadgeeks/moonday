@@ -20,6 +20,9 @@ async function request(
 	const event = {
 		url,
 		request: new Request(url, { method, headers: { Host: 'localhost:5180', ...headers } }),
+		// SvelteKit matches the decoded path.
+		route: { id: decodeURI(url.pathname) },
+		isDataRequest: url.pathname.endsWith('/__data.json'),
 		isSubRequest: false,
 		getClientAddress: () => address
 	} as unknown as RequestEvent;
@@ -64,6 +67,11 @@ describe('server hook', () => {
 	it.each([
 		['another machine', '/api/mood', { address: '192.168.1.20' }],
 		['a rebound host name', '/api/mood', { headers: { Host: 'evil.example' } }],
+		[
+			'another site reading through an escaped path',
+			'/%61pi/memories',
+			{ headers: { 'Sec-Fetch-Site': 'cross-site' } }
+		],
 		['another site reading', '/api/export', { headers: { 'Sec-Fetch-Site': 'cross-site' } }],
 		[
 			'another site writing',
@@ -83,6 +91,14 @@ describe('server hook', () => {
 		const { status, resolve } = await request('/settings', {
 			method: 'POST',
 			headers: { Origin: 'https://evil.example' }
+		});
+		expect(status).toBe(403);
+		expect(resolve).not.toHaveBeenCalled();
+	});
+
+	it('refuses to give another site the data behind a page', async () => {
+		const { status, resolve } = await request('/settings/__data.json', {
+			headers: { 'Sec-Fetch-Site': 'cross-site' }
 		});
 		expect(status).toBe(403);
 		expect(resolve).not.toHaveBeenCalled();

@@ -29,7 +29,7 @@ export const init: ServerInit = async () => {
 };
 
 function refuse(event: RequestEvent, code: string, message: string): Response {
-	if (event.url?.pathname.startsWith('/api/')) return errorResponse(403, code, message);
+	if (event.route.id?.startsWith('/api/')) return errorResponse(403, code, message);
 	throw error(403, message);
 }
 
@@ -56,7 +56,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 		// Page links may come from anywhere; the API answers only MOONDAY itself. Form actions are
 		// covered by SvelteKit's own origin check and by this one.
-		const isPageView = event.request.method === 'GET' && !event.url?.pathname.startsWith('/api/');
+		// The matched route decides, because the path can be written in more than one way.
+		const isPageView =
+			event.request.method === 'GET' &&
+			!event.isDataRequest &&
+			!event.route.id?.startsWith('/api/');
 		if (!isPageView && !isTrustedRequest(event.request, ORIGIN)) {
 			return refuse(event, 'CROSS_SITE_REQUEST', 'Cross-site requests are not allowed.');
 		}

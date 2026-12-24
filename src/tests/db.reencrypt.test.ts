@@ -250,6 +250,60 @@ describe.skipIf(!databaseAvailable)('startup key check', () => {
 		}
 	}, 120_000);
 
+	it('does not mistake a damaged value for a wrong key, wherever it is stored', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const database = await createScratchDatabase();
+		try {
+			await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
+			vi.resetModules();
+			vi.doMock('../lib/server/db/client', () => ({ db: database.handle.db }));
+			const encryption = await import('../lib/server/db/encryption');
+			const { assertKeyMatchesData } = await import('../lib/server/db/key-check');
+
+			encryption.setTestKeyOverride(OLD_KEY);
+			const lost = encryption.encrypt('lost');
+			encryption.setTestKeyOverride(NEW_KEY);
+			// The damaged one is first by position and by ID; only the good one is under this key.
+			await database.rows(
+				`insert into users (id, display_name) values ('00000000-0000-4000-8000-000000000001', '${lost}')`
+			);
+			await expect(assertKeyMatchesData()).rejects.toThrow('Restore the key');
+			await database.rows(
+				`insert into users (display_name) values ('${encryption.encrypt('fine')}')`
+			);
+			await expect(assertKeyMatchesData()).resolves.toBeUndefined();
+
+			// The application shows the rest and a placeholder.
+			setTestKeyOverride(NEW_KEY);
+			const names = (await database.handle.db.select().from(users)).map((user) => user.displayName);
+			expect(names.sort()).toEqual([encryption.UNREADABLE_TEXT, 'fine']);
+		} finally {
+			warn.mockRestore();
+			await database.drop();
+		}
+	}, 120_000);
+
+	it('makes up for a check that was not possible at startup', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.resetModules();
+		const rows = { fail: true, raw: '' };
+		const limit = async () => {
+			if (rows.fail) throw new Error('connect ECONNREFUSED');
+			return [{ raw: rows.raw }];
+		};
+		const chain = { from: () => chain, where: () => chain, orderBy: () => chain, limit };
+		vi.doMock('../lib/server/db/client', () => ({ db: { select: () => chain } }));
+		const encryption = await import('../lib/server/db/encryption');
+		const { ensureKeyMatchesData } = await import('../lib/server/db/key-check');
+		encryption.setTestKeyOverride(OLD_KEY);
+		rows.raw = encryption.encrypt('Mine');
+		encryption.setTestKeyOverride(NEW_KEY);
+		await expect(ensureKeyMatchesData()).resolves.toBeUndefined();
+		rows.fail = false;
+		await expect(ensureKeyMatchesData()).rejects.toThrow('Restore the key');
+		warn.mockRestore();
+	});
+
 	it('lets the server start while the database cannot be reached', async () => {
 		vi.resetModules();
 		vi.spyOn(console, 'warn').mockImplementation(() => {});

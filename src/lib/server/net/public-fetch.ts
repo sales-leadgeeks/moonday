@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { connect as connectTcp, isIP, type Socket } from 'node:net';
-import { connect as connectTls } from 'node:tls';
+import { checkServerIdentity, connect as connectTls, type TLSSocket } from 'node:tls';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { isPublicAddress } from './public-address';
 
@@ -89,17 +89,40 @@ function isLocalName(host: string): boolean {
 	return !host.includes('.') || /\.(localhost|local|internal|lan|home|intranet|arpa)$/i.test(host);
 }
 
-async function resolvePublic(host: string, options: PublicFetchOptions): Promise<string> {
+/** Settles with `work`, or fails when time is up or the reader has gone, whichever comes first. */
+function within<T>(work: Promise<T>, deadline: number, signal?: AbortSignal): Promise<T> {
+	return new Promise((resolve, reject) => {
+		const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+		const timer = setTimeout(
+			() => reject(new PublicFetchError('timeout')),
+			Math.max(0, deadline - Date.now())
+		);
+		signal?.addEventListener('abort', onAbort, { once: true });
+		work.then(resolve, reject).finally(() => {
+			clearTimeout(timer);
+			signal?.removeEventListener('abort', onAbort);
+		});
+	});
+}
+
+async function resolvePublic(
+	host: string,
+	deadline: number,
+	options: PublicFetchOptions,
+	signal?: AbortSignal
+): Promise<string> {
 	const isAllowed = options.isAllowedAddress ?? isPublicAddress;
 	if (isIP(host)) return host;
-	let addresses: string[];
-	try {
-		addresses = options.resolve
-			? await options.resolve(host)
-			: (await lookup(host, { all: true })).map(({ address }) => address);
-	} catch {
-		throw new PublicFetchError('unreachable');
-	}
+	const findAddresses =
+		options.resolve ??
+		(async (name: string) => (await lookup(name, { all: true })).map(({ address }) => address));
+	const addresses = await within(
+		findAddresses(host).catch(() => {
+			throw new PublicFetchError('unreachable');
+		}),
+		deadline,
+		signal
+	);
 	if (addresses.length === 0) throw new PublicFetchError('unreachable');
 	// One private address among public ones is not an accident worth working around.
 	if (!addresses.every(isAllowed)) throw new PublicFetchError('not_public');
@@ -122,6 +145,15 @@ function openSocket(url: URL, address: string, ca: PublicFetchOptions['ca']): So
 	});
 }
 
+/**
+ * Whether the certificate is for the host in the link. The runtime checks this too, but Bun skips it
+ * when the host is an IP address.
+ */
+function hasOwnCertificate(socket: Socket, url: URL): boolean {
+	const certificate = (socket as TLSSocket).getPeerCertificate();
+	return checkServerIdentity(hostOf(url), certificate) === undefined;
+}
+
 function parseHead(head: string): Pick<RawResponse, 'status' | 'headers'> {
 	const [statusLine, ...lines] = head.split('\r\n');
 	const status = Number(/^HTTP\/1\.[01] (\d{3})/.exec(statusLine)?.[1]);
@@ -142,11 +174,13 @@ function decodeChunked(body: Buffer): Buffer {
 		const lineEnd = body.indexOf('\r\n', offset);
 		if (lineEnd === -1) break;
 		const size = parseInt(body.toString('latin1', offset, lineEnd), 16);
-		if (!Number.isFinite(size) || size <= 0) break;
+		if (size === 0) return Buffer.concat(chunks);
+		if (!(size > 0)) break;
 		chunks.push(body.subarray(lineEnd + 2, lineEnd + 2 + size));
 		offset = lineEnd + 2 + size + 2;
 	}
-	return Buffer.concat(chunks);
+	// The last chunk is missing, so the page is not complete.
+	throw new PublicFetchError('unreachable');
 }
 
 function decompress(body: Buffer, encoding: string, maxOutputLength: number): Buffer {
@@ -201,16 +235,24 @@ function requestOnce(
 		const complete = () => {
 			if (!head) return fail('unreachable');
 			const { status, headers } = head;
-			finish(() => {
-				let body: Buffer = Buffer.concat(chunks);
+			// Nothing but the headers of a redirect or a refusal is used.
+			if (status >= 300) return finish(() => resolve({ status, headers, body: Buffer.alloc(0) }));
+			let body: Buffer = Buffer.concat(chunks);
+			try {
 				if (headers.get('transfer-encoding')?.toLowerCase().includes('chunked')) {
 					body = decodeChunked(body);
+				} else if (size < Number(headers.get('content-length') ?? 0)) {
+					return fail('unreachable');
 				}
-				resolve({ status, headers, body });
-			});
+			} catch {
+				return fail('unreachable');
+			}
+			finish(() => resolve({ status, headers, body }));
 		};
 
-		socket.once(url.protocol === 'https:' ? 'secureConnect' : 'connect', () => {
+		const isSecure = url.protocol === 'https:';
+		socket.once(isSecure ? 'secureConnect' : 'connect', () => {
+			if (isSecure && !hasOwnCertificate(socket, url)) return fail('unreachable');
 			socket.write(
 				[
 					`GET ${url.pathname}${url.search} HTTP/1.1`,
@@ -269,10 +311,10 @@ export async function fetchPublicPage(
 ): Promise<PublicPage> {
 	const deadline = Date.now() + (options.timeoutMs ?? TIMEOUT_MS);
 	let url = parsePublicUrl(link, options);
+	signal?.throwIfAborted();
 
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-		const address = await resolvePublic(hostOf(url), options);
-		if (Date.now() >= deadline) throw new PublicFetchError('timeout');
+		const address = await resolvePublic(hostOf(url), deadline, options, signal);
 		const { status, headers, body } = await requestOnce(url, address, deadline, options, signal);
 
 		const location = headers.get('location');

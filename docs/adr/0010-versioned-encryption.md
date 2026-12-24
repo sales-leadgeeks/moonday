@@ -20,8 +20,12 @@ is a short hash of the key. Values from earlier releases, encrypted or readable,
 key and format: idempotent, resumable, and safe while the application runs, because each value is
 replaced only if it is unchanged.
 
-`ENCRYPTION_KEY` is required. The server does not start without one, or with one that cannot read the data
-already present.
+`ENCRYPTION_KEY` is required. The server, the terminal client and `db:encrypt` refuse to work without one,
+or with one that opens none of the encrypted data they sample. If the database cannot be reached at start,
+the check is repeated before the first request that needs a user.
+
+A single value that cannot be read is damage, not a wrong key. It is shown as `[could not decrypt]` and
+logged, so that one bad value never makes a list, a conversation or an export unusable.
 
 Emotion labels, scores, types and times stay readable because trends and ranking need them in SQL.
 Embeddings stay readable because pgvector needs them; the documentation says what they can reveal.
