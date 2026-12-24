@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.2 Search and command palette.
+5.3 Journal.
 
 ## Environment notes
 
@@ -280,7 +280,13 @@ first and resumes at **Next**.
   - A test reads every component and finds text that is not in the messages, texts that are the same in both
     languages, and texts read before the language of a request is known.
   - Not verified: whether the Indonesian sounds right to somebody who grew up with it.
-- [ ] 5.2 Search and command palette
+- [x] 5.2 Search and command palette
+  - Consent: only when the user types. Retention: neither the words nor what was found is stored or logged, and
+    the request is a POST, so they are in no address or history. Failure: the commands still work.
+  - The texts are encrypted, so they are read and compared in the server, newest first, in pieces, with a way to
+    look further back. "Cafe" finds "café"; order does not matter.
+  - Ctrl/Cmd+K, a button in the sidebar and in the header on phones. A hit in a conversation opens at that
+    message, however old it is, and gives it the focus.
 - [ ] 5.3 Journal: free writing, drafts, calendar, timeline, links
   - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
   - Known gap: days are cut at midnight UTC, not at the user's midnight.

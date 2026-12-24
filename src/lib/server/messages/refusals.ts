@@ -477,6 +477,10 @@ export const refusals = messages({
 			`${setting} is set, so this would not stay on your network. Add ${address} to NO_PROXY.`,
 		id: (setting, address) =>
 			`${setting} diatur, jadi ini tidak akan tetap di jaringanmu. Tambahkan ${address} ke NO_PROXY.`
+	},
+	searchFailed: {
+		en: 'The search did not work. Please try again.',
+		id: 'Pencarian gagal. Silakan coba lagi.'
 	}
 });
 

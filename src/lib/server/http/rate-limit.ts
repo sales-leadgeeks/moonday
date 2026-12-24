@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
 	recap: { limit: 10, windowMs: MINUTE, paid: true },
 	transcription: { limit: 20, windowMs: MINUTE, paid: true },
 	speech: { limit: 60, windowMs: MINUTE },
+	/** While somebody types; each request reads everything they have. */
+	search: { limit: 90, windowMs: MINUTE },
 	linkPreview: { limit: 20, windowMs: MINUTE },
 	export: { limit: 20, windowMs: MINUTE },
 	import: { limit: 20, windowMs: MINUTE },

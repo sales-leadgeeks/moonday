@@ -150,5 +150,6 @@ export const journal = messages({
 	todaysCheckIns: {
 		en: (count: number) => `${count} individual check-in${count === 1 ? '' : 's'} today`,
 		id: (count) => `${count} catatan hari ini`
-	}
+	},
+	entryGone: { en: 'That entry is not there any more.', id: 'Entri itu sudah tidak ada.' }
 });

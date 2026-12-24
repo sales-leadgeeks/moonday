@@ -130,8 +130,28 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	// grow past the position the initial auto-scroll aimed at. Re-pin once they are
 	// applied, otherwise a slow font load leaves the newest message short of the bottom.
 	$effect(() => {
-		document.fonts?.ready.then(() => scrollToBottom('auto'));
+		void document.fonts?.ready.then(() => {
+			if (stickToBottom) void scrollToBottom('auto');
+		});
 	});
+
+	/**
+	 * Brings one message into view and gives it the focus, so that a reader with a screen reader or a keyboard
+	 * is there as well. Rows get their real height only when they are near, so it is aimed at twice.
+	 */
+	async function showMessage(id: string): Promise<boolean> {
+		stickToBottom = false;
+		await tick();
+		const find = () =>
+			getContainer()?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
+		if (!find()) return false;
+		for (let round = 0; round < 2; round++) {
+			find()?.scrollIntoView({ behavior: 'auto', block: 'center' });
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+		}
+		find()?.focus({ preventScroll: true });
+		return true;
+	}
 
 	function dispose() {
 		if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
@@ -146,6 +166,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		},
 		handleMessagesScroll,
 		scrollToBottom,
+		showMessage,
 		loadEarlierMessages,
 		dispose
 	};

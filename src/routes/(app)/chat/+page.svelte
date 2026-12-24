@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { onDestroy, onMount } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { apiJson } from '$lib/api/client';
@@ -23,7 +23,6 @@
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
-	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import ChatHeader from '$lib/components/chat/ChatHeader.svelte';
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
 	import ChatThread from '$lib/components/chat/ChatThread.svelte';
@@ -42,7 +41,6 @@
 	let doNotRememberNextMessage = $state(false);
 	let coViewerOpen = $state(false);
 	let multimodalOpen = $state(false);
-	let breatheOpen = $state(false);
 
 	let activeConv = $derived(chatStore.activeConversation);
 
@@ -106,18 +104,38 @@
 	createVoicePlayback();
 
 	// The open conversation is part of the address, so a reload or a link comes back to it.
-	onMount(() => {
-		const requested = page.url.searchParams.get('conversation');
-		if (requested) chatStore.openById(requested);
+	// Also when the page is open already and only the address changes, for example from the search.
+	afterNavigate(({ to }) => {
+		const conversationId = to?.url.searchParams.get('conversation');
+		const messageId = to?.url.searchParams.get('message');
+		if (!conversationId) {
+			void scrollToBottom('auto');
+		} else if (messageId) {
+			threadScroll.stickToBottom = false;
+			void chatStore
+				.openAtMessage(conversationId, messageId)
+				.then((isThere) => isThere && threadScroll.showMessage(messageId))
+				.then((isShown) => {
+					if (isShown) return;
+					uiStore.setNotice(t.chat.messageGone, 'error');
+					void scrollToBottom('auto');
+				});
+		} else {
+			chatStore.openById(conversationId);
+			void scrollToBottom('auto');
+		}
 	});
 	$effect(() => {
 		const id = chatStore.activeConversation?.id;
-		if (!id || page.url.searchParams.get('conversation') === id) return;
-		replaceState(resolve(`/chat?conversation=${id}`), page.state);
+		if (!id) return;
+		// Only when another conversation is opened. A new address is an order to open one, not a mistake.
+		untrack(() => {
+			if (page.url.searchParams.get('conversation') === id) return;
+			replaceState(resolve(`/chat?conversation=${id}`), page.state);
+		});
 	});
 
 	onMount(() => {
-		scrollToBottom('auto');
 		if (settingsStore.proactiveCheckInsEnabled && isPreferredContinuityTime()) {
 			void apiJson<{ continuity?: DailyContinuity | null }>(
 				`/api/daily-continuity?timeZone=${encodeURIComponent(localTimeZone())}`
@@ -225,11 +243,10 @@
 			{activeCompanionName}
 			bind:historyPanelOpen
 			bind:drawerOpen
-			bind:breatheOpen
+			bind:breatheOpen={uiStore.breatheOpen}
 			onSummary={() => chatStore.createConversationArtifacts()}
 			onToggleHistoryDrawer={() => setHistoryDrawer(true)}
 		/>
-		<BreatheWithMe bind:open={breatheOpen} />
 
 		<ChatNotices
 			onRetry={() => chatStore.retryLastMessage()}

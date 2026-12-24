@@ -1,0 +1,26 @@
+export type HitKind = 'conversation' | 'message' | 'memory' | 'entry';
+
+/** One place where the words were found. */
+export type SearchHit = {
+	kind: HitKind;
+	id: string;
+	/** What it is called: the conversation, the memory, the entry. May be empty. */
+	title: string | null;
+	/** The words with a little of what stands around them, and where in it they are. */
+	excerpt: string;
+	marks: Array<[start: number, end: number]>;
+	/** When it was written; for an entry, the day it is about. */
+	at: string;
+	/** For a message: where it is and who wrote it. */
+	conversationId?: string;
+	role?: 'user' | 'assistant';
+};
+
+export type SearchResults = {
+	hits: SearchHit[];
+	/** The last message that was looked at, when there are older ones that were not. */
+	next: string | null;
+};
+
+export const MIN_QUERY_LENGTH = 2;
+export const MAX_QUERY_LENGTH = 200;

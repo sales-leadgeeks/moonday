@@ -17,6 +17,7 @@ import { memories } from './messages/memories';
 import { mood } from './messages/mood';
 import { moon } from './messages/moon';
 import { onboarding } from './messages/onboarding';
+import { palette } from './messages/palette';
 import { patterns } from './messages/patterns';
 import { privacy } from './messages/privacy';
 import { reflect } from './messages/reflect';
@@ -47,6 +48,7 @@ export const MESSAGES = {
 	mood,
 	moon,
 	onboarding,
+	palette,
 	patterns,
 	privacy,
 	reflect,

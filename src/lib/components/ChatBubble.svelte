@@ -205,7 +205,10 @@
 {:else}
 	<div
 		transition:fade={{ duration: 200 }}
-		class="chat-message-row my-5 flex w-full {message.role === 'user'
+		data-message-id={message.id}
+		tabindex="-1"
+		class="chat-message-row my-5 flex w-full rounded-2xl focus:outline-2 focus:outline-offset-4 focus:outline-cyan-glow/60 {message.role ===
+		'user'
 			? 'justify-end'
 			: 'justify-start'}"
 	>

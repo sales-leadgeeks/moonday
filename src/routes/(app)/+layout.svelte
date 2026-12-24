@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
+	import { browser } from '$app/environment';
 	import { navigating, page } from '$app/state';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
@@ -10,6 +11,8 @@
 	import { describeError } from '$lib/api/client';
 	import { signOut } from '$lib/auth/session';
 	import AppServices from '$lib/components/AppServices.svelte';
+	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
+	import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
 	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
@@ -21,6 +24,7 @@
 		Home,
 		MessageCircle,
 		NotebookTabs,
+		Search,
 		Settings,
 		X
 	} from 'lucide-svelte';
@@ -58,6 +62,9 @@
 			Icon: Settings
 		}
 	] as const;
+
+	/** How the shortcut is written on this keyboard. The server cannot know, so it leaves it out. */
+	const shortcut = browser ? (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K') : '';
 
 	// Extract active pathname helper
 	let currentPath = $derived(page.url.pathname);
@@ -153,6 +160,18 @@
 			</div>
 		</div>
 
+		<button
+			type="button"
+			onclick={() => (uiStore.paletteOpen = true)}
+			aria-haspopup="dialog"
+			aria-keyshortcuts="Control+K Meta+K"
+			class="mt-1 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-gray/15 bg-deep-navy/40 px-3.5 text-sm text-slate-gray transition-colors hover:border-cyan-glow/30 hover:text-soft-white"
+		>
+			<Search size={16} class="shrink-0" aria-hidden="true" />
+			<span class="flex-1 text-left">{t.palette.open}</span>
+			<kbd class="font-sans text-xs" aria-hidden="true">{shortcut}</kbd>
+		</button>
+
 		<!-- Navigation Menu -->
 		<nav class="flex-1 space-y-1.5 mt-3">
 			{#each navItems as item (item.href)}
@@ -214,6 +233,15 @@
 			<span class="text-xs font-semibold text-slate-gray capitalize"
 				>{characterStore.activeCharacter.name}</span
 			>
+			<button
+				type="button"
+				onclick={() => (uiStore.paletteOpen = true)}
+				aria-haspopup="dialog"
+				aria-label={t.palette.title}
+				class="icon-button text-slate-gray hover:text-soft-white"
+			>
+				<Search size={18} aria-hidden="true" />
+			</button>
 			{#if !routeHasOwnMoon}
 				<div class="h-10 w-10 shrink-0">
 					<AvatarMoon detail="compact" />
@@ -291,6 +319,8 @@
 
 	<AppServices />
 	<SupportDialog />
+	<BreatheWithMe bind:open={uiStore.breatheOpen} />
+	<CommandPalette />
 
 	<!-- `ready` stays false on the server and until stored settings are loaded, so the
 	     tour never flashes for someone who has already finished it. -->

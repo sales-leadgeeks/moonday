@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { ChatMessage } from '$lib/stores/chat.svelte';
 
 /** Strip common markdown so a screen reader does not read the syntax aloud. */
@@ -21,7 +22,7 @@ export function replyAnnouncement(name: string, content: string, max = 280): str
 		const space = cut.lastIndexOf(' ');
 		text = `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
 	}
-	return `${name} said: ${text}`;
+	return t.chat.said(name, text);
 }
 
 /**

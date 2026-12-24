@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatDate, t } from '$lib/i18n';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
 	import { Trash2 } from 'lucide-svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -19,9 +20,21 @@
 		try {
 			entries = await apiJson<JournalEntry[]>('/api/journal/entries');
 			phase = 'ready';
+			await showWanted();
 		} catch {
 			phase = 'failed';
 		}
+	}
+
+	/** `/journal?entry=<id>` comes from the search. */
+	async function showWanted() {
+		const wanted = page.url.searchParams.get('entry');
+		if (!wanted) return;
+		await tick();
+		const entry = document.querySelector<HTMLElement>(`[data-entry-id="${CSS.escape(wanted)}"]`);
+		if (!entry) return uiStore.setNotice(t.journal.entryGone, 'error');
+		entry.scrollIntoView({ block: 'center' });
+		entry.focus({ preventScroll: true });
 	}
 
 	async function remove() {
@@ -62,7 +75,11 @@
 	{:else}
 		<ul class="mt-3 space-y-3">
 			{#each entries as entry (entry.id)}
-				<li class="rounded-3xl border border-slate-gray/10 bg-soft-dark-blue/70 p-5">
+				<li
+					data-entry-id={entry.id}
+					tabindex="-1"
+					class="rounded-3xl border border-slate-gray/10 bg-soft-dark-blue/70 p-5"
+				>
 					<div class="flex items-start justify-between gap-3">
 						<div>
 							<p class="text-xs font-bold text-violet-glow tabular-nums">{formatDay(entry.day)}</p>

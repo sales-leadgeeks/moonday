@@ -318,5 +318,10 @@ export const chat = messages({
 	becauseItIsClose: {
 		en: 'because it is close to what you wrote',
 		id: 'karena dekat dengan yang kamu tulis'
+	},
+	messageGone: { en: 'That message is not there any more.', id: 'Pesan itu sudah tidak ada.' },
+	said: {
+		en: (name: string, text: string) => `${name} said: ${text}`,
+		id: (name, text) => `${name} berkata: ${text}`
 	}
 });

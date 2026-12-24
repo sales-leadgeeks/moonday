@@ -139,6 +139,40 @@ export async function getMessagePage(
 	return { messages: rows.slice(0, limit).reverse(), hasMore: rows.length > limit };
 }
 
+/** How many messages go before one that is opened on its own, so that it can be understood. */
+const LEAD_IN = 10;
+
+/**
+ * Everything from shortly before one message up to the newest, oldest first: what a reader needs who comes
+ * from a search. `null` when the conversation has no such message.
+ */
+export async function getMessagesFrom(userId: string, conversationId: string, messageId: string) {
+	const own = inOwnConversation(userId, conversationId);
+	const [target] = await db
+		.select({ id: messages.id })
+		.from(messages)
+		.where(and(own, eq(messages.id, messageId)))
+		.limit(1);
+	if (!target) return null;
+	const [before, since] = await Promise.all([
+		db
+			.select()
+			.from(messages)
+			.where(and(own, sortsBefore(conversationId, messageId)))
+			.orderBy(desc(messages.createdAt), desc(messages.id))
+			.limit(LEAD_IN + 1),
+		db
+			.select()
+			.from(messages)
+			.where(and(own, not(sortsBefore(conversationId, messageId)!)))
+			.orderBy(asc(messages.createdAt), asc(messages.id))
+	]);
+	return {
+		messages: [...before.slice(0, LEAD_IN).reverse(), ...since],
+		hasMore: before.length > LEAD_IN
+	};
+}
+
 /** Every message of the user's conversations in `[start, end]`, oldest first. */
 export async function getUserMessagesInRange(userId: string, start: Date, end: Date) {
 	return db

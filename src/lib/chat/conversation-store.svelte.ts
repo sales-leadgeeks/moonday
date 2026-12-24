@@ -38,6 +38,7 @@ export class ConversationStore {
 	errorSource = $state<'connection' | 'reply' | 'action'>('action');
 
 	private creation: Promise<Conversation | null> | null = null;
+	private firstLoad: Promise<void> = Promise.resolve();
 	protected sync: ConversationSync | null = null;
 
 	activeConversation = $derived.by(() => {
@@ -55,7 +56,7 @@ export class ConversationStore {
 			changed: (id) => void this.refreshConversation(id),
 			deleted: (id) => this.forgetConversation(id)
 		});
-		void this.reload();
+		this.firstLoad = this.reload();
 	}
 
 	/** True while the messages of a conversation belong to a reply in progress. */
@@ -285,6 +286,32 @@ export class ConversationStore {
 			this.selectConversation(id);
 		} else if (this.isLoading) {
 			this.activeId = id;
+		}
+	}
+
+	/**
+	 * Opens a conversation at one message, which may be far back; then everything from there on is loaded.
+	 * Resolves whether the message is there now.
+	 */
+	async openAtMessage(conversationId: string, messageId: string): Promise<boolean> {
+		await this.firstLoad;
+		if (!this.conversations.some(({ id }) => id === conversationId)) return false;
+		this.selectConversation(conversationId);
+		const isLoaded = () => (this.messages[conversationId] ?? []).some(({ id }) => id === messageId);
+		if (isLoaded() || this.isReplying(conversationId)) return isLoaded();
+		try {
+			const params = new SvelteURLSearchParams({ conversationId, fromId: messageId });
+			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
+			if (this.isReplying(conversationId)) return false;
+			this.messages[conversationId] = [
+				...page.messages.map(toClientMessage),
+				...(this.messages[conversationId] ?? []).filter(({ unsent }) => unsent)
+			];
+			this.hasOlderMessages = { ...this.hasOlderMessages, [conversationId]: page.hasMore };
+			return true;
+		} catch (error) {
+			this.fail('action', describeError(error, t.errors.earlierNotLoaded));
+			return false;
 		}
 	}
 

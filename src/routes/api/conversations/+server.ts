@@ -12,12 +12,21 @@ import {
 import { getFeedbackForMessages } from '$lib/server/db/queries/feedback';
 import {
 	getMessagePage,
+	getMessagesFrom,
 	MESSAGE_PAGE_SIZE,
 	type MessagePageCursor
 } from '$lib/server/db/queries/messages';
 
-async function loadPage(userId: string, conversationId: string, cursor?: MessagePageCursor) {
-	const { messages, hasMore } = await getMessagePage(userId, conversationId, cursor);
+async function loadPage(
+	userId: string,
+	conversationId: string,
+	{ fromId, ...cursor }: MessagePageCursor & { fromId?: string } = {}
+) {
+	const page = fromId
+		? await getMessagesFrom(userId, conversationId, fromId)
+		: await getMessagePage(userId, conversationId, cursor);
+	if (!page) throw notFound('message');
+	const { messages, hasMore } = page;
 	const feedback = await getFeedbackForMessages(
 		userId,
 		messages.filter(({ role }) => role === 'assistant').map(({ id }) => id)
@@ -37,6 +46,8 @@ const listSchema = z.object({
 	conversationId: z.uuid().optional(),
 	before: z.coerce.date().optional(),
 	beforeId: z.uuid().optional(),
+	/** Instead of a page: from shortly before this message up to the newest. */
+	fromId: z.uuid().optional(),
 	limit: z.coerce.number().int().min(10).max(100).default(MESSAGE_PAGE_SIZE)
 });
 

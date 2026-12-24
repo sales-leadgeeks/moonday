@@ -1,0 +1,43 @@
+import { resolve } from '$app/paths';
+import { formatDate, t } from '$lib/i18n';
+import type { SearchHit } from '$lib/types/search';
+
+/** Where a hit is shown in its place. */
+export function hrefOf({ kind, id, conversationId }: SearchHit): string {
+	switch (kind) {
+		case 'conversation':
+			return resolve(`/chat?conversation=${id}`);
+		case 'message':
+			return resolve(`/chat?conversation=${conversationId}&message=${id}`);
+		case 'memory':
+			return resolve(`/memories?focus=${id}`);
+		case 'entry':
+			return resolve(`/journal?entry=${id}`);
+	}
+}
+
+/** What it is, what it is called and when it was: "You · An evening at home · 24 Dec 2026". */
+export function whereabouts({ kind, title, at, role }: SearchHit): string {
+	const what = {
+		conversation: t.palette.conversation,
+		message: role === 'assistant' ? 'MOONDAY' : t.chat.you,
+		memory: t.palette.memory,
+		entry: t.palette.entry
+	}[kind];
+	// The day of an entry has no time, and must not slip into the day before.
+	const day = formatDate(kind === 'entry' ? `${at}T00:00:00` : at);
+	return [what, title, day].filter(Boolean).join(' · ');
+}
+
+/** The excerpt cut into what was looked for and what was not. */
+export function segments({ excerpt, marks }: Pick<SearchHit, 'excerpt' | 'marks'>) {
+	const parts: Array<{ text: string; isMatch: boolean }> = [];
+	let position = 0;
+	for (const [start, end] of marks) {
+		if (start > position) parts.push({ text: excerpt.slice(position, start), isMatch: false });
+		parts.push({ text: excerpt.slice(start, end), isMatch: true });
+		position = end;
+	}
+	if (position < excerpt.length) parts.push({ text: excerpt.slice(position), isMatch: false });
+	return parts;
+}

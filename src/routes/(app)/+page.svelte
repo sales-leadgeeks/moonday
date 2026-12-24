@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import { uiStore } from '$lib/stores/ui.svelte';
 	import { onMount } from 'svelte';
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
 	import MoodIcon from '$lib/components/MoodIcon.svelte';
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
-	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import StillOpen from '$lib/components/StillOpen.svelte';
 	import SupportCard from '$lib/components/SupportCard.svelte';
@@ -14,8 +14,6 @@
 	import { emotionDisplay } from '$lib/emotion/palette';
 	import { MessageCircle, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
-
-	let breatheOpen = $state(false);
 
 	onMount(() => void moodStore.load());
 
@@ -87,7 +85,7 @@
 			<p class="text-xs text-slate-gray">{t.home.picksUp}</p>
 			<button
 				type="button"
-				onclick={() => (breatheOpen = true)}
+				onclick={() => (uiStore.breatheOpen = true)}
 				aria-haspopup="dialog"
 				class="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
 			>
@@ -96,8 +94,6 @@
 			</button>
 		</div>
 	</section>
-
-	<BreatheWithMe bind:open={breatheOpen} />
 
 	{#if support}
 		<div class="mx-auto w-full max-w-2xl">

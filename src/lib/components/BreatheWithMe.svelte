@@ -31,7 +31,7 @@
 			: `${phase.phase === 'in' ? t.breathing.in : t.breathing.out} ${phase.secondsLeft}`
 	);
 	const remaining = $derived(
-		`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')} left`
+		t.breathing.left(`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`)
 	);
 
 	function start() {

@@ -160,6 +160,8 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `context/url-preview.ts` — link previews
 - `prompts/` — `compiler.ts`, `co-viewer.ts`, `index.ts`
 - `tools/browser.ts` — web search via SearXNG, Tavily, or Brave
+- `search/` — words in conversations, memories and journal. `match.ts` compares texts after they were decrypted,
+  because SQL cannot; nothing about a search is stored or logged. The palette is `components/palette/`
 - `rateLimiter.ts`
 - `db/encryption.ts` — versioned AES-256-GCM values with a key ID; `ENCRYPTION_KEY_PREVIOUS` is read during
   a rotation. Personal free text uses the `encryptedText` column type, so it cannot be compared, sorted or

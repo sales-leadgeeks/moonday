@@ -1,0 +1,118 @@
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
+import {
+	Bookmark,
+	Feather,
+	HeartHandshake,
+	Home,
+	MessageCircle,
+	MessageCirclePlus,
+	Moon,
+	NotebookTabs,
+	Settings,
+	ShieldCheck,
+	Sun,
+	Wind
+} from 'lucide-svelte';
+import { t } from '$lib/i18n';
+import { guides } from '$lib/reflections/guides';
+import { chatStore } from '$lib/stores/chat.svelte';
+import { settingsStore } from '$lib/stores/settings.svelte';
+import { uiStore } from '$lib/stores/ui.svelte';
+
+export type Command = {
+	id: string;
+	label: string;
+	/** Other words somebody may look for. */
+	also?: string;
+	Icon: typeof Home;
+	run: () => void | Promise<unknown>;
+};
+
+/** What can be done from anywhere. Reaching a person comes first, because it may be why somebody opened this. */
+export function commands(): Command[] {
+	const isLight = settingsStore.theme === 'light';
+	return [
+		{
+			id: 'support',
+			label: t.support.needAPerson,
+			also: t.palette.supportWords,
+			Icon: HeartHandshake,
+			run: () => void (uiStore.supportOpen = true)
+		},
+		{
+			id: 'new-conversation',
+			label: t.history.startNew,
+			Icon: MessageCirclePlus,
+			run: async () => {
+				await goto(resolve('/chat'));
+				await chatStore.createNewConversation();
+			}
+		},
+		{
+			id: 'home',
+			label: t.app.navHome,
+			also: t.mood.howAreYou,
+			Icon: Home,
+			run: () => goto(resolve('/'))
+		},
+		{ id: 'chat', label: t.app.navChat, Icon: MessageCircle, run: () => goto(resolve('/chat')) },
+		{
+			id: 'journal',
+			label: t.app.navJournal,
+			Icon: NotebookTabs,
+			run: () => goto(resolve('/journal'))
+		},
+		{
+			id: 'memories',
+			label: t.app.navMemories,
+			Icon: Bookmark,
+			run: () => goto(resolve('/memories'))
+		},
+		{
+			id: 'settings',
+			label: t.app.navSettings,
+			Icon: Settings,
+			run: () => goto(resolve('/settings'))
+		},
+		{
+			id: 'privacy',
+			label: t.privacy.heading,
+			Icon: ShieldCheck,
+			run: () => goto(resolve('/privacy'))
+		},
+		{
+			id: 'breathe',
+			label: t.chat.breatheWithMe,
+			Icon: Wind,
+			run: () => void (uiStore.breatheOpen = true)
+		},
+		...guides().map(({ kind, title, purpose }) => ({
+			id: `reflect-${kind}`,
+			label: title,
+			also: purpose,
+			Icon: Feather,
+			run: () => goto(resolve(`/journal/reflect/${kind}`))
+		})),
+		{
+			id: 'theme',
+			label: isLight ? t.palette.toDark : t.palette.toLight,
+			also: t.settings.appearance,
+			Icon: isLight ? Moon : Sun,
+			run: () => settingsStore.setTheme(isLight ? 'dark' : 'light')
+		}
+	];
+}
+
+/** Every word of the query begins a word of the command. */
+export function matchesCommand(
+	{ label, also = '' }: Pick<Command, 'label' | 'also'>,
+	query: string
+) {
+	const words = `${label} ${also}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+	return query
+		.toLowerCase()
+		.split(/\s+/)
+		.filter(Boolean)
+		.every((term) => words.some((word) => word.startsWith(term)));
+}
