@@ -8,7 +8,7 @@ import {
 	real,
 	jsonb,
 	customType,
-	uniqueIndex
+	unique
 } from 'drizzle-orm/pg-core';
 import { vector } from 'drizzle-orm/pg-core';
 import { encrypt, decrypt } from './encryption';
@@ -170,7 +170,7 @@ export const weeklyReflections = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
-	(table) => [uniqueIndex('weekly_reflections_user_week_idx').on(table.userId, table.weekStart)]
+	(table) => [unique('weekly_reflections_user_week_idx').on(table.userId, table.weekStart)]
 );
 
 export const responseFeedback = pgTable(
@@ -189,7 +189,7 @@ export const responseFeedback = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
-	(table) => [uniqueIndex('response_feedback_user_message_idx').on(table.userId, table.messageId)]
+	(table) => [unique('response_feedback_user_message_idx').on(table.userId, table.messageId)]
 );
 
 export const aiProviderLogs = pgTable('ai_provider_logs', {

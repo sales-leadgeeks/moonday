@@ -12,9 +12,10 @@ duplicate it. The rules most likely to be violated by accident:
   claim to diagnose mental health conditions or to replace therapy, counseling, or medical support.
 - **Use Drizzle for schema, migrations, and queries. Do not use Prisma.** Avoid raw SQL except for
   pgvector operations or advanced search. Keep all database access inside `src/lib/server/db/`.
-- **Out of scope for v0.1**, per AGENTS.md: mobile/desktop apps, 3D avatar, Deepgram, ElevenLabs,
-  marketplace, multi-user billing, OAuth, calendar/email integrations, fine-tuning, and
-  production-grade therapy workflows.
+- **Scope** is defined by `docs/adr/0008-authorized-scope-beyond-v0-1.md`. Still out of scope:
+  mobile/desktop apps, 3D avatar, wake word, Deepgram, ElevenLabs, marketplace, billing, OAuth, public
+  sign-up, calendar/email integrations, fine-tuning, and therapy workflows.
+- `docs/autonomous/PROGRESS.md` records what is built, decided and blocked.
 
 ## Commands
 
@@ -96,8 +97,11 @@ because the instance is a per-developer local file or memory with no deployment 
 Tables in `schema.ts`: `users`, `user_profiles`, `character_profiles`, `conversations`, `messages`,
 `mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `ai_provider_logs`.
 
-Migrations live in `src/lib/server/db/migrations/` (the `out` path in `drizzle.config.ts`). The
-top-level `drizzle/` directory holds only an initial snapshot and is not the configured output.
+Migrations live in `src/lib/server/db/migrations/` (the `out` path in `drizzle.config.ts`). Change
+`schema.ts`, then run `bun run db:generate -- --name <short_name>` and commit the SQL, the journal and the
+snapshot together. `src/tests/db.migrations.test.ts` fails when the schema, the newest snapshot and the
+SQL disagree. Hand-written SQL is fine for data changes, but never commit one without a snapshot: the
+next generated migration would repeat it. Never edit an applied migration.
 
 Per-entity query modules are in `src/lib/server/db/queries/`.
 
