@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { ChatVariantEvent, ChatVariantOptions } from '$lib/server/chat/variant';
+import type { ChatTurnEvent } from '$lib/server/chat/events';
+import type { PreparedTurn } from '$lib/server/chat/reply';
 
 // The start event is emitted before any provider, persistence or DB work, so every
 // collaborator is stubbed and the generator is closed right after `start`.
@@ -7,7 +8,7 @@ vi.mock('$lib/server/ai/router', () => ({ aiRouter: { generateChat: vi.fn(), rou
 vi.mock('$lib/server/config', () => ({ getConfig: vi.fn() }));
 vi.mock('$lib/server/conversations/summary', () => ({ refreshConversationSummary: vi.fn() }));
 vi.mock('$lib/server/memory/extract', () => ({ extractMemories: vi.fn() }));
-vi.mock('$lib/server/logging', () => ({ logError: vi.fn() }));
+vi.mock('$lib/server/logging', () => ({ logError: vi.fn(), logWarn: vi.fn() }));
 vi.mock('$lib/server/chat/lifecycle', () => ({
 	closeAsyncIterator: vi.fn(),
 	generateAndPersistConversationTitle: vi.fn(),
@@ -16,12 +17,12 @@ vi.mock('$lib/server/chat/lifecycle', () => ({
 	persistCompletedAssistantTurn: vi.fn(),
 	throwIfCancelled: vi.fn()
 }));
-vi.mock('$lib/server/chat/turn', () => ({ classifyChatTurnError: vi.fn() }));
+vi.mock('$lib/server/chat/errors', () => ({ classifyChatTurnError: vi.fn() }));
 
-import { runChatVariant } from '$lib/server/chat/variant';
+import { runPreparedTurn } from '$lib/server/chat/reply';
 
-async function firstEvent(emotion: ChatVariantOptions['emotion']): Promise<ChatVariantEvent> {
-	const generator = runChatVariant({
+async function firstEvent(emotion: PreparedTurn['emotion']): Promise<ChatTurnEvent> {
+	const generator = runPreparedTurn({
 		conversationId: 'c1',
 		conversationTitle: null,
 		userMessageId: 'u1',
@@ -33,10 +34,10 @@ async function firstEvent(emotion: ChatVariantOptions['emotion']): Promise<ChatV
 		temperature: 0.7,
 		stream: true,
 		enableWebSearch: false,
-		executionContext: {} as ChatVariantOptions['executionContext'],
-		reroll: true,
+		executionContext: {} as PreparedTurn['executionContext'],
+		replaceReplies: true,
 		shouldGenerateConversationTitle: false,
-		memoryExtractionEnabled: false,
+		suggestMemories: false,
 		transientContext: false,
 		signal: new AbortController().signal
 	});
@@ -46,7 +47,7 @@ async function firstEvent(emotion: ChatVariantOptions['emotion']): Promise<ChatV
 	return first.value;
 }
 
-describe('runChatVariant start event emotion', () => {
+describe('runPreparedTurn start event emotion', () => {
 	it('carries confidence when the caller provides it', async () => {
 		const start = await firstEvent({
 			primaryEmotion: 'sad',

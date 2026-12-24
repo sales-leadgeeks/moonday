@@ -3,8 +3,9 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { databaseAvailable } from './helpers/database';
 import { DELETE, GET, PATCH } from '../routes/api/settings/+server';
 import { closeDatabase } from '../lib/server/db/client';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import {
-	getOrCreateDefaultUserProfile,
+	getOrCreateProfile,
 	getPreferences,
 	resetPreferences
 } from '../lib/server/db/queries/profiles';
@@ -29,8 +30,8 @@ describe.skipIf(!databaseAvailable)('/api/settings', () => {
 	let userId: string;
 
 	beforeAll(async () => {
-		const { user } = await getOrCreateDefaultUserProfile();
-		userId = user.id;
+		userId = (await getOrCreateLocalUser()).id;
+		await getOrCreateProfile(userId);
 	});
 
 	beforeEach(async () => {
@@ -79,7 +80,7 @@ describe.skipIf(!databaseAvailable)('/api/settings', () => {
 	it('PATCH rejects an invalid frequency with 400', async () => {
 		const response = await PATCH(settingsEvent('PATCH', { proactiveCheckInFrequency: 'hourly' }));
 		expect(response.status).toBe(400);
-		expect((await response.json()).error).toBe('Invalid preferences.');
+		expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
 
 		// Unknown keys, non-object bodies and malformed JSON are rejected too.
 		expect((await PATCH(settingsEvent('PATCH', { theme: 'light' }))).status).toBe(400);

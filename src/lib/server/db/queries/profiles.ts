@@ -4,39 +4,41 @@ import { userProfiles, users } from '../schema';
 import { sanitizePreferences, type UserPreferences } from '../../../settings/preferences';
 
 /**
- * The single local user and profile, created on first use. The only place the
- * default seed values live; `/settings` and `/api/settings` both go through it.
+ * The user's profile, created empty on first use. It says nothing about the person until they do:
+ * whatever it holds is given to the model as fact.
  */
-export async function getOrCreateDefaultUserProfile() {
-	let [user] = await db.select().from(users).limit(1);
-	if (!user) {
-		[user] = await db.insert(users).values({ displayName: 'Noah' }).returning();
-	}
+export async function getOrCreateProfile(userId: string) {
+	const find = () => db.select().from(userProfiles).where(eq(userProfiles.id, userId)).limit(1);
 
-	let [profile] = await db.select().from(userProfiles).where(eq(userProfiles.id, user.id));
-	if (!profile) {
-		[profile] = await db
+	const [existing] = await find();
+	if (existing) return existing;
+	await db
+		.insert(userProfiles)
+		.values({ id: userId, name: '' })
+		.onConflictDoNothing({ target: userProfiles.id });
+	const [created] = await find();
+	return created;
+}
+
+export interface ProfileInput {
+	name: string;
+	bio?: string;
+	occupation?: string;
+	communicationStyle: Record<string, unknown>;
+}
+
+/** Saves the profile form; the display name follows the profile name. */
+export async function saveProfile(userId: string, input: ProfileInput): Promise<void> {
+	await db.transaction(async (tx) => {
+		await tx
+			.update(users)
+			.set({ displayName: input.name, updatedAt: new Date() })
+			.where(eq(users.id, userId));
+		await tx
 			.insert(userProfiles)
-			.values({
-				id: user.id,
-				name: 'Noah',
-				bio: 'Senior Software Architect',
-				occupation: 'Software Architect',
-				communicationStyle: {
-					formality: 'To-the-point',
-					tone: 'Straightforward',
-					sarcasmLevel: 'none'
-				}
-			})
-			.onConflictDoNothing({ target: userProfiles.id })
-			.returning();
-		// A concurrent request created it first.
-		if (!profile) {
-			[profile] = await db.select().from(userProfiles).where(eq(userProfiles.id, user.id));
-		}
-	}
-
-	return { user, profile };
+			.values({ id: userId, ...input })
+			.onConflictDoUpdate({ target: userProfiles.id, set: input });
+	});
 }
 
 /** The stored synced preferences; unknown keys and invalid values are dropped. */

@@ -1,12 +1,23 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { databaseAvailable } from './helpers/database';
 import { isSensitiveContent } from '../lib/server/memory/extract';
-import { saveMemory, deleteMemory, clearAllLocalData } from '../lib/server/memory/save';
+import { saveMemory, clearAllLocalData } from '../lib/server/memory/save';
 import { embeddingService } from '../lib/server/ai/embeddings';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users, conversations, moodLogs, dailyReflections } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { getMemoryById, getMemoriesByUserId } from '../lib/server/db/queries/memories';
+import {
+	deleteMemory,
+	getMemory,
+	getMemoriesByUserId,
+	type CreateMemoryInput
+} from '../lib/server/db/queries/memories';
+
+/** The new memory's ID, or null when it was refused. */
+async function saveId(input: CreateMemoryInput) {
+	const result = await saveMemory(input);
+	return result.saved ? result.memory.id : null;
+}
 
 describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 	let testUserId: string;
@@ -71,7 +82,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 
 	describe('Memory Saving, Deduplication and User Controls', () => {
 		it('should refuse to save memory if confidence is less than 0.7', async () => {
-			const memoryId = await saveMemory(testUserId, {
+			const memoryId = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Weak confidence preference',
 				content: 'I might prefer green tea.',
@@ -83,7 +95,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 		});
 
 		it('should refuse to save memory if content is sensitive', async () => {
-			const memoryId = await saveMemory(testUserId, {
+			const memoryId = await saveId({
+				userId: testUserId,
 				type: 'core_memory',
 				title: 'Sensitive token',
 				content: 'My private token is token-abc-123.',
@@ -95,7 +108,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 		});
 
 		it('should save memory successfully if it is valid, confident, and safe', async () => {
-			const memoryId = await saveMemory(testUserId, {
+			const memoryId = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Valid Preference',
 				content: 'User prefers coding Svelte apps with Bun.',
@@ -105,7 +119,7 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 
 			expect(memoryId).not.toBeNull();
 			if (memoryId) {
-				const memory = await getMemoryById(memoryId);
+				const memory = await getMemory(testUserId, memoryId);
 				expect(memory).not.toBeNull();
 				expect(memory?.title).toBe('Valid Preference');
 				expect(memory?.isSensitive).toBe(false);
@@ -113,7 +127,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 		});
 
 		it('should refuse to save memory if it is an exact content duplicate', async () => {
-			const firstId = await saveMemory(testUserId, {
+			const firstId = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Unique preference',
 				content: 'User is vegan and likes oat milk.',
@@ -123,7 +138,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 			expect(firstId).not.toBeNull();
 
 			// Exact text duplicate
-			const secondId = await saveMemory(testUserId, {
+			const secondId = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Another preference title',
 				content: 'User is vegan and likes oat milk.',
@@ -149,7 +165,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 			};
 
 			try {
-				const firstId = await saveMemory(testUserId, {
+				const firstId = await saveId({
+					userId: testUserId,
 					type: 'project_memory',
 					title: 'Semantic project memory',
 					content:
@@ -160,7 +177,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 				expect(firstId).not.toBeNull();
 
 				// Semantically similar (rephrased slightly)
-				const secondId = await saveMemory(testUserId, {
+				const secondId = await saveId({
+					userId: testUserId,
 					type: 'project_memory',
 					title: 'Rephrased project memory',
 					content:
@@ -175,7 +193,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 		});
 
 		it('should successfully support deleteMemory control', async () => {
-			const id = await saveMemory(testUserId, {
+			const id = await saveId({
+				userId: testUserId,
 				type: 'personal_goal',
 				title: 'Short term goal',
 				content: 'To read three technical articles this week.',
@@ -184,12 +203,12 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 			});
 			expect(id).not.toBeNull();
 			if (id) {
-				const beforeDelete = await getMemoryById(id);
+				const beforeDelete = await getMemory(testUserId, id);
 				expect(beforeDelete).not.toBeNull();
 
-				await deleteMemory(id);
+				await deleteMemory(testUserId, id);
 
-				const afterDelete = await getMemoryById(id);
+				const afterDelete = await getMemory(testUserId, id);
 				expect(afterDelete).toBeNull();
 			}
 		});
@@ -213,7 +232,8 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 				moodSummary: 'A good test day.'
 			});
 
-			const memoryId = await saveMemory(testUserId, {
+			const memoryId = await saveId({
+				userId: testUserId,
 				type: 'reflection',
 				title: 'Wipe reflection',
 				content: 'Wipe me out.',

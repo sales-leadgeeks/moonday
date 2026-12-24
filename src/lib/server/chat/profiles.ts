@@ -1,11 +1,10 @@
 import { db } from '$lib/server/db';
-import { users, characterProfiles } from '$lib/server/db/schema';
+import { characterProfiles } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 /**
- * Shared identity/profile resolution for every Moonday client (web, terminal, ...).
- * The web chat route and the terminal client both resolve the same local user and
- * character set, so conversations stay interchangeable across clients.
+ * Resolves a character by ID or tone for every Moonday client (web, terminal), so conversations stay
+ * interchangeable between them.
  */
 export async function getCharacterProfile(characterId?: string) {
 	const isUUID = (str: string) =>
@@ -135,18 +134,4 @@ export async function getCharacterProfile(characterId?: string) {
 	}
 
 	return profile;
-}
-
-export async function getOrCreateDefaultUser() {
-	let [user] = await db.select().from(users).limit(1);
-	if (!user) {
-		const [newUser] = await db
-			.insert(users)
-			.values({
-				displayName: 'Local User'
-			})
-			.returning();
-		user = newUser;
-	}
-	return user;
 }

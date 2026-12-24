@@ -4,8 +4,15 @@ import { closeDatabase, db } from '../lib/server/db/client';
 import { users } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { saveMemory, clearAllLocalData } from '../lib/server/memory/save';
+import type { CreateMemoryInput } from '../lib/server/db/queries/memories';
 import { retrieveMemories } from '../lib/server/memory/retrieve';
 import { embeddingService } from '../lib/server/ai/embeddings';
+
+/** The new memory's ID, or null when it was refused. */
+async function saveId(input: CreateMemoryInput) {
+	const result = await saveMemory(input);
+	return result.saved ? result.memory.id : null;
+}
 
 describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 	let testUserId: string;
@@ -63,7 +70,8 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			await clearAllLocalData(testUserId);
 
 			// Save 3 memories
-			const m1 = await saveMemory(testUserId, {
+			const m1 = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Tea Preference',
 				content: 'User likes green tea.',
@@ -72,7 +80,8 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			});
 			expect(m1).not.toBeNull();
 
-			const m2 = await saveMemory(testUserId, {
+			const m2 = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Coffee preference',
 				content: 'User dislikes coffee.',
@@ -81,7 +90,8 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			});
 			expect(m2).not.toBeNull();
 
-			const m3 = await saveMemory(testUserId, {
+			const m3 = await saveId({
+				userId: testUserId,
 				type: 'preference',
 				title: 'Seattle location',
 				content: 'User lives in Seattle.',
@@ -133,7 +143,8 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 
 		try {
 			await clearAllLocalData(testUserId);
-			const memoryId = await saveMemory(testUserId, {
+			const memoryId = await saveId({
+				userId: testUserId,
 				type: 'project_memory',
 				title: 'Moonday project',
 				content: 'The user is building a private moon companion.',

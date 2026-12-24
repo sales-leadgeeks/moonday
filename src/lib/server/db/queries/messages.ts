@@ -1,6 +1,7 @@
 import { db } from '../client';
 import { conversations, messages } from '../schema';
-import { and, asc, eq, gte, isNotNull, lt } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, desc, eq, gt, gte, isNotNull, lt, lte, or } from 'drizzle-orm';
 
 export interface CreateMessageInput {
 	conversationId: string;
@@ -56,8 +57,73 @@ export async function updateMessageEmotion(
 	return result || null;
 }
 
-export async function deleteMessagesByConversationId(conversationId: string) {
-	return db.delete(messages).where(eq(messages.conversationId, conversationId)).returning();
+/**
+ * Matches messages sent after the given one. The comparison stays inside the database: its times are
+ * finer than a JavaScript date, so a message compared with its own rounded time would count as later
+ * than itself.
+ */
+export function sentAfter(messageId: string) {
+	const anchor = alias(messages, 'anchor');
+	return gt(
+		messages.createdAt,
+		db.select({ createdAt: anchor.createdAt }).from(anchor).where(eq(anchor.id, messageId))
+	);
+}
+
+export const MESSAGE_PAGE_SIZE = 40;
+
+export interface MessagePageCursor {
+	/** The earliest message already loaded; the page ends just before it. */
+	beforeId?: string;
+	/** Used when there is no message to anchor on. */
+	before?: Date;
+	limit?: number;
+}
+
+/** Everything that sorts before the anchor message, by time and then by ID. */
+function sortsBefore(messageId: string) {
+	const anchor = alias(messages, 'anchor');
+	const anchorTime = db
+		.select({ createdAt: anchor.createdAt })
+		.from(anchor)
+		.where(eq(anchor.id, messageId));
+	return or(
+		lt(messages.createdAt, anchorTime),
+		and(eq(messages.createdAt, anchorTime), lt(messages.id, messageId))
+	);
+}
+
+/** One page of a conversation, oldest first, and whether earlier messages exist. */
+export async function getMessagePage(conversationId: string, cursor: MessagePageCursor = {}) {
+	const { before, beforeId, limit = MESSAGE_PAGE_SIZE } = cursor;
+	const rows = await db
+		.select()
+		.from(messages)
+		.where(
+			and(
+				eq(messages.conversationId, conversationId),
+				beforeId ? sortsBefore(beforeId) : before && lt(messages.createdAt, before)
+			)
+		)
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(limit + 1);
+	return { messages: rows.slice(0, limit).reverse(), hasMore: rows.length > limit };
+}
+
+/** Every message of the user's conversations in `[start, end]`, oldest first. */
+export async function getUserMessagesInRange(userId: string, start: Date, end: Date) {
+	return db
+		.select({ role: messages.role, content: messages.content })
+		.from(messages)
+		.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+		.where(
+			and(
+				eq(conversations.userId, userId),
+				gte(messages.createdAt, start),
+				lte(messages.createdAt, end)
+			)
+		)
+		.orderBy(asc(messages.createdAt));
 }
 
 /**

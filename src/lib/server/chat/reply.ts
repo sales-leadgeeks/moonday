@@ -1,0 +1,219 @@
+import { aiRouter } from '../ai/router';
+import type { AIProviderName, ChatMessage, GenerateChatResult } from '../ai/types';
+import type { ExecutionContext } from '../capabilities';
+import { getConfig } from '../config';
+import { refreshConversationSummary } from '../conversations/summary';
+import { logError, logWarn } from '../logging';
+import { extractMemories } from '../memory/extract';
+import type { ExtractedMemory } from '../memory/types';
+import type { TurnEmotion } from './context';
+import { classifyChatTurnError } from './errors';
+import { createEventGuard, type ChatTurnEvent, type ChatTurnSafety } from './events';
+import {
+	closeAsyncIterator,
+	generateAndPersistConversationTitle,
+	isChatTurnCancelled,
+	nextWithCancellation,
+	persistCompletedAssistantTurn,
+	throwIfCancelled
+} from './lifecycle';
+
+/** Everything decided before the provider is called. */
+export type PreparedTurn = {
+	conversationId: string;
+	conversationTitle: string | null;
+	userMessageId: string;
+	userMessage: string;
+	emotion: TurnEmotion;
+	usedMemories: Array<{ id: string; title: string; type: string }>;
+	/** Crisis flag of the answered message; its guidance is already in `chatMessages`. */
+	safety?: ChatTurnSafety;
+	chatMessages: ChatMessage[];
+	historyRecords: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+	provider?: AIProviderName;
+	model?: string;
+	temperature: number;
+	stream: boolean;
+	enableWebSearch: boolean;
+	executionContext: ExecutionContext;
+	/** Replace the replies this user message already has instead of adding another. */
+	replaceReplies: boolean;
+	shouldGenerateConversationTitle: boolean;
+	/** The caller's decision; this service still never extracts from transient context. */
+	suggestMemories: boolean;
+	/** Whether the request carries model-only context: stdin, files, images, video or a link. */
+	transientContext: boolean;
+	signal?: AbortSignal;
+};
+
+type Generation = AsyncGenerator<
+	Extract<ChatTurnEvent, { type: 'token' | 'status' }>,
+	{ content: string; result?: GenerateChatResult },
+	unknown
+>;
+
+async function* generate(turn: PreparedTurn): Generation {
+	const { signal, stream } = turn;
+	const request = {
+		messages: turn.chatMessages,
+		provider: turn.provider,
+		model: turn.model,
+		temperature: turn.temperature,
+		executionContext: turn.executionContext,
+		signal,
+		...(turn.enableWebSearch ? { enableWebSearch: true } : {})
+	};
+
+	if (!stream) {
+		const result = await aiRouter.generateChat('daily_chat', { ...request, stream: false });
+		throwIfCancelled(signal);
+		if (result.content) yield { type: 'token', content: result.content };
+		return { content: result.content, result };
+	}
+
+	const iterator = await aiRouter.generateChat('daily_chat', { ...request, stream: true });
+	let content = '';
+	let completed = false;
+	try {
+		while (true) {
+			const { done, value } = await nextWithCancellation(iterator, signal);
+			if (done) {
+				completed = true;
+				return { content, result: value };
+			}
+			if (typeof value === 'object' && value.type === 'status') {
+				yield { type: 'status', message: value.message };
+				continue;
+			}
+			const token = typeof value === 'string' ? value : value.content || '';
+			content += token;
+			yield { type: 'token', content: token };
+		}
+	} finally {
+		// A consumer that stops early (Ctrl+C, HTTP disconnect) closes the provider stream here and
+		// never reaches the point where a reply is stored.
+		if (!completed) closeAsyncIterator(iterator);
+	}
+}
+
+function resolveModel(turn: PreparedTurn, result: GenerateChatResult | undefined) {
+	const routed = aiRouter.route('daily_chat');
+	const provider = result?.provider || turn.provider || routed.provider;
+	const model =
+		result?.model ||
+		turn.model ||
+		(provider === routed.provider ? routed.model : getConfig().ai.providers[provider].model);
+	return { provider, model };
+}
+
+/** Suggestions are review-first: nothing is stored until the user accepts it. */
+async function suggestMemories(turn: PreparedTurn): Promise<ExtractedMemory[]> {
+	if (!turn.suggestMemories || turn.transientContext || !turn.emotion.shouldStoreMemory) return [];
+	try {
+		return await extractMemories(turn.userMessage, turn.historyRecords);
+	} catch (error) {
+		if (turn.signal?.aborted) throw error;
+		logError('chat.memory_extraction_failed', error, {
+			route: 'chat',
+			operation: 'extract_memory'
+		});
+		return [];
+	}
+}
+
+async function refreshSummary(turn: PreparedTurn): Promise<void> {
+	try {
+		await refreshConversationSummary(turn.conversationId);
+	} catch (error) {
+		if (turn.signal?.aborted) throw error;
+		// A recap is auxiliary; it must not turn a stored reply into an error that invites a retry.
+		logWarn('chat.summary_refresh_failed', { route: 'chat', operation: 'refresh_summary' });
+	}
+}
+
+/**
+ * Generates and stores one reply. Yields `start`, the reply as it arrives, and exactly one `done` or
+ * `error`. The reply is stored only once it is complete; a cancelled turn ends without a terminal
+ * event and stores nothing.
+ */
+export async function* runPreparedTurn(
+	turn: PreparedTurn
+): AsyncGenerator<ChatTurnEvent, void, unknown> {
+	const { conversationId, userMessageId, emotion, signal } = turn;
+	const emit = createEventGuard();
+
+	try {
+		throwIfCancelled(signal);
+		yield emit({
+			type: 'start',
+			conversationId,
+			conversationTitle: turn.conversationTitle,
+			userMessageId,
+			emotion: {
+				primaryEmotion: emotion.primaryEmotion,
+				moodScore: emotion.moodScore,
+				confidence: emotion.confidence
+			},
+			usedMemories: turn.usedMemories.map(({ id, title, type }) => ({ id, title, type })),
+			...(turn.safety ? { safety: turn.safety } : {})
+		});
+		throwIfCancelled(signal);
+
+		const generation = generate(turn);
+		let next = await generation.next();
+		try {
+			while (!next.done) {
+				yield emit(next.value);
+				next = await generation.next();
+			}
+		} finally {
+			if (!next.done) closeAsyncIterator(generation);
+		}
+		throwIfCancelled(signal);
+
+		const { content, result } = next.value;
+		const { provider, model } = resolveModel(turn, result);
+		const assistantMessage = await persistCompletedAssistantTurn({
+			conversationId,
+			content,
+			provider,
+			model,
+			inputTokens: result?.inputTokens,
+			outputTokens: result?.outputTokens,
+			latencyMs: result?.latencyMs,
+			emotionLabel: emotion.primaryEmotion,
+			moodScore: emotion.moodScore,
+			emotionConfidence: emotion.confidence ?? null,
+			replaceRepliesTo: turn.replaceReplies ? userMessageId : undefined,
+			signal
+		});
+
+		const conversationTitle = turn.shouldGenerateConversationTitle
+			? await generateAndPersistConversationTitle(conversationId, turn.userMessage, content, signal)
+			: null;
+		throwIfCancelled(signal);
+		await refreshSummary(turn);
+		throwIfCancelled(signal);
+		const pendingMemories = await suggestMemories(turn);
+
+		yield emit({
+			type: 'done',
+			conversationId,
+			conversationTitle,
+			assistantMessageId: assistantMessage.id,
+			userMessageId,
+			provider,
+			model,
+			pendingMemories
+		});
+	} catch (error) {
+		if (isChatTurnCancelled(error, signal)) return;
+		const failure = classifyChatTurnError(error);
+		logError('chat.turn_failed', error, {
+			route: 'chat',
+			operation: 'generate_reply',
+			code: failure.code
+		});
+		yield emit({ type: 'error', error: failure });
+	}
+}

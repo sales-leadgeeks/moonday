@@ -223,7 +223,7 @@
 					disabled={isSubmitting}
 					value={form?.values?.name ?? profile.name}
 					class="w-full p-3 text-xs bg-surface-raised border border-border-subtle rounded-xl text-soft-white focus:outline-none focus:ring-2 focus:ring-violet-glow/50 focus:border-violet-glow disabled:opacity-55 transition-all"
-					placeholder="Noah"
+					placeholder="What should MOONDAY call you?"
 				/>
 				{#if form?.error?.name}
 					<span class="text-xs text-soft-red font-semibold">{form.error.name[0]}</span>

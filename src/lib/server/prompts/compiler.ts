@@ -59,7 +59,9 @@ export const UserProfileSchema = z.object({
 
 export function compileUserPersona(profile: unknown): string {
 	const parsed = UserProfileSchema.parse(profile);
-	let description = `The user is ${parsed.name}`;
+	// A profile starts out empty; the model must not be told a name nobody gave.
+	const name = parsed.name.trim();
+	let description = `The user is ${name || 'a person who has not shared their name'}`;
 
 	if (parsed.occupation && parsed.bio) {
 		description += `, a ${parsed.occupation} (${parsed.bio})`;

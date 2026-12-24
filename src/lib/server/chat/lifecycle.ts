@@ -1,6 +1,7 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { aiProviderLogs, conversations, messages } from '$lib/server/db/schema';
+import { sentAfter } from '$lib/server/db/queries/messages';
+import { aiProviderLogs, conversations, memories, messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
 import type { AIProviderName, ChatStreamChunk, GenerateChatResult } from '$lib/server/ai/types';
 import {
@@ -119,8 +120,11 @@ export type CompletedAssistantTurnOptions = {
 	moodScore: number | null;
 	/** Normalised classifier confidence for the responded-to user message. */
 	emotionConfidence?: number | null;
-	/** Reroll replacement is performed only after a new response is complete. */
-	replaceLastAssistant?: boolean;
+	/**
+	 * Replace every reply this user message already has. Done only now, when the new reply is
+	 * complete; replies to earlier messages are never touched.
+	 */
+	replaceRepliesTo?: string;
 	signal?: AbortSignal;
 };
 
@@ -128,7 +132,8 @@ export type CompletedAssistantTurnOptions = {
  * Commits the provider log and complete assistant message at one boundary.
  * Reroll replacement is included in that same transaction, so a failed or
  * cancelled completion cannot leave a log without a response or delete the
- * previous response without replacing it.
+ * previous response without replacing it. A memory the user saved from a
+ * replaced reply is theirs and stays.
  */
 export async function persistCompletedAssistantTurn({
 	conversationId,
@@ -141,22 +146,30 @@ export async function persistCompletedAssistantTurn({
 	emotionLabel,
 	moodScore,
 	emotionConfidence = null,
-	replaceLastAssistant = false,
+	replaceRepliesTo,
 	signal
 }: CompletedAssistantTurnOptions) {
 	return db.transaction(async (tx) => {
 		throwIfCancelled(signal);
 
-		if (replaceLastAssistant) {
-			const [lastAssistantMessage] = await tx
+		if (replaceRepliesTo) {
+			const replaced = await tx
 				.select({ id: messages.id })
 				.from(messages)
-				.where(and(eq(messages.conversationId, conversationId), eq(messages.role, 'assistant')))
-				.orderBy(desc(messages.createdAt))
-				.limit(1);
-
-			if (lastAssistantMessage) {
-				await tx.delete(messages).where(eq(messages.id, lastAssistantMessage.id));
+				.where(
+					and(
+						eq(messages.conversationId, conversationId),
+						eq(messages.role, 'assistant'),
+						sentAfter(replaceRepliesTo)
+					)
+				);
+			const replacedIds = replaced.map(({ id }) => id);
+			if (replacedIds.length > 0) {
+				await tx
+					.update(memories)
+					.set({ sourceMessageId: null })
+					.where(inArray(memories.sourceMessageId, replacedIds));
+				await tx.delete(messages).where(inArray(messages.id, replacedIds));
 			}
 		}
 

@@ -1,90 +1,66 @@
 import { json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
 import { getConfig } from '$lib/server/config';
+import { ApiError, apiRoute } from '$lib/server/http';
+import { assertDeclaredSize } from '$lib/server/http/body';
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+const AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4'];
 
-export const POST: RequestHandler = async ({ request }) => {
-	try {
-		const contentLength = Number(request.headers.get('content-length') || 0);
-		if (contentLength > MAX_AUDIO_BYTES) {
-			return json(
-				{ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Audio must be smaller than 12 MB.' } },
-				{ status: 413 }
-			);
+/** Sends a recording to the transcription provider and returns its text; the audio is not kept. */
+export const POST = apiRoute(
+	{
+		operation: 'speech.transcribe',
+		rateLimit: 'transcription',
+		failure: {
+			code: 'TRANSCRIPTION_ERROR',
+			message: 'Unable to transcribe audio. Please try again.'
 		}
+	},
+	async ({ event: { request } }) => {
 		const { ai } = getConfig();
-		const groq = ai.providers.groq;
-		if (!groq.apiKey) {
-			return json(
-				{
-					error: {
-						code: 'TRANSCRIPTION_UNAVAILABLE',
-						message: 'Groq transcription is not configured.'
-					}
-				},
-				{ status: 503 }
-			);
+		const { apiKey, baseUrl } = ai.providers.groq;
+		if (!apiKey) {
+			throw new ApiError(503, 'TRANSCRIPTION_UNAVAILABLE', 'Groq transcription is not configured.');
 		}
-		const formData = await request.formData();
-		const audio = formData.get('audio');
-		const language = formData.get('language');
+
+		assertDeclaredSize(request, MAX_AUDIO_BYTES + MULTIPART_OVERHEAD_BYTES);
+		const invalid = (message: string) => new ApiError(400, 'INVALID_AUDIO', message);
+		let form: FormData;
+		try {
+			form = await request.formData();
+		} catch {
+			throw invalid('Record audio before requesting a transcript.');
+		}
+		const audio = form.get('audio');
+		const language = form.get('language');
 		if (!(audio instanceof File) || !audio.size) {
-			return json(
-				{
-					error: { code: 'INVALID_AUDIO', message: 'Record audio before requesting a transcript.' }
-				},
-				{ status: 400 }
-			);
+			throw invalid('Record audio before requesting a transcript.');
 		}
-		if (
-			audio.size > MAX_AUDIO_BYTES ||
-			!['audio/webm', 'audio/ogg', 'audio/mp4'].includes(audio.type.split(';')[0])
-		) {
-			return json(
-				{
-					error: {
-						code: 'INVALID_AUDIO',
-						message: 'Use a WebM, OGG, or MP4 recording smaller than 12 MB.'
-					}
-				},
-				{ status: 400 }
-			);
+		if (audio.size > MAX_AUDIO_BYTES || !AUDIO_TYPES.includes(audio.type.split(';')[0])) {
+			throw invalid('Use a WebM, OGG, or MP4 recording smaller than 12 MB.');
 		}
 		if (ai.fake) return json({ text: 'This is a scripted transcript.' });
 
-		const groqForm = new FormData();
-		groqForm.append('file', audio, 'dictation.webm');
-		groqForm.append('model', 'whisper-large-v3');
-		groqForm.append('response_format', 'json');
-		if (language === 'en' || language === 'id') groqForm.append('language', language);
-		const response = await fetch(`${groq.baseUrl}/audio/transcriptions`, {
+		const upstream = new FormData();
+		upstream.append('file', audio, 'dictation.webm');
+		upstream.append('model', 'whisper-large-v3');
+		upstream.append('response_format', 'json');
+		if (language === 'en' || language === 'id') upstream.append('language', language);
+		const response = await fetch(`${baseUrl}/audio/transcriptions`, {
 			method: 'POST',
-			headers: { Authorization: `Bearer ${groq.apiKey}` },
-			body: groqForm
+			headers: { Authorization: `Bearer ${apiKey}` },
+			body: upstream,
+			signal: request.signal
 		});
-		const data = await response.json().catch(() => null);
 		if (!response.ok) {
-			return json(
-				{
-					error: {
-						code: 'TRANSCRIPTION_FAILED',
-						message: 'Groq could not transcribe this recording. Please try again.'
-					}
-				},
-				{ status: 502 }
+			throw new ApiError(
+				502,
+				'TRANSCRIPTION_FAILED',
+				'Groq could not transcribe this recording. Please try again.'
 			);
 		}
-		return json({ text: typeof data?.text === 'string' ? data.text : '' });
-	} catch {
-		return json(
-			{
-				error: {
-					code: 'TRANSCRIPTION_ERROR',
-					message: 'Unable to transcribe audio. Please try again.'
-				}
-			},
-			{ status: 500 }
-		);
+		const data = (await response.json()) as { text?: unknown };
+		return json({ text: typeof data.text === 'string' ? data.text : '' });
 	}
-};
+);

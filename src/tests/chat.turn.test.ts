@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { databaseAvailable } from './helpers/database';
 
@@ -113,7 +113,8 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 	)
 );
 
-import { classifyChatTurnError, runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
+import { classifyChatTurnError } from '../lib/server/chat/errors';
+import { runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users, conversations, messages, memories } from '../lib/server/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
@@ -595,7 +596,7 @@ describe('chat mode permission boundaries', () => {
 	const chatDir = path.resolve(process.cwd(), 'src/lib/server/chat');
 
 	it('the chat turn path never imports shell, filesystem, or tool modules', () => {
-		for (const file of ['turn.ts', 'profiles.ts']) {
+		for (const file of readdirSync(chatDir)) {
 			const source = readFileSync(path.join(chatDir, file), 'utf8');
 			expect(source).not.toMatch(/child_process|node:fs|from 'fs'|from "fs"/);
 			expect(source).not.toMatch(/\$lib\/server\/tools/);

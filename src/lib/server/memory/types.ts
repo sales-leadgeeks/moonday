@@ -1,12 +1,6 @@
-export type MemoryType =
-	| 'core_memory'
-	| 'preference'
-	| 'emotional_pattern'
-	| 'project_memory'
-	| 'relationship_context'
-	| 'personal_goal'
-	| 'recurring_problem'
-	| 'reflection';
+import type { MemoryType } from '../../types/memory';
+
+export type { MemoryType } from '../../types/memory';
 
 export interface ExtractedMemory {
 	type: MemoryType;

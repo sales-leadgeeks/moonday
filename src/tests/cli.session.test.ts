@@ -48,7 +48,7 @@ import { CliError } from '../cli/errors';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { users, conversations } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { getOrCreateDefaultUser } from '../lib/server/chat/profiles';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 
 describe('time and history formatting', () => {
 	const now = new Date('2026-08-27T12:00:00Z');
@@ -137,7 +137,7 @@ describe.skipIf(!databaseAvailable)('conversation resolution', () => {
 	});
 
 	it('resolves by id prefix, by recency, and fails clearly', async () => {
-		const user = await getOrCreateDefaultUser();
+		const user = await getOrCreateLocalUser();
 		const [older] = await db
 			.insert(conversations)
 			.values({ userId: user.id, title: 'older chat' })

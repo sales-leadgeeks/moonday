@@ -1,0 +1,176 @@
+import { and, desc, eq, lte } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { db } from '../db';
+import { conversations, messages, userProfiles } from '../db/schema';
+import {
+	getConversation,
+	startConversation,
+	type Conversation,
+	type Message
+} from '../db/queries/conversations';
+import { classifyEmotion } from '../emotion/classify';
+import { toStoredConfidence } from '../emotion/confidence';
+import { logError } from '../logging';
+import { retrieveRelevantMemories, type RetrievedMemory } from '../memory/retrieve';
+import { buildSystemPrompt, compileUserPersona, type CharacterProfile } from '../prompts';
+import { throwIfCancelled } from './lifecycle';
+
+/** What a reply is based on, shared by ordinary turns and the web-only variants. */
+
+const HISTORY_WINDOW = 12;
+
+export type TurnEmotion = {
+	primaryEmotion: string;
+	moodScore: number;
+	confidence?: number;
+	shouldStoreMemory: boolean;
+};
+
+export type ResponseLanguagePreference = 'auto' | 'en' | 'id';
+
+export async function findOrStartConversation(
+	userId: string,
+	conversationId: string | undefined,
+	character: { id: string; name: string }
+): Promise<Conversation> {
+	const existing = conversationId ? await getConversation(userId, conversationId) : null;
+	return existing ?? (await startConversation(userId, character)).conversation;
+}
+
+/** Classifies a message; the confidence is normalised so it can be stored as it is. */
+export async function readEmotion(message: string, signal?: AbortSignal): Promise<TurnEmotion> {
+	const analysis = await classifyEmotion(message, signal);
+	return { ...analysis, confidence: toStoredConfidence(analysis.confidence) ?? undefined };
+}
+
+/** Labels a stored user message and shows its tone on the conversation. */
+export async function recordEmotion(
+	conversationId: string,
+	messageId: string,
+	emotion: TurnEmotion
+): Promise<void> {
+	await db
+		.update(messages)
+		.set({
+			emotionLabel: emotion.primaryEmotion,
+			moodScore: emotion.moodScore,
+			emotionConfidence: emotion.confidence ?? null
+		})
+		.where(eq(messages.id, messageId));
+	await db
+		.update(conversations)
+		.set({
+			lastEmotionLabel: emotion.primaryEmotion,
+			lastMoodScore: emotion.moodScore,
+			updatedAt: new Date()
+		})
+		.where(eq(conversations.id, conversationId));
+}
+
+/**
+ * Stores the user's message before anything that can fail or be cancelled, so what they sent is
+ * never silently lost, then reads its emotional tone.
+ */
+export async function recordUserMessage(
+	conversationId: string,
+	content: string,
+	signal?: AbortSignal
+): Promise<{ message: Message; emotion: TurnEmotion }> {
+	const [message] = await db
+		.insert(messages)
+		.values({ conversationId, role: 'user', content })
+		.returning();
+	throwIfCancelled(signal);
+	const emotion = await readEmotion(content, signal);
+	await recordEmotion(conversationId, message.id, emotion);
+	return { message, emotion };
+}
+
+/**
+ * The newest messages up to and including the one being answered, oldest first. The end is fixed by
+ * that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
+ * Times are compared inside the database, which keeps more digits than a JavaScript date.
+ */
+async function loadHistory(conversationId: string, answeredMessageId: string) {
+	const answered = alias(messages, 'answered');
+	const newestFirst = await db
+		.select()
+		.from(messages)
+		.where(
+			and(
+				eq(messages.conversationId, conversationId),
+				lte(
+					messages.createdAt,
+					db
+						.select({ createdAt: answered.createdAt })
+						.from(answered)
+						.where(eq(answered.id, answeredMessageId))
+				)
+			)
+		)
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(HISTORY_WINDOW + 1);
+	return {
+		history: newestFirst.slice(0, HISTORY_WINDOW).reverse(),
+		hasEarlier: newestFirst.length > HISTORY_WINDOW
+	};
+}
+
+async function loadPersona(userId: string): Promise<string> {
+	try {
+		const [profile] = await db
+			.select()
+			.from(userProfiles)
+			.where(eq(userProfiles.id, userId))
+			.limit(1);
+		return profile ? compileUserPersona(profile) : '';
+	} catch (error) {
+		// A reply without the profile is better than no reply.
+		logError('chat.profile_load_failed', error, { route: 'chat', operation: 'load_profile' });
+		return '';
+	}
+}
+
+export interface PromptContextOptions {
+	userId: string;
+	character: CharacterProfile;
+	conversation: Conversation;
+	message: Pick<Message, 'id' | 'content'>;
+	recallMemories: boolean;
+	language?: ResponseLanguagePreference;
+	signal?: AbortSignal;
+}
+
+export interface PromptContext {
+	systemPrompt: string;
+	history: Message[];
+	usedMemories: RetrievedMemory[];
+}
+
+/** Gathers relevant memories, recent history and the persona into the prompt for one reply. */
+export async function loadPromptContext(options: PromptContextOptions): Promise<PromptContext> {
+	const { userId, character, conversation, message, recallMemories, language, signal } = options;
+	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
+	// never inserted into ordinary chat context.
+	const usedMemories = recallMemories
+		? await retrieveRelevantMemories(userId, message.content)
+		: [];
+	throwIfCancelled(signal);
+	const { history, hasEarlier } = await loadHistory(conversation.id, message.id);
+	const persona = await loadPersona(userId);
+	throwIfCancelled(signal);
+
+	const systemPrompt = buildSystemPrompt(
+		character,
+		usedMemories.length
+			? `Relevant memories:\n${usedMemories.map((memory) => `- [${memory.type}] ${memory.content}`).join('\n')}`
+			: '',
+		new Date().toISOString(),
+		persona,
+		message.content,
+		language,
+		// The recap only adds something once messages have dropped out of the window.
+		hasEarlier ? conversation.summary || '' : ''
+	);
+	return { systemPrompt, history, usedMemories };
+}

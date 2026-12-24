@@ -1,53 +1,45 @@
+import { asc, eq } from 'drizzle-orm';
 import { db } from '../client';
 import { users } from '../schema';
-import { eq } from 'drizzle-orm';
 
-export interface CreateUserInput {
-	displayName: string;
+export type User = typeof users.$inferSelect;
+
+export async function createUser(input: { displayName: string }): Promise<User> {
+	const [user] = await db.insert(users).values(input).returning();
+	return user;
 }
 
-export interface UpdateUserInput {
-	displayName: string;
-}
-
-export async function createUser(input: CreateUserInput) {
-	const [result] = await db
-		.insert(users)
-		.values({
-			displayName: input.displayName
-		})
-		.returning();
-	return result;
-}
-
-export async function getUserById(id: string) {
-	const [result] = await db.select().from(users).where(eq(users.id, id)).limit(1);
-	return result || null;
+export async function getUserById(id: string): Promise<User | null> {
+	const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+	return user ?? null;
 }
 
 /**
- * The single local user, resolved the same way as the chat path
- * (`getOrCreateDefaultUser` in `chat/profiles.ts`) but read-only:
- * returns `null` instead of creating a user.
+ * The installation's own user: the oldest row, so the answer never depends on physical row order.
+ * Returns `null` before first use.
  */
-export async function getDefaultUser() {
-	const [result] = await db.select().from(users).limit(1);
-	return result || null;
+export async function getLocalUser(): Promise<User | null> {
+	const [user] = await db
+		.select()
+		.from(users)
+		.orderBy(asc(users.createdAt), asc(users.id))
+		.limit(1);
+	return user ?? null;
 }
 
-export async function updateUser(id: string, input: UpdateUserInput) {
-	const [result] = await db
-		.update(users)
-		.set({
-			displayName: input.displayName,
-			updatedAt: new Date()
-		})
-		.where(eq(users.id, id))
-		.returning();
-	return result || null;
-}
+let creation: Promise<User> | null = null;
 
-export async function deleteUser(id: string) {
-	const [result] = await db.delete(users).where(eq(users.id, id)).returning();
-	return result || null;
+/**
+ * Resolves the local user, creating it on first use. The first page load sends several requests at
+ * once; they share one insert, otherwise each would create its own user and split the data.
+ */
+export async function getOrCreateLocalUser(): Promise<User> {
+	const existing = await getLocalUser();
+	if (existing) return existing;
+	creation ??= (async () => (await getLocalUser()) ?? createUser({ displayName: 'Local User' }))();
+	try {
+		return await creation;
+	} finally {
+		creation = null;
+	}
 }

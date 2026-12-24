@@ -3,27 +3,21 @@ import { moodLogs } from '../schema';
 import { eq, desc, gte, lte, and } from 'drizzle-orm';
 
 export interface CreateMoodLogInput {
+	/** Chosen by the client so a check-in it already shows keeps its identity. */
+	id?: string;
 	userId: string;
 	moodLabel: string;
 	moodScore: number; // -5 to 5
-	energyLevel?: number;
-	stressLevel?: number;
-	note?: string;
+	energyLevel?: number | null;
+	stressLevel?: number | null;
+	note?: string | null;
 	createdAt?: Date;
 }
 
 export async function createMoodLog(input: CreateMoodLogInput) {
 	const [result] = await db
 		.insert(moodLogs)
-		.values({
-			userId: input.userId,
-			moodLabel: input.moodLabel,
-			moodScore: input.moodScore,
-			energyLevel: input.energyLevel,
-			stressLevel: input.stressLevel,
-			note: input.note,
-			createdAt: input.createdAt || new Date()
-		})
+		.values({ ...input, createdAt: input.createdAt ?? new Date() })
 		.returning();
 	return result;
 }
@@ -61,7 +55,10 @@ export async function getLatestMoodLogByUserId(userId: string) {
 	return result || null;
 }
 
-export async function deleteMoodLog(id: string) {
-	const [result] = await db.delete(moodLogs).where(eq(moodLogs.id, id)).returning();
+export async function deleteMoodLog(userId: string, id: string) {
+	const [result] = await db
+		.delete(moodLogs)
+		.where(and(eq(moodLogs.id, id), eq(moodLogs.userId, userId)))
+		.returning();
 	return result || null;
 }

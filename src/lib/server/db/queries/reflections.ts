@@ -51,20 +51,36 @@ export async function getDailyReflectionsByUserId(userId: string, limitVal = 30)
 		.limit(limitVal);
 }
 
-export async function updateDailyReflection(id: string, input: UpdateReflectionInput) {
+/** Writes the reflection for a day, replacing the one that is there. */
+export async function saveDailyReflection(input: CreateReflectionInput) {
+	const { userId, date, ...content } = input;
+	const existing = await getDailyReflectionByDate(userId, date);
+	return existing
+		? updateDailyReflection(userId, existing.id, content)
+		: createDailyReflection(input);
+}
+
+export async function updateDailyReflection(
+	userId: string,
+	id: string,
+	input: UpdateReflectionInput
+) {
 	const [result] = await db
 		.update(dailyReflections)
 		.set({
 			...input,
 			updatedAt: new Date()
 		})
-		.where(eq(dailyReflections.id, id))
+		.where(and(eq(dailyReflections.id, id), eq(dailyReflections.userId, userId)))
 		.returning();
 	return result || null;
 }
 
-export async function deleteDailyReflection(id: string) {
-	const [result] = await db.delete(dailyReflections).where(eq(dailyReflections.id, id)).returning();
+export async function deleteDailyReflection(userId: string, id: string) {
+	const [result] = await db
+		.delete(dailyReflections)
+		.where(and(eq(dailyReflections.id, id), eq(dailyReflections.userId, userId)))
+		.returning();
 	return result || null;
 }
 
@@ -75,4 +91,49 @@ export async function getWeeklyReflectionsByUserId(userId: string) {
 		.from(weeklyReflections)
 		.where(eq(weeklyReflections.userId, userId))
 		.orderBy(asc(weeklyReflections.weekStart), asc(weeklyReflections.id));
+}
+
+export type WeeklyDraft = Pick<
+	typeof weeklyReflections.$inferInsert,
+	'summary' | 'whatHelped' | 'whatFeltHeavy' | 'suggestedFocus'
+>;
+
+export async function getWeeklyReflection(userId: string, weekStart: string) {
+	const [result] = await db
+		.select()
+		.from(weeklyReflections)
+		.where(and(eq(weeklyReflections.userId, userId), eq(weeklyReflections.weekStart, weekStart)))
+		.limit(1);
+	return result ?? null;
+}
+
+/** Saves the week's reflection; a new draft replaces an earlier one and its correction. */
+export async function saveWeeklyReflection(userId: string, weekStart: string, draft: WeeklyDraft) {
+	const [result] = await db
+		.insert(weeklyReflections)
+		.values({ userId, weekStart, ...draft })
+		.onConflictDoUpdate({
+			target: [weeklyReflections.userId, weeklyReflections.weekStart],
+			set: { ...draft, status: 'active', correction: null, updatedAt: new Date() }
+		})
+		.returning();
+	return result;
+}
+
+/** Records the user's verdict on a weekly reflection: a correction, or a dismissal. */
+export async function reviewWeeklyReflection(
+	userId: string,
+	id: string,
+	correction: string | null
+) {
+	const [result] = await db
+		.update(weeklyReflections)
+		.set({
+			status: correction === null ? 'dismissed' : 'corrected',
+			correction,
+			updatedAt: new Date()
+		})
+		.where(and(eq(weeklyReflections.id, id), eq(weeklyReflections.userId, userId)))
+		.returning();
+	return result ?? null;
 }

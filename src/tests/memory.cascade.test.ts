@@ -14,7 +14,7 @@ import { createMemoryWithEmbedding } from '../lib/server/db/queries/memories';
 import { POST as chatPOST } from '../routes/api/chat/+server';
 import { aiRouter } from '../lib/server/ai/router';
 import { getDefaultCharacterProfile } from '../lib/server/db/queries/characters';
-import { getOrCreateDefaultUser } from '../lib/server/chat/profiles';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 
 function createMockEvent(request: Request): RequestEvent<Record<string, string>, '/api/chat'> {
 	return {
@@ -54,7 +54,7 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 
 		// Chat routes resolve the single local user, so the fixture must use that
 		// same owner now that conversation lookups are user-scoped.
-		const defaultUser = await getOrCreateDefaultUser();
+		const defaultUser = await getOrCreateLocalUser();
 		testUserId = defaultUser.id;
 
 		// Create a test conversation

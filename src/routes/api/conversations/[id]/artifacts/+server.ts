@@ -1,68 +1,27 @@
 import { json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
-import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from '$lib/server/db';
-import { conversations, messages, users } from '$lib/server/db/schema';
+import { notFound, userRoute } from '$lib/server/http';
+import { extractActionItems } from '$lib/server/conversations/action-items';
 import { refreshConversationSummary } from '$lib/server/conversations/summary';
-import { logError } from '$lib/server/logging';
+import { getConversation } from '$lib/server/db/queries/conversations';
+import { getMessagesByConversationId } from '$lib/server/db/queries/messages';
 
-const paramsSchema = z.object({ id: z.string().uuid() });
-
-export const POST: RequestHandler = async ({ params }) => {
-	try {
-		const { id } = paramsSchema.parse(params);
-		const [user] = await db.select().from(users).limit(1);
-		const [conversation] = user
-			? await db
-					.select()
-					.from(conversations)
-					.where(and(eq(conversations.id, id), eq(conversations.userId, user.id)))
-					.limit(1)
-			: [];
-		if (!conversation)
-			return json(
-				{ error: { code: 'NOT_FOUND', message: 'Conversation not found.' } },
-				{ status: 404 }
-			);
+export const POST = userRoute(
+	{
+		operation: 'conversations.recap',
+		rateLimit: 'write',
+		params: z.object({ id: z.uuid() }),
+		failure: { code: 'ARTIFACTS_UNAVAILABLE', message: 'Unable to create a conversation recap.' }
+	},
+	async ({ user, params: { id } }) => {
+		const conversation = await getConversation(user.id, id);
+		if (!conversation) throw notFound('Conversation');
 
 		const refreshed = await refreshConversationSummary(id);
-		const records = await db
-			.select({ role: messages.role, content: messages.content })
-			.from(messages)
-			.where(eq(messages.conversationId, id))
-			.orderBy(asc(messages.createdAt));
-		const actionItems = records
-			.filter((message) => message.role === 'user')
-			.flatMap((message) => message.content.split(/(?<=[.!?])\s+/))
-			.filter((sentence) =>
-				/\b(i(?:'ll| will)|todo|need to|plan to|must|next step)\b/i.test(sentence)
-			)
-			.map((sentence) => sentence.trim())
-			.filter((sentence, index, all) => sentence.length > 4 && all.indexOf(sentence) === index)
-			.slice(-5);
+		const messages = await getMessagesByConversationId(id);
 		return json({
 			summary: refreshed?.summary || conversation.summary || 'No recap is available yet.',
-			actionItems
+			actionItems: extractActionItems(messages)
 		});
-	} catch (error) {
-		if (error instanceof z.ZodError)
-			return json(
-				{ error: { code: 'VALIDATION_ERROR', message: 'Invalid conversation.' } },
-				{ status: 400 }
-			);
-		logError('conversation.artifacts_failed', error, {
-			route: '/api/conversations/:id/artifacts',
-			operation: 'create'
-		});
-		return json(
-			{
-				error: {
-					code: 'ARTIFACTS_UNAVAILABLE',
-					message: 'Unable to create conversation artifacts.'
-				}
-			},
-			{ status: 500 }
-		);
 	}
-};
+);

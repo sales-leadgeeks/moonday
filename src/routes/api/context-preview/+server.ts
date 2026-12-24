@@ -1,40 +1,54 @@
 import { json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
 import { z } from 'zod';
-import { deepRead } from '$lib/server/tools/browser';
-import { previewTitle, validatePublicHttpUrl } from '$lib/server/context/url-preview';
+import { ApiError, apiRoute } from '$lib/server/http';
 import { createExecutionContext } from '$lib/server/capabilities';
+import {
+	InvalidPreviewUrlError,
+	previewTitle,
+	validatePublicHttpUrl
+} from '$lib/server/context/url-preview';
+import { deepRead } from '$lib/server/tools/browser';
 
-const schema = z.object({ url: z.string().trim().max(2048), confirmed: z.literal(true) });
+const MAX_PREVIEW_CHARACTERS = 5000;
 
-export const POST: RequestHandler = async ({ request }) => {
-	try {
-		const { url: rawUrl } = schema.parse(await request.json());
-		const url = validatePublicHttpUrl(rawUrl);
-		const markdown = await deepRead(
-			url,
-			createExecutionContext({ capabilities: { tools: true, browser: true } })
+/** Fetches a link only after the user confirmed it; the result is returned and never stored. */
+export const POST = apiRoute(
+	{
+		operation: 'context.preview',
+		rateLimit: 'linkPreview',
+		body: z.object({ url: z.string().trim().min(1).max(2048), confirmed: z.literal(true) })
+	},
+	async ({ body }) => {
+		const unavailable = new ApiError(
+			422,
+			'PREVIEW_UNAVAILABLE',
+			'MOONDAY could not fetch a preview for that link.'
 		);
-		if (!markdown || markdown.startsWith('[System: Failed')) {
-			return json(
-				{
-					error: {
-						code: 'PREVIEW_UNAVAILABLE',
-						message: 'MOONDAY could not fetch a preview for that link.'
-					}
-				},
-				{ status: 422 }
-			);
+		let url: string;
+		try {
+			url = validatePublicHttpUrl(body.url);
+		} catch (error) {
+			if (!(error instanceof InvalidPreviewUrlError)) throw error;
+			throw new ApiError(400, 'INVALID_PREVIEW_REQUEST', error.message);
 		}
+
+		let markdown: string;
+		try {
+			markdown = await deepRead(
+				url,
+				createExecutionContext({ capabilities: { tools: true, browser: true } })
+			);
+		} catch {
+			// `deepRead` has logged the cause; the site's or relay's own words stay on the server.
+			throw unavailable;
+		}
+		if (!markdown || markdown.startsWith('[System: Failed')) throw unavailable;
 		return json({
 			preview: {
 				url,
 				title: previewTitle(url, markdown),
-				content: markdown.replace(/\s+/g, ' ').trim().slice(0, 5000)
+				content: markdown.replace(/\s+/g, ' ').trim().slice(0, MAX_PREVIEW_CHARACTERS)
 			}
 		});
-	} catch (error) {
-		const message = error instanceof Error ? error.message : 'Unable to preview that URL.';
-		return json({ error: { code: 'INVALID_PREVIEW_REQUEST', message } }, { status: 400 });
 	}
-};
+);

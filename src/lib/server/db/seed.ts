@@ -238,7 +238,7 @@ Your style should feel like a calm moonlit navigator, not a corporate assistant.
 	}
 ];
 
-/** Seeds default characters and a user. Uses the caller's connection and closes nothing. */
+/** Seeds the default characters. The user is created on first use. Uses the caller's connection and closes nothing. */
 export async function seed(db: MoondayDatabase) {
 	console.log('Seeding default character profiles...');
 	for (const char of defaultCharacters) {
@@ -267,31 +267,6 @@ export async function seed(db: MoondayDatabase) {
 				})
 				.where(eq(schema.characterProfiles.name, char.name));
 		}
-	}
-
-	console.log('Seeding default user...');
-	const existingUsers = await db.select().from(schema.users).limit(1);
-	if (existingUsers.length === 0) {
-		console.log('Creating default user: Noah');
-		const [insertedUser] = await db
-			.insert(schema.users)
-			.values({
-				displayName: 'Noah'
-			})
-			.returning({ id: schema.users.id });
-
-		console.log('Creating default user profile for Noah');
-		await db.insert(schema.userProfiles).values({
-			id: insertedUser.id,
-			name: 'Noah',
-			bio: 'Senior Software Architect',
-			occupation: 'Software Architect',
-			communicationStyle: {
-				formality: 'to-the-point',
-				tone: 'straightforward',
-				sarcasmLevel: 'none'
-			}
-		});
 	}
 
 	console.log('Seeding complete.');

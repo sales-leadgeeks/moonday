@@ -1,82 +1,60 @@
-import { env } from '$env/dynamic/private';
-import { json, type RequestHandler } from '@sveltejs/kit';
 import { z } from 'zod';
+import { ApiError, apiRoute } from '$lib/server/http';
+import { getRuntimeEnvironment } from '$lib/server/config/runtime';
 import { logWarn } from '$lib/server/logging';
 
-const speechRequestSchema = z.object({
-	text: z.string().trim().min(1).max(2_000),
-	voice: z.string().trim().min(1).max(64).optional(),
-	speed: z.number().min(0.5).max(1.5).optional(),
-	lang: z.literal('en-us')
-});
-
 const DEFAULT_KOKORO_URL = 'http://127.0.0.1:8880';
-const requestedTimeout = Number(env.KOKORO_TTS_TIMEOUT_MS || 60_000);
-const relayTimeoutMs = Number.isFinite(requestedTimeout)
-	? Math.min(Math.max(requestedTimeout, 5_000), 120_000)
-	: 60_000;
+const DEFAULT_TIMEOUT_MS = 60_000;
 
-export const POST: RequestHandler = async ({ request }) => {
-	const payload = speechRequestSchema.safeParse(await request.json().catch(() => null));
-	if (!payload.success) {
-		return json(
-			{
-				error: { code: 'INVALID_SPEECH_REQUEST', message: 'Text or speech settings are invalid.' }
-			},
-			{ status: 400 }
-		);
-	}
+function relayTimeoutMs(configured: string | undefined): number {
+	const requested = Number(configured || DEFAULT_TIMEOUT_MS);
+	return Number.isFinite(requested)
+		? Math.min(Math.max(requested, 5_000), 120_000)
+		: DEFAULT_TIMEOUT_MS;
+}
 
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), relayTimeoutMs);
-	try {
-		const kokoroPayload = {
-			...payload.data,
-			voice: payload.data.voice || env.KOKORO_TTS_VOICE || 'af_sarah'
-		};
-		const response = await fetch(`${env.KOKORO_TTS_URL || DEFAULT_KOKORO_URL}/v1/audio/speech`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(kokoroPayload),
-			signal: controller.signal
-		});
-		if (!response.ok) {
-			return json(
-				{
-					error: {
-						code: 'LOCAL_TTS_FAILED',
-						message: 'Local MOONDAY voice could not generate audio.'
-					}
-				},
-				{ status: 502 }
-			);
+/** Relays text to the local Kokoro service and streams its audio back; neither is kept. */
+export const POST = apiRoute(
+	{
+		operation: 'speech.synthesize',
+		rateLimit: 'speech',
+		body: z.object({
+			text: z.string().trim().min(1).max(2_000),
+			voice: z.string().trim().min(1).max(64).optional(),
+			speed: z.number().min(0.5).max(1.5).optional(),
+			lang: z.literal('en-us')
+		})
+	},
+	async ({ event, body }) => {
+		const env = getRuntimeEnvironment();
+		const timeout = AbortSignal.timeout(relayTimeoutMs(env.KOKORO_TTS_TIMEOUT_MS));
+		let response: Response;
+		try {
+			response = await fetch(`${env.KOKORO_TTS_URL || DEFAULT_KOKORO_URL}/v1/audio/speech`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ...body, voice: body.voice || env.KOKORO_TTS_VOICE || 'af_sarah' }),
+				// Interrupting playback in the browser also stops the synthesis.
+				signal: AbortSignal.any([timeout, event.request.signal])
+			});
+		} catch {
+			logWarn('speech.local_relay_unavailable', { route: '/api/speech', operation: 'relay' });
+			throw timeout.aborted
+				? new ApiError(
+						504,
+						'LOCAL_TTS_TIMEOUT',
+						'Local MOONDAY voice is still generating audio. Try a shorter reply or increase KOKORO_TTS_TIMEOUT_MS.'
+					)
+				: new ApiError(503, 'LOCAL_TTS_UNAVAILABLE', 'Local MOONDAY voice is unavailable.');
 		}
-
+		if (!response.ok) {
+			throw new ApiError(502, 'LOCAL_TTS_FAILED', 'Local MOONDAY voice could not generate audio.');
+		}
 		return new Response(response.body, {
-			status: 200,
 			headers: {
 				'Content-Type': response.headers.get('content-type') || 'audio/wav',
 				'Cache-Control': 'no-store'
 			}
 		});
-	} catch (error) {
-		logWarn('speech.local_relay_unavailable', {
-			route: '/api/speech',
-			operation: 'relay'
-		});
-		const timedOut = error instanceof DOMException && error.name === 'AbortError';
-		return json(
-			{
-				error: {
-					code: timedOut ? 'LOCAL_TTS_TIMEOUT' : 'LOCAL_TTS_UNAVAILABLE',
-					message: timedOut
-						? 'Local MOONDAY voice is still generating audio. Try a shorter reply or increase KOKORO_TTS_TIMEOUT_MS.'
-						: 'Local MOONDAY voice is unavailable.'
-				}
-			},
-			{ status: timedOut ? 504 : 503 }
-		);
-	} finally {
-		clearTimeout(timeout);
 	}
-};
+);

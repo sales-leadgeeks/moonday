@@ -1,41 +1,39 @@
-import { db } from '$lib/server/db';
-import { getOrCreateDefaultUserProfile } from '$lib/server/db/queries/profiles';
-import { users, userProfiles } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { currentUser } from '$lib/server/auth/current-user';
+import { getOrCreateProfile, saveProfile } from '$lib/server/db/queries/profiles';
+import { logError } from '$lib/server/logging';
 import { z } from 'zod';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
-	const { profile } = await getOrCreateDefaultUserProfile();
-
-	return {
-		profile
-	};
+	const user = await currentUser();
+	return { profile: await getOrCreateProfile(user.id) };
 };
 
 const profileSchema = z.object({
-	name: z.string().trim().min(1, 'Name cannot be empty'),
-	bio: z.string().trim().optional(),
-	occupation: z.string().trim().optional(),
-	communicationStyle: z.string().refine(
-		(val) => {
-			try {
-				const parsed = JSON.parse(val);
-				return typeof parsed === 'object' && parsed !== null;
-			} catch {
-				return false;
+	name: z.string().trim().min(1, 'Name cannot be empty').max(100, 'Name is too long'),
+	bio: z.string().trim().max(1000, 'Bio is too long').optional(),
+	occupation: z.string().trim().max(200, 'Occupation is too long').optional(),
+	communicationStyle: z
+		.string()
+		.max(5000)
+		.refine(
+			(val) => {
+				try {
+					const parsed = JSON.parse(val);
+					return typeof parsed === 'object' && parsed !== null;
+				} catch {
+					return false;
+				}
+			},
+			{
+				message: 'Communication Style must be a valid JSON object'
 			}
-		},
-		{
-			message: 'Communication Style must be a valid JSON object'
-		}
-	)
+		)
 });
 
 export const actions: Actions = {
 	default: async ({ request }) => {
-		const { user } = await getOrCreateDefaultUserProfile();
 		const formData = await request.formData();
 		const name = formData.get('name')?.toString() || '';
 		const bio = formData.get('bio')?.toString() || '';
@@ -63,46 +61,17 @@ export const actions: Actions = {
 		}
 
 		try {
-			const parsedStyle = JSON.parse(result.data.communicationStyle);
-
-			await db.transaction(async (tx) => {
-				// Update displayName in users
-				await tx
-					.update(users)
-					.set({
-						displayName: result.data.name,
-						updatedAt: new Date()
-					})
-					.where(eq(users.id, user.id));
-
-				// Upsert user profile
-				await tx
-					.insert(userProfiles)
-					.values({
-						id: user.id,
-						name: result.data.name,
-						bio: result.data.bio,
-						occupation: result.data.occupation,
-						communicationStyle: parsedStyle
-					})
-					.onConflictDoUpdate({
-						target: userProfiles.id,
-						set: {
-							name: result.data.name,
-							bio: result.data.bio,
-							occupation: result.data.occupation,
-							communicationStyle: parsedStyle
-						}
-					});
+			const user = await currentUser();
+			await saveProfile(user.id, {
+				...result.data,
+				communicationStyle: JSON.parse(result.data.communicationStyle)
 			});
 
 			return { success: true };
 		} catch (err: unknown) {
+			logError('settings.profile_save_failed', err, { route: '/settings', operation: 'save' });
 			return fail(500, {
-				error: {
-					_form:
-						'Failed to update profile: ' + (err instanceof Error ? err.message : 'unknown error')
-				},
+				error: { _form: 'Your profile could not be saved. Please try again.' },
 				values: {
 					name,
 					bio,

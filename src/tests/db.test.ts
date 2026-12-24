@@ -4,8 +4,8 @@ import { closeDatabase, db } from '../lib/server/db/client';
 import { users } from '../lib/server/db/schema';
 import {
 	createConversation,
-	getConversationById,
-	getConversationsByUserId,
+	getConversation,
+	listConversations,
 	updateConversation
 } from '../lib/server/db/queries/conversations';
 import {
@@ -104,16 +104,16 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 		testConversationId = conv.id;
 
 		// Retrieve
-		const fetched = await getConversationById(testConversationId);
+		const fetched = await getConversation(testUserId, testConversationId);
 		expect(fetched).not.toBeNull();
 		expect(fetched?.title).toBe('Initial Reflection Session');
 
 		// List
-		const list = await getConversationsByUserId(testUserId);
+		const list = await listConversations(testUserId);
 		expect(list.some((c) => c.id === testConversationId)).toBe(true);
 
 		// Update
-		const updated = await updateConversation(testConversationId, {
+		const updated = await updateConversation(testUserId, testConversationId, {
 			title: 'Updated Reflection Session',
 			lastMoodScore: 5
 		});
@@ -218,8 +218,8 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 		expect(searchResults[0].similarity).toBeGreaterThan(0.95);
 
 		// Clean up
-		await deleteMemory(memory1.id);
-		await deleteMemory(memory2.id);
+		await deleteMemory(testUserId, memory1.id);
+		await deleteMemory(testUserId, memory2.id);
 	});
 
 	it('should support daily reflections operations', async () => {
