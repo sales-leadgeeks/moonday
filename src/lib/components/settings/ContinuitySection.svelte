@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
@@ -37,25 +38,23 @@
 
 <SettingsSection
 	bind:open
-	title="Daily continuity"
+	title={t.settings.continuityTitle}
 	titleClass="text-pale-silver"
 	bodyClass="pt-4 space-y-4"
 >
 	<p class="text-xs text-slate-gray">
-		Show one optional, on-device daily prompt based on your approved goals, latest check-in, or
-		unfinished conversation thread. Reminders only appear while MOONDAY is open in a tab or
-		installed window; nothing runs in the background.
+		{t.settings.continuityIntro}
 	</p>
 	<div
 		class="flex items-center justify-between rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 	>
 		<div>
-			<p class="text-xs font-semibold text-pale-silver">Daily check-ins</p>
-			<p class="text-xs text-slate-gray">You can always dismiss or start fresh.</p>
+			<p class="text-xs font-semibold text-pale-silver">{t.settings.dailyCheckIns}</p>
+			<p class="text-xs text-slate-gray">{t.settings.dailyCheckInsNote}</p>
 		</div>
 		<button
 			onclick={() => settingsStore.toggleProactiveCheckIns()}
-			aria-label="Toggle daily check-ins"
+			aria-label={t.settings.toggleDailyCheckIns}
 			aria-pressed={settingsStore.proactiveCheckInsEnabled}
 			class="w-9 h-5 rounded-full p-0.5 transition-colors {settingsStore.proactiveCheckInsEnabled
 				? 'bg-violet-glow'
@@ -72,16 +71,14 @@
 			class="flex items-center justify-between rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 		>
 			<div>
-				<p class="text-xs font-semibold text-pale-silver">Check-in reminders</p>
+				<p class="text-xs font-semibold text-pale-silver">{t.settings.reminders}</p>
 				<p class="text-xs text-slate-gray">
-					{reminderBlocked
-						? 'Notifications are blocked in this browser.'
-						: 'A gentle notification at your preferred time.'}
+					{reminderBlocked ? t.settings.remindersBlocked : t.settings.remindersNote}
 				</p>
 			</div>
 			<button
 				onclick={toggleReminders}
-				aria-label="Toggle check-in reminders"
+				aria-label={t.settings.toggleReminders}
 				aria-pressed={settingsStore.checkInRemindersEnabled}
 				class="w-9 h-5 rounded-full p-0.5 transition-colors {settingsStore.checkInRemindersEnabled
 					? 'bg-violet-glow'
@@ -97,7 +94,7 @@
 	{#if settingsStore.proactiveCheckInsEnabled}
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="text-xs text-slate-gray"
-				>Frequency
+				>{t.settings.frequency}
 				<select
 					value={settingsStore.proactiveCheckInFrequency}
 					onchange={(event) =>
@@ -106,11 +103,13 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="daily">Every day</option><option value="weekdays">Weekdays only</option>
+					<option value="daily">{t.settings.everyDay}</option><option value="weekdays"
+						>{t.settings.weekdaysOnly}</option
+					>
 				</select>
 			</label>
 			<label class="text-xs text-slate-gray"
-				>Preferred time
+				>{t.settings.preferredTime}
 				<select
 					value={settingsStore.proactiveCheckInTime}
 					onchange={(event) =>
@@ -120,8 +119,9 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="morning">Morning</option><option value="afternoon">Afternoon</option
-					><option value="evening">Evening</option>
+					<option value="morning">{t.settings.morning}</option><option value="afternoon"
+						>{t.settings.afternoon}</option
+					><option value="evening">{t.settings.evening}</option>
 				</select>
 			</label>
 		</div>

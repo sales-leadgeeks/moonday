@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { ChevronRight } from 'lucide-svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
@@ -28,7 +29,7 @@
 	});
 
 	const fail = (error: unknown) =>
-		uiStore.setNotice(describeError(error, 'MOONDAY could not be reached.'), 'error');
+		uiStore.setNotice(describeError(error, t.privacy.unreachable), 'error');
 
 	async function dismiss(insight: PatternInsight) {
 		try {
@@ -55,7 +56,7 @@
 	}
 
 	const formatDay = (day: string) =>
-		new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+		formatDate(`${day}T00:00:00`, { month: 'short', day: 'numeric' });
 	const buttonClass =
 		'min-h-11 cursor-pointer rounded-lg border border-slate-gray/15 px-3 text-sm text-pale-silver hover:border-cyan-glow/50 md:min-h-9';
 </script>
@@ -65,20 +66,19 @@
 		aria-labelledby="patterns-heading"
 		class="rounded-3xl border border-slate-gray/10 bg-soft-dark-blue p-5 shadow-xl md:p-6"
 	>
-		<h2 id="patterns-heading" class="text-sm font-bold text-soft-white">What might go together</h2>
+		<h2 id="patterns-heading" class="text-sm font-bold text-soft-white">{t.patterns.title}</h2>
 		<p class="mt-1 text-sm text-slate-gray">
-			From your check-ins and the tone of what you wrote in the last three months. Worked out here,
-			without an AI service. It can be wrong, and you know better.
+			{t.patterns.intro}
 		</p>
 
 		{#if dismissed}
 			<p role="status" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-pale-silver">
-				Okay, that is not you. It will not come back.
+				{t.patterns.dismissed}
 				<button
 					type="button"
 					onclick={takeBack}
 					class="min-h-11 cursor-pointer px-1 underline underline-offset-4 hover:text-soft-white md:min-h-8"
-					>Undo</button
+					>{t.common.undo}</button
 				>
 			</p>
 		{/if}
@@ -99,17 +99,19 @@
 									aria-hidden="true"
 									class="transition-transform group-open:rotate-90"
 								/>
-								Which days?
+								{t.patterns.whichDays}
 							</summary>
 							<p class="tabular-nums">
-								{insight.evidence.map(formatDay).join(', ')}. Average mood {insight.average} on those
-								days,
-								{insight.otherwise} otherwise, from −5 to 5.
+								{t.patterns.evidence(
+									insight.evidence.map(formatDay).join(', '),
+									insight.average,
+									insight.otherwise
+								)}
 							</p>
 						</details>
 						{#if keeping === insight.key}
 							<div class="mt-3 border-t border-slate-gray/10 pt-3">
-								<p class="mb-3 text-sm text-pale-silver">Put it the way it is for you.</p>
+								<p class="mb-3 text-sm text-pale-silver">{t.patterns.yourWords}</p>
 								<MemoryForm
 									initial={{ ...words.memory, type: 'emotional_pattern', importance: 5 }}
 									saveLabel="Remember this"
@@ -118,7 +120,7 @@
 										const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
 										if (saved) {
 											keeping = null;
-											uiStore.setNotice('Saved to your memories.');
+											uiStore.setNotice(t.chat.savedToMemories);
 										}
 										return saved;
 									}}
@@ -129,14 +131,15 @@
 								<button
 									type="button"
 									onclick={() => (keeping = insight.key)}
-									aria-label="Keep in my words: {words.claim}"
-									class={buttonClass}>Keep in my words</button
+									aria-label={t.patterns.keepNamed(words.claim)}
+									class={buttonClass}>{t.patterns.keep}</button
 								>
 								<button
 									type="button"
 									onclick={() => dismiss(insight)}
-									aria-label="That is not me: {words.claim}"
-									class="{buttonClass} border-transparent text-slate-gray">That is not me</button
+									aria-label={t.patterns.notMeNamed(words.claim)}
+									class="{buttonClass} border-transparent text-slate-gray"
+									>{t.patterns.notMe}</button
 								>
 							</div>
 						{/if}
@@ -145,11 +148,10 @@
 			</ul>
 		{:else if report.daysSeen < report.daysNeeded}
 			<p class="mt-3 text-sm text-slate-gray">
-				There is not enough to go on yet. It takes about {report.daysNeeded} days with a check-in or a
-				conversation, whenever they come.
+				{t.patterns.notEnough(report.daysNeeded)}
 			</p>
 		{:else}
-			<p class="mt-3 text-sm text-slate-gray">Nothing stands out clearly right now.</p>
+			<p class="mt-3 text-sm text-slate-gray">{t.patterns.nothingClear}</p>
 		{/if}
 	</section>
 {/if}

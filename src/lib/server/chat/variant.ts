@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AIProviderName, ChatMessage } from '../ai/types';
 import { createExecutionContext, DEFAULT_CHAT_EXECUTION_CONTEXT } from '../capabilities';
@@ -21,6 +22,8 @@ import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
 import { resolveCharacter } from '../characters/resolve';
 import type { PreparedTurn } from './reply';
+import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
+import { forgetJudgement, judgementOf, rememberJudgement } from './recent-danger';
 import { providerFor, type ChatRequest } from './request';
 import { evaluateTurnSafety, withSafetyGuidance } from './safety';
 
@@ -55,10 +58,12 @@ async function editMessage(
 			)
 		)
 		.limit(1);
-	if (!original) throw notFound('Message to edit not found');
+	if (!original) throw notFound(say.refusals.messageToEditGone);
 
 	// Classified before the transaction, which must not stay open during a provider call.
 	const emotion = await readEmotion(content, signal, chosen);
+	if (emotion.isGuess) forgetJudgement(messageId);
+	else rememberJudgement(messageId, emotion.danger ?? null);
 	const message = await db.transaction(async (tx) => {
 		const [edited] = await tx
 			.update(messages)
@@ -99,15 +104,34 @@ async function editMessage(
 	return { message, emotion };
 }
 
+/** What the AI service made of the danger in a message, asked now if nobody has or nobody remembers. */
+async function dangerIn(
+	message: { id: string; content: string },
+	signal: AbortSignal,
+	chosen?: AIProviderName
+): Promise<CrisisCategory | undefined> {
+	const known = judgementOf(message.id);
+	if (known !== undefined) return known ?? undefined;
+	// The rules have found something already, and that is enough.
+	if (detectCrisisSignals(message.content)) return undefined;
+	const { danger, isGuess } = await readEmotion(message.content, signal, chosen);
+	if (!isGuess) rememberJudgement(message.id, danger ?? null);
+	return danger;
+}
+
 /** The stored message a reroll answers again, with the tone it was given the first time. */
-async function findRerollTarget(conversationId: string): Promise<Answered> {
+async function findRerollTarget(
+	conversationId: string,
+	signal: AbortSignal,
+	chosen?: AIProviderName
+): Promise<Answered> {
 	const [message] = await db
 		.select()
 		.from(messages)
 		.where(and(eq(messages.conversationId, conversationId), eq(messages.role, 'user')))
 		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(1);
-	if (!message) throw notFound('No user message to reroll');
+	if (!message) throw notFound(say.refusals.nothingToReroll);
 	return {
 		message,
 		emotion: {
@@ -115,7 +139,8 @@ async function findRerollTarget(conversationId: string): Promise<Answered> {
 			moodScore: message.moodScore ?? 0,
 			// Rows from before confidence was stored have none; the client then uses its own default.
 			confidence: message.emotionConfidence ?? undefined,
-			shouldStoreMemory: false
+			shouldStoreMemory: false,
+			danger: await dangerIn(message, signal, chosen)
 		}
 	};
 }
@@ -137,7 +162,7 @@ export async function prepareVariantTurn(
 	const { message, emotion } = editId
 		? await editMessage(conversation, editId, request.message, signal, provider)
 		: reroll
-			? await findRerollTarget(conversation.id)
+			? await findRerollTarget(conversation.id, signal, provider)
 			: await recordUserMessage(conversation.id, request.message, signal, provider);
 	throwIfCancelled(signal);
 	// Checked on the text being answered: for a reroll, that is the stored message.
@@ -191,7 +216,7 @@ export async function prepareVariantTurn(
 			// Safety guidance goes last so it wins over persona and co-viewer sections.
 			{
 				role: 'system',
-				content: withSafetyGuidance(sections.join('\n\n'), turnSafety, historyRecords)
+				content: withSafetyGuidance(sections.join('\n\n'), turnSafety, history)
 			},
 			...historyRecords.map((record, index) =>
 				history[index].id === message.id

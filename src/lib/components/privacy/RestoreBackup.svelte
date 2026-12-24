@@ -1,11 +1,11 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import {
 		describeCounts,
 		openBackupFile,
 		restoreBackup,
-		SECTION_LABELS,
 		type BackupFile
 	} from '$lib/settings/backup';
 	import {
@@ -21,13 +21,13 @@
 	const MODES: Array<{ value: RestoreMode; label: string; detail: string }> = [
 		{
 			value: 'merge',
-			label: 'Add what is missing',
-			detail: 'Everything you have now stays as it is.'
+			label: t.privacy.merge,
+			detail: t.privacy.mergeNote
 		},
 		{
 			value: 'replace',
-			label: 'Replace everything',
-			detail: 'What you have now is removed first. You end up with the backup and nothing else.'
+			label: t.privacy.replace,
+			detail: t.privacy.replaceNote
 		}
 	];
 
@@ -47,14 +47,18 @@
 	const nothingToDo = $derived(
 		preview !== null && mode === 'merge' && describe(preview, 'added') === ''
 	);
-	const announcement = $derived(
-		result ?? (nothingToDo ? 'You already have everything in this backup.' : '')
-	);
+	const announcement = $derived(result ?? (nothingToDo ? t.privacy.nothingToAdd : ''));
 	/** The last column says what matters for the chosen way of restoring. */
 	const lastColumn = $derived(
 		mode === 'merge'
-			? { label: 'Already here', of: (section: DataSection) => preview!.sections[section].kept }
-			: { label: 'Removed', of: (section: DataSection) => preview!.sections[section].removed }
+			? {
+					label: t.privacy.alreadyHere,
+					of: (section: DataSection) => preview!.sections[section].kept
+				}
+			: {
+					label: t.privacy.removed,
+					of: (section: DataSection) => preview!.sections[section].removed
+				}
 	);
 
 	/** A preview only speaks for the choices it was made with. */
@@ -73,7 +77,7 @@
 		try {
 			file = await openBackupFile(chosen);
 		} catch (reason) {
-			error = describeError(reason, 'This file could not be read.');
+			error = describeError(reason, t.privacy.fileUnreadable);
 		}
 	}
 
@@ -92,12 +96,9 @@
 			file = null;
 			preview = null;
 			passphrase = '';
-			result = added ? `Restored ${added}.` : 'Your data already had everything in this backup.';
+			result = added ? t.privacy.restored(added) : t.privacy.nothingRestored;
 		} catch (reason) {
-			error = describeError(
-				reason,
-				'MOONDAY did not answer. Check that it is running, then preview again to see where things stand.'
-			);
+			error = describeError(reason, t.privacy.restoreUnclear);
 		} finally {
 			busy = null;
 		}
@@ -109,7 +110,7 @@
 		<label
 			class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cyan-glow hover:border-violet-glow/50 md:min-h-9"
 		>
-			{file ? 'Choose another file' : 'Choose a backup file'}
+			{file ? t.privacy.chooseAnother : t.privacy.chooseFile}
 			<input
 				type="file"
 				accept=".json,application/json"
@@ -127,13 +128,13 @@
 		{#if file.encrypted}
 			<PasswordField
 				bind:value={() => passphrase, (value) => ((passphrase = value), forgetPreview())}
-				label="Passphrase of this backup"
+				label={t.privacy.thisPassphrase}
 				disabled={busy !== null}
 			/>
 		{/if}
 
 		<fieldset class="space-y-2" disabled={busy !== null}>
-			<legend class="mb-2 text-xs font-semibold text-pale-silver">How to restore</legend>
+			<legend class="mb-2 text-xs font-semibold text-pale-silver">{t.privacy.howToRestore}</legend>
 			{#each MODES as option (option.value)}
 				<label
 					class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3 has-checked:border-violet-glow/50"
@@ -157,19 +158,19 @@
 		{#if preview}
 			<div class="overflow-x-auto rounded-xl border border-slate-gray/10">
 				<table class="w-full text-left text-xs text-pale-silver">
-					<caption class="sr-only">What restoring this file would do</caption>
+					<caption class="sr-only">{t.privacy.previewCaption}</caption>
 					<thead class="whitespace-nowrap bg-deep-navy/35 text-slate-gray">
 						<tr>
-							<th scope="col" class="px-3 py-2 font-semibold">Kind</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">In file</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">Added</th>
+							<th scope="col" class="px-3 py-2 font-semibold">{t.privacy.kind}</th>
+							<th scope="col" class="px-3 py-2 text-right font-semibold">{t.privacy.inFile}</th>
+							<th scope="col" class="px-3 py-2 text-right font-semibold">{t.privacy.added}</th>
 							<th scope="col" class="px-3 py-2 text-right font-semibold">{lastColumn.label}</th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each DATA_SECTIONS as section (section)}
 							<tr class="border-t border-slate-gray/10">
-								<th scope="row" class="px-3 py-2 font-medium">{SECTION_LABELS[section]}</th>
+								<th scope="row" class="px-3 py-2 font-medium">{t.sections[section]}</th>
 								<td class="px-3 py-2 text-right tabular-nums"
 									>{preview.sections[section].inBackup}</td
 								>
@@ -182,9 +183,7 @@
 			</div>
 			{#if preview.unreadable > 0}
 				<p class="text-xs text-pale-silver">
-					{preview.unreadable}
-					{preview.unreadable === 1 ? 'entry was' : 'entries were'} already unreadable when this backup
-					was made.
+					{t.privacy.unreadableEntries(preview.unreadable)}
 				</p>
 			{/if}
 		{/if}
@@ -199,7 +198,7 @@
 					'replace'
 						? 'border border-soft-red/40 bg-soft-red/10 text-soft-red hover:bg-soft-red/20'
 						: 'bg-cyan-glow/90 text-deep-navy hover:bg-cyan-glow'}"
-					>{busy === 'restore' ? 'Restoring…' : 'Restore this backup'}</button
+					>{busy === 'restore' ? t.privacy.restoring : t.privacy.restoreThis}</button
 				>
 			{:else if !preview}
 				<button
@@ -207,9 +206,9 @@
 					disabled={busy !== null || (file.encrypted && !passphrase)}
 					onclick={() => run('preview')}
 					class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-					>{busy === 'preview' ? 'Reading the file…' : 'Preview'}</button
+					>{busy === 'preview' ? t.privacy.readingFile : t.privacy.previewIt}</button
 				>
-				<p class="text-xs text-slate-gray">Nothing changes until you confirm.</p>
+				<p class="text-xs text-slate-gray">{t.privacy.nothingYet}</p>
 			{/if}
 		</div>
 	{/if}
@@ -224,11 +223,11 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title="Replace everything with this backup?"
+	title={t.privacy.replaceTitle}
 	description={preview && describe(preview, 'removed')
-		? `This removes ${describe(preview, 'removed')}, then restores the backup. It cannot be undone.`
-		: 'This restores the backup over an empty MOONDAY.'}
+		? t.privacy.replaceDescription(describe(preview, 'removed'))
+		: t.privacy.replaceEmpty}
 	variant="destructive"
-	confirmLabel="Replace everything"
+	confirmLabel={t.privacy.replace}
 	onconfirm={() => run('restore')}
 />

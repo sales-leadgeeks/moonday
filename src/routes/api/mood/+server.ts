@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, notFound, userRoute } from '$lib/server/http';
@@ -6,18 +7,26 @@ import { createMoodLog, deleteMoodLog, getMoodLogsByUserId } from '$lib/server/d
 const level = z.number().int().min(1).max(5).nullish();
 const moodLogSchema = z.object({
 	id: z.uuid().optional(),
-	moodLabel: z.string().trim().min(1, 'Mood label cannot be empty').max(50),
+	moodLabel: z
+		.string()
+		.trim()
+		.min(1, { error: () => say.refusals.moodEmpty })
+		.max(50),
 	moodScore: z.number().int().min(-5).max(5),
 	energyLevel: level,
 	stressLevel: level,
-	note: z.string().trim().max(1000, 'Note is too long').nullish(),
+	note: z
+		.string()
+		.trim()
+		.max(1000, { error: () => say.refusals.noteTooLong })
+		.nullish(),
 	createdAt: z.iso.datetime({ offset: true }).nullish()
 });
 
 export const GET = userRoute(
 	{
 		operation: 'mood.list',
-		failure: { code: 'DATABASE_ERROR', message: 'Your check-ins could not be loaded.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.checkInsNotLoaded }
 	},
 	async ({ user }) => json(await getMoodLogsByUserId(user.id))
 );
@@ -27,7 +36,7 @@ export const POST = userRoute(
 		operation: 'mood.create',
 		rateLimit: 'write',
 		body: moodLogSchema,
-		failure: { code: 'DATABASE_ERROR', message: 'The check-in could not be saved.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.checkInNotSaved }
 	},
 	async ({ user, body: { createdAt, note, ...body } }) => {
 		const log = await createMoodLog({
@@ -36,7 +45,7 @@ export const POST = userRoute(
 			note: note || null,
 			createdAt: createdAt ? new Date(createdAt) : undefined
 		});
-		if (!log) throw new ApiError(409, 'DUPLICATE_ID', 'This check-in could not be saved.');
+		if (!log) throw new ApiError(409, 'DUPLICATE_ID', say.refusals.checkInNotSaved);
 		return json(log, { status: 201 });
 	}
 );
@@ -46,11 +55,11 @@ export const DELETE = userRoute(
 		operation: 'mood.delete',
 		rateLimit: 'write',
 		body: z.object({ id: z.uuid() }),
-		failure: { code: 'DATABASE_ERROR', message: 'The check-in could not be deleted.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.checkInNotDeleted }
 	},
 	async ({ user, body }) => {
 		const deleted = await deleteMoodLog(user.id, body.id);
-		if (!deleted) throw notFound('Check-in');
+		if (!deleted) throw notFound('checkIn');
 		return json({ success: true, deleted });
 	}
 );

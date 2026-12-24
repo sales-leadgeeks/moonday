@@ -1,17 +1,18 @@
+import { t } from '$lib/i18n';
 import type { MemoryType } from '$lib/types/memory';
 
-/** What each kind of memory is called, in the order they are offered. */
-export const MEMORY_TYPE_LABELS: ReadonlyArray<{ value: MemoryType; label: string }> = [
-	{ value: 'core_memory', label: 'Core memory' },
-	{ value: 'preference', label: 'Preference' },
-	{ value: 'personal_goal', label: 'Personal goal' },
-	{ value: 'open_thread', label: 'Open thread' },
-	{ value: 'project_memory', label: 'Project' },
-	{ value: 'relationship_context', label: 'Relationship' },
-	{ value: 'emotional_pattern', label: 'Emotional pattern' },
-	{ value: 'recurring_problem', label: 'Recurring problem' },
-	{ value: 'reflection', label: 'Reflection' }
-];
+/** The kinds of memory in the order they are offered. */
+export const MEMORY_TYPE_ORDER = [
+	'core_memory',
+	'preference',
+	'personal_goal',
+	'open_thread',
+	'project_memory',
+	'relationship_context',
+	'emotional_pattern',
+	'recurring_problem',
+	'reflection'
+] as const satisfies readonly MemoryType[];
 
-export const memoryTypeLabel = (type: string) =>
-	MEMORY_TYPE_LABELS.find(({ value }) => value === type)?.label ?? type;
+export const memoryTypeLabel = (type: string): string =>
+	(t.memoryTypes as Record<string, string>)[type] ?? type;

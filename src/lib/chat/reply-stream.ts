@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { isEmotionLabel, UNKNOWN_CONFIDENCE } from '$lib/emotion/palette';
 import { pulseForToken } from '$lib/moon/mouth';
 import { uiStore } from '$lib/stores/ui.svelte';
@@ -214,6 +215,8 @@ export interface ChatStreamHooks {
 	 */
 	updateUserMessage(updates: Partial<ChatMessage>): void;
 	tokenBatcher: ReplyTokenBatcher;
+	/** The user's message is answered again as it was, not sent or changed. */
+	sameWords?: boolean;
 	/** Runs before the start emotion is applied (send adopts server IDs here). */
 	onStart(data: StartEvent): void;
 	/** Runs after buffered tokens are flushed and before the turn goes idle. */
@@ -232,8 +235,8 @@ export async function consumeChatStream(
 	const { updateMessage, updateUserMessage, tokenBatcher } = hooks;
 	const applySafety = (raw: unknown) => {
 		const safety = parseSafety(raw);
-		// Always written, so that an edit that is no longer worrying drops the card.
-		updateUserMessage({ safety });
+		// An edit that is no longer worrying drops the card. The same words answered again never do.
+		if (safety || !hooks.sameWords) updateUserMessage({ safety });
 		if (safety) uiStore.setGentle(SAFETY_GENTLE_MS);
 	};
 
@@ -259,7 +262,7 @@ export async function consumeChatStream(
 					break;
 				case 'error':
 					if (event.safety) applySafety(event.safety);
-					hooks.onError(event.error?.message || 'MOONDAY could not complete this reply.');
+					hooks.onError(event.error?.message || t.errors.replyIncomplete);
 					return;
 			}
 		}

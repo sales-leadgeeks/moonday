@@ -13,6 +13,8 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 import { POST as chat } from '../routes/api/chat/+server';
 import { POST as createConversation } from '../routes/api/conversations/+server';
 import { DELETE as removeConversation } from '../routes/api/conversations/[id]/+server';
+import { aiRouter } from '../lib/server/ai/router';
+import { forgetJudgement } from '../lib/server/chat/recent-danger';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { createMemory, getMemory } from '../lib/server/db/queries/memories';
@@ -66,6 +68,42 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 			.from(conversations)
 			.where(eq(conversations.id, body.conversationId));
 		expect(conversation.summary ?? '').not.toContain('later thought');
+	});
+
+	it('remembers a danger that only the AI service noticed, and keeps it out of the database', async () => {
+		const guidance = () =>
+			String(
+				generateChat.mock.calls.filter(([task]) => task === 'daily_chat').at(-1)![1].messages[0]
+					.content
+			);
+		const generateChat = vi.spyOn(aiRouter, 'generateChat');
+		const worried = '[[fake:danger=self]] I gave my guitar away today.';
+		const first = await send({ message: worried });
+		expect(first.body.safety).toMatchObject({ category: 'self' });
+
+		const again = await send({
+			conversationId: first.body.conversationId,
+			message: worried,
+			reroll: true
+		});
+		expect(again.body.safety).toMatchObject({ category: 'self' });
+		expect(guidance()).toContain('The user may be at risk of harm to themselves');
+
+		await send({ conversationId: first.body.conversationId, message: 'Anyway. Good night.' });
+		expect(guidance()).toContain('A little earlier in this conversation');
+
+		// After a restart nobody remembers, so the service is asked again.
+		const other = await send({ message: worried });
+		const [, message] = await thread(other.body.conversationId);
+		forgetJudgement(message.id);
+		const later = await send({
+			conversationId: other.body.conversationId,
+			message: worried,
+			reroll: true
+		});
+		expect(later.body.safety).toMatchObject({ category: 'self' });
+		expect(JSON.stringify(await db.select().from(messages))).not.toContain('"danger"');
+		generateChat.mockRestore();
 	});
 
 	it('rerolls only the reply to the last message', async () => {

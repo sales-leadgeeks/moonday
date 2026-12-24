@@ -1,6 +1,8 @@
+import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { apiJson, apiRequest, describeError } from '$lib/api/client';
 import { buildAmplitudeEnvelope, envelopeSource } from '../moon/audioLevel';
+import { chooseVoice } from '$lib/voice/choose-voice';
 import { settingsStore } from './settings.svelte';
 import { uiStore } from './ui.svelte';
 
@@ -147,7 +149,7 @@ export class VoiceStore {
 	async startListening() {
 		this.initialize();
 		if (!this.isSupported) {
-			this.errorMessage = 'This browser cannot record microphone audio. Type your message instead.';
+			this.errorMessage = t.voice.cannotRecord;
 			return;
 		}
 		if (this.recognitionState !== 'idle') {
@@ -195,14 +197,10 @@ export class VoiceStore {
 						body: formData
 					});
 					this.transcript = String(data.text || '').trim();
-					if (!this.transcript)
-						this.errorMessage = 'No speech was detected. Try a little closer to the microphone.';
+					if (!this.transcript) this.errorMessage = t.voice.noSpeech;
 					else this.onTranscriptChange?.(this.transcript);
 				} catch (error) {
-					this.errorMessage = describeError(
-						error,
-						'MOONDAY could not reach the server to transcribe that. Please try again.'
-					);
+					this.errorMessage = describeError(error, t.voice.transcribeUnreachable);
 				} finally {
 					this.isTranscribing = false;
 				}
@@ -213,8 +211,8 @@ export class VoiceStore {
 			this.finishListening();
 			this.errorMessage =
 				e instanceof DOMException && e.name === 'NotAllowedError'
-					? 'Microphone access was denied. Allow microphone access in your browser settings, then try again.'
-					: 'Unable to start microphone recording. Check that another app is not using the microphone.';
+					? t.voice.microphoneDenied
+					: t.voice.microphoneBusy;
 		}
 	}
 
@@ -234,7 +232,8 @@ export class VoiceStore {
 		}
 	}
 
-	async speak(text: string) {
+	/** `isAutomatic` when nobody asked for this very reply to be read. */
+	async speak(text: string, { isAutomatic = false } = {}) {
 		if (!browser || !settingsStore.voiceOutputEnabled) return;
 		if (this.currentAudio && this.currentAudio.paused) {
 			try {
@@ -242,8 +241,7 @@ export class VoiceStore {
 				await this.currentAudio.play();
 				this.isSpeaking = true;
 			} catch {
-				this.errorMessage =
-					'Your browser blocked audio playback. Allow sound for this site, then try again.';
+				this.errorMessage = t.voice.playbackBlocked;
 			}
 			return;
 		}
@@ -263,7 +261,7 @@ export class VoiceStore {
 			return;
 		}
 
-		this.speakWithBrowser(cleanText, language, null);
+		this.speakWithBrowser(cleanText, language, isAutomatic);
 	}
 
 	private async playNextLocalChunk(requestId: number) {
@@ -278,7 +276,7 @@ export class VoiceStore {
 				signal: this.speechAbortController.signal
 			});
 			const audioBlob = await response.blob();
-			if (!audioBlob.size) throw new Error('Local MOONDAY voice returned no audio.');
+			if (!audioBlob.size) throw new Error(t.voice.noAudio);
 			if (requestId !== this.speechRequestId) return;
 
 			const audioUrl = URL.createObjectURL(audioBlob);
@@ -296,8 +294,7 @@ export class VoiceStore {
 			audio.onerror = () => {
 				this.finishAudioPlayback(audio);
 				this.pendingSpeechChunks = [];
-				this.errorMessage =
-					'MOONDAY could not play the locally generated audio. Check your system output device.';
+				this.errorMessage = t.voice.cannotPlay;
 			};
 			// Lip-sync: decode the same Blob offline into an amplitude envelope. Playback never
 			// waits on this, and the element itself is never routed through an AudioContext.
@@ -317,8 +314,7 @@ export class VoiceStore {
 				this.isPreparingSpeech = false;
 				this.isSpeaking = false;
 				if (error instanceof DOMException && error.name === 'NotAllowedError') {
-					this.errorMessage =
-						'Your browser blocked automatic audio. Click Speak under this reply to play the prepared local clip.';
+					this.errorMessage = t.voice.autoplayBlocked;
 					return;
 				}
 				this.finishAudioPlayback(audio);
@@ -333,18 +329,13 @@ export class VoiceStore {
 			this.isSpeaking = false;
 			this.isPreparingSpeech = false;
 			this.pendingSpeechChunks = [];
-			this.errorMessage = describeError(error, 'Local MOONDAY voice could not generate audio.');
+			this.errorMessage = describeError(error, t.voice.cannotGenerate);
 		}
 	}
 
-	private speakWithBrowser(
-		cleanText: string,
-		language: string,
-		fallbackNotice: string | null = null
-	) {
+	private speakWithBrowser(cleanText: string, language: string, isAutomatic: boolean) {
 		if (!window.speechSynthesis) {
-			this.errorMessage =
-				'Local MOONDAY voice is unavailable and this browser has no speech fallback.';
+			this.errorMessage = t.voice.noVoiceAtAll;
 			return;
 		}
 
@@ -354,40 +345,26 @@ export class VoiceStore {
 		utterance.rate = settingsStore.voiceRate;
 		utterance.pitch = 1.0;
 
-		const { localOnly } = settingsStore.offer;
-		const known = this.voices.length ? this.voices : window.speechSynthesis.getVoices();
-		// Some voices are made online, from the text they are given.
-		const voices = localOnly ? known.filter((voice) => voice.localService) : known;
-		const selectedVoice = settingsStore.voiceName
-			? voices.find((voice) => voice.name === settingsStore.voiceName)
-			: undefined;
-		const preferredVoice =
-			selectedVoice ??
-			voices.find(
-				(v) =>
-					v.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase()) &&
-					(v.name.includes('Google') ||
-						v.name.includes('Natural') ||
-						v.name.includes('Zira') ||
-						v.name.includes('Samantha'))
-			);
-		const voice =
-			preferredVoice ??
-			(localOnly
-				? voices.find((v) => v.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()))
-				: undefined);
-		if (voice) {
-			utterance.voice = voice;
-		} else if (localOnly) {
+		const voice = chooseVoice(
+			this.voices.length ? this.voices : window.speechSynthesis.getVoices(),
+			{
+				language,
+				chosenName: settingsStore.voiceName,
+				mustStay: settingsStore.staysHere,
+				isAutomatic
+			}
+		);
+		if (!voice) {
 			this.currentUtterance = null;
-			this.errorMessage =
-				'MOONDAY stays on this machine, and this device has no voice of its own for this language.';
+			// Nobody asked, so there is nothing to explain.
+			if (!isAutomatic) this.errorMessage = t.voice.noLocalVoice;
 			return;
 		}
+		utterance.voice = voice;
 
 		utterance.onstart = () => {
 			this.isSpeaking = true;
-			this.errorMessage = fallbackNotice;
+			this.errorMessage = null;
 		};
 
 		// Word boundaries drive the moon's mouth. Speaking state itself is bridged from
@@ -408,7 +385,7 @@ export class VoiceStore {
 			if (this.currentUtterance === utterance) this.currentUtterance = null;
 			// These are expected when a new response, manual stop, or message send interrupts speech.
 			if (event.error === 'canceled' || event.error === 'interrupted') return;
-			this.errorMessage = `MOONDAY could not play speech (${event.error || 'unknown error'}). Check your system output device and browser voice support.`;
+			this.errorMessage = t.voice.cannotSpeak(event.error || '?');
 		};
 
 		window.speechSynthesis.speak(utterance);

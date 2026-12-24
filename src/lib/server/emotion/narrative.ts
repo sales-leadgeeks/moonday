@@ -5,8 +5,8 @@
  * user "has": every template must pass `matchesDiagnosticLanguage`
  * (asserted in `src/tests/emotion.summarize.test.ts`).
  */
-
-export const SPARSE_NARRATIVE = 'Not enough check-ins this week to say much yet.';
+import { formatDate, formatList, t } from '$lib/i18n';
+import { say } from '$lib/server/messages';
 
 /** Fewer data points than this takes the sparse branch. */
 export const MIN_NARRATIVE_POINTS = 3;
@@ -19,59 +19,33 @@ export type NarrativeInput = {
 	notableShifts: { date: string; from: number; to: number; change: number }[];
 };
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 /** Weekday name of a `YYYY-MM-DD` date, read in UTC like `startOfWeek`. */
 export function weekdayName(date: string): string {
-	return WEEKDAYS[new Date(`${date}T00:00:00.000Z`).getUTCDay()] ?? date;
+	const day = new Date(`${date}T00:00:00.000Z`);
+	return Number.isNaN(day.getTime()) ? date : formatDate(day, { weekday: 'long', timeZone: 'UTC' });
 }
 
-function joinLabels(labels: string[]): string {
-	if (labels.length <= 1) return labels[0] ?? '';
-	return `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
-}
-
-function toneOf(average: number): string {
-	if (average >= 1.5) return 'on the lighter side';
-	if (average <= -1.5) return 'on the heavier side';
-	return 'somewhere around the middle';
-}
+const feelingOf = (label: string): string =>
+	(t.emotions as Record<string, string>)[label.toLowerCase()] ?? label;
 
 export function buildEmotionNarrative(input: NarrativeInput): string {
-	if (input.dataPoints < MIN_NARRATIVE_POINTS || input.averageMood === null) {
-		return SPARSE_NARRATIVE;
-	}
+	if (input.dataPoints < MIN_NARRATIVE_POINTS || input.averageMood === null) return say.week.sparse;
 
 	const sentences: string[] = [];
-	const labels = input.topEmotions.map((emotion) => emotion.label.toLowerCase());
-	if (labels.length) {
-		sentences.push(
-			`Your check-ins leaned toward ${joinLabels(labels)}, with the overall tone ${toneOf(input.averageMood)}.`
-		);
-	} else {
-		sentences.push(`Your check-ins sat ${toneOf(input.averageMood)} this week.`);
-	}
-
+	const feelings = input.topEmotions.map(({ label }) => feelingOf(label).toLowerCase());
+	sentences.push(
+		feelings.length
+			? say.week.leaned(formatList(feelings, 'and'), input.averageMood)
+			: say.week.sat(input.averageMood)
+	);
 	if (input.delta !== null) {
-		if (Math.abs(input.delta) < 0.5) {
-			sentences.push('Compared with last week, things seemed about the same.');
-		} else if (input.delta > 0) {
-			sentences.push('Compared with last week, things seemed a little lighter.');
-		} else {
-			sentences.push('Compared with last week, things seemed a little heavier.');
-		}
+		if (Math.abs(input.delta) < 0.5) sentences.push(say.week.same);
+		else sentences.push(input.delta > 0 ? say.week.lighter : say.week.heavier);
 	}
-
-	const biggest = [...input.notableShifts].sort(
+	const [biggest] = [...input.notableShifts].sort(
 		(a, b) => Math.abs(b.change) - Math.abs(a.change)
-	)[0];
-	if (biggest) {
-		const direction = biggest.change > 0 ? 'lighter' : 'heavier';
-		sentences.push(
-			`A noticeable shift around ${weekdayName(biggest.date)}, when the day felt ${direction} than the one before.`
-		);
-	}
-
-	sentences.push('This is a pattern in what you logged, not a diagnosis.');
+	);
+	if (biggest) sentences.push(say.week.shift(weekdayName(biggest.date), biggest.change > 0));
+	sentences.push(say.week.notADiagnosis);
 	return sentences.join(' ');
 }

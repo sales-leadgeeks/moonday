@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { ApiError, apiRoute } from '$lib/server/http';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
@@ -47,15 +48,11 @@ export const POST = apiRoute(
 		} catch {
 			logWarn('speech.local_relay_unavailable', { route: '/api/speech', operation: 'relay' });
 			throw timeout.aborted
-				? new ApiError(
-						504,
-						'LOCAL_TTS_TIMEOUT',
-						'Local MOONDAY voice is still generating audio. Try a shorter reply or increase KOKORO_TTS_TIMEOUT_MS.'
-					)
-				: new ApiError(503, 'LOCAL_TTS_UNAVAILABLE', 'Local MOONDAY voice is unavailable.');
+				? new ApiError(504, 'LOCAL_TTS_TIMEOUT', say.refusals.speechTimeout)
+				: new ApiError(503, 'LOCAL_TTS_UNAVAILABLE', say.refusals.speechUnavailable);
 		}
 		if (!response.ok) {
-			throw new ApiError(502, 'LOCAL_TTS_FAILED', 'Local MOONDAY voice could not generate audio.');
+			throw new ApiError(502, 'LOCAL_TTS_FAILED', say.refusals.speechFailed);
 		}
 		return new Response(response.body, {
 			headers: {

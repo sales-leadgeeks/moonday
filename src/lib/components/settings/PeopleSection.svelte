@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -37,13 +38,13 @@
 	}
 	onMount(() => {
 		load().catch((error) => {
-			status = { text: describeError(error, 'The accounts could not be loaded.'), failed: true };
+			status = { text: describeError(error, t.settings.accountsNotLoaded), failed: true };
 		});
 	});
 
 	const isLongEnough = (value: string) => {
 		if (value.length >= MIN_PASSWORD_LENGTH) return true;
-		status = { text: `Use at least ${MIN_PASSWORD_LENGTH} characters.`, failed: true };
+		status = { text: t.common.useAtLeast(MIN_PASSWORD_LENGTH), failed: true };
 		return false;
 	};
 
@@ -58,8 +59,8 @@
 			}));
 			username = '';
 			password = '';
-			return `${name} can sign in now. Give them the password in person.`;
-		}, 'The account was not created.');
+			return t.settings.accountReady(name);
+		}, t.settings.accountNotCreated);
 	}
 
 	function reset(event: SubmitEvent) {
@@ -73,8 +74,8 @@
 			});
 			resetting = null;
 			resetPassword = '';
-			return `${member.username} can sign in with the new password and then chooses their own.`;
-		}, 'The password was not changed.');
+			return t.settings.newPasswordReady(member.username);
+		}, t.settings.otherPasswordNotChanged);
 	}
 
 	function remove() {
@@ -83,15 +84,14 @@
 		void attempt(async () => {
 			await apiSend(`/api/accounts/${member.userId}`, { method: 'DELETE' });
 			await load();
-			return `${member.username} was removed.`;
-		}, 'The account was not removed.');
+			return t.settings.wasRemoved(member.username);
+		}, t.settings.accountNotRemoved);
 	}
 </script>
 
-<SettingsSection bind:open title="People">
+<SettingsSection bind:open title={t.settings.peopleTitle}>
 	<p class="text-xs text-slate-gray">
-		Everyone has their own MOONDAY, and nothing here shows you what anyone writes. A password you
-		give out only opens the page where they choose their own.
+		{t.settings.peopleIntro}
 	</p>
 
 	{#if accounts}
@@ -102,7 +102,8 @@
 						<p class="min-w-0 text-sm font-semibold break-all text-soft-white">
 							{account.username}
 							{#if account.role === 'owner'}
-								<span class="ml-1 text-xs font-medium text-cyan-glow">you, the owner</span>
+								<span class="ml-1 text-xs font-medium text-cyan-glow">{t.settings.youTheOwner}</span
+								>
 							{/if}
 						</p>
 						{#if account.role === 'member'}
@@ -115,9 +116,9 @@
 										resetPassword = '';
 									}}
 									aria-expanded={resetting?.userId === account.userId}
-									aria-label="New password for {account.username}"
+									aria-label={t.settings.newPasswordFor(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver transition-colors hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-									>New password</button
+									>{t.settings.newPassword}</button
 								>
 								<button
 									type="button"
@@ -126,9 +127,9 @@
 										removing = account;
 										removeOpen = true;
 									}}
-									aria-label="Remove {account.username}"
+									aria-label={t.settings.removeSomeone(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-									>Remove</button
+									>{t.common.remove}</button
 								>
 							</div>
 						{/if}
@@ -137,8 +138,8 @@
 						<form onsubmit={reset} class="mt-3 space-y-3">
 							<PasswordField
 								bind:value={resetPassword}
-								label="New password for {account.username}"
-								hint="They are signed out everywhere and choose their own the next time they sign in."
+								label={t.settings.newPasswordFor(account.username)}
+								hint={t.settings.newPasswordHint}
 								autocomplete="new-password"
 								disabled={busy}
 							/>
@@ -146,7 +147,7 @@
 								type="submit"
 								disabled={busy || !resetPassword}
 								class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-								>Set password</button
+								>{t.settings.setPassword}</button
 							>
 						</form>
 					{/if}
@@ -156,9 +157,9 @@
 	{/if}
 
 	<form onsubmit={add} class="space-y-3 border-t border-border-subtle pt-4">
-		<h3 class="text-xs font-bold text-soft-white">Add someone</h3>
+		<h3 class="text-xs font-bold text-soft-white">{t.settings.addSomeone}</h3>
 		<label class="block text-xs font-semibold text-pale-silver">
-			Name
+			{t.common.name}
 			<input
 				bind:value={username}
 				autocomplete="off"
@@ -173,8 +174,8 @@
 		<p id="people-name-hint" class="text-xs text-slate-gray">{USERNAME_HINT}</p>
 		<PasswordField
 			bind:value={password}
-			label="First password"
-			hint="They choose their own when they first sign in."
+			label={t.settings.firstPassword}
+			hint={t.settings.firstPasswordHint}
 			autocomplete="new-password"
 			disabled={busy}
 		/>
@@ -182,7 +183,7 @@
 			type="submit"
 			disabled={busy || !username || !password}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>Add account</button
+			>{t.settings.addAccount}</button
 		>
 	</form>
 	<p
@@ -197,9 +198,9 @@
 
 <Dialog
 	bind:open={removeOpen}
-	title="Remove {removing?.username}?"
-	description="Their account goes, and with it every conversation, memory, check-in and reflection they have here. It cannot be undone. They can download a backup first."
+	title={t.settings.removeTitle(removing?.username ?? '')}
+	description={t.settings.removeDescription}
 	variant="destructive"
-	confirmLabel="Remove account and data"
+	confirmLabel={t.settings.removeConfirm}
 	onconfirm={remove}
 />

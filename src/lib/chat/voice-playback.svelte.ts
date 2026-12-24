@@ -33,7 +33,7 @@ export function createVoicePlayback() {
 			settingsStore.voiceOutputEnabled
 		) {
 			lastSpokenAssistantId = latestAssistant.id;
-			voiceStore.speak(latestAssistant.content);
+			void voiceStore.speak(latestAssistant.content, { isAutomatic: true });
 		}
 	});
 }

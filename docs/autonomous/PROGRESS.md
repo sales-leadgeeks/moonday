@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-End of phase 4: independent review of migrations 0016 to 0022, the prompts and what leaves the machine; then 5.1.
+4.12 (findings about the data), then 5.2.
 
 ## Environment notes
 
@@ -241,9 +241,43 @@ End of phase 4: independent review of migrations 0016 to 0022, the prompts and w
     could be switched on for services that ignore it; the microphone recorded even when nothing could transcribe.
   - Not measured: a real Ollama and a real local model. There is neither in this environment.
 
+- [x] 4.11 Findings of the independent review of phase 4 (security and privacy)
+  - Danger that only the AI service noticed is remembered for a retry, a reroll and the next turns: in the
+    server's memory for twelve hours, never in the database. After a restart the service is asked again.
+  - Text pasted into "Bring something you saw" is quoted line by line, so the model gets it fenced like any
+    other foreign text, also later in the conversation, and no address in it can be opened.
+  - With a local default, no message, photo or link goes to a service nobody chose; the privacy page now says
+    what a photo, a link, an own character and an online service chosen for one message really bring along.
+  - The choice of a service is forgotten at sign-out. A local model that is gone is not replaced; MOONDAY asks.
+  - Nothing is written into the browser's storage for the next person once somebody has signed out. Found
+    because a browser test failed once.
+  - An online browser voice speaks only when the user picked it or asked for that reply to be read.
+  - Local-only: the database host is the one the driver really uses (`PGHOST`), "local" is a list of private
+    networks, and the lint rule knows every spelling of the modules that open connections.
+  - Members get no extra guesses at a password; the given password cannot be kept; the terminal, `stream: false`
+    and the character preview show the way to help as well.
+- [ ] 4.12 Findings of the independent review of phase 4 (data)
+  - [ ] Merging a backup fails for good when a memory's source message was edited away
+  - [ ] Editing a message deletes memories the user approved (against ADR 0013)
+  - [ ] The recap loses messages: after a branch, an edit inside it, a restore or the upgrade; when the budget is
+        raised above 200 messages; with very long messages
+  - [ ] Restoring on a new installation turns every built-in character into the default one
+  - [ ] The pattern finder blocks the server for seconds on a lot of text
+  - [ ] The luck test takes days for independent; moods and topics come in stretches
+  - [ ] Deleting a conversation can deadlock with a reply or recap being stored (PostgreSQL)
+  - [ ] An edit can race with the recap; an old "Update" can overwrite a newer memory
+  - [ ] Damaged characters in a backup; duplicates when merging under another user; outdated documents
+
 ### Phase 5: Experience
 
-- [ ] 5.1 Interface translation (English, Indonesian)
+- [x] 5.1 Interface translation (English, Indonesian)
+  - Every text has both languages next to each other in `src/lib/i18n/messages/` and `src/lib/server/messages/`;
+    a missing one is a type error. No new dependency.
+  - The language is the one chosen in this browser (Settings, sign-in page), or else what the browser asks for.
+    The server already writes the page in it. The terminal client stays English.
+  - A test reads every component and finds text that is not in the messages, texts that are the same in both
+    languages, and texts read before the language of a request is known.
+  - Not verified: whether the Indonesian sounds right to somebody who grew up with it.
 - [ ] 5.2 Search and command palette
 - [ ] 5.3 Journal: free writing, drafts, calendar, timeline, links
   - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
@@ -317,6 +351,11 @@ End of phase 4: independent review of migrations 0016 to 0022, the prompts and w
 - 2026-12-24: Without a choice of their own, people get whoever `DEFAULT_AI_PROVIDER` names, with the usual
   fallback. A choice saved earlier is kept unless it is "Groq", which everybody had without choosing.
 
+- 2026-12-24: The interface language belongs to the browser, in a cookie, like the theme. It is not synced:
+  a shared account on two devices may well be read in two languages.
+- 2026-12-24: Titles, reflections and greetings are stored in the language they were written in and are not
+  translated later. They are the user's data by then.
+
 ## Blocked
 
 Nothing yet.
@@ -326,4 +365,6 @@ Nothing yet.
 - **CI does not run.** The repository is a fork, and GitHub holds Actions on forks until the owner
   enables them in the Actions tab (Actions → "I understand my workflows, go ahead and enable them").
   Until then every CI step is run locally against PostgreSQL 16 with the CI environment.
+- A native reader for the Indonesian texts (`src/lib/i18n/messages/`, `src/lib/server/messages/`,
+  `src/lib/reflections/guides-id.ts`, `src/lib/safety/copy.ts`), above all those about safety.
 - Smoke tests with real provider keys, and with a real Ollama (`docs/local-ai.md`).

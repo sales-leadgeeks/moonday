@@ -1,7 +1,8 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
 import * as schema from './schema';
 import { aiProviderLogs, responseFeedback } from './schema';
-import { RESPONSE_FEEDBACK_LABELS, type ResponseFeedbackType } from '../../types/feedback';
+import { feedback } from '../../i18n/messages/kinds';
+import type { ResponseFeedbackType } from '../../types/feedback';
 import { safeErrorMessage } from '../security/redaction';
 import { createDatabase } from './connect';
 
@@ -69,8 +70,7 @@ async function report() {
 			console.log('  No feedback recorded in this window.');
 		} else {
 			for (const row of byType) {
-				const label =
-					RESPONSE_FEEDBACK_LABELS[row.feedbackType as ResponseFeedbackType] ?? row.feedbackType;
+				const label = feedback[row.feedbackType as ResponseFeedbackType]?.en ?? row.feedbackType;
 				console.log(
 					`  ${label.padEnd(16)} ${String(row.count).padStart(4)}  ${pct(row.count, feedbackTotal)}  ${bar(row.count, feedbackTotal)}`
 				);

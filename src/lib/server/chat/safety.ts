@@ -1,6 +1,7 @@
 import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
 import { detectResponseLanguage } from '../prompts';
 import type { ChatTurnSafety } from './events';
+import { judgementOf } from './recent-danger';
 
 /**
  * What the crisis check means for a reply. The browser runs the rules itself, so the support card appears
@@ -54,12 +55,12 @@ export function evaluateTurnSafety(userText: string, danger?: CrisisCategory): T
 export function withSafetyGuidance(
 	systemPrompt: string,
 	turnSafety: TurnSafety | null,
-	history: ReadonlyArray<{ role: string; content: string }> = []
+	history: ReadonlyArray<{ id?: string; role: string; content: string }> = []
 ): string {
 	if (turnSafety) return `${systemPrompt}\n\n${turnSafety.guidance}`;
 	const wasInDanger = history
 		.filter(({ role }) => role === 'user')
 		.slice(-REMEMBERED_MESSAGES - 1)
-		.some(({ content }) => detectCrisisSignals(content));
+		.some(({ id, content }) => (id && judgementOf(id)) || detectCrisisSignals(content));
 	return wasInDanger ? `${systemPrompt}\n\n${FOLLOW_UP_GUIDANCE}` : systemPrompt;
 }

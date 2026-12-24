@@ -38,6 +38,15 @@ ${words.filter(Boolean).join('\n')}
 </${boundary}>`;
 }
 
+/**
+ * What the user quotes in a message, line by line with ">", somebody else wrote. `co-viewer-payload.ts` puts
+ * pasted posts that way, and it stays recognizable in the stored conversation.
+ */
+export const fenceQuotes = (message: string): string =>
+	message.replace(/^>.*(?:\n>.*)*/gm, (lines) =>
+		quoteUntrusted('something the user saw', lines.replace(/^> ?/gm, ''))
+	);
+
 /** The part of a message that the user wrote. */
 export const withoutUntrusted = (text: string) => text.replace(FENCED, '');
 

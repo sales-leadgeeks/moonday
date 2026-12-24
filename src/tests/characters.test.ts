@@ -10,7 +10,7 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 	)
 );
 
-import { BUILTIN_CHARACTERS, BUILTIN_KEYS, BUILTIN_LIST } from '../lib/characters/builtin';
+import { BUILTIN_CHARACTERS, BUILTIN_KEYS, builtinList } from '../lib/characters/builtin';
 import { CHARACTER_LIMITS, TRAITS } from '../lib/characters/types';
 import { PERSONA_MODIFIERS } from '../lib/moon/expressions';
 import { aiRouter } from '../lib/server/ai/router';
@@ -42,7 +42,7 @@ describe('built-in characters', () => {
 			expect(Object.keys(character.traits).sort()).toEqual([...TRAITS].sort());
 			expect(character.guide.length).toBeLessThanOrEqual(CHARACTER_LIMITS.guide);
 		}
-		expect(BUILTIN_LIST.map(({ id, isCustom }) => [id, isCustom])).toEqual(
+		expect(builtinList().map(({ id, isCustom }) => [id, isCustom])).toEqual(
 			BUILTIN_KEYS.map((key) => [key, false])
 		);
 	});

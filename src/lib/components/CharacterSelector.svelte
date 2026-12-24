@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-svelte';
 	import { resolve } from '$app/paths';
@@ -18,7 +19,7 @@
 	function select(character: Character) {
 		const changed = characterStore.activeId !== character.id;
 		characterStore.selectCharacter(character.id);
-		if (changed) uiStore.setNotice(`${character.name} is now your companion.`);
+		if (changed) uiStore.setNotice(t.characters.nowCompanion(character.name));
 		onSelect?.(character.id);
 	}
 
@@ -26,17 +27,17 @@
 		if (!toDelete) return;
 		try {
 			await characterStore.remove(toDelete.id);
-			uiStore.setNotice(`${toDelete.name} is gone.`);
+			uiStore.setNotice(t.characters.isGone(toDelete.name));
 		} catch (error) {
-			uiStore.setNotice(describeError(error, 'The character could not be deleted.'), 'error');
+			uiStore.setNotice(describeError(error, t.characters.notDeleted), 'error');
 		}
 	}
 
 	const SHOWN: Array<{ trait: Trait; label: string; color: string }> = [
-		{ trait: 'warmth', label: 'Emotional Warmth', color: 'text-yellow-200' },
-		{ trait: 'humor', label: 'Humor Level', color: 'text-cyan-400' },
-		{ trait: 'sarcasm', label: 'Sarcasm Level', color: 'text-soft-red' },
-		{ trait: 'moralDirectness', label: 'Moral Directness', color: 'text-violet-glow' }
+		{ trait: 'warmth', label: t.characters.warmth, color: 'text-yellow-200' },
+		{ trait: 'humor', label: t.characters.humor, color: 'text-cyan-400' },
+		{ trait: 'sarcasm', label: t.characters.sarcasm, color: 'text-soft-red' },
+		{ trait: 'moralDirectness', label: t.characters.candor, color: 'text-violet-glow' }
 	];
 	/** Traits go to ten; five dots are easier to take in. */
 	const dots = (value: number) => Math.round(value / 2);
@@ -67,13 +68,13 @@
 									class="inline-flex shrink-0 items-center gap-1 rounded-full bg-moon-amber px-2 py-0.5 text-xs font-bold text-deep-navy"
 								>
 									<Check size={12} strokeWidth={3} aria-hidden="true" />
-									<span>Selected</span>
+									<span>{t.common.selected}</span>
 								</span>
 							{/if}
 						</span>
 						<span
 							class="shrink-0 rounded border border-slate-gray/10 bg-deep-navy/50 px-2 py-0.5 text-xs font-semibold tracking-wider text-slate-gray uppercase"
-							>{character.mood ?? 'yours'}</span
+							>{character.mood ?? t.characters.yours}</span
 						>
 					</span>
 					<span class="mb-4 flex-1 text-sm leading-relaxed text-pale-silver"
@@ -89,7 +90,7 @@
 								<span class={color} aria-hidden="true"
 									>{'●'.repeat(level)}{'○'.repeat(5 - level)}</span
 								>
-								<span class="sr-only">{level} of 5</span>
+								<span class="sr-only">{t.characters.levelOf(level)}</span>
 							</span>
 						{/each}
 					</span>
@@ -99,9 +100,10 @@
 						<a
 							href={resolve('/(app)/settings/characters/[ref]', { ref: character.id })}
 							class={actionClass}
-							aria-label="Edit {character.name}"
+							aria-label={t.characters.editNamed(character.name)}
 						>
-							<Pencil size={14} aria-hidden="true" /> Edit
+							<Pencil size={14} aria-hidden="true" />
+							{t.common.edit}
 						</a>
 					{/if}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved; the query is appended -->
@@ -110,9 +112,10 @@
 							ref: 'new'
 						})}?from={encodeURIComponent(character.id)}"
 						class={actionClass}
-						aria-label="Make your own from {character.name}"
+						aria-label={t.characters.makeOwnFromNamed(character.name)}
 					>
-						<Copy size={14} aria-hidden="true" /> Make your own from this
+						<Copy size={14} aria-hidden="true" />
+						{t.characters.makeOwnFrom}
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{#if character.isCustom}
@@ -123,9 +126,10 @@
 								confirmOpen = true;
 							}}
 							class="{actionClass} hover:text-soft-red"
-							aria-label="Delete {character.name}"
+							aria-label={t.characters.deleteNamed(character.name)}
 						>
-							<Trash2 size={14} aria-hidden="true" /> Delete
+							<Trash2 size={14} aria-hidden="true" />
+							{t.common.delete}
 						</button>
 					{/if}
 				</div>
@@ -136,15 +140,16 @@
 		href={resolve('/(app)/settings/characters/[ref]', { ref: 'new' })}
 		class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"
 	>
-		<Plus size={16} aria-hidden="true" /> Create a character
+		<Plus size={16} aria-hidden="true" />
+		{t.characters.create}
 	</a>
 </div>
 
 <Dialog
 	bind:open={confirmOpen}
-	title="Delete {toDelete?.name ?? 'this character'}?"
-	description="Conversations with them stay and go on with Friendly MOONDAY."
+	title={t.characters.deleteTitle(toDelete?.name ?? t.characters.thisOne)}
+	description={t.characters.deleteDescription}
 	variant="destructive"
-	confirmLabel="Delete"
+	confirmLabel={t.common.delete}
 	onconfirm={remove}
 />

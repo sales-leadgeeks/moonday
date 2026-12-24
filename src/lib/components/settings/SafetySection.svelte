@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	let { open = $bindable(false) } = $props<{ open?: boolean }>();
 </script>
 
-<SettingsSection bind:open id="safety" title="Safety">
+<SettingsSection bind:open id="safety" title={t.settings.safetyTitle}>
 	<label class="block text-xs text-slate-gray" for="local-emergency-number"
-		>Local emergency number</label
+		>{t.settings.emergencyNumber}</label
 	>
 	<input
 		id="local-emergency-number"
@@ -21,16 +22,15 @@
 		class="w-full p-3 text-sm bg-surface-raised border border-border-subtle rounded-xl text-soft-white focus:outline-none focus:ring-2 focus:ring-violet-glow/50 focus:border-violet-glow transition-all"
 	/>
 	<p class="text-xs text-slate-gray">
-		Shown on the support card if MOONDAY notices you might be in danger. Leave empty to show generic
-		wording.
+		{t.settings.emergencyNumberNote}
 	</p>
 	<p class="text-xs text-slate-gray">
-		Until you set a number, MOONDAY shows a general message instead of guessing one for your region.
+		{t.settings.emergencyNumberUnset}
 	</p>
 	<a
 		class="inline-block text-xs text-violet-glow underline underline-offset-2"
 		href="https://findahelpline.com"
 		target="_blank"
-		rel="noopener noreferrer">Find a helpline in your country (findahelpline.com)</a
+		rel="noopener noreferrer">{t.settings.findHelpline}</a
 	>
 </SettingsSection>

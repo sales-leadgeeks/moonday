@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { createHash, randomBytes } from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
@@ -50,7 +51,7 @@ export async function startSession(
 		verifiedHash
 	);
 	if (!session) {
-		throw new ApiError(401, 'WRONG_CREDENTIALS', 'That name and password do not match.');
+		throw new ApiError(401, 'WRONG_CREDENTIALS', say.refusals.wrongCredentials);
 	}
 	if (previous) await deleteSessionByToken(hashToken(previous));
 	setCookie(event, token, expiresAt);

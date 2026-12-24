@@ -8,6 +8,11 @@ import ts from 'typescript-eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+/** What could open a connection without anybody noticing, in both spellings. */
+const OUTGOING_MODULES = ['net', 'tls', 'http', 'https', 'http2', 'dgram', 'undici'].flatMap(
+	(name) => [name, `node:${name}`]
+);
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
@@ -52,6 +57,10 @@ export default defineConfig(
 				'error',
 				{ name: 'fetch', message: 'Use outboundFetch from $lib/server/net/outbound.' },
 				{
+					name: 'EventSource',
+					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+				},
+				{
 					name: 'WebSocket',
 					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
 				}
@@ -74,15 +83,22 @@ export default defineConfig(
 					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
 				}
 			],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: `ImportExpression[source.value=/^(node:)?(${OUTGOING_MODULES.filter((name) => !name.startsWith('node:')).join('|')})$/]`,
+					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+				}
+			],
 			'no-restricted-imports': [
 				'error',
 				{
-					paths: ['node:http', 'node:https', 'node:http2', 'node:tls', 'node:dgram', 'undici'].map(
-						(name) => ({
-							name,
-							message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
-						})
-					)
+					paths: OUTGOING_MODULES.map((name) => ({
+						name,
+						// Looking at an address opens nothing.
+						...(name.endsWith('net') ? { allowImportNames: ['isIP', 'isIPv4', 'isIPv6'] } : {}),
+						message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+					}))
 				}
 			]
 		}

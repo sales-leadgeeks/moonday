@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { getConfig } from '../config';
 import { getRuntimeEnvironment } from '../config/runtime';
-import { isPublicAddress } from './public-address';
+import { isPrivateAddress } from './public-address';
 
 /**
  * The only way out. Every request this server makes on its own goes through `outboundFetch` (a lint rule
@@ -33,24 +33,26 @@ export function assertNotLocalOnly(feature: string): void {
 /** This machine or a private network. A name counts only if everything it resolves to does. */
 export async function isLocalHost(host: string): Promise<boolean> {
 	const name = host.replace(/^\[|\]$/g, '');
-	if (isIP(name)) return !isPublicAddress(name);
+	if (isIP(name)) return isPrivateAddress(name);
 	try {
 		const addresses = await lookup(name, { all: true });
-		return addresses.length > 0 && addresses.every(({ address }) => !isPublicAddress(address));
+		return addresses.length > 0 && addresses.every(({ address }) => isPrivateAddress(address));
 	} catch {
 		return false;
 	}
 }
 
-/** A database elsewhere would receive everything MOONDAY keeps. Without a host it is a socket on this machine. */
-export async function assertLocalDatabase(connectionString: string): Promise<void> {
+/** A database elsewhere would receive everything MOONDAY keeps. */
+export async function assertLocalDatabase(hosts: readonly string[]): Promise<void> {
 	if (!isLocalOnly()) return;
-	const { hostname } = new URL(connectionString);
-	if (!hostname || (await isLocalHost(hostname))) return;
-	throw new LocalOnlyError(
-		hostname,
-		`MOONDAY_LOCAL_ONLY is on, but DATABASE_URL points to ${hostname}, which is not on this machine or network.`
-	);
+	for (const host of hosts) {
+		// A path is a socket on this machine.
+		if (host.startsWith('/') || (await isLocalHost(host))) continue;
+		throw new LocalOnlyError(
+			host,
+			`MOONDAY_LOCAL_ONLY is on, but the database is at ${host}, which is not on this machine or network.`
+		);
+	}
 }
 
 /**

@@ -168,6 +168,14 @@ Each of these is small and single-purpose; the directory names are broader than 
   restoring are `db/queries/export.ts` and `restore.ts`; a new table with user data belongs in all three and in
   `OWNED_TABLES` (`db/queries/user-data.ts`). See `docs/adr/0011-restorable-backups.md`
 
+### Languages
+
+Every text a person sees is in English and Indonesian: `t.chat.sendMessage` from `$lib/i18n` for the interface,
+`say.refusals.nameTaken` from `$lib/server/messages` for what only the server says. Both languages of a text stand
+next to each other; add both. On the server the language belongs to the request (`src/hooks.server.ts`), so read a
+text inside a function, never into a constant of a module: route failures and Zod messages take `() => say.…`.
+Dates and lists go through `formatDate` and `formatList`. `src/tests/i18n.test.ts` finds what was forgotten.
+
 ### Client
 
 Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `character`, `chat`, `memory`,

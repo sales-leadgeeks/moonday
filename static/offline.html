@@ -138,6 +138,19 @@
 			<h1>You're offline</h1>
 			<p>MOONDAY needs the local server running. Your data stays on this machine.</p>
 			<button type="button" onclick="location.reload()">Retry</button>
+			<script>
+				// The language the user chose, or else that of the browser; see src/lib/i18n/locale.ts.
+				(function () {
+					var chosen = /(?:^|; )moonday_language=(\w+)/.exec(document.cookie);
+					if ((chosen ? chosen[1] : navigator.language.slice(0, 2)) !== 'id') return;
+					document.documentElement.lang = 'id';
+					document.title = 'MOONDAY - Luring';
+					document.querySelector('h1').textContent = 'Kamu sedang luring';
+					document.querySelector('p').textContent =
+						'MOONDAY membutuhkan server lokalnya berjalan. Datamu tetap di mesin ini.';
+					document.querySelector('button').textContent = 'Coba lagi';
+				})();
+			</script>
 		</main>
 	</body>
 </html>

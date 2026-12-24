@@ -1,4 +1,5 @@
-const DEFAULT_TITLE = 'New Reflection';
+import { say, SERVER_MESSAGES } from '$lib/server/messages';
+
 const MAX_TITLE_LENGTH = 64;
 
 const LEADING_REQUEST_PATTERNS = [
@@ -28,7 +29,7 @@ export function conversationTitleFromMessage(message: string) {
 	}
 
 	title = title.replace(/[.!?,;:]+$/g, '').trim();
-	if (!title) return DEFAULT_TITLE;
+	if (!title) return say.written.newConversation;
 
 	title = title.charAt(0).toLocaleUpperCase() + title.slice(1);
 	return compactAtWordBoundary(title, MAX_TITLE_LENGTH);
@@ -72,8 +73,18 @@ User: ${JSON.stringify(compact(userMessage, 1000))}
 Assistant: ${JSON.stringify(compact(assistantMessage, 1600))}`;
 }
 
+/**
+ * Titles that nobody chose: today's in every language, and those that earlier releases gave. A title that only
+ * begins like one of them is the user's.
+ */
+const PLACEHOLDERS = new Set([
+	...Object.values(SERVER_MESSAGES.written.newConversation),
+	'New Reflection',
+	...['Friendly', 'Calm', 'Sarcastic', 'Mentor', 'Silent Listener', 'Minimalist'].map(
+		(name) => `Reflections with ${name} MOONDAY`
+	)
+]);
+
 /** Only automatic placeholders may be replaced; manual titles are permanent. */
-export function isAutomaticConversationTitle(title: string | null | undefined) {
-	if (!title) return true;
-	return title === DEFAULT_TITLE || /^Reflections with\s+.+/i.test(title);
-}
+export const isAutomaticConversationTitle = (title: string | null | undefined): boolean =>
+	!title || PLACEHOLDERS.has(title);

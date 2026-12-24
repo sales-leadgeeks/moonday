@@ -15,7 +15,7 @@ describe('emotion palette', () => {
 		expect(EMOTION_LABELS).toHaveLength(12);
 		for (const label of EMOTION_LABELS) {
 			const entry = EMOTION_PALETTE[label];
-			expect(entry.display.length).toBeGreaterThan(0);
+			expect(emotionDisplay(label).length).toBeGreaterThan(0);
 			expect(entry.response.length).toBeGreaterThan(0);
 			expect(entry.hex).toMatch(/^#[0-9a-f]{6}$/i);
 		}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { resolveRoute } from '$app/paths';
@@ -9,7 +10,7 @@
 	import MemoryCard from '$lib/components/memories/MemoryCard.svelte';
 	import MemoryForm from '$lib/components/memories/MemoryForm.svelte';
 	import SimilarMemories from '$lib/components/memories/SimilarMemories.svelte';
-	import { MEMORY_TYPE_LABELS, memoryTypeLabel } from '$lib/memory/labels';
+	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
 	import { isOngoingType } from '$lib/types/memory';
 	import { Plus } from 'lucide-svelte';
 
@@ -63,7 +64,7 @@
 
 	async function focusMemory(id: string) {
 		if (!memoryStore.list.some((memory) => memory.id === id)) {
-			focusStatus = 'That memory is no longer saved.';
+			focusStatus = t.memories.noLongerSaved;
 			return;
 		}
 		focusStatus = null;
@@ -164,7 +165,7 @@
 		clearAllDialogOpen = false;
 		const cleared = await memoryStore.clearAllMemories();
 		if (!cleared) {
-			uiStore.setNotice('Unable to clear saved memories. Please try again.', 'error');
+			uiStore.setNotice(t.memories.notCleared, 'error');
 		}
 	}
 </script>
@@ -204,12 +205,12 @@
 	<!-- Page Header -->
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div class="space-y-2">
-			<p class="eyebrow">Your constellation</p>
+			<p class="eyebrow">{t.memories.eyebrow}</p>
 			<h1 class="font-display text-3xl font-extrabold tracking-tight text-soft-white">
-				Things worth remembering
+				{t.memories.heading}
 			</h1>
 			<p class="text-sm text-slate-gray">
-				The useful details you chose to keep — editable, private, and never set in stone.
+				{t.memories.intro}
 			</p>
 		</div>
 		{@render constellation('hidden h-24 w-56 shrink-0 text-cyan-glow sm:block')}
@@ -243,8 +244,8 @@
 				<input
 					type="text"
 					bind:value={searchQuery}
-					placeholder="Search memories by keyword..."
-					aria-label="Search memories"
+					placeholder={t.memories.searchPlaceholder}
+					aria-label={t.memories.search}
 					class="w-full min-h-11 pl-10 pr-4 py-2.5 text-sm rounded-xl bg-deep-navy border border-slate-gray/10 text-soft-white placeholder-slate-gray focus:border-violet-glow/30 transition-all duration-300"
 				/>
 			</div>
@@ -253,13 +254,13 @@
 			<div class="w-full md:w-60">
 				<select
 					bind:value={selectedType}
-					aria-label="Filter by category"
+					aria-label={t.memories.filter}
 					class="select-dark w-full text-sm"
 				>
-					<option value="all">All categories</option>
-					<option value="ongoing">Still open: goals and threads</option>
-					{#each MEMORY_TYPE_LABELS as { value, label } (value)}
-						<option {value}>{label}</option>
+					<option value="all">{t.memories.allCategories}</option>
+					<option value="ongoing">{t.memories.stillOpen}</option>
+					{#each MEMORY_TYPE_ORDER as value (value)}
+						<option {value}>{memoryTypeLabel(value)}</option>
 					{/each}
 				</select>
 			</div>
@@ -271,13 +272,13 @@
 			role="status"
 			class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 px-4 py-3 rounded-2xl bg-soft-dark-blue border border-violet-glow/30 shadow-2xl text-sm text-pale-silver"
 		>
-			<span>Memory forgotten.</span>
+			<span>{t.memories.forgotten}</span>
 			<button
 				type="button"
 				onclick={undoDelete}
 				class="min-h-11 px-2 font-bold text-violet-glow hover:text-soft-white cursor-pointer md:min-h-8"
 			>
-				Undo
+				{t.common.undo}
 			</button>
 		</div>
 	{/if}
@@ -288,7 +289,7 @@
 			class="ambient-panel space-y-4 rounded-3xl p-5 shadow-xl md:p-6"
 		>
 			<h2 id="add-memory" class="text-sm font-bold text-soft-white">
-				What should MOONDAY remember?
+				{t.memories.whatToRemember}
 			</h2>
 			<MemoryForm
 				initial={{
@@ -312,7 +313,8 @@
 			onclick={() => (isAdding = true)}
 			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"
 		>
-			<Plus size={16} aria-hidden="true" /> Add something yourself
+			<Plus size={16} aria-hidden="true" />
+			{t.memories.addYourself}
 		</button>
 	{/if}
 
@@ -334,25 +336,23 @@
 			>
 				{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
 				{#if selectedType === 'ongoing' && !searchQuery.trim()}
-					<p class="text-sm font-semibold text-pale-silver">Nothing is waiting.</p>
+					<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
 					<p class="text-sm max-w-sm mx-auto mt-1">
-						A goal, or something you want to be asked about, can go here. MOONDAY may bring one up
-						on a new day.
+						{t.memories.nothingWaitingNote}
 					</p>
 				{:else if searchQuery.trim() || selectedType !== 'all'}
-					<p class="text-sm font-semibold text-pale-silver">No memories matched your search.</p>
-					<p class="text-sm max-w-sm mx-auto mt-1">Try a different word or category.</p>
+					<p class="text-sm font-semibold text-pale-silver">{t.memories.noMatch}</p>
+					<p class="text-sm max-w-sm mx-auto mt-1">{t.memories.noMatchNote}</p>
 				{:else}
-					<p class="text-sm font-semibold text-pale-silver">Nothing saved yet.</p>
+					<p class="text-sm font-semibold text-pale-silver">{t.memories.none}</p>
 					<p class="text-sm max-w-sm mx-auto mt-1">
-						While you chat, MOONDAY may suggest a memory. Each one waits for your approval, and
-						anything saved can be edited or forgotten here.
+						{t.memories.noneNote}
 					</p>
 					<a
 						href={resolveRoute('/chat')}
 						class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
 					>
-						Go to chat
+						{t.memories.goToChat}
 					</a>
 				{/if}
 			</div>
@@ -364,38 +364,40 @@
 			class="space-y-2 border-t border-soft-red/15 pt-6"
 			aria-labelledby="memories-danger-zone"
 		>
-			<h2 id="memories-danger-zone" class="text-sm font-bold text-soft-red/90">Danger zone</h2>
+			<h2 id="memories-danger-zone" class="text-sm font-bold text-soft-red/90">
+				{t.memories.dangerZone}
+			</h2>
 			<p class="text-sm text-slate-gray">
-				Forget everything MOONDAY has saved. Your conversations stay as they are.
+				{t.memories.forgetEverything}
 			</p>
 			<button
 				type="button"
 				onclick={promptClearAll}
 				class="-mx-2 min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-soft-red/80 underline-offset-4 hover:text-soft-red hover:underline md:min-h-9"
 			>
-				Clear all memories
+				{t.memories.clearAll}
 			</button>
 		</section>
 	{/if}
 
 	<Dialog
 		bind:open={deleteDialogOpen}
-		title="Forget this memory?"
+		title={t.memories.forgetTitle}
 		description={memoryToDelete
-			? `MOONDAY will forget "${memoryToDelete.title}" and stop using this context in future conversations.`
-			: 'MOONDAY will stop using this context in future conversations.'}
+			? t.memories.forgetDescription(memoryToDelete.title)
+			: t.memories.forgetDescriptionShort}
 		variant="destructive"
-		confirmLabel="Forget"
+		confirmLabel={t.memories.forgetConfirm}
 		onconfirm={confirmDelete}
 		oncancel={cancelDelete}
 	/>
 
 	<Dialog
 		bind:open={clearAllDialogOpen}
-		title="Forget every saved memory?"
-		description="This cannot be undone. Your conversations will not be deleted."
+		title={t.memories.clearTitle}
+		description={t.memories.clearDescription}
 		variant="destructive"
-		confirmLabel="Clear all"
+		confirmLabel={t.memories.clearConfirm}
 		onconfirm={confirmClearAll}
 	/>
 </div>

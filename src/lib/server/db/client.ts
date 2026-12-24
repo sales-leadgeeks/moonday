@@ -24,8 +24,6 @@ if (!connectionString) {
 // notices stay visible for the web app and scripts.
 const quiet = env.MOONDAY_CLI === '1';
 
-if (!building && !isPgliteUrl(connectionString)) await assertLocalDatabase(connectionString);
-
 // Postgres opens synchronously and never applies migrations here. A `pglite:` URL opens an
 // in-process database that brings its own schema up to date (opt out with
 // MOONDAY_PGLITE_AUTO_MIGRATE=0); during `vite build` it is a mock that opens nothing.
@@ -38,6 +36,8 @@ const handle: DatabaseHandle = isPgliteUrl(connectionString)
 				autoMigrate: env.MOONDAY_PGLITE_AUTO_MIGRATE !== '0'
 			})
 	: createPostgresDatabase(connectionString, { schema, quiet });
+
+if (!building && handle.hosts) await assertLocalDatabase(handle.hosts);
 
 export const db: MoondayDatabase = handle.db;
 export const databaseKind: DatabaseKind = handle.kind;

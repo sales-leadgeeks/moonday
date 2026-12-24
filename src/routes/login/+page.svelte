@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
+	import LanguageSelect from '$lib/components/LanguageSelect.svelte';
 	import { describeError } from '$lib/api/client';
 	import { onMount, untrack } from 'svelte';
 	import { changePassword, signIn } from '$lib/auth/session';
@@ -27,7 +29,7 @@
 		try {
 			await work();
 		} catch (reason) {
-			error = describeError(reason, 'MOONDAY could not be reached. Is it running?');
+			error = describeError(reason, t.login.unreachable);
 			if (!mustChoose) password = '';
 		} finally {
 			isWorking = false;
@@ -47,7 +49,7 @@
 	const choose = (event: SubmitEvent) =>
 		step(event, async () => {
 			if (newPassword.length < MIN_PASSWORD_LENGTH) {
-				error = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+				error = t.common.useAtLeast(MIN_PASSWORD_LENGTH);
 				return;
 			}
 			await changePassword(password, newPassword);
@@ -56,7 +58,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in · MOONDAY</title>
+	<title>{t.login.pageTitle}</title>
 </svelte:head>
 
 <main
@@ -67,25 +69,24 @@
 			<AvatarMoonStatic />
 		</div>
 		<h1 class="font-display text-center text-2xl font-bold">
-			{mustChoose ? 'One more step' : 'Welcome back'}
+			{mustChoose ? t.login.oneMoreStep : t.login.welcomeBack}
 		</h1>
 
 		{#if mustChoose}
 			<p class="mt-3 text-center text-sm text-pale-silver">
-				Somebody else chose your password. Choose one that only you know, then everything here is
-				yours.
+				{t.login.chooseYourOwn}
 			</p>
 			<form onsubmit={choose} class="mt-6 space-y-4">
 				<PasswordField
 					bind:value={password}
-					label="The password you were given"
+					label={t.login.givenPassword}
 					autocomplete="current-password"
 					disabled={isWorking}
 				/>
 				<PasswordField
 					bind:value={newPassword}
-					label="Your own password"
-					hint="At least {MIN_PASSWORD_LENGTH} characters. A few unrelated words work well."
+					label={t.login.ownPassword}
+					hint={t.common.passwordHint(MIN_PASSWORD_LENGTH)}
 					autocomplete="new-password"
 					disabled={isWorking}
 				/>
@@ -96,13 +97,13 @@
 					type="submit"
 					disabled={isWorking || !password || !newPassword}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
-					>{isWorking ? 'Saving…' : 'Save and continue'}</button
+					>{isWorking ? t.common.saving : t.login.saveAndContinue}</button
 				>
 			</form>
 		{:else if data.hasOwner}
 			<form onsubmit={submit} class="mt-6 space-y-4">
 				<label class="block text-xs font-semibold text-pale-silver">
-					Name
+					{t.common.name}
 					<input
 						bind:value={username}
 						name="username"
@@ -115,7 +116,7 @@
 					/>
 				</label>
 				<label class="block text-xs font-semibold text-pale-silver">
-					Password
+					{t.login.password}
 					<input
 						bind:value={password}
 						type="password"
@@ -133,18 +134,18 @@
 					type="submit"
 					disabled={isWorking}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
-					>{isWorking ? 'Signing in…' : 'Sign in'}</button
+					>{isWorking ? t.login.signingIn : t.login.signIn}</button
 				>
 			</form>
 			<p class="mt-5 text-center text-xs text-slate-gray">
-				Lost your password? The owner of this MOONDAY can give you a new one.
+				{t.login.lostPassword}
 			</p>
 		{:else}
 			<p class="mt-4 text-center text-sm text-pale-silver">
-				This MOONDAY asks people to sign in, but nobody has a password yet.
+				{t.login.nobodyHasPassword}
 			</p>
 			<p class="mt-3 text-center text-sm text-slate-gray">
-				On the machine it runs on, use this command and choose one. Then reload this page.
+				{t.login.useThisCommand}
 			</p>
 			<code
 				class="mt-4 block rounded-xl border border-slate-gray/15 bg-deep-navy/60 px-3 py-2 text-center text-xs text-cyan-glow"
@@ -152,4 +153,8 @@
 			>
 		{/if}
 	</div>
+	<label class="mx-auto mt-6 block w-full max-w-sm text-xs text-slate-gray" for="login-language">
+		{t.settings.language}
+		<LanguageSelect id="login-language" />
+	</label>
 </main>

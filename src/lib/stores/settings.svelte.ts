@@ -1,6 +1,8 @@
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
-import type { ProviderName } from '$lib/config/provider-defaults';
+import { isStillTheSamePerson } from '$lib/auth/person';
+import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
+import { currentLocale, type Locale } from '$lib/i18n';
 import type { AiOffer } from '$lib/types/ai';
 import { deleteStoredData } from '$lib/settings/privacy';
 import { reloadOtherTabs } from '$lib/tabs';
@@ -40,6 +42,7 @@ function readStorage(key: string): string | null {
 }
 
 function writeStorage(key: string, value: unknown) {
+	if (!isStillTheSamePerson()) return;
 	try {
 		localStorage.setItem(key, JSON.stringify(value));
 	} catch {
@@ -51,13 +54,31 @@ export class SettingsStore {
 	/** What this installation offers; the layout of the signed-in pages fills it in. */
 	offer = $state.raw<AiOffer>({ localOnly: false, usual: null, providers: [], dictation: false });
 	chosenProvider = $state<ProviderName | null>(null);
-	/** The user's choice, as long as it can be had here. Otherwise the server decides. */
-	provider = $derived(this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name);
+	/** The local model was chosen, so that the words stay here, and it is no longer set up. */
+	isLocalModelGone = $derived(
+		this.chosenProvider === LOCAL_PROVIDER &&
+			!this.offer.providers.some(({ name }) => name === LOCAL_PROVIDER)
+	);
+	/**
+	 * The user's choice, as long as it can be had here. Otherwise the server decides, except for the local
+	 * model: then no answer is better than one from a service the user did not want.
+	 */
+	provider = $derived(
+		this.isLocalModelGone
+			? LOCAL_PROVIDER
+			: this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name
+	);
 	/** Who will answer the next message, if all goes well. */
 	answering = $derived(
 		this.offer.providers.find(({ name }) => name === (this.provider ?? this.offer.usual))
 	);
+	/** Nothing the user or MOONDAY says may be sent to an online service. */
+	staysHere = $derived(this.offer.localOnly || this.answering?.name === LOCAL_PROVIDER);
 	responseLanguage = $state<'auto' | 'en' | 'id'>('auto');
+	/** For the words that matter most: the language the user wants to be answered in, if they chose one. */
+	supportLanguage = $derived<Locale>(
+		this.responseLanguage === 'auto' ? currentLocale() : this.responseLanguage
+	);
 	voiceInputEnabled = $state<boolean>(true);
 	voiceOutputEnabled = $state<boolean>(true);
 	voiceRate = $state<number>(1.15);
@@ -116,7 +137,7 @@ export class SettingsStore {
 			// Auto save settings when changed
 			$effect.root(() => {
 				$effect(() => {
-					localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(serializeSettings(this)));
+					writeStorage(SETTINGS_STORAGE_KEY, serializeSettings(this));
 				});
 			});
 

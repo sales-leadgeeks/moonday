@@ -25,6 +25,8 @@ export type MoondayDatabase = PgDatabase<PgQueryResultHKT, MoondaySchema>;
 export type DatabaseKind = 'postgres' | 'pglite';
 
 export interface DatabaseHandle {
+	/** Where it is, if that is not this process. */
+	hosts?: readonly string[];
 	db: MoondayDatabase;
 	kind: DatabaseKind;
 	close(options?: { timeout?: number }): Promise<void>;
@@ -58,6 +60,10 @@ export function createPostgresDatabase(
 	return {
 		db: db as unknown as MoondayDatabase,
 		kind: 'postgres',
+		// What the driver made of the URL and of PGHOST. It connects with the first query.
+		get hosts() {
+			return [client.options.path || client.options.host].flat();
+		},
 		close: (closeOptions) => client.end(closeOptions),
 		migrate: (migrationsFolder) =>
 			migratePostgres(db as Parameters<typeof migratePostgres>[0], { migrationsFolder })

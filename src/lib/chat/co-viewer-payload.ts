@@ -1,3 +1,4 @@
+import { formatList, t } from '$lib/i18n';
 import { CO_VIEWER_MODES, type CoViewerMode } from '$lib/types/co-viewer';
 import type { ImageAttachment, UrlContext } from '$lib/types/multimodal';
 
@@ -22,22 +23,33 @@ export interface CoViewerPayload {
 export const MAX_CHAT_MESSAGE_LENGTH = 5000;
 
 function textPrefix(mode: CoViewerMode): string {
-	return `I brought something I saw online. Please ${mode.replaceAll('_', ' ')} on it:\n\n`;
+	return `${t.coViewing.brought} ${t.coViewing[`${mode}_ask`]}\n\n`;
 }
+
+/** Every line marked as quoted, so that it never passes for something the user said. */
+const asQuote = (text: string) =>
+	text
+		.split(/\r\n|[\n\r\u2028\u2029]/)
+		.map((line) => `> ${line}`)
+		.join('\n');
+
+/** Room for the marks in front of the lines. */
+const QUOTE_MARKS_LENGTH = 300;
 
 /**
  * The longest pasted text that still fits the chat message limit once the
  * longest mode prefix is added.
  */
-export const CO_VIEWER_MAX_CONTENT_LENGTH =
-	MAX_CHAT_MESSAGE_LENGTH - Math.max(...CO_VIEWER_MODES.map((mode) => textPrefix(mode).length));
+export const coViewerMaxContentLength = () =>
+	MAX_CHAT_MESSAGE_LENGTH -
+	QUOTE_MARKS_LENGTH -
+	Math.max(...CO_VIEWER_MODES.map((mode) => textPrefix(mode).length));
 
 function attachmentPhrase(imageCount: number, hasLink: boolean): string {
 	const parts: string[] = [];
-	if (imageCount === 1) parts.push('a screenshot');
-	if (imageCount > 1) parts.push(`${imageCount} screenshots`);
-	if (hasLink) parts.push('a link');
-	return parts.join(' and ');
+	if (imageCount > 0) parts.push(t.coViewing.screenshots(imageCount));
+	if (hasLink) parts.push(t.coViewing.aLink);
+	return formatList(parts, 'and');
 }
 
 /**
@@ -51,15 +63,14 @@ export function buildCoViewerPayload({
 	images,
 	urlContext
 }: CoViewerSubmission): CoViewerPayload | null {
-	const text = content.trim().slice(0, CO_VIEWER_MAX_CONTENT_LENGTH);
+	const text = content.trim().slice(0, coViewerMaxContentLength());
 	const hasLink = Boolean(urlContext);
 	if (!text && !images.length && !hasLink) return null;
 
-	const modeLabel = mode.replaceAll('_', ' ');
 	const shared = attachmentPhrase(images.length, hasLink);
 	const message = text
-		? `${textPrefix(mode)}${text}`
-		: `I brought something I saw online (${shared}). Please ${modeLabel} on it.`;
+		? `${textPrefix(mode)}${asQuote(text)}`.slice(0, MAX_CHAT_MESSAGE_LENGTH)
+		: `${t.coViewing.broughtAttached(shared)} ${t.coViewing[`${mode}_ask`]}`;
 
 	return {
 		message,

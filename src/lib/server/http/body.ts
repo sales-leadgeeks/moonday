@@ -1,9 +1,10 @@
+import { say } from '$lib/server/messages';
 import { ApiError } from './errors';
 
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024;
 
 function tooLarge(): ApiError {
-	return new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Payload is too large.');
+	return new ApiError(413, 'PAYLOAD_TOO_LARGE', say.refusals.payloadTooLarge);
 }
 
 /** Rejects by the declared length before anything is read. */
@@ -32,7 +33,7 @@ export async function readLimitedText(request: Request, maxBytes: number): Promi
 	} catch (error) {
 		void reader.cancel().catch(() => {});
 		if (error instanceof ApiError) throw error;
-		throw new ApiError(400, 'BAD_REQUEST', 'The request body could not be read.');
+		throw new ApiError(400, 'BAD_REQUEST', say.refusals.bodyUnreadable);
 	}
 }
 
@@ -43,11 +44,11 @@ export async function readJsonBody(
 	const text = await readLimitedText(request, maxBytes);
 	if (!text.trim()) {
 		if (optional) return {};
-		throw new ApiError(400, 'BAD_REQUEST', 'The request body is empty.');
+		throw new ApiError(400, 'BAD_REQUEST', say.refusals.bodyEmpty);
 	}
 	try {
 		return JSON.parse(text);
 	} catch {
-		throw new ApiError(400, 'MALFORMED_JSON', 'The request body is not valid JSON.');
+		throw new ApiError(400, 'MALFORMED_JSON', say.refusals.bodyNotJson);
 	}
 }

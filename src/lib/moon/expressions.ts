@@ -307,13 +307,6 @@ export const EMOTIONS: Record<EmotionLabel, EmotionExpression> = {
 	}
 };
 
-export const ACTIVITIES: Record<MoonActivity, { label: string; color: string }> = {
-	idle: { label: 'Idle', color: '#a9beb9' },
-	listening: { label: 'Listening', color: '#5fd3e8' },
-	thinking: { label: 'Thinking', color: '#8b7bdd' },
-	speaking: { label: 'Speaking', color: '#f5d48f' }
-};
-
 export interface MoonTargets {
 	params: MoonParams;
 	glowRgb: Rgb;

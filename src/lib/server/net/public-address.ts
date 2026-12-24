@@ -34,8 +34,8 @@ function parseIPv4(address: string): number | null {
 	return value;
 }
 
-function isPublicIPv4(value: number): boolean {
-	return !BLOCKED_IPV4.some(([base, prefix]) => {
+function isWithin(value: number, ranges: ReadonlyArray<[base: string, prefix: number]>): boolean {
+	return ranges.some(([base, prefix]) => {
 		const size = 2 ** (32 - prefix);
 		return Math.floor(value / size) === Math.floor(parseIPv4(base)! / size);
 	});
@@ -76,8 +76,38 @@ function isPublicIPv6(groups: number[]): boolean {
 
 export function isPublicAddress(address: string): boolean {
 	const ipv4 = parseIPv4(address);
-	if (ipv4 !== null) return isPublicIPv4(ipv4);
+	if (ipv4 !== null) return !isWithin(ipv4, BLOCKED_IPV4);
 	// A zone (`fe80::1%eth0`) only exists on local links, and does not parse here.
 	const ipv6 = parseIPv6(address);
 	return ipv6 !== null && isPublicIPv6(ipv6);
+}
+
+/** This machine, home and company networks, and Tailscale. */
+const PRIVATE_IPV4: ReadonlyArray<[base: string, prefix: number]> = [
+	['0.0.0.0', 32],
+	['10.0.0.0', 8],
+	['100.64.0.0', 10],
+	['127.0.0.0', 8],
+	['169.254.0.0', 16],
+	['172.16.0.0', 12],
+	['192.168.0.0', 16]
+];
+
+/**
+ * Decides whether an address surely belongs to this machine or a private network. Not the opposite of
+ * `isPublicAddress`: both say no when they are not sure, because each guards something else.
+ */
+export function isPrivateAddress(address: string): boolean {
+	const ipv4 = parseIPv4(address);
+	if (ipv4 !== null) return isWithin(ipv4, PRIVATE_IPV4);
+	const groups = parseIPv6(address);
+	if (groups === null) return false;
+	const [first] = groups;
+	// ::ffff:192.168.0.1 is an IPv4 address in another spelling.
+	if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+		return isWithin(groups[6] * 0x10000 + groups[7], PRIVATE_IPV4);
+	}
+	const isThisMachine = groups.slice(0, 7).every((group) => group === 0) && groups[7] <= 1;
+	// fc00::/7 and fe80::/10
+	return isThisMachine || first >> 9 === 0b1111110 || first >> 6 === 0b1111111010;
 }

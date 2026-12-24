@@ -2,6 +2,8 @@ import type { CrisisCategory } from '../../safety/crisis';
 import type { EmotionLabel } from './classify';
 
 export type EmotionAnalysis = {
+	/** Nobody was asked: a few words decided. Whether there is danger is then unknown, not ruled out. */
+	isGuess?: boolean;
 	primaryEmotion: EmotionLabel;
 	secondaryEmotion?: EmotionLabel;
 	moodScore: number;

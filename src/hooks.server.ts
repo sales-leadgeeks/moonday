@@ -1,8 +1,10 @@
 import { building, dev } from '$app/environment';
 import { error, redirect, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
+import { chooseLocale, LOCALE_COOKIE } from '$lib/i18n/locale';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
+import { inLocale } from '$lib/server/locale';
 import { errorResponse, failureResponse } from '$lib/server/http/errors';
 import { logError } from '$lib/server/logging';
 import { applySecurityHeaders } from '$lib/server/security/headers';
@@ -128,7 +130,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const response = (await turnAwayStrangers(event)) ?? (await resolve(event));
-	applySecurityHeaders(response, ORIGIN);
-	return response;
+	const locale = chooseLocale(
+		event.cookies.get(LOCALE_COOKIE),
+		event.request.headers.get('accept-language')
+	);
+	return inLocale(locale, async () => {
+		const response =
+			(await turnAwayStrangers(event)) ??
+			(await resolve(event, {
+				transformPageChunk: ({ html }) => html.replace('%moonday.lang%', locale)
+			}));
+		applySecurityHeaders(response, ORIGIN);
+		return response;
+	});
 };

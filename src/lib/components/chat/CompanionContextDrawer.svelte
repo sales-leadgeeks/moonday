@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { resolveRoute } from '$app/paths';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
@@ -30,13 +31,13 @@
 		<div
 			class="flex justify-between items-center pb-4 border-b border-slate-gray/10 mb-6 select-none"
 		>
-			<h3 class="font-display font-bold text-soft-white text-md">Companion context</h3>
+			<h3 class="font-display font-bold text-soft-white text-md">{t.chat.companionContext}</h3>
 			<button
 				type="button"
 				onclick={() => (open = false)}
 				class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9"
-				title="Close companion context"
-				aria-label="Close companion context"
+				title={t.chat.closeCompanionContext}
+				aria-label={t.chat.closeCompanionContext}
 			>
 				<X size={18} aria-hidden="true" />
 			</button>
@@ -49,10 +50,10 @@
 				<div
 					class="flex items-center justify-between text-xs font-bold text-slate-gray uppercase tracking-wider"
 				>
-					<span>Saved Memories ({memoryStore.list.length})</span>
+					<span>{t.chat.savedMemories(memoryStore.list.length)}</span>
 					<a
 						href={resolveRoute('/memories')}
-						class="text-xs text-cyan-glow hover:underline normal-case">Manage</a
+						class="text-xs text-cyan-glow hover:underline normal-case">{t.common.manage}</a
 					>
 				</div>
 
@@ -76,8 +77,7 @@
 						<div
 							class="rounded-xl border border-dashed border-slate-gray/10 bg-deep-navy/35 p-3 py-6 text-center text-xs text-slate-gray"
 						>
-							No memories saved for review yet. When MOONDAY notices something worth keeping, it
-							asks you first.
+							{t.chat.noMemoriesYet}
 						</div>
 					{/each}
 				</div>
@@ -92,7 +92,7 @@
 				<div class="space-y-1 md:hidden">
 					<label
 						class="block text-xs font-semibold text-slate-gray uppercase tracking-wider"
-						for="response-language-drawer">Response language</label
+						for="response-language-drawer">{t.chat.responseLanguage}</label
 					>
 					<select
 						id="response-language-drawer"
@@ -103,23 +103,23 @@
 							)}
 						class="select-dark min-h-11 w-full py-1 text-xs"
 					>
-						<option value="auto">Auto language</option>
-						<option value="en">English</option>
-						<option value="id">Bahasa Indonesia</option>
+						<option value="auto">{t.chat.autoLanguage}</option>
+						<option value="en">{t.common.english}</option>
+						<option value="id">{t.common.indonesian}</option>
 					</select>
 				</div>
 
 				<!-- Quick companion info -->
 				<div class="space-y-1">
 					<p class="block text-xs font-semibold text-slate-gray uppercase tracking-wider">
-						Active companion
+						{t.chat.activeCompanion}
 					</p>
 					<div
 						class="p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl flex items-center justify-between"
 					>
 						<span class="text-xs font-bold text-pale-silver">{activeCompanionName}</span>
 						<a href={resolveRoute('/settings')} class="text-xs text-cyan-glow hover:underline"
-							>Change</a
+							>{t.common.change}</a
 						>
 					</div>
 				</div>
@@ -129,13 +129,11 @@
 					class="flex items-center justify-between p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl"
 				>
 					<div class="flex flex-col">
-						<span class="text-xs font-semibold text-pale-silver"
-							>Suggest memories from this chat</span
-						>
+						<span class="text-xs font-semibold text-pale-silver">{t.chat.suggestFromThisChat}</span>
 						<span class="text-xs text-slate-gray"
 							>{activeConv?.memoryExtractionEnabled === false
-								? 'Off: nothing from this chat is suggested'
-								: 'Suggest memories for your review'}</span
+								? t.chat.suggestFromThisChatOff
+								: t.chat.suggestFromThisChatOn}</span
 						>
 					</div>
 					<button
@@ -145,7 +143,7 @@
 								activeConv.id,
 								activeConv.memoryExtractionEnabled === false
 							)}
-						aria-label="Toggle memories for this conversation"
+						aria-label={t.chat.toggleMemories}
 						aria-pressed={activeConv?.memoryExtractionEnabled !== false}
 						disabled={!activeConv}
 						class="w-9 h-5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
@@ -168,7 +166,7 @@
 				onclick={onClearChat}
 				class="w-full py-2 px-3 border border-soft-red/20 text-soft-red/80 hover:bg-soft-red/10 rounded-xl text-xs font-semibold transition-all duration-300 cursor-pointer"
 			>
-				Clear Chat History
+				{t.chat.clearHistory}
 			</button>
 		</div>
 	</div>

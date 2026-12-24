@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onDestroy, onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -83,10 +84,10 @@
 	);
 
 	const starterPrompts = [
-		'Unload what is on my mind.',
-		'Help me plan one small next step.',
-		'Help me reflect on today.',
-		'I just want you to listen.'
+		t.chat.starterUnload,
+		t.chat.starterPlan,
+		t.chat.starterReflect,
+		t.chat.starterListen
 	];
 
 	function isPreferredContinuityTime() {
@@ -170,10 +171,10 @@
 	}) {
 		multimodalOpen = false;
 		const description = context.videos.length
-			? 'I shared a video for context.'
+			? t.chat.sharedVideo
 			: context.images.length
-				? `I shared ${context.images.length === 1 ? 'an image' : `${context.images.length} images`} for context.`
-				: 'I shared a link preview for context.';
+				? t.chat.sharedImages(context.images.length)
+				: t.chat.sharedLink;
 		await chatStore.sendMessage(description, {
 			doNotRemember: true,
 			images: context.images,
@@ -208,7 +209,7 @@
 	{#if historyPanelOpen}
 		<aside
 			class="ambient-panel hidden min-h-0 w-[280px] flex-shrink-0 overflow-hidden rounded-[2rem] xl:block"
-			aria-label="Conversation history"
+			aria-label={t.chat.history}
 		>
 			<ConversationHistory onSelect={handleSelectChat} />
 		</aside>
@@ -300,10 +301,10 @@
 
 <Dialog
 	bind:open={clearChatDialogOpen}
-	title="Clear chat history?"
-	description="This will delete the messages in this conversation. Your saved memories will not be affected."
+	title={t.chat.clearTitle}
+	description={t.chat.clearDescription}
 	variant="destructive"
-	confirmLabel="Clear chat"
+	confirmLabel={t.chat.clearConfirm}
 	onconfirm={async () => {
 		if (activeConv) await chatStore.deleteConversation(activeConv.id);
 		drawerOpen = false;

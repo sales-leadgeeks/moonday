@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
 import { apiJson, apiSend, describeError } from '$lib/api/client';
@@ -41,10 +42,7 @@ export class MemoryStore {
 			this.loaded = true;
 			return true;
 		} catch (error) {
-			uiStore.setNotice(
-				describeError(error, 'Could not reach the server, so your memories are not shown.'),
-				'error'
-			);
+			uiStore.setNotice(describeError(error, t.errors.memoriesNotShown), 'error');
 			return false;
 		}
 	}
@@ -64,7 +62,7 @@ export class MemoryStore {
 			return true;
 		} catch (error) {
 			this.list = withoutOptimistic();
-			this.report('Memory not saved.', error);
+			this.report(t.errors.memoryNotSaved, error);
 			return false;
 		}
 	}
@@ -100,7 +98,7 @@ export class MemoryStore {
 			this.list = [saved, ...this.list.filter((memory) => memory.id !== saved.id)];
 			return true;
 		} catch (error) {
-			this.report('Memory not saved.', error);
+			this.report(t.errors.memoryNotSaved, error);
 			return false;
 		}
 	}
@@ -118,7 +116,7 @@ export class MemoryStore {
 			return true;
 		} catch (error) {
 			replace(previous);
-			this.report('Memory not updated.', error);
+			this.report(t.errors.memoryNotUpdated, error);
 			return false;
 		}
 	}
@@ -133,7 +131,7 @@ export class MemoryStore {
 			this.list = this.list.map((memory) => (memory.id === id ? updated : memory));
 			return true;
 		} catch (error) {
-			this.report('Not changed.', error);
+			this.report(t.errors.notChanged, error);
 			return false;
 		}
 	}
@@ -148,7 +146,7 @@ export class MemoryStore {
 			// Put it back rather than leaving the list disagreeing with the database,
 			// where the memory would reappear on the next load with no explanation.
 			this.list = previous;
-			this.report('Memory not deleted.', error);
+			this.report(t.errors.memoryNotDeleted, error);
 			return false;
 		}
 	}
@@ -160,7 +158,7 @@ export class MemoryStore {
 			reloadOtherTabs();
 			return true;
 		} catch (error) {
-			this.report('Memories not cleared.', error);
+			this.report(t.errors.memoriesNotCleared, error);
 			return false;
 		}
 	}
@@ -170,10 +168,7 @@ export class MemoryStore {
 	 * Saying nothing would leave the user believing that the change was kept.
 	 */
 	private report(what: string, error: unknown) {
-		uiStore.setNotice(
-			`${what} ${describeError(error, 'MOONDAY could not reach the server.')}`,
-			'error'
-		);
+		uiStore.setNotice(`${what} ${describeError(error, t.errors.noServer)}`, 'error');
 	}
 }
 

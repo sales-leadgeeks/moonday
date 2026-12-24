@@ -6,8 +6,6 @@ export interface SharedContextItem {
 	label: string;
 }
 
-export const SHARED_CONTEXT_NOTE = 'Shared for this reply only — not saved as a memory';
-
 /** Hostname of a URL, or the raw string when it does not parse. */
 export function linkHost(url: string): string {
 	try {

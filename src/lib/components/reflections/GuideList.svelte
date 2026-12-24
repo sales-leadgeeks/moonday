@@ -1,17 +1,18 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { resolve } from '$app/paths';
-	import { GUIDES } from '$lib/reflections/guides';
+	import { guides } from '$lib/reflections/guides';
 </script>
 
 <section aria-labelledby="guides-heading">
 	<h2 id="guides-heading" class="text-sm font-bold text-soft-white">
-		Reflect with a few questions
+		{t.reflect.title}
 	</h2>
 	<p class="mt-1 text-sm text-slate-gray">
-		A few minutes each. Leave whenever you like, and keep only what you want to keep.
+		{t.reflect.intro}
 	</p>
 	<ul class="mt-4 grid gap-3 sm:grid-cols-2">
-		{#each GUIDES as guide (guide.kind)}
+		{#each guides() as guide (guide.kind)}
 			<li>
 				<a
 					href={resolve('/(app)/journal/reflect/[kind]', { kind: guide.kind })}

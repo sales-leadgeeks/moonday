@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import { knownDevice } from '../auth/device';
 import { getConfig } from '../config';
@@ -52,10 +53,7 @@ export function enforceRateLimit(event: RequestEvent, name: RateLimitName): void
 
 	const { success, resetTime } = checkRateLimit(`${name}:${clientKey(event)}`, policy);
 	if (success) return;
-	throw new ApiError(
-		429,
-		'TOO_MANY_REQUESTS',
-		'That was a lot at once. Please wait a moment and try again.',
-		{ 'Retry-After': String(Math.max(1, Math.ceil((resetTime - Date.now()) / 1000))) }
-	);
+	throw new ApiError(429, 'TOO_MANY_REQUESTS', say.refusals.tooMuchAtOnce, {
+		'Retry-After': String(Math.max(1, Math.ceil((resetTime - Date.now()) / 1000)))
+	});
 }

@@ -109,13 +109,15 @@ describe('a local model through Ollama', () => {
 	});
 
 	it('says when Ollama is not running, and has the chat say it too', async () => {
-		const failure = await ask('moon-local', {}, { OLLAMA_BASE_URL: 'http://127.0.0.1:9' }).catch(
-			(error: unknown) => error
-		);
+		const failure = await ask(
+			'moon-local',
+			{},
+			{ OLLAMA_BASE_URL: 'http://someone:secret@127.0.0.1:9' }
+		).catch((error: unknown) => error);
 		expect(failure).toMatchObject({ category: 'provider_unavailable', retryable: true });
 		expect(classifyChatTurnError(failure)).toMatchObject({
 			code: 'LOCAL_MODEL_UNAVAILABLE',
-			message: 'Ollama does not answer at http://127.0.0.1:9. Is it running?'
+			message: 'Ollama does not answer at 127.0.0.1:9. Is it running?'
 		});
 	});
 

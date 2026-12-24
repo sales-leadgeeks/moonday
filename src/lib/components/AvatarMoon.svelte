@@ -1,6 +1,5 @@
 <script lang="ts" module>
 	import {
-		ACTIVITIES,
 		NUMERIC_KEYS,
 		browPath,
 		eyePath,
@@ -157,6 +156,7 @@
 		type Sparkle
 	} from '$lib/moon/expressions';
 	import { MoonSpring } from '$lib/moon/spring';
+	import { t } from '$lib/i18n';
 	import { emotionDisplay, isEmotionLabel, type EmotionLabel } from '$lib/emotion/palette';
 
 	let {
@@ -216,8 +216,8 @@
 	const compact = $derived(detail === 'compact');
 	const isDecorative = $derived(decorative ?? !isLive);
 	const title = $derived(
-		`MOONDAY moon, ${ACTIVITIES[activity].label.toLowerCase()}` +
-			(label !== 'neutral' ? `, responding to ${emotionDisplay(label).toLowerCase()}` : '')
+		t.moon.label(t.moon[activity].toLowerCase()) +
+			(label !== 'neutral' ? t.moon.respondingTo(emotionDisplay(label).toLowerCase()) : '')
 	);
 
 	// Live moons render their first frame from markup (SSR-safe) and are then driven

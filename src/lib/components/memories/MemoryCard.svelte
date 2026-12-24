@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '$lib/i18n';
 	import { Check, Pencil, RotateCcw, Trash2 } from 'lucide-svelte';
 	import { memoryTypeLabel } from '$lib/memory/labels';
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
@@ -16,7 +17,7 @@
 	const isDone = $derived(Boolean(memory.completedAt));
 	const actionClass =
 		'inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray transition-colors duration-300 cursor-pointer md:h-8 md:w-8';
-	const date = (value: string) => new Date(value).toLocaleDateString();
+	const date = (value: string) => formatDate(value);
 </script>
 
 <div
@@ -48,8 +49,8 @@
 					type="button"
 					onclick={() => (isEditing = true)}
 					class="{actionClass} hover:text-cyan-glow"
-					aria-label="Edit memory: {memory.title}"
-					title="Edit memory"
+					aria-label={t.memories.editNamed(memory.title)}
+					title={t.memories.edit}
 				>
 					<Pencil size={16} aria-hidden="true" />
 				</button>
@@ -57,8 +58,8 @@
 					type="button"
 					onclick={onForget}
 					class="{actionClass} hover:text-soft-red"
-					aria-label="Forget this memory: {memory.title}"
-					title="Forget this memory"
+					aria-label={t.memories.forgetNamed(memory.title)}
+					title={t.memories.forget}
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</button>
@@ -72,13 +73,15 @@
 			<button
 				type="button"
 				onclick={() => memoryStore.setCompleted(memory.id, !isDone)}
-				aria-label="{isDone ? 'Open again' : 'Mark as done'}: {memory.title}"
+				aria-label={isDone
+					? t.memories.openAgainNamed(memory.title)
+					: t.memories.markDoneNamed(memory.title)}
 				class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold text-cyan-glow hover:text-soft-white md:min-h-8"
 			>
 				{#if isDone}
-					<RotateCcw size={15} aria-hidden="true" /> Open again
+					<RotateCcw size={15} aria-hidden="true" /> {t.memories.openAgain}
 				{:else}
-					<Check size={16} aria-hidden="true" /> Mark as done
+					<Check size={16} aria-hidden="true" /> {t.memories.markDone}
 				{/if}
 			</button>
 		{/if}
@@ -87,15 +90,15 @@
 			class="flex flex-wrap items-center gap-2 border-t border-slate-gray/10 pt-3 text-xs tabular-nums"
 		>
 			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-glow"
-				>Importance {memory.importance}/10</span
+				>{t.memories.importance(memory.importance)}</span
 			>
 			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-glow"
-				>{Math.round(memory.confidence * 100)}% confidence</span
+				>{t.memories.confidence(Math.round(memory.confidence * 100))}</span
 			>
 			<span class="ml-auto text-slate-gray"
 				>{memory.completedAt
-					? `Done ${date(memory.completedAt)}`
-					: `Saved ${date(memory.createdAt)}`}</span
+					? t.memories.doneOn(date(memory.completedAt))
+					: t.memories.savedOn(date(memory.createdAt))}</span
 			>
 		</div>
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { apiJson, describeError } from '$lib/api/client';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { buildTrendSeries, type TrendRange } from '$lib/journal/trends';
@@ -68,9 +69,9 @@
 	let narrativeLoading = $state(false);
 
 	const trendRanges: Array<{ value: TrendRange; label: string }> = [
-		{ value: 'day', label: 'Day' },
-		{ value: 'week', label: 'Week' },
-		{ value: 'month', label: 'Month' }
+		{ value: 'day', label: t.journal.day },
+		{ value: 'week', label: t.journal.week },
+		{ value: 'month', label: t.journal.month }
 	];
 
 	onMount(async () => {
@@ -96,9 +97,9 @@
 		// Without a word, a part that did not load reads as "you have no entries".
 		const failures = [trends, saved, week].filter(({ status }) => status === 'rejected').length;
 		if (failures === 3) {
-			uiStore.setNotice('Your journal could not be loaded. Please try again in a moment.', 'error');
+			uiStore.setNotice(t.journal.notLoaded, 'error');
 		} else if (failures > 0) {
-			uiStore.setNotice('Part of your journal could not be loaded.', 'error');
+			uiStore.setNotice(t.journal.partNotLoaded, 'error');
 		}
 	});
 
@@ -114,10 +115,7 @@
 		} catch (error) {
 			// Without this the button just reverts from "Generating…" and nothing
 			// appears, which is indistinguishable from the click not registering.
-			uiStore.setNotice(
-				describeError(error, 'Could not create the weekly reflection. Please try again.'),
-				'error'
-			);
+			uiStore.setNotice(describeError(error, t.journal.weeklyFailed), 'error');
 		} finally {
 			weeklyLoading = false;
 		}
@@ -132,10 +130,7 @@
 			);
 			deeperNarrative = { text: data.narrative, source: data.source };
 		} catch (error) {
-			uiStore.setNotice(
-				describeError(error, 'Could not reflect on this week right now. Please try again.'),
-				'error'
-			);
+			uiStore.setNotice(describeError(error, t.journal.deeperFailed), 'error');
 		} finally {
 			narrativeLoading = false;
 		}
@@ -165,10 +160,7 @@
 			});
 			weekly = data.reflection;
 		} catch (error) {
-			uiStore.setNotice(
-				describeError(error, 'Could not save that response. Please try again.'),
-				'error'
-			);
+			uiStore.setNotice(describeError(error, t.journal.responseFailed), 'error');
 		}
 	}
 
@@ -183,12 +175,12 @@
 	let trendSeries = $derived.by(() => buildTrendSeries(trendsData, trendRange));
 	let trendDescription = $derived.by(() => {
 		if (trendRange === 'day') {
-			return `${trendSeries.length} individual check-in${trendSeries.length === 1 ? '' : 's'} today`;
+			return t.journal.todaysCheckIns(trendSeries.length);
 		}
 		if (trendRange === 'week') {
-			return `${trendSeries.length} logged day${trendSeries.length === 1 ? '' : 's'} this week · daily average`;
+			return t.journal.loggedDays(trendSeries.length);
 		}
-		return `${trendSeries.length} logged week${trendSeries.length === 1 ? '' : 's'} this month · weekly average`;
+		return t.journal.loggedWeeks(trendSeries.length);
 	});
 
 	// SVG Chart sizing parameters
@@ -246,22 +238,21 @@
 <div class="space-y-8 select-none">
 	<!-- Page Header -->
 	<div class="space-y-2 select-none">
-		<p class="eyebrow">Journal</p>
+		<p class="eyebrow">{t.app.navJournal}</p>
 		<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
-			Your inner weather, over time
+			{t.journal.heading}
 		</h1>
 		<p class="text-sm text-slate-gray">
-			See how your moods have moved, and read the gentle focus points MOONDAY noticed along the way.
+			{t.journal.intro}
 		</p>
 	</div>
 
 	<div class="bg-soft-dark-blue border border-violet-glow/20 rounded-3xl p-5 md:p-6 shadow-xl">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
-				<h2 class="text-sm font-bold text-soft-white">This week, tentatively</h2>
+				<h2 class="text-sm font-bold text-soft-white">{t.journal.weeklyEyebrow}</h2>
 				<p class="mt-1 text-sm text-slate-gray">
-					Built from your logged moods, daily reflections, and memories you approved. This is a
-					reflection, not a diagnosis.
+					{t.journal.weeklyNote}
 				</p>
 			</div>
 			<button
@@ -270,10 +261,10 @@
 				disabled={weeklyLoading}
 				class="min-h-11 rounded-xl bg-violet-glow px-4 text-sm font-semibold text-deep-navy disabled:opacity-50 md:min-h-9"
 				>{weeklyLoading
-					? 'Generating…'
+					? t.journal.generating
 					: weekly
-						? 'Refresh reflection'
-						: 'Generate weekly reflection'}</button
+						? t.journal.refreshWeekly
+						: t.journal.generateWeekly}</button
 			>
 		</div>
 		{#if weekly && weekly.status !== 'dismissed'}
@@ -283,66 +274,68 @@
 				</div>
 				<div class="rounded-2xl border border-slate-gray/10 p-3">
 					<p class="text-xs font-bold uppercase tracking-wide text-cyan-glow">
-						What may have helped
+						{t.journal.helped}
 					</p>
 					<p class="mt-1.5 text-pale-silver">{weekly.whatHelped}</p>
 				</div>
 				<div class="rounded-2xl border border-slate-gray/10 p-3">
 					<p class="text-xs font-bold uppercase tracking-wide text-moon-yellow">
-						What may have felt heavy
+						{t.journal.heavy}
 					</p>
 					<p class="mt-1.5 text-pale-silver">{weekly.whatFeltHeavy}</p>
 				</div>
 				<div class="rounded-2xl border border-violet-glow/20 bg-violet-glow/5 p-3 sm:col-span-2">
-					<p class="text-xs font-bold uppercase tracking-wide text-violet-glow">Suggested focus</p>
+					<p class="text-xs font-bold uppercase tracking-wide text-violet-glow">
+						{t.journal.suggestedFocus}
+					</p>
 					<p class="mt-1.5 text-pale-silver">{weekly.suggestedFocus}</p>
 				</div>
 			</div>
 			{#if weekly.correction}<p class="mt-3 text-sm text-cyan-glow">
-					Your correction: {weekly.correction}
+					{t.journal.yourCorrectionIs(weekly.correction)}
 				</p>{/if}
 			<div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
 				<button
 					type="button"
 					onclick={() => (showCorrection = !showCorrection)}
 					class="min-h-11 rounded-lg border border-slate-gray/15 px-3 text-slate-gray hover:text-pale-silver md:min-h-9"
-					>Correct this</button
+					>{t.journal.correctThis}</button
 				>
 				<button
 					type="button"
 					onclick={() => giveWeeklyFeedback('dismiss')}
 					class="min-h-11 rounded-lg px-3 text-slate-gray hover:text-soft-red md:min-h-9"
-					>Dismiss insight</button
+					>{t.journal.dismissInsight}</button
 				>
-				<span class="ml-auto text-xs text-slate-gray">Week of {formatDate(weekStart)}</span>
+				<span class="ml-auto text-xs text-slate-gray"
+					>{t.journal.weekOf(formatDate(weekStart))}</span
+				>
 			</div>
 			{#if showCorrection}
 				<div class="mt-3 flex gap-2">
 					<input
 						bind:value={correction}
 						maxlength="1000"
-						placeholder="What should MOONDAY understand differently?"
-						aria-label="Your correction"
+						placeholder={t.journal.correctionPlaceholder}
+						aria-label={t.journal.yourCorrection}
 						class="min-w-0 flex-1 rounded-xl border border-slate-gray/15 bg-deep-navy px-3 py-2 text-sm text-soft-white"
 					/><button
 						type="button"
 						onclick={() => giveWeeklyFeedback('correct')}
 						class="min-h-11 rounded-xl bg-cyan-glow px-3 text-sm font-semibold text-deep-navy md:min-h-9"
-						>Save correction</button
+						>{t.journal.saveCorrection}</button
 					>
 				</div>
 			{/if}
 		{:else if weekly?.status === 'dismissed'}
 			<p class="mt-4 text-sm text-slate-gray">
-				You dismissed this week’s reflection. You can generate a new one whenever it would be
-				useful.
+				{t.journal.weeklyDismissed}
 			</p>
 		{:else if weeklyDraft}
 			<p class="mt-4 text-sm text-slate-gray">{weeklyDraft.summary}</p>
 		{:else}
 			<p class="mt-4 text-sm text-slate-gray">
-				No weekly reflection yet. A few check-ins or conversations give MOONDAY something to reflect
-				on.
+				{t.journal.noWeekly}
 			</p>
 		{/if}
 
@@ -354,12 +347,13 @@
 			>
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<h3 id="emotional-weather-heading" class="text-sm font-bold text-soft-white">
-						Emotional weather this week
+						{t.journal.weatherThisWeek}
 					</h3>
 					{#if emotionSummary.averageMood !== null}
 						<p class="flex items-center gap-1.5 text-sm text-pale-silver">
 							<span
-								>Average mood <span class="tabular-nums font-semibold"
+								>{t.journal.averageMood}
+								<span class="tabular-nums font-semibold"
 									>{formatScore(emotionSummary.averageMood)}</span
 								></span
 							>
@@ -376,7 +370,7 @@
 				</div>
 
 				{#if emotionSummary.topEmotions.length > 0}
-					<ul aria-label="Most frequent feelings" class="mt-3 flex flex-wrap gap-2">
+					<ul aria-label={t.journal.frequentFeelings} class="mt-3 flex flex-wrap gap-2">
 						{#each emotionSummary.topEmotions as emotion (emotion.label)}
 							<li
 								class="flex items-center gap-1.5 rounded-full border border-slate-gray/15 px-2.5 py-1 text-xs font-semibold text-pale-silver"
@@ -396,13 +390,18 @@
 				{/if}
 
 				{#if emotionSummary.notableShifts.length > 0}
-					<ul aria-label="Noticeable shifts" class="mt-3 space-y-1 text-sm text-slate-gray">
+					<ul
+						aria-label={t.journal.noticeableShifts}
+						class="mt-3 space-y-1 text-sm text-slate-gray"
+					>
 						{#each emotionSummary.notableShifts as shift (shift.date)}
 							<li>
-								Around {formatDate(shift.date)}: {formatScore(shift.from)} to {formatScore(
-									shift.to
-								)},
-								{shift.change > 0 ? 'lighter' : 'heavier'} than the day before
+								{t.journal.shift(
+									formatDate(shift.date),
+									formatScore(shift.from),
+									formatScore(shift.to),
+									shift.change > 0
+								)}
 							</li>
 						{/each}
 					</ul>
@@ -413,9 +412,7 @@
 				</p>
 				{#if deeperNarrative}
 					<p class="mt-1 text-xs text-slate-gray">
-						{deeperNarrative.source === 'ai'
-							? 'Written by MOONDAY from this week’s numbers only.'
-							: 'MOONDAY kept the simple summary this time.'}
+						{deeperNarrative.source === 'ai' ? t.journal.writtenFromNumbers : t.journal.keptSimple}
 					</p>
 				{/if}
 
@@ -425,11 +422,11 @@
 						onclick={reflectDeeper}
 						disabled={narrativeLoading}
 						class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
-						>{narrativeLoading ? 'Reflecting…' : 'Reflect a little deeper'}</button
+						>{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}</button
 					>
 				</div>
 				<p class="mt-3 text-xs text-slate-gray">
-					Based on your check-ins and chat tone. A pattern, not a diagnosis.
+					{t.journal.basedOn}
 				</p>
 			</section>
 		{/if}
@@ -441,13 +438,13 @@
 	>
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
-				<h2 class="text-sm font-bold text-soft-white">Mood trend</h2>
-				<p class="text-xs text-slate-gray">{trendDescription} · −5 to 5 scale</p>
+				<h2 class="text-sm font-bold text-soft-white">{t.journal.moodTrend}</h2>
+				<p class="text-xs text-slate-gray">{t.journal.trendScale(trendDescription)}</p>
 			</div>
 
 			<div
 				class="flex rounded-xl border border-cyan-glow/10 bg-deep-navy/55 p-1"
-				aria-label="Mood trend range"
+				aria-label={t.journal.trendRange}
 			>
 				{#each trendRanges as range (range.value)}
 					<button
@@ -468,11 +465,11 @@
 		<div class="flex justify-end gap-4 text-xs text-slate-gray">
 			<div class="flex items-center gap-1.5">
 				<span class="h-2 w-2 rounded-full" style:background-color={POSITIVE_HEX}></span>
-				<span>Lighter</span>
+				<span>{t.journal.lighter}</span>
 			</div>
 			<div class="flex items-center gap-1.5">
 				<span class="h-2 w-2 rounded-full" style:background-color={NEGATIVE_HEX}></span>
-				<span>Heavier</span>
+				<span>{t.journal.heavier}</span>
 			</div>
 		</div>
 
@@ -540,12 +537,7 @@
 					<!-- Point Markers & Text Labels -->
 					{#each chartPoints as pt (pt.timestamp)}
 						<g class="group/point">
-							<title
-								>{pt.axisLabel}: {formatScore(pt.score)} mood score · {pt.count} check-in{pt.count ===
-								1
-									? ''
-									: 's'}</title
-							>
+							<title>{t.journal.trendPoint(pt.axisLabel, formatScore(pt.score), pt.count)}</title>
 							<!-- Hover expanding circle -->
 							<circle
 								cx={pt.x}
@@ -594,16 +586,16 @@
 			{:else}
 				<div class="flex h-28 flex-col items-center justify-center text-center text-slate-gray">
 					<p class="text-sm font-semibold text-pale-silver">
-						No check-ins in this {trendRange} view.
+						{t.journal[`noTrend_${trendRange}`]}
 					</p>
-					<p class="mt-0.5 text-xs">Try another range, or add a mood check-in from Home.</p>
+					<p class="mt-0.5 text-xs">{t.journal.noTrendNote}</p>
 				</div>
 			{/if}
 		</div>
 
 		{#if moonPoints.length > 0}
 			<div class="space-y-2">
-				<ol aria-label="Mood moons" class="flex flex-wrap gap-2">
+				<ol aria-label={t.journal.moodMoons} class="flex flex-wrap gap-2">
 					{#each moonPoints as pt (pt.timestamp)}
 						<li
 							class="h-6 w-6 rounded-full sm:h-7 sm:w-7"
@@ -615,12 +607,12 @@
 								class="h-full w-full"
 							/>
 							<span class="sr-only"
-								>{pt.axisLabel}: {pt.display}, score {formatScore(pt.score)}</span
+								>{t.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}</span
 							>
 						</li>
 					{/each}
 				</ol>
-				<p class="text-xs text-slate-gray">Each moon shows that day's strongest feeling.</p>
+				<p class="text-xs text-slate-gray">{t.journal.moonNote}</p>
 			</div>
 		{/if}
 	</div>
@@ -633,7 +625,7 @@
 
 	<!-- Timeline of reflections -->
 	<div class="space-y-4">
-		<h2 class="text-sm font-bold text-soft-white select-none">Daily reflections</h2>
+		<h2 class="text-sm font-bold text-soft-white select-none">{t.journal.dailyReflections}</h2>
 
 		<div class="space-y-4">
 			{#each reflections as reflection (reflection.id)}
@@ -648,7 +640,7 @@
 						<span
 							class="text-xs bg-violet-glow/10 text-violet-glow border border-violet-glow/15 px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider"
 						>
-							Reflection
+							{t.journal.reflection}
 						</span>
 					</div>
 
@@ -662,7 +654,7 @@
 						<Lightbulb size={18} class="mt-0.5 shrink-0 text-moon-yellow" aria-hidden="true" />
 						<div>
 							<span class="font-bold text-moon-yellow block text-xs uppercase tracking-wider mb-1"
-								>Suggested focus</span
+								>{t.journal.suggestedFocus}</span
 							>
 							<p class="text-soft-white leading-relaxed">{reflection.suggestedFocus}</p>
 						</div>
@@ -675,7 +667,7 @@
 						<!-- Content -->
 						<div class="space-y-1">
 							<span class="font-bold text-slate-gray uppercase text-xs tracking-wider block"
-								>Emotional summary</span
+								>{t.journal.emotionalSummary}</span
 							>
 							<p class="text-pale-silver leading-relaxed">{reflection.emotionalSummary}</p>
 						</div>
@@ -683,7 +675,7 @@
 						<!-- Content -->
 						<div class="space-y-1">
 							<span class="font-bold text-slate-gray uppercase text-xs tracking-wider block"
-								>Highlights and events</span
+								>{t.journal.highlights}</span
 							>
 							<p class="text-pale-silver leading-relaxed">{reflection.importantEvents}</p>
 						</div>
@@ -693,7 +685,7 @@
 				<div
 					class="rounded-3xl border border-dashed border-slate-gray/15 p-6 text-center text-sm text-slate-gray"
 				>
-					No daily reflections yet. Generate one after a mood check-in or a meaningful conversation.
+					{t.journal.noDaily}
 				</div>
 			{/each}
 		</div>

@@ -249,6 +249,23 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		expect((await guess('reset by hand')).status).toBe(200);
 	});
 
+	it('gives a member no extra guesses at the password of somebody else', async () => {
+		await makeAccount('mira');
+		await makeAccount('budi', 'member');
+		const statuses: number[] = [];
+		for (let round = 0; round < 3; round++) {
+			const member = await signedIn('budi');
+			for (let index = 0; index < 4; index++) {
+				const { status } = await call(signIn, 'POST', '/api/session', {
+					body: { username: 'mira', password: 'wrong words' },
+					browser: member
+				});
+				statuses.push(status);
+			}
+		}
+		expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+	});
+
 	it('does not sign anybody in with a password that is being replaced', async () => {
 		const { userId, passwordHash } = await makeAccount('mira');
 		const event = apiEvent('POST', '/api/session', undefined);
@@ -273,6 +290,13 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		});
 		expect(first.body.mustChangePassword).toBe(true);
 		const active = () => resolveSession(apiEvent('GET', '/', undefined, { cookies: browser }));
+		expect((await active())?.mustChangePassword).toBe(true);
+		// Keeping it would leave the owner with a key to it.
+		const kept = await call(changePassword, 'PUT', '/api/account/password', {
+			browser,
+			body: { current: PASSWORD, next: PASSWORD }
+		});
+		expect(kept.body.error.code).toBe('PASSWORD_UNCHANGED');
 		expect((await active())?.mustChangePassword).toBe(true);
 		await call(changePassword, 'PUT', '/api/account/password', {
 			browser,

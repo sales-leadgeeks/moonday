@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireOwner } from '$lib/server/auth/accounts';
@@ -10,7 +11,7 @@ import { ApiError, userRoute } from '$lib/server/http';
 export const GET = userRoute(
 	{
 		operation: 'accounts.list',
-		failure: { code: 'DATABASE_ERROR', message: 'The accounts could not be loaded.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.accountsNotLoaded }
 	},
 	async ({ event }) => {
 		requireOwner(event);
@@ -24,7 +25,7 @@ export const POST = userRoute(
 		operation: 'accounts.create',
 		rateLimit: 'login',
 		body: z.object({ username: usernameSchema, password: newPasswordSchema }),
-		failure: { code: 'DATABASE_ERROR', message: 'The account could not be created.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.accountNotCreated }
 	},
 	async ({ event, body }) => {
 		requireOwner(event);
@@ -34,7 +35,7 @@ export const POST = userRoute(
 			role: 'member',
 			mustChangePassword: true
 		});
-		if (!account) throw new ApiError(409, 'USERNAME_TAKEN', 'That name is already in use.');
+		if (!account) throw new ApiError(409, 'USERNAME_TAKEN', say.refusals.nameTaken);
 		return json({ accounts: await listAccounts() }, { status: 201 });
 	}
 );

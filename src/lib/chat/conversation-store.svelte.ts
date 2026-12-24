@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 import { apiJson, apiRequest, describeError, type ApiRequestOptions } from '$lib/api/client';
@@ -114,15 +115,9 @@ export class ConversationStore {
 				this.activeId = data.conversations[0].id;
 			}
 		} catch (error) {
-			console.warn('Unable to load saved conversations.', error);
+			console.warn(t.errors.conversationsNotLoaded, error);
 			this.loadFailed = true;
-			this.fail(
-				'connection',
-				describeError(
-					error,
-					'MOONDAY could not reach the server, so your saved conversations are not shown yet.'
-				)
-			);
+			this.fail('connection', describeError(error, t.errors.conversationsNotShown));
 		} finally {
 			this.isLoading = false;
 		}
@@ -198,7 +193,7 @@ export class ConversationStore {
 			this.hasOlderMessages = { ...this.hasOlderMessages, [conversationId]: page.hasMore };
 			return older.length;
 		} catch (error) {
-			this.fail('action', describeError(error, 'Unable to load earlier messages.'));
+			this.fail('action', describeError(error, t.errors.earlierNotLoaded));
 			return 0;
 		} finally {
 			this.loadingOlderConversationId = null;
@@ -224,7 +219,7 @@ export class ConversationStore {
 		this.creation ??= this.attempt(
 			'/api/conversations',
 			{ method: 'POST', body: { characterId: characterStore.activeId } },
-			'Unable to create a new conversation.',
+			t.errors.conversationNotCreated,
 			async (response) => {
 				const data = (await response.json()) as {
 					conversation: Conversation;
@@ -247,7 +242,7 @@ export class ConversationStore {
 				method: 'POST',
 				body: { sourceConversationId: this.activeId, sourceMessageId: messageId }
 			},
-			'Unable to create a conversation branch.',
+			t.errors.branchNotCreated,
 			async (response) => {
 				const data = (await response.json()) as {
 					conversation: Conversation;
@@ -273,7 +268,7 @@ export class ConversationStore {
 			await this.attempt(
 				`/api/conversations/${conversationId}/artifacts${settingsStore.provider ? `?provider=${settingsStore.provider}` : ''}`,
 				{ method: 'POST' },
-				'Unable to create a conversation summary.',
+				t.errors.summaryNotCreated,
 				async (response) => {
 					const artifacts = (await response.json()) as ConversationArtifacts;
 					if (this.activeId === conversationId) this.artifacts = artifacts;
@@ -319,7 +314,7 @@ export class ConversationStore {
 		const deleted = await this.attempt(
 			`/api/conversations/${id}`,
 			{ method: 'DELETE' },
-			'Unable to delete this conversation.',
+			t.errors.conversationNotDeleted,
 			drain
 		);
 		if (!deleted) return false;
@@ -348,14 +343,14 @@ export class ConversationStore {
 	}
 
 	updateConversationTitle(id: string, title: string) {
-		return this.updateConversation(id, { title }, 'Unable to rename this conversation.');
+		return this.updateConversation(id, { title }, t.errors.conversationNotRenamed);
 	}
 
 	setConversationMemoryExtraction(id: string, enabled: boolean) {
 		return this.updateConversation(
 			id,
 			{ memoryExtractionEnabled: enabled },
-			'Unable to update memory controls.'
+			t.errors.controlsNotUpdated
 		);
 	}
 
@@ -363,7 +358,7 @@ export class ConversationStore {
 		const saved = await this.attempt(
 			'/api/feedback',
 			{ method: 'POST', body: { messageId, feedbackType } },
-			'Unable to save feedback.',
+			t.errors.feedbackNotSaved,
 			drain
 		);
 		if (!saved) return false;
@@ -379,7 +374,7 @@ export class ConversationStore {
 		const cleared = await this.attempt(
 			'/api/feedback',
 			{ method: 'DELETE', body: { messageId } },
-			'Unable to clear feedback.',
+			t.errors.feedbackNotCleared,
 			drain
 		);
 		if (!cleared) return false;

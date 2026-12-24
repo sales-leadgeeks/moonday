@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	let {
 		value = $bindable(''),
 		label,
@@ -36,7 +37,7 @@
 			aria-pressed={visible}
 			aria-controls={id}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver transition-colors hover:border-violet-glow/50"
-			>{visible ? 'Hide' : 'Show'}</button
+			>{visible ? t.common.hide : t.common.show}</button
 		>
 	</div>
 	{#if hint}

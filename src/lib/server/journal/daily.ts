@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { aiRouter } from '../ai/router';
@@ -14,21 +15,20 @@ type ReflectionText = {
 	suggestedFocus: string;
 };
 
-const QUIET_DAY: ReflectionText = {
-	moodSummary: 'A quiet, reflective day with no logs.',
-	emotionalSummary:
-		'No mood logs or chat history were recorded today. Take some time to check in when you are ready.',
-	importantEvents: 'No recorded events or conversations.',
-	suggestedFocus: 'Take a brief moment to log how you are feeling and chat with MOONDAY.'
-};
+const quietDay = (): ReflectionText => ({
+	moodSummary: say.written.quietDayMood,
+	emotionalSummary: say.written.quietDaySummary,
+	importantEvents: say.written.quietDayEvents,
+	suggestedFocus: say.written.quietDayFocus
+});
 
 /** Stands in for a field the model left out, or wrote as a diagnosis. */
-const NEUTRAL: ReflectionText = {
-	moodSummary: 'Reflective state.',
-	emotionalSummary: "Processed today's updates.",
-	importantEvents: 'Conversations and mood checking.',
-	suggestedFocus: 'Continue regular check-ins.'
-};
+const neutral = (): ReflectionText => ({
+	moodSummary: say.written.neutralMood,
+	emotionalSummary: say.written.neutralSummary,
+	importantEvents: say.written.neutralEvents,
+	suggestedFocus: say.written.neutralFocus
+});
 
 const modelOutputSchema = z.object({
 	moodSummary: z.string().optional(),
@@ -66,10 +66,10 @@ function parseReflection(content: string): ReflectionText {
 	const fields = modelOutputSchema.parse(JSON.parse(json));
 	const usable = (key: keyof ReflectionText): string => {
 		const text = fields[key]?.trim();
-		if (!text) return NEUTRAL[key];
+		if (!text) return neutral()[key];
 		if (matchesDiagnosticLanguage(text)) {
 			logWarn('reflections.diagnostic_language_removed', { operation: 'parse_model_output' });
-			return NEUTRAL[key];
+			return neutral()[key];
 		}
 		return text;
 	};
@@ -90,7 +90,7 @@ export async function reflectOnDay(userId: string, date: string) {
 		getUserMessagesInRange(userId, start, end)
 	]);
 	if (moods.length === 0 && messages.length === 0) {
-		return saveDailyReflection({ userId, date, ...QUIET_DAY });
+		return saveDailyReflection({ userId, date, ...quietDay() });
 	}
 
 	const result = await aiRouter.generateChat('reflection_deep', {
@@ -118,11 +118,7 @@ ${messages.map((message) => `[${message.role}] ${message.content}`).join('\n')}`
 			provider: result.provider,
 			model: result.model
 		});
-		throw new ApiError(
-			502,
-			'AI_INVALID_RESPONSE',
-			'The reflection engine returned an invalid response format. Please try again.'
-		);
+		throw new ApiError(502, 'AI_INVALID_RESPONSE', say.refusals.reflectionUnreadable);
 	}
 	return saveDailyReflection({ userId, date, ...reflection });
 }

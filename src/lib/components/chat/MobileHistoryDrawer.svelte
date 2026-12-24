@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import { X } from 'lucide-svelte';
 
@@ -18,11 +19,11 @@
 <label
 	for="conversation-history-toggle"
 	class="absolute inset-0 z-30 hidden bg-deep-navy/70 backdrop-blur-sm peer-checked:block xl:hidden"
-	aria-label="Close conversation history"
+	aria-label={t.chat.closeHistory}
 ></label>
 <aside
 	class="absolute inset-y-0 left-0 z-40 hidden w-[min(320px,88vw)] overflow-hidden rounded-r-3xl border-r border-border-subtle shadow-2xl peer-checked:block xl:hidden"
-	aria-label="Conversation history"
+	aria-label={t.chat.history}
 >
 	<ConversationHistory {onSelect}>
 		{#snippet closeControl()}
@@ -39,8 +40,8 @@
 					}
 				}}
 				class="icon-button h-11 w-11 cursor-pointer text-slate-gray md:h-9 md:w-9"
-				title="Close conversation history"
-				aria-label="Close conversation history"
+				title={t.chat.closeHistory}
+				aria-label={t.chat.closeHistory}
 			>
 				<X size={18} aria-hidden="true" />
 			</label>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { describeCounts } from '$lib/settings/backup';
@@ -21,53 +22,52 @@
 	}> = [
 		{
 			kind: 'conversations',
-			label: 'Conversations',
+			label: t.privacy.conversations,
 			sections: ['conversations', 'messages'],
-			detail: 'What you and MOONDAY wrote, and how you rated replies.',
-			consequence: 'Memories you approved stay.'
+			detail: t.privacy.conversationsNote,
+			consequence: t.privacy.conversationsKeep
 		},
 		{
 			kind: 'memories',
-			label: 'Memories',
+			label: t.privacy.memories,
 			sections: ['memories'],
-			detail: 'Only what you approved or wrote yourself.',
-			consequence: 'MOONDAY will no longer recall any of them.'
+			detail: t.privacy.memoriesNote,
+			consequence: t.privacy.memoriesGone
 		},
 		{
 			kind: 'moodLogs',
-			label: 'Check-ins',
+			label: t.sections.moodLogs,
 			sections: ['moodLogs'],
-			detail: 'Your moods, energy, stress and notes.',
-			consequence: 'Your mood timeline starts over.'
+			detail: t.privacy.moodsNote,
+			consequence: t.privacy.moodsGone
 		},
 		{
 			kind: 'journalEntries',
-			label: 'Journal entries',
+			label: t.privacy.journalEntries,
 			sections: ['journalEntries'],
-			detail: 'What you wrote for yourself, drafts included.',
-			consequence: 'The check-ins and conversations they point to stay.'
+			detail: t.privacy.journalNote,
+			consequence: t.privacy.journalKeep
 		},
 		{
 			kind: 'reflections',
-			label: 'Reflections',
+			label: t.privacy.reflections,
 			sections: ['dailyReflections', 'weeklyReflections', 'dismissedPatterns'],
-			detail:
-				'Daily and weekly summaries, with your corrections, and which patterns you said were not you.',
-			consequence: 'The conversations and check-ins behind them stay.'
+			detail: t.privacy.reflectionsNote,
+			consequence: t.privacy.reflectionsKeep
 		},
 		{
 			kind: 'characters',
-			label: 'Your characters',
+			label: t.privacy.characters,
 			sections: ['characters'],
-			detail: 'The companions you made yourself.',
-			consequence: 'Conversations with them stay and go on with Friendly MOONDAY.'
+			detail: t.privacy.charactersNote,
+			consequence: t.characters.deleteDescription
 		},
 		{
 			kind: 'profile',
-			label: 'Profile',
+			label: t.privacy.profile,
 			sections: [],
-			detail: 'Your name, bio, occupation, how you like to be spoken to, and check-in preferences.',
-			consequence: 'MOONDAY will not know your name or your local emergency number.'
+			detail: t.privacy.profileNote,
+			consequence: t.privacy.profileGone
 		}
 	];
 
@@ -86,7 +86,7 @@
 			.map((section) => report.stored[section].since)
 			.filter((date) => date !== null)
 			.sort();
-		return oldest ? new Date(oldest).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null;
+		return oldest ? formatDate(oldest) : '';
 	};
 	const isEmpty = ({ kind, sections }: (typeof KINDS)[number]) =>
 		kind === 'profile' ? !report.hasProfile : stored(sections) === '';
@@ -99,15 +99,12 @@
 		try {
 			await deleteStoredData([kind]);
 			await ondeleted();
-			status = { text: `${label} deleted.`, failed: false };
+			status = { text: t.privacy.kindDeleted(label), failed: false };
 		} catch (error) {
 			// The request may have arrived even if the answer did not.
 			await ondeleted().catch(() => {});
 			status = {
-				text: describeError(
-					error,
-					'MOONDAY did not answer, so this may or may not have worked. What is still there is shown above.'
-				),
+				text: describeError(error, t.privacy.deleteUnclear),
 				failed: true
 			};
 		} finally {
@@ -124,11 +121,11 @@
 				<p class="mt-0.5 text-xs text-slate-gray">{item.detail}</p>
 				<p class="mt-1 text-xs text-pale-silver">
 					{#if isEmpty(item)}
-						Nothing stored
+						{t.privacy.nothingStored}
 					{:else if item.kind === 'profile'}
-						Something stored
+						{t.privacy.somethingStored}
 					{:else}
-						{stored(item.sections)}, since {since(item.sections)}
+						{t.privacy.storedSince(stored(item.sections), since(item.sections))}
 					{/if}
 				</p>
 			</div>
@@ -139,9 +136,9 @@
 					chosen = item;
 					confirmOpen = true;
 				}}
-				aria-label="Delete {item.label.toLowerCase()}"
+				aria-label={t.privacy.deleteKind(item.label.toLowerCase())}
 				class="min-h-11 shrink-0 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:border-slate-gray/15 disabled:text-slate-gray disabled:hover:bg-transparent md:min-h-9"
-				>{deleting === item.kind ? 'Deleting…' : 'Delete'}</button
+				>{deleting === item.kind ? t.privacy.deleting : t.common.delete}</button
 			>
 		</li>
 	{/each}
@@ -155,11 +152,14 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title="Delete your {chosen?.label.toLowerCase()}?"
+	title={t.privacy.deleteKindTitle(chosen?.label.toLowerCase() ?? '')}
 	description={chosen
-		? `${chosen.sections.length ? `This removes ${stored(chosen.sections)}. ` : ''}${chosen.consequence} It cannot be undone, except from a backup.`
+		? t.privacy.deleteKindDescription(
+				chosen.sections.length ? stored(chosen.sections) : '',
+				chosen.consequence
+			)
 		: undefined}
 	variant="destructive"
-	confirmLabel="Delete {chosen?.label.toLowerCase()}"
+	confirmLabel={t.privacy.deleteKind(chosen?.label.toLowerCase() ?? '')}
 	onconfirm={remove}
 />

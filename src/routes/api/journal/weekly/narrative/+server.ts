@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { userRoute } from '$lib/server/http';
 import { loadEmotionWeekSummary } from '$lib/server/journal/emotion-week';
@@ -8,7 +9,7 @@ export const POST = userRoute(
 	{
 		operation: 'journal.narrative',
 		rateLimit: 'narrative',
-		failure: { code: 'DATABASE_ERROR', message: 'Unable to load this week’s summary.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.weekNotLoaded }
 	},
 	async ({ user }) => {
 		const summary = await loadEmotionWeekSummary(user.id, startOfWeek());

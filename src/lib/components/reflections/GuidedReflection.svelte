@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -47,13 +48,10 @@
 				method: 'POST',
 				body: { kind: guide.kind, day: dayIn(localTimeZone()), title: guide.title, content: text }
 			});
-			uiStore.setNotice('Saved to your journal.');
+			uiStore.setNotice(t.reflect.saved);
 			await goto(resolve('/journal'));
 		} catch (error) {
-			uiStore.setNotice(
-				describeError(error, 'It could not be saved. Your answers are still here.'),
-				'error'
-			);
+			uiStore.setNotice(describeError(error, t.reflect.notSaved), 'error');
 		} finally {
 			isSaving = false;
 		}
@@ -61,7 +59,7 @@
 
 	async function talk() {
 		// Into the message field and not sent: the user reads it once more and decides.
-		chatStore.composerDraft = `I would like to talk about this.\n\n${text}`;
+		chatStore.composerDraft = t.reflect.talkAbout(text);
 		await goto(resolve('/chat'));
 	}
 
@@ -79,7 +77,7 @@
 			tabindex="-1"
 			class="font-display mt-2 text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
 		>
-			{text ? 'That is what you found.' : 'You looked in. That is enough.'}
+			{text ? t.reflect.whatYouFound : t.reflect.youLooked}
 		</h1>
 		<p class="mt-2 text-sm text-slate-gray">{guide.closing}</p>
 		{#if text}
@@ -92,9 +90,9 @@
 								<button
 									type="button"
 									onclick={() => go(answered)}
-									aria-label="Change your answer to: {question}"
+									aria-label={t.reflect.changeAnswer(question)}
 									class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-pale-silver md:min-h-0"
-									>Change</button
+									>{t.common.change}</button
 								>
 							</dt>
 							<dd class="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-pale-silver">
@@ -107,7 +105,7 @@
 		{/if}
 	{:else}
 		<!-- The number of the question, not a score to reach. -->
-		<p class="mt-2 text-xs text-slate-gray">Question {index + 1} of {guide.steps.length}</p>
+		<p class="mt-2 text-xs text-slate-gray">{t.reflect.question(index + 1, guide.steps.length)}</p>
 		<h1
 			bind:this={heading}
 			id="reflection-question"
@@ -137,24 +135,27 @@
 		{#if isAtEnd}
 			{#if text}
 				<button type="button" onclick={save} disabled={isSaving} class={mainButton}
-					>{isSaving ? 'Saving…' : 'Save to my journal'}</button
+					>{isSaving ? t.common.saving : t.reflect.saveToJournal}</button
 				>
-				<button type="button" onclick={talk} class={quietButton}>Talk about it with MOONDAY</button>
+				<button type="button" onclick={talk} class={quietButton}>{t.reflect.talkWithMoonday}</button
+				>
 			{/if}
-			<a href={resolve('/journal')} class={quietButton}>{text ? 'Keep nothing' : 'Back'}</a>
+			<a href={resolve('/journal')} class={quietButton}
+				>{text ? t.reflect.keepNothing : t.onboarding.back}</a
+			>
 		{:else}
 			<button type="button" onclick={() => go(index + 1)} class={mainButton}
-				>{index === guide.steps.length - 1 ? 'Look back' : 'Next'}</button
+				>{index === guide.steps.length - 1 ? t.reflect.lookBack : t.onboarding.next}</button
 			>
 			{#if index > 0}
-				<button type="button" onclick={() => go(index - 1)} class={quietButton}>Back</button>
+				<button type="button" onclick={() => go(index - 1)} class={quietButton}
+					>{t.onboarding.back}</button
+				>
 			{/if}
-			<a href={resolve('/journal')} class="{quietButton} ml-auto">Leave</a>
+			<a href={resolve('/journal')} class="{quietButton} ml-auto">{t.reflect.leave}</a>
 		{/if}
 	</div>
 	<p class="mt-4 text-xs text-slate-gray">
-		{isAtEnd
-			? 'Nothing is kept unless you save it. No AI service has seen this.'
-			: 'You can skip a question or leave at any time. Nothing is kept unless you save it at the end.'}
+		{isAtEnd ? t.reflect.nothingKept : t.reflect.skipAnytime}
 	</p>
 </article>

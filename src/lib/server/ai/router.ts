@@ -14,6 +14,7 @@ import { observeStream, trackAttempt, type AttemptListener } from './attempts';
 import { createProviderError, isAIProviderError, normalizeProviderError } from './errors';
 import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import { runInBackground } from '../background';
+import { say } from '../messages';
 import { logWarn } from '../logging';
 import { ClaudeProvider } from './providers/claude';
 import { DeepSeekProvider } from './providers/deepseek';
@@ -215,7 +216,7 @@ export class AIRouter {
 			throw createProviderError({
 				provider: targetProvider,
 				category: 'invalid_request',
-				advice: 'MOONDAY_LOCAL_ONLY is on, so only the model on this machine answers.'
+				advice: say.refusals.notLocal
 			});
 		}
 		if (options.model !== undefined) validateModelIdentifier(targetProvider, options.model);

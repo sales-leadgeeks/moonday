@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { userRoute } from '$lib/server/http';
 import {
@@ -18,7 +19,7 @@ import { userPreferencesSchema } from '$lib/settings/preferences';
 export const GET = userRoute(
 	{
 		operation: 'settings.load',
-		failure: { code: 'DATABASE_ERROR', message: 'Your preferences could not be loaded.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.preferencesNotLoaded }
 	},
 	async ({ user }) => json({ preferences: await getPreferences(user.id) })
 );
@@ -28,7 +29,7 @@ export const PATCH = userRoute(
 		operation: 'settings.save',
 		rateLimit: 'write',
 		body: userPreferencesSchema.strict(),
-		failure: { code: 'DATABASE_ERROR', message: 'Your preferences could not be saved.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.preferencesNotSaved }
 	},
 	async ({ user, body }) => {
 		await getOrCreateProfile(user.id);

@@ -1,3 +1,5 @@
+import { formatDate } from '$lib/i18n';
+
 export type TrendRange = 'day' | 'week' | 'month';
 
 export type TrendLog = {
@@ -15,22 +17,6 @@ export type TrendSeriesPoint = {
 	count: number;
 	moodLabel?: string;
 };
-
-const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const monthLabels = [
-	'Jan',
-	'Feb',
-	'Mar',
-	'Apr',
-	'May',
-	'Jun',
-	'Jul',
-	'Aug',
-	'Sep',
-	'Oct',
-	'Nov',
-	'Dec'
-];
 
 function parseLogDate(log: TrendLog) {
 	const value = log.createdAt || log.date;
@@ -141,7 +127,7 @@ export function buildTrendSeries(
 		return groupLogs(
 			weeklyLogs,
 			(date) => startOfDay(date).getTime(),
-			(date) => weekdayLabels[date.getDay()]
+			(date) => formatDate(date, { weekday: 'short' })
 		);
 	}
 
@@ -157,7 +143,7 @@ export function buildTrendSeries(
 			const weekEnd = new Date(weekStart);
 			weekEnd.setDate(weekEnd.getDate() + 6);
 			const visibleEnd = weekEnd >= monthEnd ? new Date(monthEnd.getTime() - 1) : weekEnd;
-			return `${visibleStart.getDate()}–${visibleEnd.getDate()} ${monthLabels[visibleEnd.getMonth()]}`;
+			return `${visibleStart.getDate()}–${visibleEnd.getDate()} ${formatDate(visibleEnd, { month: 'short' })}`;
 		}
 	);
 }

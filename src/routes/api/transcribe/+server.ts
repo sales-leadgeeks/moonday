@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { ApiError, apiRoute } from '$lib/server/http';
@@ -15,18 +16,14 @@ export const POST = apiRoute(
 		rateLimit: 'transcription',
 		failure: {
 			code: 'TRANSCRIPTION_ERROR',
-			message: 'Unable to transcribe audio. Please try again.'
+			message: () => say.refusals.transcriptionFailed
 		}
 	},
 	async ({ event: { request } }) => {
 		const { ai } = getConfig();
 		const { apiKey, baseUrl } = ai.providers.groq;
 		if (!apiKey) {
-			throw new ApiError(
-				503,
-				'TRANSCRIPTION_UNAVAILABLE',
-				'Dictation needs Groq, which is not set up here.'
-			);
+			throw new ApiError(503, 'TRANSCRIPTION_UNAVAILABLE', say.refusals.dictationNotSetUp);
 		}
 
 		assertDeclaredSize(request, MAX_AUDIO_BYTES + MULTIPART_OVERHEAD_BYTES);
@@ -35,15 +32,15 @@ export const POST = apiRoute(
 		try {
 			form = await request.formData();
 		} catch {
-			throw invalid('Record audio before requesting a transcript.');
+			throw invalid(say.refusals.recordFirst);
 		}
 		const audio = form.get('audio');
 		const language = form.get('language');
 		if (!(audio instanceof File) || !audio.size) {
-			throw invalid('Record audio before requesting a transcript.');
+			throw invalid(say.refusals.recordFirst);
 		}
 		if (audio.size > MAX_AUDIO_BYTES || !AUDIO_TYPES.includes(audio.type.split(';')[0])) {
-			throw invalid('Use a WebM, OGG, or MP4 recording smaller than 12 MB.');
+			throw invalid(say.refusals.wrongRecording);
 		}
 		if (ai.fake) return json({ text: 'This is a scripted transcript.' });
 
@@ -59,11 +56,7 @@ export const POST = apiRoute(
 			signal: request.signal
 		});
 		if (!response.ok) {
-			throw new ApiError(
-				502,
-				'TRANSCRIPTION_FAILED',
-				'Groq could not transcribe this recording. Please try again.'
-			);
+			throw new ApiError(502, 'TRANSCRIPTION_FAILED', say.refusals.transcriptionFailed);
 		}
 		const data = (await response.json()) as { text?: unknown };
 		return json({ text: typeof data.text === 'string' ? data.text : '' });

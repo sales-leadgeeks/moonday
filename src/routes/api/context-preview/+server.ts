@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, apiRoute } from '$lib/server/http';
@@ -13,11 +14,7 @@ export const POST = apiRoute(
 	},
 	async ({ event, body }) => {
 		if (isLocalOnly()) {
-			throw new ApiError(
-				403,
-				'LOCAL_ONLY',
-				'MOONDAY is set to stay on this machine, so it does not open links.'
-			);
+			throw new ApiError(403, 'LOCAL_ONLY', say.refusals.linksStayLocal);
 		}
 		return json({ preview: await previewLink(body.url, event.request.signal) });
 	}

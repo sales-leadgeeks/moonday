@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import { normalizeUsername } from '../../types/account';
 import { findAccount, refreshPasswordHash, type Account } from '../db/queries/accounts';
@@ -8,11 +9,13 @@ import { forgetAttempts, recordAttempt, waitBeforeAttempt } from './throttle';
 
 /**
  * Whose attempts are counted together. Everybody shares one count for a name, except a browser that has
- * signed in under it before and somebody who is signed in already: a stranger's bad guesses must not keep
+ * signed in under it before and somebody who is signed in under it now: a stranger's bad guesses must not keep
  * them out. A new password starts a new count, so a reset also ends the wait.
  */
 function countFor(event: RequestEvent, name: string, account: Account | null): string {
-	const own = event.locals.session?.session.id ?? knownDevice(event, name) ?? 'anyone';
+	const { session } = event.locals;
+	const own =
+		(session?.username === name && session.session.id) || knownDevice(event, name) || 'anyone';
 	return `${name}:${own}:${account?.passwordHash.slice(-12) ?? ''}`;
 }
 
@@ -31,12 +34,9 @@ export async function checkCredentials(
 	const wait = waitBeforeAttempt(count);
 	if (wait > 0) {
 		const seconds = Math.ceil(wait / 1000);
-		throw new ApiError(
-			429,
-			'TOO_MANY_ATTEMPTS',
-			`Too many attempts. Please wait ${seconds < 90 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`} and try again.`,
-			{ 'Retry-After': String(seconds) }
-		);
+		throw new ApiError(429, 'TOO_MANY_ATTEMPTS', say.refusals.tooManyAttempts(seconds), {
+			'Retry-After': String(seconds)
+		});
 	}
 	recordAttempt(count);
 
@@ -44,7 +44,7 @@ export async function checkCredentials(
 		? await verifyPassword(password, account.passwordHash)
 		: await pretendToVerify(password);
 	if (!account || !isValid) {
-		throw new ApiError(401, 'WRONG_CREDENTIALS', 'That name and password do not match.');
+		throw new ApiError(401, 'WRONG_CREDENTIALS', say.refusals.wrongCredentials);
 	}
 	forgetAttempts(count);
 	if (!isOutdatedHash(account.passwordHash)) return account;

@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { ENTRY_KINDS } from '../../types/journal';
 import { MEMORY_TYPES } from '../../types/memory';
@@ -238,19 +239,16 @@ export function readBackup(file: unknown): UserBackup {
 	const app = (file as { app?: { name?: unknown; schemaVersion?: unknown } } | null)?.app;
 	const version = app?.schemaVersion;
 	if (app?.name !== 'MOONDAY' || typeof version !== 'number' || !Number.isInteger(version)) {
-		throw new BackupFormatError('not_a_backup', 'This file is not a MOONDAY backup.');
+		throw new BackupFormatError('not_a_backup', say.refusals.notABackup);
 	}
 	if (version > BACKUP_VERSION) {
-		throw new BackupFormatError(
-			'newer_version',
-			'This backup was made by a newer version of MOONDAY. Update MOONDAY, then restore it.'
-		);
+		throw new BackupFormatError('newer_version', say.refusals.backupTooNew);
 	}
 
 	let current = file as Json;
 	for (let step = version; step < BACKUP_VERSION; step++) {
 		const upgrade = UPGRADES[step];
-		if (!upgrade) throw new BackupFormatError('not_a_backup', 'This file is not a MOONDAY backup.');
+		if (!upgrade) throw new BackupFormatError('not_a_backup', say.refusals.notABackup);
 		current = upgrade(current);
 	}
 	const parsed = backupSchema.safeParse(current);
@@ -259,6 +257,6 @@ export function readBackup(file: unknown): UserBackup {
 	const [{ path, code }] = parsed.error.issues;
 	throw new BackupFormatError(
 		'invalid',
-		`This backup is damaged: ${path.join('.') || 'the file'} is not valid (${code}).`
+		say.refusals.backupDamaged(path.join('.') || 'the file', code)
 	);
 }

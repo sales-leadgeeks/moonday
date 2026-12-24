@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { requireOwner } from '$lib/server/auth/accounts';
 import { hashPassword } from '$lib/server/auth/password';
@@ -14,12 +15,12 @@ export const PATCH = userRoute(
 		rateLimit: 'login',
 		params,
 		body: z.object({ password: newPasswordSchema }),
-		failure: { code: 'DATABASE_ERROR', message: 'The password was not changed.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.otherPasswordNotChanged }
 	},
 	async ({ event, params: { id }, body }) => {
 		requireOwner(event);
 		// The owner's own password needs the current one, which this route does not ask for.
-		if ((await getAccount(id))?.role !== 'member') throw notFound('Account');
+		if ((await getAccount(id))?.role !== 'member') throw notFound('account');
 		await setPassword(id, await hashPassword(body.password), { mustChange: true });
 		return new Response(null, { status: 204 });
 	}
@@ -31,11 +32,11 @@ export const DELETE = userRoute(
 		operation: 'accounts.remove',
 		rateLimit: 'write',
 		params,
-		failure: { code: 'DATABASE_ERROR', message: 'The account could not be removed.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.accountNotRemoved }
 	},
 	async ({ event, params: { id } }) => {
 		requireOwner(event);
-		if (!(await removeMember(id))) throw notFound('Account');
+		if (!(await removeMember(id))) throw notFound('account');
 		return new Response(null, { status: 204 });
 	}
 );

@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { UsedMemory } from '$lib/types/memory';
 import { SvelteDate } from 'svelte/reactivity';
 import {
@@ -81,10 +82,10 @@ export class ChatStore extends ConversationStore {
 		this.usedMemories = before.filter((memory) => memory.id !== id);
 		try {
 			await apiSend('/api/memories/not-relevant', { method: 'POST', body: { id } });
-			uiStore.setNotice('Thanks. That memory will come up less often.', 'info');
+			uiStore.setNotice(t.chat.lessOften, 'info');
 		} catch (error) {
 			this.usedMemories = before;
-			uiStore.setNotice(describeError(error, 'MOONDAY could not be reached.'), 'error');
+			uiStore.setNotice(describeError(error, t.privacy.unreachable), 'error');
 		}
 	}
 
@@ -197,7 +198,7 @@ export class ChatStore extends ConversationStore {
 					this.setLocalTitle(doneConversationId, data.conversationTitle);
 				}
 			},
-			failure: 'Unable to send message. Please try again.'
+			failure: t.errors.messageNotSent
 		});
 		return true;
 	}
@@ -221,7 +222,11 @@ export class ChatStore extends ConversationStore {
 		];
 		await this.reply({
 			conversationId,
-			body: { message: newContent, editId: messageId },
+			body: {
+				message: newContent,
+				editId: messageId,
+				doNotRemember: before[index].doNotRemember
+			},
 			assistantMessageId: crypto.randomUUID(),
 			mode: 'append',
 			resolveUserMessageId: () => messageId,
@@ -248,7 +253,12 @@ export class ChatStore extends ConversationStore {
 		try {
 			await this.reply({
 				conversationId,
-				body: { message: userMsg.content, reroll: true },
+				body: {
+					message: userMsg.content,
+					reroll: true,
+					doNotRemember: userMsg.doNotRemember
+				},
+				sameWords: true,
 				assistantMessageId: existing?.id ?? crypto.randomUUID(),
 				mode: existing ? 'reset' : 'append',
 				resolveUserMessageId: () => userMsg.id,
@@ -364,10 +374,7 @@ export class ChatStore extends ConversationStore {
 			if (!isAbortError(error)) {
 				console.error('The reply failed:', error);
 				if (isNetworkError(error)) {
-					this.fail(
-						'connection',
-						'MOONDAY could not reach the server. Your message is kept here, so you can send it again.'
-					);
+					this.fail('connection', t.errors.messageKept);
 				} else {
 					this.fail('reply', describeError(error, flow.failure));
 				}
@@ -478,6 +485,7 @@ export class ChatStore extends ConversationStore {
 		let stopped = false;
 		try {
 			await consumeChatStream(reader, {
+				sameWords: flow.sameWords,
 				updateMessage,
 				// Runs after onStart, so send's adopted server IDs resolve the message.
 				updateUserMessage: (updates) =>
@@ -542,6 +550,8 @@ type ReplyFlow = {
 	conversationId: string;
 	assistantMessageId: string;
 	mode: 'append' | 'reset';
+	/** See `ChatStreamHooks`. */
+	sameWords?: boolean;
 	/** Resolves the user message this reply responds to (start-event emotion). */
 	resolveUserMessageId: () => string | undefined;
 	/** Send only: locate the conversation in `done` by the server's ID when present. */

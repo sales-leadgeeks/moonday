@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { Check } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
@@ -33,12 +34,14 @@
 		aria-labelledby="still-open"
 	>
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 id="still-open" class="font-display text-lg font-bold text-soft-white">Still open</h2>
+			<h2 id="still-open" class="font-display text-lg font-bold text-soft-white">
+				{t.goals.stillOpen}
+			</h2>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved; the query is appended -->
 			<a
 				href="{resolveRoute('/memories')}?show=ongoing"
 				class="inline-flex min-h-11 items-center text-sm text-slate-gray underline underline-offset-4 hover:text-pale-silver md:min-h-0"
-				>{items.length > SHOWN ? 'See all' : 'Change these'}</a
+				>{items.length > SHOWN ? t.goals.seeAll : t.goals.changeThese}</a
 			>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
@@ -52,10 +55,11 @@
 					<button
 						type="button"
 						onclick={() => complete(memory)}
-						aria-label="Mark as done: {memory.title}"
+						aria-label={t.goals.markDone(memory.title)}
 						class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-cyan-glow hover:text-soft-white md:min-h-9"
 					>
-						<Check size={16} aria-hidden="true" /> Done
+						<Check size={16} aria-hidden="true" />
+						{t.goals.done}
 					</button>
 				</li>
 			{/each}

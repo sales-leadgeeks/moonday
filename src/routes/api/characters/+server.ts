@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { CHARACTER_LIMITS } from '$lib/characters/types';
@@ -14,7 +15,7 @@ import { ApiError, notFound, userRoute } from '$lib/server/http';
 export const GET = userRoute(
 	{
 		operation: 'characters.list',
-		failure: { code: 'DATABASE_ERROR', message: 'Your characters could not be loaded.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.charactersNotLoaded }
 	},
 	async ({ user }) => json(await listOwnCharacters(user.id))
 );
@@ -24,7 +25,7 @@ export const POST = userRoute(
 		operation: 'characters.create',
 		rateLimit: 'write',
 		body: characterSchema,
-		failure: { code: 'DATABASE_ERROR', message: 'The character could not be saved.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.characterNotSaved }
 	},
 	async ({ user, body }) => {
 		const character = await createCharacter(user.id, body, CHARACTER_LIMITS.perUser);
@@ -32,7 +33,7 @@ export const POST = userRoute(
 			throw new ApiError(
 				409,
 				'TOO_MANY_CHARACTERS',
-				`There is room for ${CHARACTER_LIMITS.perUser} characters. Delete one you no longer need.`
+				say.refusals.tooManyCharacters(CHARACTER_LIMITS.perUser)
 			);
 		}
 		return json(character, { status: 201 });
@@ -44,11 +45,11 @@ export const PUT = userRoute(
 		operation: 'characters.update',
 		rateLimit: 'write',
 		body: characterSchema.extend({ id: z.uuid() }),
-		failure: { code: 'DATABASE_ERROR', message: 'The character could not be saved.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.characterNotSaved }
 	},
 	async ({ user, body: { id, ...input } }) => {
 		const character = await updateCharacter(user.id, id, input);
-		if (!character) throw notFound('Character');
+		if (!character) throw notFound('character');
 		return json(character);
 	}
 );
@@ -58,10 +59,10 @@ export const DELETE = userRoute(
 		operation: 'characters.delete',
 		rateLimit: 'write',
 		body: z.object({ id: z.uuid() }),
-		failure: { code: 'DATABASE_ERROR', message: 'The character could not be deleted.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.characterNotDeleted }
 	},
 	async ({ user, body }) => {
-		if (!(await deleteCharacter(user.id, body.id))) throw notFound('Character');
+		if (!(await deleteCharacter(user.id, body.id))) throw notFound('character');
 		return json({ success: true });
 	}
 );

@@ -83,9 +83,9 @@ test('another website cannot read or change anything', async ({ page, baseURL })
 test('the profile form can be saved', async ({ page }) => {
 	await seedSettings(page);
 	await page.goto('/settings');
-	await page.getByLabel('User Name').fill('Rowan');
-	await page.getByRole('button', { name: 'Save Profile Settings' }).click();
-	await expect(page.getByText('Profile updated successfully!')).toBeVisible();
+	await page.getByLabel('Your name').fill('Rowan');
+	await page.getByRole('button', { name: 'Save profile' }).click();
+	await expect(page.getByText('Your profile is saved.')).toBeVisible();
 	await page.reload();
-	await expect(page.getByLabel('User Name')).toHaveValue('Rowan');
+	await expect(page.getByLabel('Your name')).toHaveValue('Rowan');
 });

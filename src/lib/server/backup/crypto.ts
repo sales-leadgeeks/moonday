@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { deriveKey, SCRYPT_COST } from '../security/scrypt';
@@ -32,7 +33,7 @@ export type EncryptedBackup = z.infer<typeof envelopeSchema>;
 
 export class WrongPassphraseError extends Error {
 	constructor() {
-		super('The passphrase does not open this backup, or the file was changed.');
+		super(say.refusals.wrongPassphrase);
 		this.name = 'WrongPassphraseError';
 	}
 }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { composeEntry, guideFor, GUIDES } from '../lib/reflections/guides';
+import { composeEntry, guideFor, guides } from '../lib/reflections/guides';
 import { ENTRY_KINDS, MAX_ENTRY_LENGTH } from '../lib/types/journal';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createConversation, deleteConversation } from '../lib/server/db/queries/conversations';
@@ -11,14 +11,14 @@ import { databaseAvailable } from './helpers/database';
 
 describe('guided reflections', () => {
 	it('covers every kind of entry but free writing, once', () => {
-		expect(['free', ...GUIDES.map(({ kind }) => kind)].sort()).toEqual([...ENTRY_KINDS].sort());
+		expect(['free', ...guides().map(({ kind }) => kind)].sort()).toEqual([...ENTRY_KINDS].sort());
 		expect(guideFor('evening')?.title).toBe('Let the day go');
 		expect(guideFor('free')).toBeUndefined();
 		expect(guideFor('nonsense')).toBeUndefined();
 	});
 
 	it('asks and never prescribes, diagnoses or promises', () => {
-		for (const guide of GUIDES) {
+		for (const guide of guides()) {
 			expect(guide.steps.length).toBeGreaterThanOrEqual(3);
 			for (const { question, hint } of guide.steps) {
 				expect(question).toMatch(/\?$/);

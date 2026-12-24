@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
@@ -17,10 +18,14 @@ export const POST = userRoute(
 		operation: 'characters.preview',
 		rateLimit: 'chat',
 		body: characterSchema.extend({
-			message: z.string().trim().min(1, 'Write something to answer').max(500),
+			message: z
+				.string()
+				.trim()
+				.min(1, { error: () => say.refusals.writeSomethingToAnswer })
+				.max(500),
 			provider: z.enum(PROVIDER_NAMES).optional()
 		}),
-		failure: { code: 'PREVIEW_UNAVAILABLE', message: 'No answer came. Please try again.' }
+		failure: { code: 'PREVIEW_UNAVAILABLE', message: () => say.refusals.noAnswer }
 	},
 	async ({ body: { message, provider, guide, look, ...style }, event }) => {
 		const character = {
@@ -32,10 +37,11 @@ export const POST = userRoute(
 			systemPrompt: guide,
 			isCustom: true
 		};
+		const turnSafety = evaluateTurnSafety(message);
 		const system = buildSystemPrompt(character, '', undefined, '', message);
 		const { content } = await aiRouter.generateChat('daily_chat', {
 			messages: [
-				{ role: 'system', content: withSafetyGuidance(system, evaluateTurnSafety(message)) },
+				{ role: 'system', content: withSafetyGuidance(system, turnSafety) },
 				{ role: 'user', content: message }
 			],
 			temperature: character.temperature,

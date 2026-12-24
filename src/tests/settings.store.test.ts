@@ -381,4 +381,36 @@ describe('SettingsStore server sync', () => {
 		expect(storage.has('moonday_settings')).toBe(true);
 		expect(reload).not.toHaveBeenCalled();
 	});
+
+	it('writes nothing for the next person once somebody has signed out', async () => {
+		storage.set('moonday_account', 'mira');
+		vi.resetModules();
+		handler = serverHandler({});
+		const fresh = await import('../lib/stores/settings.svelte');
+		const store = new fresh.SettingsStore();
+		store.setProactiveCheckInTime('evening');
+		expect(stored('moonday_settings_dirty')).toEqual(['proactiveCheckInTime']);
+
+		// Another tab signs out; this page lives on until it has reloaded.
+		storage.clear();
+		store.setProactiveCheckInTime('morning');
+		await vi.runAllTimersAsync();
+		await flush();
+		expect([...storage]).toEqual([]);
+	});
+
+	it('does not replace a local model that is gone with whoever is there', async () => {
+		storage.set('moonday_settings', JSON.stringify({ chosenProvider: 'ollama' }));
+		handler = serverHandler({});
+		const store = await createStore();
+		const groq = { name: 'groq', label: 'Groq', model: 'a-model', searchesWeb: true } as const;
+		store.offer = { localOnly: false, usual: 'groq', providers: [groq], dictation: true };
+		expect(store.isLocalModelGone).toBe(true);
+		expect(store.provider).toBe('ollama');
+		expect(store.answering).toBeUndefined();
+		// Any other choice that is gone is left to the server.
+		store.setProvider('claude');
+		expect(store.provider).toBeUndefined();
+		expect(store.answering?.name).toBe('groq');
+	});
 });

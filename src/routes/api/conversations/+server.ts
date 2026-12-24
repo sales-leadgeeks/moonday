@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { notFound, userRoute } from '$lib/server/http';
@@ -43,12 +44,15 @@ export const GET = userRoute(
 	{
 		operation: 'conversations.list',
 		query: listSchema,
-		failure: { code: 'CONVERSATIONS_UNAVAILABLE', message: 'Unable to load saved conversations.' }
+		failure: {
+			code: 'CONVERSATIONS_UNAVAILABLE',
+			message: () => say.refusals.conversationsNotLoaded
+		}
 	},
 	async ({ user, query: { conversationId, ...cursor } }) => {
 		if (conversationId) {
 			const [conversation] = await listConversations(user.id, conversationId);
-			if (!conversation) throw notFound('Conversation');
+			if (!conversation) throw notFound('conversation');
 			return json({ conversation, ...(await loadPage(user.id, conversationId, cursor)) });
 		}
 
@@ -79,13 +83,13 @@ export const POST = userRoute(
 		bodyOptional: true,
 		failure: {
 			code: 'CONVERSATION_CREATE_FAILED',
-			message: 'Unable to create a new conversation.'
+			message: () => say.refusals.conversationNotCreated
 		}
 	},
 	async ({ user, body: { characterId, sourceConversationId, sourceMessageId } }) => {
 		if (sourceConversationId && sourceMessageId) {
 			const branch = await branchConversation(user.id, sourceConversationId, sourceMessageId);
-			if (!branch) throw notFound('Message');
+			if (!branch) throw notFound('message');
 			return json(
 				{
 					conversation: branch.conversation,

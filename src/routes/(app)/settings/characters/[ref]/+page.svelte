@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { BUILTIN_LIST } from '$lib/characters/builtin';
+	import { DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
 	import type { Character } from '$lib/characters/types';
 	import CharacterEditor from '$lib/components/characters/CharacterEditor.svelte';
 	import { characterStore, type CharacterDraft } from '$lib/stores/character.svelte';
@@ -26,42 +27,46 @@
 	const blank: CharacterDraft = {
 		name: '',
 		description: '',
-		look: BUILTIN_LIST[0].look,
+		look: DEFAULT_CHARACTER_KEY,
 		traits: { warmth: 6, humor: 5, sarcasm: 2, honesty: 6, formality: 4, moralDirectness: 4 },
 		guide: ''
 	};
 	const initial = $derived.by((): CharacterDraft | null => {
 		if (!isNew) return source?.isCustom ? draftOf(source) : null;
-		return source ? { ...draftOf(source), name: `My ${source.name}`.slice(0, 60) } : blank;
+		return source
+			? { ...draftOf(source), name: t.characters.myVersion(source.name).slice(0, 60) }
+			: blank;
 	});
 </script>
 
 <svelte:head>
-	<title>{isNew ? 'New character' : 'Edit character'} · MOONDAY</title>
+	<title>{t.characters.pageTitle(isNew)}</title>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-2xl space-y-6">
 	<div>
-		<p class="eyebrow">Companion</p>
+		<p class="eyebrow">{t.common.companion}</p>
 		<h1
 			class="font-display mt-2 text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl"
 		>
-			{isNew ? 'A character of your own' : 'Change your character'}
+			{isNew ? t.characters.newHeading : t.characters.editHeading}
 		</h1>
 		<p class="mt-2 text-sm text-slate-gray">
-			Only you can see and talk to it. MOONDAY stays MOONDAY underneath.
+			{t.characters.onlyYou}
 		</p>
 	</div>
 	{#if !loaded}
-		<p class="text-sm text-slate-gray">Looking…</p>
+		<p class="text-sm text-slate-gray">{t.common.looking}</p>
 	{:else if initial}
 		{#key page.url.href}
 			<CharacterEditor {initial} id={isNew ? undefined : page.params.ref} />
 		{/key}
 	{:else}
 		<p class="text-sm text-pale-silver">
-			This character does not exist any more.
-			<a class="underline underline-offset-4" href={resolve('/settings')}>Back to settings</a>
+			{t.characters.gone}
+			<a class="underline underline-offset-4" href={resolve('/settings')}
+				>{t.characters.backToSettings}</a
+			>
 		</p>
 	{/if}
 </div>

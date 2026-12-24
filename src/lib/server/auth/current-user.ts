@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import { getConfig } from '../config';
 import { ensureKeyMatchesData } from '../db/key-check';
@@ -11,7 +12,7 @@ export const isLoginRequired = () => getConfig().auth.required;
 function signedInUser(event: RequestEvent): CurrentUser {
 	// The server hook has already turned such a request away; this is what every query relies on.
 	if (!event.locals.session) {
-		throw new ApiError(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+		throw new ApiError(401, 'SIGN_IN_REQUIRED', say.refusals.signInFirst);
 	}
 	return event.locals.session.user;
 }

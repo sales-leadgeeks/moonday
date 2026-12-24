@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { resolveRoute } from '$app/paths';
 	import { ChevronRight } from 'lucide-svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -7,11 +8,13 @@
 	/** Which memories the reply was given, why each came up, and a way to say that one did not belong. */
 	const reason = ({ words }: UsedMemory) =>
 		words.length > 0
-			? `because you mentioned ${words
-					.slice(0, 3)
-					.map((word) => `“${word}”`)
-					.join(', ')}`
-			: 'because it is close to what you wrote';
+			? t.chat.becauseYouMentioned(
+					words
+						.slice(0, 3)
+						.map((word) => `“${word}”`)
+						.join(', ')
+				)
+			: t.chat.becauseItIsClose;
 </script>
 
 <details
@@ -22,8 +25,8 @@
 	>
 		<ChevronRight size={14} aria-hidden="true" class="transition-transform group-open:rotate-90" />
 		{chatStore.usedMemories.length === 1
-			? 'One thing MOONDAY knows was used for this reply'
-			: `${chatStore.usedMemories.length} things MOONDAY knows were used for this reply`}
+			? t.chat.usedOneMemory
+			: t.chat.usedMemories(chatStore.usedMemories.length)}
 	</summary>
 	<ul class="divide-y divide-cyan-glow/10 pb-2">
 		{#each chatStore.usedMemories as memory (memory.id)}
@@ -34,7 +37,7 @@
 					<a
 						href={resolveRoute('/memories') + '?focus=' + encodeURIComponent(memory.id)}
 						class="font-semibold text-cyan-glow hover:text-soft-white hover:underline"
-						>{memory.title}<span class="sr-only"> (edit or forget)</span></a
+						>{memory.title}<span class="sr-only"> {t.chat.editOrForget}</span></a
 					>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					<span>{reason(memory)}</span>
@@ -42,9 +45,9 @@
 				<button
 					type="button"
 					onclick={() => chatStore.markMemoryNotRelevant(memory.id)}
-					aria-label={`Not relevant here: ${memory.title}`}
+					aria-label={t.chat.notRelevantTo(memory.title)}
 					class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-soft-white md:min-h-7"
-					>Not relevant here</button
+					>{t.chat.notRelevantHere}</button
 				>
 			</li>
 		{/each}

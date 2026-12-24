@@ -3,15 +3,13 @@ import { apiJson, apiSend } from '$lib/api/client';
 import { SETTINGS_STORAGE_KEY } from '$lib/settings/persistence';
 import { SETTINGS_DIRTY_STORAGE_KEY, SYNCED_PREFERENCE_KEYS } from '$lib/settings/preferences';
 import { reloadOtherTabs } from '$lib/tabs';
+import { ACCOUNT_KEY } from './person';
 import type { AccountRole } from '$lib/types/account';
 
 /**
  * Signing in and out in the browser. The session itself is a cookie that scripts cannot see; this looks
  * after what else depends on who is signed in: other tabs, and what this browser remembers of a person.
  */
-/** Whose data this browser last showed. An ID, never a name. */
-const ACCOUNT_KEY = 'moonday_account';
-
 export type SignedInAccount = { userId: string; username: string; role: AccountRole };
 
 /** Removes what belongs to a person and keeps what belongs to the device, such as theme and voice. */
@@ -23,6 +21,9 @@ export function forgetPerson(): void {
 		// Unreadable settings are not worth keeping.
 	}
 	for (const key of SYNCED_PREFERENCE_KEYS) delete device[key];
+	// Who may read somebody's words is their own decision.
+	delete device.chosenProvider;
+	delete device.provider;
 	localStorage.clear();
 	sessionStorage.clear();
 	localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(device));

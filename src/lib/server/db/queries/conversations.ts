@@ -1,6 +1,8 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
-import { DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
+import { builtinCharacter, DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
+import { t } from '../../../i18n';
 import { characterKey } from '../../characters/resolve';
+import { say } from '../../messages';
 import { db } from '../client';
 import { characterProfiles, conversations, messages } from '../schema';
 
@@ -31,15 +33,21 @@ const owned = (userId: string, id: string) =>
 export async function createConversation(input: CreateConversationInput): Promise<Conversation> {
 	const [conversation] = await db
 		.insert(conversations)
-		.values({ ...input, title: input.title || 'New Reflection' })
+		.values({ ...input, title: input.title || say.written.newConversation })
 		.returning();
 	return conversation;
+}
+
+/** A name somebody made up can claim anything, so MOONDAY only introduces itself as one of its own. */
+function greetingOf({ key }: { key: string }): string {
+	const known = builtinCharacter(key);
+	return known ? say.written.greeting(t.builtin[known.key]) : say.written.plainGreeting;
 }
 
 /** Creates a conversation that opens with the character's greeting. */
 export async function startConversation(
 	userId: string,
-	character: { id: string; name: string }
+	character: { id: string; key: string }
 ): Promise<{ conversation: Conversation; greeting: Message }> {
 	return db.transaction(async (tx) => {
 		const [conversation] = await tx
@@ -47,7 +55,7 @@ export async function startConversation(
 			.values({
 				userId,
 				activeCharacterId: character.id,
-				title: `Reflections with ${character.name}`
+				title: say.written.newConversation
 			})
 			.returning();
 		const [greeting] = await tx
@@ -55,7 +63,7 @@ export async function startConversation(
 			.values({
 				conversationId: conversation.id,
 				role: 'assistant',
-				content: `Hello! I'm here as ${character.name}. How are you feeling today? Let's navigate your thoughts together.`
+				content: greetingOf(character)
 			})
 			.returning();
 		return { conversation, greeting };

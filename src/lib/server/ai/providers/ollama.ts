@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { getConfig, type MoondayConfig } from '../../config';
 import { LocalOnlyError } from '../../net/outbound';
 import {
@@ -63,10 +64,7 @@ export class OllamaProvider implements AIProvider {
 		const model = options.model || this.config.ai.providers.ollama.model;
 		const { canSee } = await this.inspect(model, options.signal);
 		if (!canSee && options.messages.some((message) => message.images?.length)) {
-			throw this.refusal(
-				model,
-				`"${model}" cannot look at pictures. Describe it in words, or set OLLAMA_MODEL to a model that can see.`
-			);
+			throw this.refusal(model, say.refusals.modelCannotSee(model));
 		}
 		const response = await this.post('chat', model, options.signal, {
 			model,
@@ -122,10 +120,7 @@ export class OllamaProvider implements AIProvider {
 		const response = await this.post('show', model, signal, { model });
 		const about = (await response.json()) as OllamaChunk;
 		if (isRemoteModel(about)) {
-			throw this.refusal(
-				model,
-				`"${model}" runs in Ollama's cloud and not on your machine, so MOONDAY does not use it. Choose a model you have pulled.`
-			);
+			throw this.refusal(model, say.refusals.modelInCloud(model));
 		}
 		const found = {
 			until: Date.now() + CHECKED_FOR_MS,
@@ -173,16 +168,14 @@ export class OllamaProvider implements AIProvider {
 					model,
 					status: 503,
 					category: 'provider_unavailable',
-					advice: `Ollama does not answer at ${baseUrl}. Is it running?`,
+					advice: say.refusals.ollamaSilent(new URL(baseUrl).host),
 					cause: error
 				});
 			}
 			if (!(error instanceof LocalOnlyError)) throw error;
 			throw this.refusal(
 				model,
-				error.host === 'a proxy'
-					? error.message
-					: `OLLAMA_BASE_URL has to be on this machine or your own network; ${error.host} is not.`
+				error.host === 'a proxy' ? error.message : say.refusals.ollamaElsewhere(error.host)
 			);
 		}
 		if (response.status === 404) {
@@ -190,7 +183,7 @@ export class OllamaProvider implements AIProvider {
 				provider: this.name,
 				model,
 				status: 404,
-				advice: `Ollama does not have the model "${model}". Get it with: ollama pull ${model}`
+				advice: say.refusals.modelMissing(model)
 			});
 		}
 		if (!response.ok) throw await providerErrorFromResponse(this.name, model, response);

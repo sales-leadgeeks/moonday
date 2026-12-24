@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { navigating, page } from '$app/state';
@@ -33,27 +34,27 @@
 	const navItems = [
 		{
 			href: '/',
-			label: 'Home',
+			label: t.app.navHome,
 			Icon: Home
 		},
 		{
 			href: '/chat',
-			label: 'Reflections',
+			label: t.app.navChat,
 			Icon: MessageCircle
 		},
 		{
 			href: '/journal',
-			label: 'Journal',
+			label: t.app.navJournal,
 			Icon: NotebookTabs
 		},
 		{
 			href: '/memories',
-			label: 'Memories',
+			label: t.app.navMemories,
 			Icon: Bookmark
 		},
 		{
 			href: '/settings',
-			label: 'Settings',
+			label: t.app.navSettings,
 			Icon: Settings
 		}
 	] as const;
@@ -98,7 +99,7 @@
 		try {
 			await signOut();
 		} catch (error) {
-			uiStore.setNotice(describeError(error, 'You are still signed in.'), 'error');
+			uiStore.setNotice(describeError(error, t.common.stillSignedIn), 'error');
 		}
 	}
 
@@ -111,7 +112,7 @@
 	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row"
 >
 	{#if navigating.to}
-		<div class="nav-progress" role="status" aria-label="Loading page"></div>
+		<div class="nav-progress" role="status" aria-label={t.app.loadingPage}></div>
 	{/if}
 
 	<!-- Left Sidebar (Desktop) -->
@@ -125,7 +126,7 @@
 			>
 			<span
 				class="rounded-full border border-cyan-glow/20 bg-cyan-glow/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-cyan-glow"
-				>online</span
+				>{t.app.online}</span
 			>
 		</div>
 
@@ -139,7 +140,7 @@
 				</div>
 			{/if}
 			<div class="text-center {routeHasOwnMoon ? '' : 'mt-4'}">
-				<span class="eyebrow block">Companion</span>
+				<span class="eyebrow block">{t.common.companion}</span>
 				<span class="text-sm font-bold text-soft-white">{characterStore.activeCharacter.name}</span>
 				<span
 					class="mt-1 flex items-center justify-center gap-1.5 text-xs capitalize text-cyan-glow"
@@ -181,12 +182,12 @@
 				<a
 					href={resolveRoute('/privacy')}
 					class="underline decoration-slate-gray/40 underline-offset-4 transition-colors hover:text-soft-white"
-					>Private by design</a
+					>{t.app.privateByDesign}</a
 				><br />
 				{#if data.account}
-					<span class="text-pale-silver">Signed in as {data.account.username}.</span>
+					<span class="text-pale-silver">{t.app.signedInAs(data.account.username)}</span>
 				{:else}
-					<span class="text-pale-silver">Your orbit, your pace.</span>
+					<span class="text-pale-silver">{t.app.yourOrbit}</span>
 				{/if}
 			</p>
 			{#if data.account}
@@ -194,7 +195,7 @@
 					type="button"
 					onclick={leave}
 					class="mt-2 min-h-9 cursor-pointer text-xs font-semibold text-slate-gray underline decoration-slate-gray/40 underline-offset-4 transition-colors hover:text-soft-white"
-					>Sign out</button
+					>{t.app.signOut}</button
 				>
 			{/if}
 		</div>
@@ -257,7 +258,7 @@
 			<button
 				type="button"
 				onclick={() => uiStore.clearNotice()}
-				aria-label="Dismiss notification"
+				aria-label={t.app.dismissNotification}
 				class="ml-1 cursor-pointer text-slate-gray hover:text-soft-white"
 			>
 				<X size={16} aria-hidden="true" />

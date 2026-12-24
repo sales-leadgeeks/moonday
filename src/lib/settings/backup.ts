@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { apiJson, apiRequest } from '$lib/api/client';
 import {
 	DATA_SECTIONS,
@@ -7,34 +8,10 @@ import {
 	type RestoreReport
 } from '$lib/types/backup';
 
-export const SECTION_LABELS: Record<DataSection, string> = {
-	conversations: 'Conversations',
-	messages: 'Messages',
-	memories: 'Memories',
-	moodLogs: 'Check-ins',
-	dailyReflections: 'Daily reflections',
-	weeklyReflections: 'Weekly reflections',
-	dismissedPatterns: 'Dismissed patterns',
-	journalEntries: 'Journal entries',
-	characters: 'Your characters'
-};
-
-const COUNTED: Record<DataSection, [one: string, many: string]> = {
-	conversations: ['conversation', 'conversations'],
-	messages: ['message', 'messages'],
-	memories: ['memory', 'memories'],
-	moodLogs: ['check-in', 'check-ins'],
-	dailyReflections: ['daily reflection', 'daily reflections'],
-	weeklyReflections: ['weekly reflection', 'weekly reflections'],
-	dismissedPatterns: ['dismissed pattern', 'dismissed patterns'],
-	journalEntries: ['journal entry', 'journal entries'],
-	characters: ['character', 'characters']
-};
-
 /** For example "1 conversation, 12 messages"; empty when there is nothing to name. */
 export function describeCounts(counts: Partial<Record<DataSection, number>>): string {
 	return DATA_SECTIONS.filter((section) => counts[section])
-		.map((section) => `${counts[section]} ${COUNTED[section][counts[section] === 1 ? 0 : 1]}`)
+		.map((section) => t.sections[`${section}_count`](counts[section]!))
 		.join(', ');
 }
 
@@ -42,7 +19,7 @@ export type BackupFile = { name: string; content: Record<string, unknown>; encry
 
 /** Reads a file the user chose. Only the server decides whether it is a valid backup. */
 export async function openBackupFile(file: File): Promise<BackupFile> {
-	if (file.size > MAX_BACKUP_BYTES) throw new Error('This file is too large to be restored here.');
+	if (file.size > MAX_BACKUP_BYTES) throw new Error(t.privacy.fileTooLarge);
 	let content: unknown;
 	try {
 		content = JSON.parse(await file.text());
@@ -50,9 +27,7 @@ export async function openBackupFile(file: File): Promise<BackupFile> {
 		content = null;
 	}
 	if (typeof content !== 'object' || content === null || Array.isArray(content)) {
-		throw new Error(
-			'This file is not a MOONDAY backup. Choose the JSON file, not the Markdown one.'
-		);
+		throw new Error(t.privacy.notABackup);
 	}
 	const app = (content as { app?: { kind?: unknown } }).app;
 	return {

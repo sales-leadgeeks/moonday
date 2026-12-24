@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { notFound, userRoute } from '$lib/server/http';
@@ -6,12 +7,16 @@ import { deleteConversation, updateConversation } from '$lib/server/db/queries/c
 const paramsSchema = z.object({ id: z.uuid() });
 const updateSchema = z
 	.object({
-		title: z.string().trim().min(1, 'Title cannot be empty').max(120, 'Title is too long'),
+		title: z
+			.string()
+			.trim()
+			.min(1, { error: () => say.refusals.titleEmpty })
+			.max(120, { error: () => say.refusals.conversationTitleTooLong }),
 		memoryExtractionEnabled: z.boolean()
 	})
 	.partial()
 	.refine((changes) => Object.values(changes).some((value) => value !== undefined), {
-		message: 'Provide at least one conversation update.'
+		error: () => say.refusals.nothingToUpdate
 	});
 
 export const PATCH = userRoute(
@@ -22,12 +27,12 @@ export const PATCH = userRoute(
 		body: updateSchema,
 		failure: {
 			code: 'CONVERSATION_UPDATE_FAILED',
-			message: 'Unable to update this conversation.'
+			message: () => say.refusals.conversationNotUpdated
 		}
 	},
 	async ({ user, params, body }) => {
 		const conversation = await updateConversation(user.id, params.id, body);
-		if (!conversation) throw notFound('Conversation');
+		if (!conversation) throw notFound('conversation');
 		return json({ conversation });
 	}
 );
@@ -39,11 +44,11 @@ export const DELETE = userRoute(
 		params: paramsSchema,
 		failure: {
 			code: 'CONVERSATION_DELETE_FAILED',
-			message: 'Unable to delete this conversation.'
+			message: () => say.refusals.conversationNotDeleted
 		}
 	},
 	async ({ user, params }) => {
-		if (!(await deleteConversation(user.id, params.id))) throw notFound('Conversation');
+		if (!(await deleteConversation(user.id, params.id))) throw notFound('conversation');
 		return new Response(null, { status: 204 });
 	}
 );

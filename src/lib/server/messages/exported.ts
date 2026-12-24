@@ -1,0 +1,63 @@
+import { messages } from '../../i18n/define';
+
+/** Headings and labels of the readable export. */
+export const exported = messages({
+	title: { en: 'MOONDAY export', id: 'Ekspor MOONDAY' },
+	exportedAt: { en: 'Exported', id: 'Diekspor' },
+	schemaVersion: { en: 'Schema version', id: 'Versi skema' },
+	undecryptable: {
+		en: (count: number) =>
+			`${count} item(s) could not be decrypted and appear as "[could not decrypt]".`,
+		id: (count) => `${count} butir tidak bisa didekripsi dan muncul sebagai "[could not decrypt]".`
+	},
+	keepSafe: {
+		en: 'This file contains your private data in plain text. Keep it somewhere safe.',
+		id: 'Berkas ini berisi data pribadimu dalam teks biasa. Simpan di tempat yang aman.'
+	},
+	none: { en: '_None._', id: '_Tidak ada._' },
+	noneSet: { en: '_None set._', id: '_Belum diatur._' },
+	yes: { en: 'yes', id: 'ya' },
+	no: { en: 'no', id: 'tidak' },
+	cleared: { en: '(cleared)', id: '(dikosongkan)' },
+	you: { en: 'You', id: 'Kamu' },
+	profile: { en: 'Profile', id: 'Profil' },
+	name: { en: 'Name', id: 'Nama' },
+	bio: { en: 'Bio', id: 'Tentang kamu' },
+	occupation: { en: 'Occupation', id: 'Pekerjaan' },
+	preferences: { en: 'Preferences', id: 'Pengaturan' },
+	proactiveCheckInsEnabled: { en: 'Proactive check-ins', id: 'Ajakan harian' },
+	proactiveCheckInFrequency: { en: 'Check-in frequency', id: 'Seberapa sering' },
+	proactiveCheckInTime: { en: 'Check-in time', id: 'Waktu ajakan' },
+	localEmergencyNumber: { en: 'Local emergency number', id: 'Nomor darurat setempat' },
+	onboardingCompleted: { en: 'Welcome tour completed', id: 'Tur perkenalan selesai' },
+	memories: { en: 'Memories', id: 'Ingatan' },
+	type: { en: 'Type', id: 'Jenis' },
+	importance: { en: 'Importance', id: 'Seberapa penting' },
+	confidence: { en: 'Confidence', id: 'Keyakinan' },
+	sensitive: { en: 'Sensitive', id: 'Sensitif' },
+	created: { en: 'Created', id: 'Dibuat' },
+	updated: { en: 'Updated', id: 'Diperbarui' },
+	done: { en: 'Done', id: 'Selesai' },
+	moodLogs: { en: 'Mood logs', id: 'Catatan suasana hati' },
+	energy: { en: 'energy', id: 'energi' },
+	stress: { en: 'stress', id: 'stres' },
+	note: { en: 'note', id: 'catatan' },
+	dailyReflections: { en: 'Daily reflections', id: 'Renungan harian' },
+	mood: { en: 'Mood', id: 'Suasana hati' },
+	emotionalSummary: { en: 'Emotional summary', id: 'Ringkasan perasaan' },
+	importantEvents: { en: 'Important events', id: 'Hal yang menonjol' },
+	suggestedFocus: { en: 'Suggested focus', id: 'Saran fokus' },
+	weeklyReflections: { en: 'Weekly reflections', id: 'Renungan mingguan' },
+	weekOf: { en: 'Week of', id: 'Minggu mulai' },
+	summary: { en: 'Summary', id: 'Ringkasan' },
+	whatHelped: { en: 'What helped', id: 'Yang membantu' },
+	whatFeltHeavy: { en: 'What felt heavy', id: 'Yang terasa berat' },
+	status: { en: 'Status', id: 'Status' },
+	correction: { en: 'Correction', id: 'Koreksi' },
+	characters: { en: 'Characters', id: 'Karakter' },
+	traits: { en: 'Traits', id: 'Sifat' },
+	journalEntries: { en: 'Journal entries', id: 'Entri jurnal' },
+	draft: { en: '_Draft_', id: '_Draf_' },
+	dismissedPatterns: { en: 'Dismissed patterns', id: 'Pola yang ditolak' },
+	conversations: { en: 'Conversations', id: 'Percakapan' }
+});

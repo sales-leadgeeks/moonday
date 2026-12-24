@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { apiJson, describeError } from '$lib/api/client';
 import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
@@ -47,17 +48,15 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		const image = isImageType(file.type);
 		const video = allowVideo && isVideoType(file.type);
 		if (!image && !video) {
-			error = allowVideo
-				? 'Choose a PNG, JPEG, WebP, GIF, MP4, WebM, or MOV file.'
-				: 'Choose a PNG, JPEG, WebP, or GIF image.';
+			error = allowVideo ? t.sharing.wrongFile : t.sharing.wrongImage;
 			return;
 		}
 		if (image && file.size > MAX_CONTEXT_IMAGE_BYTES) {
-			error = 'Images must be 3 MB or smaller.';
+			error = t.sharing.imageTooLarge;
 			return;
 		}
 		if (video && file.size > MAX_CONTEXT_VIDEO_BYTES) {
-			error = 'Videos must be 6 MB or smaller.';
+			error = t.sharing.videoTooLarge;
 			return;
 		}
 		const reader = new FileReader();
@@ -108,7 +107,7 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 			preview = data.preview;
 			return true;
 		} catch (err) {
-			error = describeError(err, 'MOONDAY could not reach the server to fetch that link.');
+			error = describeError(err, t.sharing.linkUnreachable);
 			return false;
 		} finally {
 			isPreviewing = false;

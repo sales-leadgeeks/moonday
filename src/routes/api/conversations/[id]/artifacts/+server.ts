@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
@@ -14,11 +15,11 @@ export const POST = userRoute(
 		rateLimit: 'recap',
 		params: z.object({ id: z.uuid() }),
 		query: z.object({ provider: z.enum(PROVIDER_NAMES).optional() }),
-		failure: { code: 'ARTIFACTS_UNAVAILABLE', message: 'Unable to create a conversation recap.' }
+		failure: { code: 'ARTIFACTS_UNAVAILABLE', message: () => say.refusals.recapFailed }
 	},
 	async ({ user, params: { id }, query: { provider }, event }) => {
 		const conversation = await getConversation(user.id, id);
-		if (!conversation) throw notFound('Conversation');
+		if (!conversation) throw notFound('conversation');
 
 		const messages = await getMessagesByConversationId(user.id, id);
 		return json({
@@ -26,7 +27,7 @@ export const POST = userRoute(
 				(await recapConversation(conversation, {
 					signal: event.request.signal,
 					provider: sideTaskProvider(provider)
-				})) ?? 'There is nothing to sum up yet.',
+				})) ?? say.written.nothingToSumUp,
 			actionItems: extractActionItems(messages)
 		});
 	}

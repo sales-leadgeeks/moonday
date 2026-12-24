@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { currentUser } from '$lib/server/auth/current-user';
 import { getOrCreateProfile, saveProfile } from '$lib/server/db/queries/profiles';
 import { logError } from '$lib/server/logging';
@@ -11,9 +12,21 @@ export const load: PageServerLoad = async (event) => {
 };
 
 const profileSchema = z.object({
-	name: z.string().trim().min(1, 'Name cannot be empty').max(100, 'Name is too long'),
-	bio: z.string().trim().max(1000, 'Bio is too long').optional(),
-	occupation: z.string().trim().max(200, 'Occupation is too long').optional(),
+	name: z
+		.string()
+		.trim()
+		.min(1, { error: () => say.refusals.nameEmpty })
+		.max(100, { error: () => say.refusals.nameTooLong }),
+	bio: z
+		.string()
+		.trim()
+		.max(1000, { error: () => say.refusals.bioTooLong })
+		.optional(),
+	occupation: z
+		.string()
+		.trim()
+		.max(200, { error: () => say.refusals.occupationTooLong })
+		.optional(),
 	communicationStyle: z
 		.string()
 		.max(5000)
@@ -71,7 +84,7 @@ export const actions: Actions = {
 		} catch (err: unknown) {
 			logError('settings.profile_save_failed', err, { route: '/settings', operation: 'save' });
 			return fail(500, {
-				error: { _form: 'Your profile could not be saved. Please try again.' },
+				error: { _form: say.refusals.profileNotSaved },
 				values: {
 					name,
 					bio,

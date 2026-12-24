@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import { changePassword as savePassword, signOut } from '$lib/auth/session';
 	import PasswordField from '$lib/components/PasswordField.svelte';
@@ -16,7 +17,7 @@
 		event.preventDefault();
 		if (busy) return;
 		if (next.length < MIN_PASSWORD_LENGTH) {
-			status = { text: `Use at least ${MIN_PASSWORD_LENGTH} characters.`, failed: true };
+			status = { text: t.common.useAtLeast(MIN_PASSWORD_LENGTH), failed: true };
 			return;
 		}
 		busy = 'password';
@@ -25,9 +26,9 @@
 			await savePassword(current, next);
 			current = '';
 			next = '';
-			status = { text: 'Password changed. Every other browser is signed out.', failed: false };
+			status = { text: t.settings.passwordChanged, failed: false };
 		} catch (error) {
-			status = { text: describeError(error, 'Your password was not changed.'), failed: true };
+			status = { text: describeError(error, t.settings.passwordNotChanged), failed: true };
 		} finally {
 			busy = null;
 		}
@@ -40,27 +41,27 @@
 		try {
 			await signOut({ everywhere });
 		} catch (error) {
-			status = { text: describeError(error, 'You are still signed in.'), failed: true };
+			status = { text: describeError(error, t.common.stillSignedIn), failed: true };
 			busy = null;
 		}
 	}
 </script>
 
-<SettingsSection bind:open title="Your account">
+<SettingsSection bind:open title={t.settings.yourAccount}>
 	<p class="text-xs text-slate-gray">
-		Signed in as <span class="font-semibold text-pale-silver">{username}</span>.
+		{t.settings.signedInAs} <span class="font-semibold text-pale-silver">{username}</span>.
 	</p>
 	<form onsubmit={changePassword} class="space-y-3">
 		<PasswordField
 			bind:value={current}
-			label="Current password"
+			label={t.settings.currentPassword}
 			autocomplete="current-password"
 			disabled={busy !== null}
 		/>
 		<PasswordField
 			bind:value={next}
-			label="New password"
-			hint="At least {MIN_PASSWORD_LENGTH} characters. A few unrelated words work well."
+			label={t.settings.newPassword}
+			hint={t.common.passwordHint(MIN_PASSWORD_LENGTH)}
 			autocomplete="new-password"
 			disabled={busy !== null}
 		/>
@@ -68,7 +69,7 @@
 			type="submit"
 			disabled={busy !== null || !current || !next}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>{busy === 'password' ? 'Changing…' : 'Change password'}</button
+			>{busy === 'password' ? t.settings.changing : t.settings.changePassword}</button
 		>
 	</form>
 	<p
@@ -80,7 +81,7 @@
 		{status?.text ?? ''}
 	</p>
 	<div class="flex flex-wrap gap-3 border-t border-border-subtle pt-4">
-		{#each [{ label: 'Sign out', everywhere: false }, { label: 'Sign out in every browser', everywhere: true }] as choice (choice.label)}
+		{#each [{ label: t.app.signOut, everywhere: false }, { label: t.settings.signOutEverywhere, everywhere: true }] as choice (choice.label)}
 			<button
 				type="button"
 				disabled={busy !== null}

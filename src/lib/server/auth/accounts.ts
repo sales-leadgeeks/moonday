@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { ActiveSession } from '../db/queries/sessions';
 import { ApiError } from '../http/errors';
@@ -6,11 +7,7 @@ import { ApiError } from '../http/errors';
 export function requireAccount(event: RequestEvent): ActiveSession {
 	const { session } = event.locals;
 	if (!session) {
-		throw new ApiError(
-			403,
-			'ACCOUNTS_OFF',
-			'Accounts are only available when MOONDAY asks people to sign in.'
-		);
+		throw new ApiError(403, 'ACCOUNTS_OFF', say.refusals.accountsOff);
 	}
 	return session;
 }
@@ -19,7 +16,7 @@ export function requireAccount(event: RequestEvent): ActiveSession {
 export function requireOwner(event: RequestEvent): ActiveSession {
 	const active = requireAccount(event);
 	if (active.role !== 'owner') {
-		throw new ApiError(403, 'OWNER_ONLY', 'Only the owner of this MOONDAY can do that.');
+		throw new ApiError(403, 'OWNER_ONLY', say.refusals.ownerOnly);
 	}
 	return active;
 }

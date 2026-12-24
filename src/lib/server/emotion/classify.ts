@@ -129,6 +129,6 @@ Guidelines:
 	} catch (error) {
 		if (signal?.aborted) throw error;
 		logError('emotion.classification_failed', error, { operation: 'classify' });
-		return classifyEmotionHeuristic(message);
+		return { ...classifyEmotionHeuristic(message), isGuess: true };
 	}
 }

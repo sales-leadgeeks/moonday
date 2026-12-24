@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { SvelteDate } from 'svelte/reactivity';
 import { emotionHex, isEmotionLabel } from '$lib/emotion/palette';
 import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
@@ -155,7 +156,7 @@ export class MoodStore {
 			);
 			return true;
 		} catch (error) {
-			console.warn('Unable to load check-ins.', error);
+			console.warn(t.errors.checkInsNotLoaded, error);
 			return false;
 		}
 	}
@@ -214,10 +215,7 @@ export class MoodStore {
 		try {
 			await apiSend('/api/mood', { method: 'POST', body: log });
 		} catch (error) {
-			uiStore.setNotice(
-				`Check-in not saved. ${describeError(error, 'MOONDAY could not reach the server.')}`,
-				'error'
-			);
+			uiStore.setNotice(t.errors.checkInNotSaved(describeError(error, t.errors.noServer)), 'error');
 			return false;
 		}
 		this.logs = [log, ...this.logs];

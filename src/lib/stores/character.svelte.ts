@@ -1,6 +1,7 @@
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
-import { BUILTIN_LIST, DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
+import { isStillTheSamePerson } from '$lib/auth/person';
+import { builtinList, DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
 import type { Character } from '$lib/characters/types';
 
 const ACTIVE_KEY = 'moonday_active_character_id';
@@ -16,9 +17,9 @@ export class CharacterStore {
 	private loading: Promise<void> | null = null;
 	private isLoaded = false;
 
-	list = $derived<Character[]>([...BUILTIN_LIST, ...this.own]);
+	list = $derived<Character[]>([...builtinList(), ...this.own]);
 	activeCharacter = $derived<Character>(
-		this.list.find(({ id }) => id === this.activeId) ?? BUILTIN_LIST[0]
+		this.list.find(({ id }) => id === this.activeId) ?? this.list[0]
 	);
 
 	constructor() {
@@ -26,7 +27,10 @@ export class CharacterStore {
 		// One of the user's own may not be known yet; `load` checks it.
 		this.activeId = localStorage.getItem(ACTIVE_KEY) ?? DEFAULT_CHARACTER_KEY;
 		$effect.root(() => {
-			$effect(() => localStorage.setItem(ACTIVE_KEY, this.activeId));
+			$effect(() => {
+				const { activeId } = this;
+				if (isStillTheSamePerson()) localStorage.setItem(ACTIVE_KEY, activeId);
+			});
 		});
 	}
 

@@ -1,3 +1,4 @@
+import { detectCrisisSignals } from '../lib/safety/crisis';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
 import { conversations } from '$lib/server/db/schema';
@@ -84,6 +85,9 @@ export async function runTurnToStdout(
 	io: { debug?: boolean; signal?: AbortSignal } = {}
 ): Promise<TurnOutcome> {
 	const signal = io.signal || options.signal;
+	// Before anything that can fail. One plain line on stderr, so stdout stays the reply alone.
+	const isWorrying = Boolean(detectCrisisSignals(options.message));
+	if (isWorrying) console.error(CLI_SAFETY_RESOURCE_LINE);
 	const turn = runChatTurn({
 		...options,
 		signal
@@ -112,10 +116,8 @@ export async function runTurnToStdout(
 			switch (event.type) {
 				case 'start':
 					conversationId = event.conversationId;
-					if (event.safety) {
-						// One plain line on stderr so stdout stays the reply alone.
-						console.error(CLI_SAFETY_RESOURCE_LINE);
-					}
+					// Only the AI service noticed.
+					if (event.safety && !isWorrying) console.error(CLI_SAFETY_RESOURCE_LINE);
 					if (io.debug) {
 						console.error(`[debug] conversation ${redactSensitiveText(event.conversationId)}`);
 						if (event.usedMemories.length) {

@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { LOCAL_PROVIDER, PROVIDER_NAMES } from '../../config/provider-defaults';
 import type { AIProviderName } from '../ai/types';
@@ -10,7 +11,11 @@ export const MAX_CHAT_BODY_BYTES = 9 * 1024 * 1024;
 
 export const chatRequestSchema = z.object({
 	conversationId: z.uuid().optional(),
-	message: z.string().trim().min(1, 'Message cannot be empty').max(5000, 'Message is too long'),
+	message: z
+		.string()
+		.trim()
+		.min(1, { error: () => say.refusals.messageEmpty })
+		.max(5000, { error: () => say.refusals.messageTooLong }),
 	characterId: z.string().trim().min(1).max(100).optional(),
 	provider: z.enum(PROVIDER_NAMES).optional(),
 	stream: z.boolean().default(true),
@@ -82,6 +87,12 @@ export function providerFor(
 	return request.provider;
 }
 
+/** Where everything usually stays on this machine, nothing goes to a service that nobody chose. */
+const isUnchosen = (request: ChatRequest, config: MoondayConfig, provider: AIProviderName) =>
+	config.ai.defaultProvider === LOCAL_PROVIDER &&
+	provider !== LOCAL_PROVIDER &&
+	provider !== request.provider;
+
 /** Refuses media up front when nobody who may see it can look at it. */
 export function assertMediaSupported(request: ChatRequest, config: MoondayConfig): void {
 	if (!request.videos.length && !request.images.length) return;
@@ -92,13 +103,10 @@ export function assertMediaSupported(request: ChatRequest, config: MoondayConfig
 	};
 	if (provider === LOCAL_PROVIDER) {
 		// Whether the model can see pictures is its own to say.
-		if (request.videos.length) refuse('A model on your own machine cannot watch videos.');
+		if (request.videos.length) refuse(say.refusals.localNoVideo);
 		return;
 	}
+	if (isUnchosen(request, config, provider)) refuse(say.refusals.chooseForMedia);
 	if (config.ai.providers[provider].enabled) return;
-	refuse(
-		provider === 'kiwi'
-			? `${kind} context requires a Kiwi LLM API key. Add KIWI_API_KEY to your environment.`
-			: 'Image context requires an Anthropic API key. You can still describe the image in text.'
-	);
+	refuse(provider === 'kiwi' ? say.refusals.mediaNeedsKiwi : say.refusals.imageNeedsClaude);
 }

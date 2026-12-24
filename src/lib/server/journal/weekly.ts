@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 export type WeeklyMood = { moodScore: number; stressLevel: number | null; createdAt: Date };
 export type WeeklySource = {
 	moods: WeeklyMood[];
@@ -27,18 +28,17 @@ export function buildWeeklyDraft(source: WeeklySource) {
 	return {
 		summary:
 			averageMood === null
-				? 'There are not enough check-ins yet for a weekly mood pattern.'
-				: `Your logged mood averaged ${averageMood.toFixed(1)} out of 5 across ${source.moods.length} check-in${source.moods.length === 1 ? '' : 's'} this week.`,
+				? say.written.weeklyNotEnough
+				: say.written.weeklyAverage(averageMood.toFixed(1), source.moods.length),
 		whatHelped:
 			source.reflections[0]?.moodSummary ||
 			(source.goals.length
-				? `You kept ${source.goals[0].title} in view.`
-				: 'No clear helper is recorded yet.'),
+				? say.written.weeklyGoal(source.goals[0].title)
+				: say.written.weeklyNoHelper),
 		whatFeltHeavy:
 			averageStress === null
-				? 'No stress pattern is recorded yet.'
-				: `Your logged stress averaged ${averageStress.toFixed(1)} out of 5. Treat this as a signal to check in, not a diagnosis.`,
-		suggestedFocus:
-			focus || 'Choose one small, realistic thing that would make the next few days easier.'
+				? say.written.weeklyNoStress
+				: say.written.weeklyStress(averageStress.toFixed(1)),
+		suggestedFocus: focus || say.written.weeklyFocus
 	};
 }

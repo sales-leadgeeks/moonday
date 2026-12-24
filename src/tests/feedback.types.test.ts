@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RESPONSE_FEEDBACK_LABELS, RESPONSE_FEEDBACK_TYPES } from '$lib/types/feedback';
+import { t } from '$lib/i18n';
+import { RESPONSE_FEEDBACK_TYPES } from '$lib/types/feedback';
 
 describe('response feedback categories', () => {
 	it('includes the complete private quality-feedback set', () => {
@@ -11,6 +12,6 @@ describe('response feedback categories', () => {
 			'too_much_humor',
 			'wrong_language'
 		]);
-		expect(RESPONSE_FEEDBACK_LABELS.wrong_language).toBe('Wrong language');
+		expect(t.feedback.wrong_language).toBe('Wrong language');
 	});
 });

@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 /**
  * The one way the browser talks to the API. A refused request becomes an `ApiRequestError` with the
  * server's stable code and its message; a request that never arrived has the code `NETWORK_ERROR`.
@@ -36,7 +37,7 @@ function goToSignIn() {
 
 async function errorFrom(response: Response): Promise<ApiRequestError> {
 	let code = `HTTP_${response.status}`;
-	let message = `MOONDAY could not complete this request (HTTP ${response.status}).`;
+	let message = t.errors.requestFailed(response.status);
 	try {
 		const { error } = (await response.json()) as { error?: { code?: string; message?: string } };
 		if (error?.code) code = error.code;
@@ -76,7 +77,7 @@ export async function apiRequest(path: string, options?: ApiRequestOptions): Pro
 		}
 	} catch (error) {
 		if (isAbortError(error)) throw error;
-		throw new ApiRequestError(NETWORK_ERROR, 'MOONDAY could not reach the server.', 0);
+		throw new ApiRequestError(NETWORK_ERROR, t.errors.noServer, 0);
 	}
 	if (!response.ok) throw await errorFrom(response);
 	return response;

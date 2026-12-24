@@ -78,7 +78,13 @@ export async function jsonResponse(
 			else if (event.type === 'token') content += event.content;
 			else if (event.type === 'error') {
 				const { code, message } = event.error;
-				return errorResponse(httpStatusForChatTurnError(code), code, message);
+				const status = httpStatusForChatTurnError(code);
+				if (!start?.safety) return errorResponse(status, code, message);
+				// Whoever shows this error should show the way to help with it.
+				return json(
+					{ error: { code, message }, safety: start.safety },
+					{ status, headers: { 'Cache-Control': 'no-store' } }
+				);
 			} else if (event.type === 'done') {
 				return json({
 					conversationId: event.conversationId,

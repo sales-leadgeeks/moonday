@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { BackupMessage, UserBackup } from './format';
 import { SYNCED_PREFERENCE_KEYS, sanitizePreferences } from '$lib/settings/preferences';
 
@@ -71,22 +72,14 @@ function sortBy<T>(items: T[], key: (item: T) => string): T[] {
 
 const day = (isoString: string) => isoString.slice(0, 10);
 
-const PREFERENCE_LABELS: Record<(typeof SYNCED_PREFERENCE_KEYS)[number], string> = {
-	proactiveCheckInsEnabled: 'Proactive check-ins',
-	proactiveCheckInFrequency: 'Check-in frequency',
-	proactiveCheckInTime: 'Check-in time',
-	localEmergencyNumber: 'Local emergency number',
-	onboardingCompleted: 'Welcome tour completed'
-};
-
 function formatPreference(value: unknown): string {
-	if (typeof value === 'boolean') return value ? 'yes' : 'no';
-	if (value === '') return '(cleared)';
+	if (typeof value === 'boolean') return value ? say.exported.yes : say.exported.no;
+	if (value === '') return say.exported.cleared;
 	return String(value);
 }
 
 function speaker(role: string): string {
-	if (role === 'user') return 'You';
+	if (role === 'user') return say.exported.you;
 	if (role === 'assistant') return 'MOONDAY';
 	return text(role.charAt(0).toUpperCase() + role.slice(1));
 }
@@ -99,112 +92,111 @@ export function renderExportMarkdown(data: UserBackup): string {
 	const lines: string[] = [];
 	const section = (title: string, count: number) => {
 		lines.push(`## ${title} (${count})`, '');
-		if (count === 0) lines.push('_None._', '');
+		if (count === 0) lines.push(say.exported.none, '');
 	};
 
-	lines.push('# MOONDAY export', '');
-	lines.push(`- Exported: ${data.exportedAt}`);
-	lines.push(`- Schema version: ${data.app.schemaVersion}`);
+	lines.push(`# ${say.exported.title}`, '');
+	lines.push(`- ${say.exported.exportedAt}: ${data.exportedAt}`);
+	lines.push(`- ${say.exported.schemaVersion}: ${data.app.schemaVersion}`);
 	if (data.undecryptableRows > 0) {
-		lines.push(
-			`- ${data.undecryptableRows} item(s) could not be decrypted and appear as "[could not decrypt]".`
-		);
+		lines.push(`- ${say.exported.undecryptable(data.undecryptableRows)}`);
 	}
-	lines.push('', 'This file contains your private data in plain text. Keep it somewhere safe.', '');
+	lines.push('', say.exported.keepSafe, '');
 
-	lines.push('## Profile', '');
-	lines.push(`- Name: ${text(data.profile.name)}`);
-	lines.push(`- Bio: ${text(data.profile.bio)}`);
-	lines.push(`- Occupation: ${text(data.profile.occupation)}`, '');
+	lines.push(`## ${say.exported.profile}`, '');
+	lines.push(`- ${say.exported.name}: ${text(data.profile.name)}`);
+	lines.push(`- ${say.exported.bio}: ${text(data.profile.bio)}`);
+	lines.push(`- ${say.exported.occupation}: ${text(data.profile.occupation)}`, '');
 
 	// Synced keys only, in a fixed order; anything else in the object is ignored.
 	const preferences = sanitizePreferences(data.profile.preferences);
 	const preferenceLines = SYNCED_PREFERENCE_KEYS.filter((key) => key in preferences).map(
-		(key) => `- ${PREFERENCE_LABELS[key]}: ${text(formatPreference(preferences[key]))}`
+		(key) => `- ${say.exported[key]}: ${text(formatPreference(preferences[key]))}`
 	);
-	lines.push('## Preferences', '');
-	lines.push(...(preferenceLines.length > 0 ? preferenceLines : ['_None set._']), '');
+	lines.push(`## ${say.exported.preferences}`, '');
+	lines.push(...(preferenceLines.length > 0 ? preferenceLines : [say.exported.noneSet]), '');
 
-	section('Memories', data.memories.length);
+	section(say.exported.memories, data.memories.length);
 	for (const memory of sortBy(data.memories, (m) => m.createdAt)) {
 		lines.push(`### ${text(memory.title)}`, '');
 		lines.push(
-			`- Type: ${text(memory.type)}`,
-			`- Importance: ${memory.importance}`,
-			`- Confidence: ${memory.confidence}`,
-			`- Sensitive: ${memory.isSensitive ? 'yes' : 'no'}`,
-			`- Created: ${memory.createdAt}`,
-			`- Updated: ${memory.updatedAt}`,
-			...(memory.completedAt ? [`- Done: ${memory.completedAt}`] : []),
+			`- ${say.exported.type}: ${text(memory.type)}`,
+			`- ${say.exported.importance}: ${memory.importance}`,
+			`- ${say.exported.confidence}: ${memory.confidence}`,
+			`- ${say.exported.sensitive}: ${memory.isSensitive ? say.exported.yes : say.exported.no}`,
+			`- ${say.exported.created}: ${memory.createdAt}`,
+			`- ${say.exported.updated}: ${memory.updatedAt}`,
+			...(memory.completedAt ? [`- ${say.exported.done}: ${memory.completedAt}`] : []),
 			'',
 			...quoted(memory.content),
 			''
 		);
 	}
 
-	section('Mood logs', data.moodLogs.length);
+	section(say.exported.moodLogs, data.moodLogs.length);
 	for (const log of sortBy(data.moodLogs, (m) => m.createdAt)) {
 		const parts = [`${log.createdAt}: ${text(log.moodLabel)} (${log.moodScore})`];
-		if (log.energyLevel !== null) parts.push(`energy ${log.energyLevel}`);
-		if (log.stressLevel !== null) parts.push(`stress ${log.stressLevel}`);
-		if (log.note) parts.push(`note: ${text(log.note)}`);
+		if (log.energyLevel !== null) parts.push(`${say.exported.energy} ${log.energyLevel}`);
+		if (log.stressLevel !== null) parts.push(`${say.exported.stress} ${log.stressLevel}`);
+		if (log.note) parts.push(`${say.exported.note}: ${text(log.note)}`);
 		lines.push(`- ${parts.join(', ')}`);
 	}
 	if (data.moodLogs.length > 0) lines.push('');
 
-	section('Daily reflections', data.dailyReflections.length);
+	section(say.exported.dailyReflections, data.dailyReflections.length);
 	for (const reflection of sortBy(data.dailyReflections, (r) => r.date)) {
 		lines.push(`### ${text(reflection.date)}`, '');
 		lines.push(
-			`- Mood: ${text(reflection.moodSummary)}`,
-			`- Emotional summary: ${text(reflection.emotionalSummary)}`,
-			`- Important events: ${text(reflection.importantEvents)}`,
-			`- Suggested focus: ${text(reflection.suggestedFocus)}`,
+			`- ${say.exported.mood}: ${text(reflection.moodSummary)}`,
+			`- ${say.exported.emotionalSummary}: ${text(reflection.emotionalSummary)}`,
+			`- ${say.exported.importantEvents}: ${text(reflection.importantEvents)}`,
+			`- ${say.exported.suggestedFocus}: ${text(reflection.suggestedFocus)}`,
 			''
 		);
 	}
 
-	section('Weekly reflections', data.weeklyReflections.length);
+	section(say.exported.weeklyReflections, data.weeklyReflections.length);
 	for (const reflection of sortBy(data.weeklyReflections, (r) => r.weekStart)) {
-		lines.push(`### Week of ${text(reflection.weekStart)}`, '');
+		lines.push(`### ${say.exported.weekOf} ${text(reflection.weekStart)}`, '');
 		lines.push(
-			`- Summary: ${text(reflection.summary)}`,
-			`- What helped: ${text(reflection.whatHelped)}`,
-			`- What felt heavy: ${text(reflection.whatFeltHeavy)}`,
-			`- Suggested focus: ${text(reflection.suggestedFocus)}`,
-			`- Status: ${text(reflection.status)}`
+			`- ${say.exported.summary}: ${text(reflection.summary)}`,
+			`- ${say.exported.whatHelped}: ${text(reflection.whatHelped)}`,
+			`- ${say.exported.whatFeltHeavy}: ${text(reflection.whatFeltHeavy)}`,
+			`- ${say.exported.suggestedFocus}: ${text(reflection.suggestedFocus)}`,
+			`- ${say.exported.status}: ${text(reflection.status)}`
 		);
-		if (reflection.correction) lines.push(`- Correction: ${text(reflection.correction)}`);
+		if (reflection.correction)
+			lines.push(`- ${say.exported.correction}: ${text(reflection.correction)}`);
 		lines.push('');
 	}
 
-	section('Characters', data.characters.length);
+	section(say.exported.characters, data.characters.length);
 	for (const character of sortBy(data.characters, (c) => c.createdAt)) {
 		lines.push(`### ${text(character.name)}`, '');
 		if (!isEmpty(character.description)) lines.push(...quoted(character.description), '');
 		const traits = Object.entries(character.traits).map(([key, value]) => `${key} ${value}`);
-		if (traits.length > 0) lines.push(`- Traits: ${text(traits.join(', '))}`, '');
+		if (traits.length > 0) lines.push(`- ${say.exported.traits}: ${text(traits.join(', '))}`, '');
 		if (!isEmpty(character.guide)) lines.push(...quoted(character.guide), '');
 	}
 
-	section('Journal entries', data.journalEntries.length);
+	section(say.exported.journalEntries, data.journalEntries.length);
 	for (const entry of sortBy(data.journalEntries, (e) => `${e.day} ${e.createdAt}`)) {
 		lines.push(`### ${text(entry.title ?? entry.kind)} (${text(entry.day)})`, '');
-		if (entry.isDraft) lines.push('_Draft_', '');
+		if (entry.isDraft) lines.push(say.exported.draft, '');
 		lines.push(...quoted(entry.content), '');
 	}
 
-	section('Dismissed patterns', data.dismissedPatterns.length);
+	section(say.exported.dismissedPatterns, data.dismissedPatterns.length);
 	for (const { pattern, createdAt } of sortBy(data.dismissedPatterns, (p) => p.createdAt)) {
 		lines.push(`- ${createdAt}: ${text(pattern)}`);
 	}
 	if (data.dismissedPatterns.length > 0) lines.push('');
 
-	section('Conversations', data.conversations.length);
+	section(say.exported.conversations, data.conversations.length);
 	for (const conversation of sortBy(data.conversations, (c) => c.createdAt)) {
 		lines.push(`### ${text(conversation.title)} (${day(conversation.createdAt)})`, '');
 		if (!isEmpty(conversation.summary)) {
-			lines.push('_Summary:_', ...quoted(conversation.summary), '');
+			lines.push(`_${say.exported.summary}:_`, ...quoted(conversation.summary), '');
 		}
 		for (const message of sortBy(conversation.messages, (m) => m.createdAt)) {
 			lines.push(...renderMessage(message), '');

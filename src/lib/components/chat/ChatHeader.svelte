@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -48,7 +49,7 @@
 		<AvatarMoon detail="compact" />
 	</div>
 	<h2 class="font-display min-w-0 truncate text-base font-semibold text-soft-white md:text-lg">
-		{activeConv?.title || `Chatting with ${activeCompanionName}`}
+		{activeConv?.title || t.chat.chattingWith(activeCompanionName)}
 	</h2>
 	<div class="flex shrink-0 items-center justify-end gap-1">
 		<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
@@ -63,8 +64,8 @@
 				}
 			}}
 			class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-gray hover:bg-soft-white/6 md:h-9 md:w-9 xl:hidden"
-			title="Open conversation history"
-			aria-label="Open conversation history"
+			title={t.chat.openHistory}
+			aria-label={t.chat.openHistory}
 		>
 			<History size={18} aria-hidden="true" />
 		</label>
@@ -72,8 +73,8 @@
 			type="button"
 			onclick={() => (historyPanelOpen = !historyPanelOpen)}
 			class="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-gray hover:bg-soft-white/6 xl:inline-flex"
-			title={historyPanelOpen ? 'Collapse conversation history' : 'Open conversation history'}
-			aria-label={historyPanelOpen ? 'Collapse conversation history' : 'Open conversation history'}
+			title={historyPanelOpen ? t.chat.collapseHistory : t.chat.openHistory}
+			aria-label={historyPanelOpen ? t.chat.collapseHistory : t.chat.openHistory}
 			aria-expanded={historyPanelOpen}
 		>
 			{#if historyPanelOpen}
@@ -90,10 +91,10 @@
 				chatStore.isStreaming ||
 				chatStore.isRecapping}
 			class="hidden h-9 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver hover:bg-soft-white/5 disabled:opacity-50 md:flex"
-			title="Create conversation summary and action items"
+			title={t.chat.createSummary}
 		>
 			<BookOpenText size={16} aria-hidden="true" />
-			<span>{chatStore.isRecapping ? 'Reading back…' : 'Summary'}</span>
+			<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
 		</button>
 		<button
 			type="button"
@@ -101,8 +102,8 @@
 			class="icon-button hidden h-11 w-11 md:inline-flex md:h-9 md:w-9 {settingsStore.voiceOutputEnabled
 				? 'text-cyan-glow'
 				: 'text-slate-gray'}"
-			title={settingsStore.voiceOutputEnabled ? 'Mute MOONDAY voice' : 'Enable MOONDAY voice'}
-			aria-label={settingsStore.voiceOutputEnabled ? 'Mute MOONDAY voice' : 'Enable MOONDAY voice'}
+			title={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}
+			aria-label={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}
 			aria-pressed={settingsStore.voiceOutputEnabled}
 		>
 			{#if settingsStore.voiceOutputEnabled}
@@ -115,8 +116,8 @@
 			type="button"
 			onclick={() => (breatheOpen = true)}
 			class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
-			title="Breathe with me"
-			aria-label="Breathe with me"
+			title={t.chat.breatheWithMe}
+			aria-label={t.chat.breatheWithMe}
 			aria-haspopup="dialog"
 		>
 			<Wind size={18} aria-hidden="true" />
@@ -125,8 +126,8 @@
 			type="button"
 			onclick={() => (drawerOpen = !drawerOpen)}
 			class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
-			title="Open companion context"
-			aria-label="Open companion context"
+			title={t.chat.openCompanionContext}
+			aria-label={t.chat.openCompanionContext}
 			aria-expanded={drawerOpen}
 		>
 			<Settings2 size={18} aria-hidden="true" />
@@ -138,15 +139,15 @@
 						type="button"
 						{...props}
 						class="icon-button h-11 min-h-11 w-11 min-w-11 text-slate-gray"
-						title="More chat actions"
-						aria-label="More chat actions"
+						title={t.chat.moreChatActions}
+						aria-label={t.chat.moreChatActions}
 					>
 						<MoreHorizontal size={18} aria-hidden="true" />
 					</button>
 				{/snippet}
 				<div
 					role="menu"
-					aria-label="More chat actions"
+					aria-label={t.chat.moreChatActions}
 					class="ambient-panel w-56 rounded-2xl p-1.5 shadow-2xl"
 				>
 					<button
@@ -163,7 +164,7 @@
 						}}
 					>
 						<BookOpenText size={16} aria-hidden="true" />
-						<span>{chatStore.isRecapping ? 'Reading back…' : 'Summary'}</span>
+						<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
 					</button>
 					<button
 						type="button"
@@ -176,10 +177,10 @@
 					>
 						{#if settingsStore.voiceOutputEnabled}
 							<VolumeX size={16} aria-hidden="true" />
-							<span>Mute voice</span>
+							<span>{t.chat.muteVoice}</span>
 						{:else}
 							<Volume2 size={16} aria-hidden="true" />
-							<span>Unmute voice</span>
+							<span>{t.chat.unmuteVoice}</span>
 						{/if}
 					</button>
 					<button
@@ -192,7 +193,7 @@
 						}}
 					>
 						<Wind size={16} aria-hidden="true" />
-						<span>Breathe with me</span>
+						<span>{t.chat.breatheWithMe}</span>
 					</button>
 					<button
 						type="button"
@@ -204,7 +205,7 @@
 						}}
 					>
 						<Settings2 size={16} aria-hidden="true" />
-						<span>Companion context</span>
+						<span>{t.chat.companionContext}</span>
 					</button>
 				</div>
 			</Popover>
@@ -223,7 +224,7 @@
 		</span>
 	</p>
 	<div class="hidden justify-self-end md:block">
-		<label class="sr-only" for="response-language">Response language</label>
+		<label class="sr-only" for="response-language">{t.chat.responseLanguage}</label>
 		<select
 			id="response-language"
 			value={settingsStore.responseLanguage}
@@ -232,11 +233,11 @@
 					(event.currentTarget as HTMLSelectElement).value as 'auto' | 'en' | 'id'
 				)}
 			class="select-dark min-h-11 py-1 text-xs md:min-h-9"
-			title="Response language"
+			title={t.chat.responseLanguage}
 		>
-			<option value="auto">Auto language</option>
-			<option value="en">English</option>
-			<option value="id">Bahasa Indonesia</option>
+			<option value="auto">{t.chat.autoLanguage}</option>
+			<option value="en">{t.common.english}</option>
+			<option value="id">{t.common.indonesian}</option>
 		</select>
 	</div>
 </header>

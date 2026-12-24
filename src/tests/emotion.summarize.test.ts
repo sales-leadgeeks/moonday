@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { describe, expect, it } from 'vitest';
 import {
 	previousWeekStart,
@@ -5,11 +6,7 @@ import {
 	type SummaryMessageEmotion,
 	type SummaryMoodLog
 } from '$lib/server/emotion/summarize';
-import {
-	buildEmotionNarrative,
-	SPARSE_NARRATIVE,
-	weekdayName
-} from '$lib/server/emotion/narrative';
+import { buildEmotionNarrative, weekdayName } from '$lib/server/emotion/narrative';
 import { startOfWeek } from '$lib/server/journal/weekly';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 
@@ -91,7 +88,7 @@ describe('summarizeEmotionWeek', () => {
 
 	it('writes a tentative narrative naming the biggest shift by weekday', () => {
 		const { narrative } = summarizeEmotionWeek(fixture);
-		expect(narrative).toContain('Your check-ins leaned toward calm, tired and anxious');
+		expect(narrative).toContain('Your check-ins leaned toward calm, tired, and anxious');
 		expect(narrative).toContain('Compared with last week, things seemed a little lighter.');
 		expect(narrative).toContain('A noticeable shift around Wednesday');
 		expect(narrative).toContain('not a diagnosis');
@@ -110,14 +107,14 @@ describe('summarizeEmotionWeek', () => {
 			moodLogs: [mood('2026-07-20', 1)],
 			messageEmotions: [message('2026-07-21', 'calm', 1)]
 		});
-		expect(summary.narrative).toBe(SPARSE_NARRATIVE);
+		expect(summary.narrative).toBe(say.week.sparse);
 		expect(summary.averageMood).toBe(1);
 
 		const empty = summarizeEmotionWeek({ weekStart: WEEK, moodLogs: [], messageEmotions: [] });
 		expect(empty.averageMood).toBeNull();
 		expect(empty.topEmotions).toEqual([]);
 		expect(empty.notableShifts).toEqual([]);
-		expect(empty.narrative).toBe(SPARSE_NARRATIVE);
+		expect(empty.narrative).toBe(say.week.sparse);
 	});
 
 	it('uses UTC week boundaries consistent with startOfWeek', () => {
@@ -188,7 +185,7 @@ describe('emotion narrative templates', () => {
 	});
 
 	it('uses tentative wording for each branch', () => {
-		expect(variants[0]).toBe(SPARSE_NARRATIVE);
+		expect(variants[0]).toBe(say.week.sparse);
 		expect(variants[1]).toContain('about the same');
 		expect(variants[2]).toContain('a little heavier');
 		expect(variants[3]).toContain('A noticeable shift around Wednesday');

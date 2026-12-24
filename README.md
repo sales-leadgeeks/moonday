@@ -30,6 +30,7 @@ _A cinematic, full-dark reflection space with conversation history, companion co
 - Response controls such as regenerate, shorter, more practical, and go deeper
 - Browser-native voice input and text-to-speech
 - Multiple AI providers behind a shared abstraction, or a [model on your own machine](docs/local-ai.md)
+- The whole interface in English and Indonesian
 - An optional mode in which nothing leaves your machine and network
 - Optional local accounts: `bun run account password`, then `MOONDAY_REQUIRE_LOGIN="true"`
 - [Backups](docs/backup.md) of everything you own, optionally encrypted, that can be previewed and restored

@@ -1,14 +1,10 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
 	import { resolveRoute } from '$app/paths';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
-	import {
-		ONBOARDING_EMERGENCY_HINT,
-		ONBOARDING_EMERGENCY_LABEL,
-		ONBOARDING_MEMORIES_LINK_LABEL,
-		ONBOARDING_STEPS
-	} from '$lib/onboarding/copy';
+	import { onboardingCopy } from '$lib/onboarding/copy';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 
 	// Mounted by the root layout only while the tour is still pending, so it opens
@@ -18,8 +14,9 @@
 	let stepIndex = $state(0);
 	let nextButton = $state<HTMLButtonElement | null>(null);
 
-	let step = $derived(ONBOARDING_STEPS[stepIndex]);
-	let isLast = $derived(stepIndex === ONBOARDING_STEPS.length - 1);
+	const copy = onboardingCopy();
+	let step = $derived(copy.steps[stepIndex]);
+	let isLast = $derived(stepIndex === copy.steps.length - 1);
 
 	function complete() {
 		settingsStore.setOnboardingCompleted(true);
@@ -49,7 +46,7 @@
 		class="max-h-[55dvh] space-y-3 overflow-y-auto pr-1 text-sm leading-relaxed text-pale-silver"
 	>
 		<p class="text-xs font-semibold tracking-wide text-slate-gray uppercase">
-			Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
+			{t.onboarding.step(stepIndex + 1, copy.steps.length)}
 		</p>
 		{#each step.paragraphs as paragraph (paragraph)}
 			<p>{paragraph}</p>
@@ -59,7 +56,7 @@
 			<a
 				href={resolveRoute('/memories')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
-				>{ONBOARDING_MEMORIES_LINK_LABEL}</a
+				>{copy.memoriesLink}</a
 			>
 		{:else if step.id === 'setup'}
 			<div class="space-y-4 pt-1">
@@ -67,7 +64,7 @@
 				<div class="space-y-2">
 					<label
 						class="block text-sm font-semibold text-slate-gray"
-						for="onboarding-emergency-number">{ONBOARDING_EMERGENCY_LABEL}</label
+						for="onboarding-emergency-number">{copy.emergencyLabel}</label
 					>
 					<input
 						id="onboarding-emergency-number"
@@ -84,7 +81,7 @@
 						class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-sm text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none"
 					/>
 					<p id="onboarding-emergency-hint" class="text-xs text-slate-gray">
-						{ONBOARDING_EMERGENCY_HINT}
+						{copy.emergencyHint}
 					</p>
 				</div>
 			</div>
@@ -100,7 +97,7 @@
 				onclick={() => next(confirm)}
 				class="min-h-11 cursor-pointer rounded-xl bg-cyan-glow/90 px-5 text-sm font-semibold text-deep-navy transition-colors hover:bg-cyan-glow md:min-h-9"
 			>
-				{isLast ? 'Finish' : 'Next'}
+				{isLast ? t.onboarding.finish : t.onboarding.next}
 			</button>
 			{#if stepIndex > 0}
 				<button
@@ -108,7 +105,7 @@
 					onclick={back}
 					class="min-h-11 cursor-pointer rounded-xl px-4 text-sm font-medium text-pale-silver transition-colors hover:bg-soft-white/5 md:min-h-9"
 				>
-					Back
+					{t.onboarding.back}
 				</button>
 			{/if}
 			<button
@@ -116,7 +113,7 @@
 				onclick={cancel}
 				class="ml-auto min-h-11 cursor-pointer rounded-xl px-4 text-sm font-medium text-slate-gray transition-colors hover:text-soft-white md:min-h-9"
 			>
-				Skip for now
+				{t.onboarding.skip}
 			</button>
 		</div>
 	{/snippet}

@@ -7,7 +7,7 @@ test('a character is made from another one, heard, chosen, talked to, changed an
 }, info) => {
 	await seedSettings(page, { proactiveCheckInsEnabled: false, voiceOutputEnabled: false });
 	const name = `Sailor ${info.workerIndex}${Date.now()}`;
-	const section = page.getByText('Companion Character Profile');
+	const section = page.getByText('Companion character');
 	/** It is open from the start on a wide screen and closed on a phone. */
 	const openSection = async () => {
 		const create = page.getByRole('link', { name: 'Create a character' });
@@ -42,7 +42,9 @@ test('a character is made from another one, heard, chosen, talked to, changed an
 	await expect(page.getByRole('button', { name: new RegExp(`${name}.*Selected`) })).toBeVisible();
 
 	await openNewConversation(page);
-	await expect(lastBubble(page)).toContainText(`I'm here as ${name}`);
+	// Its name is on the reply, but MOONDAY does not introduce itself as whoever a user came up with.
+	await expect(lastBubble(page)).toContainText("Hello! I'm here. How are you feeling today?");
+	await expect(lastBubble(page)).toContainText(name);
 	await send(page, 'Ahoy');
 	// The choice survives a reload, although the character is only known once it has loaded.
 	await page.reload();

@@ -27,7 +27,8 @@ async function request(
 		locals: {},
 		isDataRequest: url.pathname.endsWith('/__data.json'),
 		isSubRequest: false,
-		getClientAddress: () => address
+		getClientAddress: () => address,
+		cookies: { get: () => undefined }
 	} as unknown as RequestEvent;
 	try {
 		const response = await handle({ event, resolve });

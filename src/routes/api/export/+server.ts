@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import { z } from 'zod';
 import { existingUser } from '$lib/server/auth/current-user';
@@ -32,12 +33,12 @@ const querySchema = z.object({
 		.transform((format) => format || 'json')
 });
 
-const failure = { code: 'EXPORT_FAILED', message: 'The export could not be created.' };
+const failure = { code: 'EXPORT_FAILED', message: () => say.refusals.exportFailed };
 
 async function collect(event: RequestEvent): Promise<UserBackup> {
 	// Reading never creates a user: an empty installation has nothing to export.
 	const user = await existingUser(event);
-	if (!user) throw new ApiError(404, 'NOTHING_TO_EXPORT', 'There is no data to export yet.');
+	if (!user) throw new ApiError(404, 'NOTHING_TO_EXPORT', say.refusals.nothingToExport);
 
 	const data = await collectUserExport(user.id);
 	if (data.undecryptableRows > 0) {
@@ -65,7 +66,7 @@ export const GET = apiRoute(
 	async ({ event, query: { format } }) => {
 		// The hook refuses other sites already; a download of everything is worth a second lock.
 		if (!isSameOriginFetch(event.request.headers)) {
-			throw new ApiError(403, 'CROSS_SITE_REQUEST', 'Cross-site requests are not allowed.');
+			throw new ApiError(403, 'CROSS_SITE_REQUEST', say.refusals.crossSite);
 		}
 		const data = await collect(event);
 		const body = format === 'json' ? JSON.stringify(data, null, 2) : renderExportMarkdown(data);
@@ -81,10 +82,9 @@ export const POST = apiRoute(
 		body: z.object({
 			passphrase: z
 				.string()
-				.min(
-					MIN_PASSPHRASE_LENGTH,
-					`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`
-				)
+				.min(MIN_PASSPHRASE_LENGTH, {
+					error: () => say.refusals.passphraseTooShort(MIN_PASSPHRASE_LENGTH)
+				})
 				.max(1_000)
 		}),
 		failure

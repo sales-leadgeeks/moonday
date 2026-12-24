@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount, type Snippet } from 'svelte';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -27,7 +28,7 @@
 		try {
 			report = await loadPrivacyReport();
 		} catch (error) {
-			loadError = describeError(error, 'MOONDAY could not be reached.');
+			loadError = describeError(error, t.privacy.unreachable);
 		}
 	}
 	onMount(load);
@@ -41,10 +42,7 @@
 		// Reloads the page once everything is gone.
 		if (await settingsStore.clearAllData()) return;
 		isDeleting = false;
-		uiStore.setNotice(
-			'MOONDAY did not confirm that your data was deleted. Check below what is still there, then try again.',
-			'error'
-		);
+		uiStore.setNotice(t.privacy.deletionUnconfirmed, 'error');
 		await load();
 	}
 </script>
@@ -70,11 +68,11 @@
 				type="button"
 				onclick={load}
 				class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold text-soft-white hover:border-violet-glow/50 md:min-h-9"
-				>Try again</button
+				>{t.common.tryAgain}</button
 			>
 		</div>
 	{:else}
-		<p class="text-sm text-slate-gray">Looking…</p>
+		<p class="text-sm text-slate-gray">{t.common.looking}</p>
 	{/if}
 {/snippet}
 
@@ -97,27 +95,21 @@
 {#snippet protection()}
 	<dl class="space-y-3 text-xs">
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">Encrypted in the database</dt>
+			<dt class="text-sm font-semibold text-soft-white">{t.privacy.encryptedTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				What is written in words: messages, titles, recaps, memories, check-in notes, journal
-				entries, reflections, and the name, bio and occupation in your profile. The key is in this
-				server’s settings, not in the database.
+				{t.privacy.encryptedNote}
 			</dd>
 		</div>
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">Readable in the database</dt>
+			<dt class="text-sm font-semibold text-soft-white">{t.privacy.readableTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				Dates, mood names and scores, memory categories, how you rated replies, which service wrote
-				them, how you like to be spoken to, your check-in preferences with the local emergency
-				number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the
-				database could learn something about you from these.
+				{t.privacy.readableDataNote}
 			</dd>
 		</div>
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">In this browser</dt>
+			<dt class="text-sm font-semibold text-soft-white">{t.privacy.browserTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				Your appearance, voice, AI and check-in settings, and which similar memories you decided to
-				keep (as numbers, not words). Never your messages, memories, journal or check-ins.
+				{t.privacy.browserNote}
 			</dd>
 		</div>
 	</dl>
@@ -126,20 +118,20 @@
 {#snippet notKept()}
 	<ul class="list-disc space-y-2 pl-4 text-xs text-slate-gray marker:text-violet-glow">
 		<li>
-			<span class="font-semibold text-pale-silver">Photos, videos and audio</span> are used for one reply
-			and never saved. A reply can mention what was in them, and replies are saved.
+			<span class="font-semibold text-pale-silver">{t.privacy.mediaTitle}</span>
+			{t.privacy.mediaNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">Voice recordings</span> are dropped as soon as they
-			are text. The text is yours to edit or discard before you send it.
+			<span class="font-semibold text-pale-silver">{t.privacy.recordingsTitle}</span>
+			{t.privacy.recordingsNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">Shared links and files</span> are read for one reply.
-			MOONDAY does not suggest memories from them.
+			<span class="font-semibold text-pale-silver">{t.privacy.linksTitle}</span>
+			{t.privacy.linksNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">How the services performed</span> is noted for 90 days:
-			which one was asked, how long it took and whether it worked. Nothing you wrote.
+			<span class="font-semibold text-pale-silver">{t.privacy.servicesTitle}</span>
+			{t.privacy.servicesNote}
 		</li>
 	</ul>
 {/snippet}
@@ -154,46 +146,35 @@
 {/snippet}
 
 <svelte:head>
-	<title>Privacy · MOONDAY</title>
+	<title>{t.privacy.pageTitle}</title>
 </svelte:head>
 
 <div class="w-full space-y-6">
 	<div class="space-y-2">
-		<p class="eyebrow">Yours alone</p>
+		<p class="eyebrow">{t.privacy.eyebrow}</p>
 		<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
-			Privacy and your data
+			{t.privacy.heading}
 		</h1>
 		<p class="text-sm text-slate-gray">
-			What MOONDAY keeps, who else sees it, and how to take it with you or make it disappear.
+			{t.privacy.intro}
 		</p>
 	</div>
 
-	{@render card(
-		'What MOONDAY keeps',
-		storedData,
-		'Until you delete it. Nothing expires on its own.'
-	)}
-	{@render card('What leaves this machine', dataFlows)}
-	{@render card('What is not kept', notKept)}
-	{@render card('How it is protected', protection)}
-	{@render card('Take it with you', takeAway)}
-	{@render card(
-		'Bring it back',
-		bringBack,
-		'Restore a JSON or encrypted backup made by this or another MOONDAY.'
-	)}
+	{@render card(t.privacy.keepsTitle, storedData, t.privacy.keepsNote)}
+	{@render card(t.privacy.leavesTitle, dataFlows)}
+	{@render card(t.privacy.notKeptTitle, notKept)}
+	{@render card(t.privacy.protectionTitle, protection)}
+	{@render card(t.privacy.takeTitle, takeAway)}
+	{@render card(t.privacy.bringTitle, bringBack, t.privacy.bringNote)}
 
 	<section
-		aria-label="Delete everything"
+		aria-label={t.privacy.deleteEverything}
 		class="space-y-4 rounded-3xl border border-soft-red/15 bg-soft-red/5 p-5 md:p-6"
 	>
 		<div class="space-y-1">
-			<h2 class="text-base font-bold text-soft-red">Delete everything</h2>
+			<h2 class="text-base font-bold text-soft-red">{t.privacy.deleteEverything}</h2>
 			<p class="text-sm text-slate-gray">
-				{isMember
-					? 'All of the above, this browser’s settings and your account. You can only sign in again if the owner makes you a new one.'
-					: 'All of the above and this browser’s settings. MOONDAY starts over as if you had never met.'}
-				Backups you downloaded are yours to delete.
+				{t.privacy.deleteEverythingNote(isMember)}
 			</p>
 		</div>
 		<button
@@ -201,18 +182,16 @@
 			disabled={isDeleting}
 			onclick={() => (deleteOpen = true)}
 			class="min-h-11 cursor-pointer rounded-xl border border-soft-red/30 bg-soft-red/5 px-4 text-xs font-semibold tracking-wide text-soft-red transition-colors hover:bg-soft-red/15 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>{isDeleting ? 'Deleting…' : 'Delete everything'}</button
+			>{isDeleting ? t.privacy.deleting : t.privacy.deleteEverything}</button
 		>
 	</section>
 </div>
 
 <Dialog
 	bind:open={deleteOpen}
-	title="Delete everything MOONDAY knows about you?"
-	description="Conversations, memories, check-ins, reflections, your profile{isMember
-		? ', your account'
-		: ''} and this browser’s settings. It cannot be undone, except from a backup you have downloaded."
+	title={t.privacy.deleteEverythingTitle}
+	description={t.privacy.deleteEverythingDescription(isMember)}
 	variant="destructive"
-	confirmLabel="Delete everything"
+	confirmLabel={t.privacy.deleteEverything}
 	onconfirm={deleteEverything}
 />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { onMount } from 'svelte';
@@ -52,17 +53,17 @@
 				? 'bg-cyan-glow text-deep-navy shadow-cyan-glow cursor-pointer'
 				: 'bg-soft-dark-blue text-slate-gray hover:bg-slate-gray/10 hover:text-pale-silver cursor-pointer'}"
 		title={!voiceStore.isSupported
-			? 'Microphone recording is not supported in this browser'
+			? t.chat.noMicrophone
 			: !settingsStore.offer.dictation
 				? settingsStore.offer.localOnly
-					? 'MOONDAY stays on this machine, so it cannot turn speech into text'
-					: 'Dictation is not set up here'
+					? t.chat.noDictationLocal
+					: t.chat.noDictation
 				: voiceStore.isTranscribing
-					? 'Transcribing your recording…'
+					? t.chat.transcribing
 					: voiceStore.isListening
-						? 'Listening… tap to stop'
-						: 'Tap to start dictation'}
-		aria-label={voiceStore.isListening ? 'Stop voice dictation' : 'Start voice dictation'}
+						? t.chat.listeningTapToStop
+						: t.chat.startDictationTitle}
+		aria-label={voiceStore.isListening ? t.chat.stopDictation : t.chat.startDictation}
 	>
 		<!-- Pulsing background shadow -->
 		{#if voiceStore.isListening}
@@ -79,10 +80,10 @@
 
 <Dialog
 	bind:open={unsupportedDialogOpen}
-	title="Voice input not supported"
-	description="Speech recognition is not available in this browser. Try Chrome, Safari, or Edge for the best experience."
+	title={t.chat.voiceUnsupported}
+	description={t.chat.voiceUnsupportedDetail}
 	variant="default"
-	confirmLabel="Got it"
+	confirmLabel={t.common.gotIt}
 />
 
 <style>

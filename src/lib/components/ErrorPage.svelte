@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { resolveRoute } from '$app/paths';
@@ -10,22 +11,22 @@
 	const copy = $derived.by(() => {
 		if (page.status === 404) {
 			return {
-				eyebrow: 'Nothing here',
-				title: 'That page has drifted off',
-				body: 'The link may be old, or this corner of MOONDAY may have moved.'
+				eyebrow: t.app.notFoundEyebrow,
+				title: t.app.notFoundTitle,
+				body: t.app.notFoundText
 			};
 		}
 		if (page.status >= 500) {
 			return {
-				eyebrow: 'Something stalled',
-				title: 'MOONDAY could not load this',
-				body: 'Something on my side did not respond. This is usually temporary, and trying again often works.'
+				eyebrow: t.app.stalledEyebrow,
+				title: t.app.stalledTitle,
+				body: t.app.stalledText
 			};
 		}
 		return {
-			eyebrow: 'Unexpected turn',
-			title: 'This did not go as planned',
-			body: 'Something went wrong on the way to this page.'
+			eyebrow: t.app.unexpectedEyebrow,
+			title: t.app.unexpectedTitle,
+			body: t.app.unexpectedText
 		};
 	});
 
@@ -57,7 +58,7 @@
 				class="primary-action inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-300 active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
 			>
 				<RefreshCw size={16} class={retrying ? 'animate-spin' : ''} aria-hidden="true" />
-				{retrying ? 'Trying again…' : 'Try again'}
+				{retrying ? t.app.tryingAgain : t.common.tryAgain}
 			</button>
 
 			<a
@@ -65,7 +66,7 @@
 				class="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-glow/15 px-4 py-2.5 text-sm font-semibold text-pale-silver transition-all duration-300 hover:bg-soft-white/5 hover:text-soft-white active:scale-[0.98]"
 			>
 				<Home size={16} aria-hidden="true" />
-				Back to Home
+				{t.app.backHome}
 			</a>
 		</div>
 

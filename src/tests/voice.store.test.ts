@@ -38,7 +38,9 @@ type VoiceStoreInternals = {
 const mockSpeechSynthesis = {
 	speak: vi.fn(),
 	cancel: vi.fn(),
-	getVoices: vi.fn().mockReturnValue([])
+	getVoices: vi
+		.fn()
+		.mockReturnValue([{ name: 'On this device', lang: 'en-US', localService: true }])
 };
 
 const mockTrackStop = vi.fn();

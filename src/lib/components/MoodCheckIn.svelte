@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { emotionDisplay } from '$lib/emotion/palette';
@@ -33,7 +34,7 @@
 		saving = true;
 		try {
 			if (!(await moodStore.submitCheckIn())) return;
-			uiStore.setNotice('Check-in saved. MOONDAY will carry this forward.');
+			uiStore.setNotice(t.mood.saved);
 			onCheckedIn?.();
 		} finally {
 			saving = false;
@@ -44,22 +45,22 @@
 <form onsubmit={handleSubmit} class="space-y-4" aria-labelledby="{uid}-mood-check-in-heading">
 	<div class="space-y-1">
 		<h2 id="{uid}-mood-check-in-heading" class="font-display text-lg font-bold text-soft-white">
-			How are you feeling right now?
+			{t.mood.howAreYou}
 		</h2>
-		<p class="hidden text-sm text-slate-gray sm:block">Pick the closest one. Nuance is welcome.</p>
+		<p class="hidden text-sm text-slate-gray sm:block">{t.mood.pickClosest}</p>
 	</div>
 
 	<div
 		class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
 		role="group"
-		aria-label="Mood"
+		aria-label={t.mood.mood}
 	>
 		{#each MOODS as mood (mood.label)}
 			{@const selected = picked === mood.label}
 			<button
 				type="button"
 				onclick={() => handleMoodSelect(mood)}
-				aria-label="I feel {emotionDisplay(mood.label).toLowerCase()}"
+				aria-label={t.mood.iFeel(emotionDisplay(mood.label).toLowerCase())}
 				aria-pressed={selected}
 				style:--emotion={mood.hex}
 				class="mood-chip inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors select-none"
@@ -79,7 +80,7 @@
 			disabled={!picked || saving}
 			class="primary-action min-h-11 cursor-pointer rounded-xl px-5 text-sm font-bold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 		>
-			{saving ? 'Saving…' : 'Save check-in'}
+			{saving ? t.common.saving : t.mood.save}
 		</button>
 		<button
 			type="button"
@@ -88,7 +89,7 @@
 			aria-expanded={showDetails}
 			aria-controls="{uid}-mood-check-in-details"
 		>
-			<span>{showDetails ? 'Hide detail' : 'Add detail'}</span>
+			<span>{showDetails ? t.mood.hideDetail : t.mood.addDetail}</span>
 			<ChevronDown
 				size={17}
 				class="text-cyan-glow transition-transform {showDetails ? 'rotate-180' : ''}"
@@ -96,7 +97,7 @@
 			/>
 		</button>
 		{#if !picked}
-			<span class="text-sm text-slate-gray">Choose a mood to save.</span>
+			<span class="text-sm text-slate-gray">{t.mood.chooseFirst}</span>
 		{/if}
 	</div>
 
@@ -105,7 +106,7 @@
 			<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 				<div class="space-y-2">
 					<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
-						<label for="{uid}-mood-energy">Energy</label>
+						<label for="{uid}-mood-energy">{t.mood.energy}</label>
 						<span class="font-bold text-cyan-glow tabular-nums">{checkInState.energyLevel} / 5</span
 						>
 					</div>
@@ -118,14 +119,14 @@
 						class="range-dark"
 					/>
 					<div class="flex justify-between text-xs text-slate-gray select-none">
-						<span>Drained</span>
-						<span>Buzzing</span>
+						<span>{t.mood.energyLow}</span>
+						<span>{t.mood.energyHigh}</span>
 					</div>
 				</div>
 
 				<div class="space-y-2">
 					<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
-						<label for="{uid}-mood-stress">Stress</label>
+						<label for="{uid}-mood-stress">{t.mood.stress}</label>
 						<span class="font-bold text-soft-red tabular-nums">{checkInState.stressLevel} / 5</span>
 					</div>
 					<input
@@ -137,20 +138,20 @@
 						class="range-dark"
 					/>
 					<div class="flex justify-between text-xs text-slate-gray select-none">
-						<span>At ease</span>
-						<span>Stretched thin</span>
+						<span>{t.mood.stressLow}</span>
+						<span>{t.mood.stressHigh}</span>
 					</div>
 				</div>
 			</div>
 
 			<div class="space-y-2">
 				<label for="{uid}-reflection-note" class="block text-sm font-semibold text-slate-gray"
-					>Note (optional)</label
+					>{t.mood.note}</label
 				>
 				<textarea
 					id="{uid}-reflection-note"
 					bind:value={moodStore.currentCheckIn.note}
-					placeholder="Anything on your mind?"
+					placeholder={t.mood.notePlaceholder}
 					rows="3"
 					class="w-full rounded-xl border border-slate-gray/10 bg-deep-navy p-3 text-sm text-soft-white placeholder-slate-gray transition-all duration-300 focus:border-cyan-glow/35"
 				></textarea>

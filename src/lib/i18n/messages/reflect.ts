@@ -1,0 +1,44 @@
+import { messages } from '../define';
+
+export const reflect = messages({
+	title: { en: 'Reflect with a few questions', id: 'Merenung dengan beberapa pertanyaan' },
+	intro: {
+		en: 'A few minutes each. Leave whenever you like, and keep only what you want to keep.',
+		id: 'Masing-masing beberapa menit. Berhentilah kapan pun kamu mau, dan simpan hanya yang ingin kamu simpan.'
+	},
+	saved: { en: 'Saved to your journal.', id: 'Tersimpan di jurnalmu.' },
+	notSaved: {
+		en: 'It could not be saved. Your answers are still here.',
+		id: 'Tidak bisa disimpan. Jawabanmu masih ada di sini.'
+	},
+	talkAbout: {
+		en: (text: string) => `I would like to talk about this.\n\n${text}`,
+		id: (text) => `Aku ingin membicarakan ini.\n\n${text}`
+	},
+	whatYouFound: { en: 'That is what you found.', id: 'Itulah yang kamu temukan.' },
+	youLooked: {
+		en: 'You looked in. That is enough.',
+		id: 'Kamu sudah menengok ke dalam. Itu cukup.'
+	},
+	changeAnswer: {
+		en: (question: string) => `Change your answer to: ${question}`,
+		id: (question) => `Ubah jawabanmu untuk: ${question}`
+	},
+	question: {
+		en: (number: number, total: number) => `Question ${number} of ${total}`,
+		id: (number, total) => `Pertanyaan ${number} dari ${total}`
+	},
+	saveToJournal: { en: 'Save to my journal', id: 'Simpan ke jurnalku' },
+	talkWithMoonday: { en: 'Talk about it with MOONDAY', id: 'Bicarakan dengan MOONDAY' },
+	keepNothing: { en: 'Keep nothing', id: 'Jangan simpan apa pun' },
+	lookBack: { en: 'Look back', id: 'Lihat kembali' },
+	leave: { en: 'Leave', id: 'Keluar' },
+	nothingKept: {
+		en: 'Nothing is kept unless you save it. No AI service has seen this.',
+		id: 'Tidak ada yang disimpan kecuali kamu menyimpannya. Tidak ada layanan AI yang melihat ini.'
+	},
+	skipAnytime: {
+		en: 'You can skip a question or leave at any time. Nothing is kept unless you save it at the end.',
+		id: 'Kamu bisa melewati pertanyaan atau keluar kapan saja. Tidak ada yang disimpan kecuali kamu menyimpannya di akhir.'
+	}
+});

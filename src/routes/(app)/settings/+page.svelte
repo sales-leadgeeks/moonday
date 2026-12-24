@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import type { SignedInAccount } from '$lib/auth/session';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
@@ -55,12 +56,12 @@
 <div class="space-y-8 select-none w-full">
 	<!-- Page Header -->
 	<div class="space-y-2">
-		<p class="eyebrow">Make it yours</p>
+		<p class="eyebrow">{t.settings.eyebrow}</p>
 		<h1 class="font-display text-3xl font-extrabold tracking-tight text-soft-white">
-			Tune your MOONDAY
+			{t.settings.heading}
 		</h1>
 		<p class="text-sm text-slate-gray">
-			Adjust the personality, voice, intelligence, and privacy boundaries behind your companion.
+			{t.settings.intro}
 		</p>
 	</div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '$lib/i18n';
 	import type { ChatMessage } from '$lib/stores/chat.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -6,7 +7,7 @@
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { fade } from 'svelte/transition';
 	import { renderSafeMarkdown } from './markdown';
-	import { RESPONSE_FEEDBACK_LABELS, type ResponseFeedbackType } from '$lib/types/feedback';
+	import type { ResponseFeedbackType } from '$lib/types/feedback';
 	import AvatarMoonStatic from './AvatarMoonStatic.svelte';
 	import {
 		UNKNOWN_CONFIDENCE,
@@ -19,7 +20,6 @@
 	import SupportCard from './SupportCard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportFor } from '$lib/safety/support';
-	import { SHARED_CONTEXT_NOTE } from '$lib/chat/shared-context';
 	import {
 		Bookmark,
 		ChevronDown,
@@ -68,18 +68,12 @@
 	$effect(() => () => clearTimeout(thanksTimer));
 
 	const responseAdjustments = [
-		['Shorter', 'Please make your previous response shorter and clearer.'],
-		[
-			'Warmer',
-			'Please make your previous response warmer and more reassuring, without becoming dramatic.'
-		],
-		[
-			'Funnier',
-			'Please make your previous response a little funnier and lightly witty, never mean.'
-		],
-		['More direct', 'Please make your previous response more direct and concise.'],
-		['More practical', 'Please turn your previous response into practical next steps.'],
-		['Go deeper', 'Please go deeper on your previous response.']
+		[t.chat.shorter, t.chat.askShorter],
+		[t.chat.warmer, t.chat.askWarmer],
+		[t.chat.funnier, t.chat.askFunnier],
+		[t.chat.moreDirect, t.chat.askMoreDirect],
+		[t.chat.morePractical, t.chat.askMorePractical],
+		[t.chat.goDeeper, t.chat.askGoDeeper]
 	] as const;
 
 	const NEGATIVE_FEEDBACK: ResponseFeedbackType[] = [
@@ -91,9 +85,7 @@
 	];
 
 	const ratedLabel = $derived(
-		message.feedbackType
-			? RESPONSE_FEEDBACK_LABELS[message.feedbackType as ResponseFeedbackType]
-			: null
+		message.feedbackType ? t.feedback[message.feedbackType as ResponseFeedbackType] : null
 	);
 
 	// Changing a rating offers every option; a first "Needs work" offers the negative ones.
@@ -141,20 +133,20 @@
 	async function saveReflection() {
 		const saved = await memoryStore.saveSuggestion({
 			type: 'reflection',
-			title: `MOONDAY reflection — ${new Date(message.createdAt).toLocaleDateString()}`,
+			title: t.chat.savedReplyTitle(formatDate(message.createdAt)),
 			content: message.content,
 			importance: 6,
 			confidence: 0.8,
 			sourceConversationId: chatStore.activeId || undefined,
 			sourceMessageId: message.persisted ? message.id : undefined
 		});
-		if (saved) uiStore.setNotice('Saved to your memories.');
+		if (saved) uiStore.setNotice(t.chat.savedToMemories);
 	}
 
 	// Format time helper
 	const formattedTime = $derived.by(() => {
 		try {
-			return new Date(message.createdAt).toLocaleTimeString([], {
+			return formatDate(message.createdAt, {
 				hour: '2-digit',
 				minute: '2-digit'
 			});
@@ -244,7 +236,7 @@
 							? 'text-pale-silver'
 							: 'text-moon-amber/90'}"
 					>
-						{message.role === 'user' ? 'You' : characterName}
+						{message.role === 'user' ? t.chat.you : characterName}
 					</span>
 					<span aria-hidden="true">·</span>
 					<time>{formattedTime}</time>
@@ -284,17 +276,17 @@
 								bind:value={editedContent}
 								class="w-full resize-y rounded-xl border border-cyan-glow/15 bg-deep-navy/70 p-2 text-base text-soft-white"
 								rows="3"
-								aria-label="Edit message"></textarea>
+								aria-label={t.chat.editMessage}></textarea>
 							<div class="flex justify-end gap-2 text-xs">
 								<button onclick={cancelEditing} class="rounded-lg px-3 py-1.5 text-deep-navy">
-									Cancel
+									{t.common.cancel}
 								</button>
 								<button
 									onclick={saveEdit}
 									disabled={!editedContent.trim()}
 									class="rounded-lg bg-deep-navy px-3 py-1.5 font-medium text-violet-glow disabled:opacity-50"
 								>
-									Save
+									{t.common.save}
 								</button>
 							</div>
 						</div>
@@ -305,7 +297,7 @@
 								<span
 									class="emotion-tag inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
 									style:--emotion={emotionTag.hex}
-									title="MOONDAY's read of your message, not a diagnosis"
+									title={t.chat.moodIsAGuess}
 								>
 									<MoodIcon name={emotionTag.label} size={14} color={emotionTag.hex} />
 									{emotionTag.copy}
@@ -319,7 +311,7 @@
 					<div
 						class="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-1 text-xs text-slate-gray"
 						role="note"
-						aria-label="Shared context"
+						aria-label={t.chat.sharedContext}
 					>
 						<ul class="flex min-w-0 flex-wrap justify-end gap-1.5">
 							{#each message.sharedContext as item, index (index)}
@@ -335,21 +327,21 @@
 									{/if}
 									<span class="sr-only"
 										>{item.kind === 'link'
-											? 'Link'
+											? t.chat.link
 											: item.kind === 'video'
-												? 'Video'
-												: 'Image'}:</span
+												? t.chat.video
+												: t.chat.image}:</span
 									>
 									<span class="truncate">{item.label}</span>
 								</li>
 							{/each}
 						</ul>
-						<span>{SHARED_CONTEXT_NOTE}</span>
+						<span>{t.coViewing.onlyThisReply}</span>
 						<button
 							type="button"
 							onclick={() => chatStore.hideSharedContext(message.id)}
 							class="message-action min-h-11 md:min-h-7"
-							aria-label="Hide shared context note">Hide</button
+							aria-label={t.chat.hideSharedContext}>{t.common.hide}</button
 						>
 					</div>
 				{/if}
@@ -367,7 +359,7 @@
 						<span
 							class="rounded-full border border-moon-amber/30 bg-moon-amber/10 px-2 py-0.5 font-medium text-moon-amber"
 						>
-							{message.stopped ? 'Stopped' : 'Interrupted'}
+							{message.stopped ? t.chat.stopped : t.chat.interrupted}
 						</span>
 						{#if isLastAssistant}
 							<button
@@ -375,10 +367,10 @@
 								onclick={() => chatStore.retryInterrupted(message.id)}
 								disabled={chatStore.isRerolling}
 								class="message-action min-h-11 md:min-h-8"
-								aria-label="Retry this interrupted reply"
+								aria-label={t.chat.retryInterrupted}
 							>
 								<RefreshCw size={15} aria-hidden="true" />
-								<span>Retry</span>
+								<span>{t.common.retry}</span>
 							</button>
 						{/if}
 					</div>
@@ -389,24 +381,24 @@
 						<span
 							class="rounded-full border border-soft-red/30 bg-soft-red/10 px-2 py-0.5 font-medium text-soft-red"
 						>
-							Not sent
+							{t.chat.notSent}
 						</span>
 						<button
 							type="button"
 							onclick={() => chatStore.retryLastMessage()}
 							class="message-action min-h-11 md:min-h-8"
-							aria-label="Send this message again"
+							aria-label={t.chat.sendThisAgain}
 						>
 							<RefreshCw size={15} aria-hidden="true" />
-							<span>Send again</span>
+							<span>{t.chat.sendAgain}</span>
 						</button>
 						<button
 							type="button"
 							onclick={() => chatStore.discardUnsent(message.id)}
 							class="message-action min-h-11 md:min-h-8"
-							aria-label="Discard this unsent message"
+							aria-label={t.chat.discardUnsent}
 						>
-							<span>Discard</span>
+							<span>{t.common.discard}</span>
 						</button>
 					</div>
 				{/if}
@@ -418,14 +410,14 @@
 							onclick={() => chatStore.rerollLastMessage()}
 							disabled={chatStore.isStreaming || chatStore.isThinking || chatStore.isRerolling}
 							class="message-action hidden md:inline-flex"
-							title="Generate another response"
+							title={t.chat.generateAnother}
 						>
 							<RefreshCw
 								size={15}
 								class={chatStore.isRerolling ? 'animate-spin' : ''}
 								aria-hidden="true"
 							/>
-							<span>{chatStore.isRerolling ? 'Regenerating…' : 'Regenerate'}</span>
+							<span>{chatStore.isRerolling ? t.chat.regenerating : t.chat.regenerate}</span>
 						</button>
 						<button
 							type="button"
@@ -433,7 +425,7 @@
 							class="message-action hidden md:inline-flex"
 						>
 							<Bookmark size={15} aria-hidden="true" />
-							<span>Save</span>
+							<span>{t.common.save}</span>
 						</button>
 						{#if message.persisted && !message.feedbackType}
 							<button
@@ -442,7 +434,7 @@
 								class="message-action hidden md:inline-flex"
 							>
 								<ThumbsUp size={15} aria-hidden="true" />
-								<span>Helpful</span>
+								<span>{t.chat.helpful}</span>
 							</button>
 						{/if}
 
@@ -461,11 +453,11 @@
 										class="message-action"
 									>
 										<SlidersHorizontal size={15} aria-hidden="true" />
-										<span>Adjust response</span>
+										<span>{t.chat.adjustResponse}</span>
 										<ChevronDown size={13} aria-hidden="true" />
 									</button>
 								{/snippet}
-								<div class="message-menu" role="menu" aria-label="Adjust response">
+								<div class="message-menu" role="menu" aria-label={t.chat.adjustResponse}>
 									{#each responseAdjustments as action (action[0])}
 										<button
 											type="button"
@@ -495,13 +487,13 @@
 									aria-haspopup={ariaHasPopup}
 									aria-expanded={ariaExpanded}
 									class="icon-button h-11 w-11 text-slate-gray md:h-8 md:w-8"
-									title="More response actions"
-									aria-label="More response actions"
+									title={t.chat.moreResponseActions}
+									aria-label={t.chat.moreResponseActions}
 								>
 									<MoreHorizontal size={17} aria-hidden="true" />
 								</button>
 							{/snippet}
-							<div class="message-menu" role="menu" aria-label="More response actions">
+							<div class="message-menu" role="menu" aria-label={t.chat.moreResponseActions}>
 								<!-- Mobile: the inline actions collapse into this menu. -->
 								<button
 									type="button"
@@ -514,7 +506,7 @@
 									disabled={chatStore.isStreaming || chatStore.isThinking || chatStore.isRerolling}
 								>
 									<RefreshCw size={15} aria-hidden="true" />
-									Regenerate
+									{t.chat.regenerate}
 								</button>
 								<button
 									type="button"
@@ -526,7 +518,7 @@
 									}}
 								>
 									<Bookmark size={15} aria-hidden="true" />
-									Save
+									{t.common.save}
 								</button>
 								{#if message.persisted && !message.feedbackType}
 									<button
@@ -539,7 +531,7 @@
 										}}
 									>
 										<ThumbsUp size={15} aria-hidden="true" />
-										Helpful
+										{t.chat.helpful}
 									</button>
 								{/if}
 								<button
@@ -550,7 +542,7 @@
 									onclick={() => (moreAdjustOpen = !moreAdjustOpen)}
 								>
 									<SlidersHorizontal size={15} aria-hidden="true" />
-									Adjust response
+									{t.chat.adjustResponse}
 									<ChevronDown
 										size={13}
 										class="ml-auto transition-transform {moreAdjustOpen ? 'rotate-180' : ''}"
@@ -583,10 +575,10 @@
 								>
 									{#if voiceStore.isSpeaking || voiceStore.isPreparingSpeech}
 										<VolumeX size={15} aria-hidden="true" />
-										Stop speaking
+										{t.chat.stopSpeaking}
 									{:else}
 										<Volume2 size={15} aria-hidden="true" />
-										Speak response
+										{t.chat.speakResponse}
 									{/if}
 								</button>
 								<button
@@ -595,7 +587,7 @@
 									onclick={() => chatStore.branchConversation(message.id)}
 								>
 									<GitBranch size={15} aria-hidden="true" />
-									Branch here
+									{t.chat.branchHere}
 								</button>
 								{#if message.persisted && message.feedbackType}
 									<!-- Mobile mirror of the rated line's Change / Clear. -->
@@ -609,7 +601,7 @@
 										}}
 									>
 										<Pencil size={15} aria-hidden="true" />
-										Change rating
+										{t.chat.changeRating}
 									</button>
 									<button
 										type="button"
@@ -622,7 +614,7 @@
 										}}
 									>
 										<X size={15} aria-hidden="true" />
-										Clear rating
+										{t.chat.clearRating}
 									</button>
 								{:else if message.persisted}
 									<button
@@ -634,7 +626,7 @@
 										}}
 									>
 										<ThumbsDown size={15} aria-hidden="true" />
-										Needs work
+										{t.chat.needsWork}
 									</button>
 								{/if}
 							</div>
@@ -644,15 +636,15 @@
 
 				{#if message.role === 'assistant' && message.persisted}
 					<span class="sr-only" aria-live="polite">
-						{thanksVisible && ratedLabel ? `Thanks — rated ${ratedLabel}.` : ''}
+						{thanksVisible && ratedLabel ? t.chat.ratedStatus(ratedLabel) : ''}
 					</span>
 				{/if}
 
 				{#if message.role === 'assistant' && message.persisted && ratedLabel}
 					<div class="flex flex-wrap items-center gap-1.5 px-1 text-xs">
 						<span class="pr-1 text-cyan-glow">
-							{#if thanksVisible}Thanks —
-							{/if}You rated this: {ratedLabel}
+							{#if thanksVisible}{t.chat.thanks}
+							{/if}{t.chat.youRated(ratedLabel)}
 						</span>
 						<!-- The last reply has these in its "More response actions" menu on mobile. -->
 						<button
@@ -662,10 +654,10 @@
 							class="message-action min-h-11 md:min-h-8 {isLastAssistant
 								? 'hidden md:inline-flex'
 								: ''}"
-							aria-label="Change your rating"
+							aria-label={t.chat.changeYourRating}
 						>
 							<Pencil size={13} aria-hidden="true" />
-							<span>Change</span>
+							<span>{t.common.change}</span>
 						</button>
 						<button
 							type="button"
@@ -674,16 +666,20 @@
 							class="message-action min-h-11 md:min-h-8 {isLastAssistant
 								? 'hidden md:inline-flex'
 								: ''}"
-							aria-label="Clear your rating"
+							aria-label={t.chat.clearYourRating}
 						>
 							<X size={13} aria-hidden="true" />
-							<span>{isClearingFeedback ? 'Clearing…' : 'Clear'}</span>
+							<span>{isClearingFeedback ? t.chat.clearing : t.common.clear}</span>
 						</button>
 					</div>
 				{/if}
 
 				{#if message.role === 'assistant' && feedbackOpen && message.persisted}
-					<div class="mt-2 flex flex-wrap gap-2 px-1" role="group" aria-label="Response feedback">
+					<div
+						class="mt-2 flex flex-wrap gap-2 px-1"
+						role="group"
+						aria-label={t.chat.responseFeedback}
+					>
 						{#each feedbackOptions as type (type)}
 							<button
 								type="button"
@@ -695,7 +691,7 @@
 									? 'border-cyan-glow/50 bg-cyan-glow/10'
 									: ''}"
 							>
-								{RESPONSE_FEEDBACK_LABELS[type]}
+								{t.feedback[type]}
 							</button>
 						{/each}
 					</div>
@@ -707,8 +703,8 @@
 							type="button"
 							onclick={startEditing}
 							class="icon-button h-11 w-11 text-slate-gray md:h-8 md:w-8"
-							title="Edit message"
-							aria-label="Edit message"
+							title={t.chat.editMessage}
+							aria-label={t.chat.editMessage}
 						>
 							<Pencil size={15} aria-hidden="true" />
 						</button>

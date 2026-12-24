@@ -29,6 +29,7 @@ const invoke = (
 				getClientAddress,
 				route: { id: '/' },
 				locals: {},
+				cookies: { get: () => undefined },
 				isSubRequest,
 				request: new Request('http://127.0.0.1:5180/', {
 					headers: host === null ? {} : { host }

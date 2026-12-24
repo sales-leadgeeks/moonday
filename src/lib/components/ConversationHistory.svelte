@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import type { Snippet } from 'svelte';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { Edit3, MessageCircle, Plus, Trash2 } from 'lucide-svelte';
@@ -54,16 +55,16 @@
 >
 	<div class="mb-4 flex items-center justify-between gap-3">
 		<div>
-			<p class="font-display text-sm font-semibold text-soft-white">Recent moments</p>
-			<p class="mt-0.5 text-xs text-slate-gray">The thoughts we left open</p>
+			<p class="font-display text-sm font-semibold text-soft-white">{t.history.recentMoments}</p>
+			<p class="mt-0.5 text-xs text-slate-gray">{t.history.leftOpen}</p>
 		</div>
 		<div class="flex items-center gap-1">
 			<button
 				type="button"
 				onclick={createConversation}
 				class="icon-button h-11 w-11 text-cyan-glow md:h-9 md:w-9"
-				title="Start a new conversation"
-				aria-label="Start a new conversation"
+				title={t.history.startNew}
+				aria-label={t.history.startNew}
 			>
 				<Plus size={18} aria-hidden="true" />
 			</button>
@@ -86,7 +87,7 @@
 						bind:value={renameValue}
 						onblur={saveRename}
 						onkeydown={handleRenameKeyDown}
-						aria-label="Conversation title"
+						aria-label={t.history.titleField}
 						class="w-full rounded-lg border border-cyan-glow/40 bg-deep-navy px-2 py-1.5 text-sm text-soft-white"
 					/>
 				{:else}
@@ -94,7 +95,7 @@
 						type="button"
 						onclick={() => handleSelect(conversation.id)}
 						class="block w-full pr-12 text-left"
-						aria-label={`Open ${conversation.title}`}
+						aria-label={t.history.openNamed(conversation.title)}
 					>
 						<span class="line-clamp-2 text-sm font-semibold leading-5 text-pale-silver">
 							{conversation.title}
@@ -114,8 +115,8 @@
 							type="button"
 							onclick={() => startRename(conversation)}
 							class="icon-button h-11 w-11 text-slate-gray md:h-7 md:w-7 hover:text-cyan-glow"
-							title="Rename conversation"
-							aria-label={`Rename ${conversation.title}`}
+							title={t.history.rename}
+							aria-label={t.history.renameNamed(conversation.title)}
 						>
 							<Edit3 size={14} aria-hidden="true" />
 						</button>
@@ -124,8 +125,8 @@
 								type="button"
 								onclick={() => chatStore.deleteConversation(conversation.id)}
 								class="icon-button h-11 w-11 text-slate-gray md:h-7 md:w-7 hover:text-soft-red"
-								title="Delete conversation"
-								aria-label={`Delete ${conversation.title}`}
+								title={t.history.deleteOne}
+								aria-label={t.history.deleteNamed(conversation.title)}
 							>
 								<Trash2 size={14} aria-hidden="true" />
 							</button>
@@ -136,20 +137,19 @@
 		{:else}
 			<div class="flex flex-col items-center py-10 text-center text-slate-gray">
 				<MessageCircle size={24} class="mb-2" aria-hidden="true" />
-				<p class="text-sm font-semibold text-pale-silver">No conversations yet</p>
+				<p class="text-sm font-semibold text-pale-silver">{t.history.none}</p>
 				<p class="mt-1 max-w-[16rem] text-xs">
-					When you start talking with MOONDAY, your conversations will gather here.
+					{t.history.noneNote}
 				</p>
 				<p class="mt-1 max-w-[16rem] text-xs">
-					Each conversation keeps its own thread. MOONDAY only suggests memories — you decide what
-					it keeps.
+					{t.history.noneMemory}
 				</p>
 				<button
 					type="button"
 					class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
 					onclick={startConversation}
 				>
-					Start a conversation
+					{t.history.startOne}
 				</button>
 			</div>
 		{/each}

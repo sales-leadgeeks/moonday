@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate } from '$app/navigation';
@@ -26,8 +27,8 @@
 	const secondsLeft = $derived(sessionSecondsLeft(elapsed, SESSION_MS));
 	const guide = $derived(
 		done
-			? 'Nice. Take that with you.'
-			: `${phase.phase === 'in' ? 'Breathe in…' : 'Breathe out…'} ${phase.secondsLeft}`
+			? t.breathing.done
+			: `${phase.phase === 'in' ? t.breathing.in : t.breathing.out} ${phase.secondsLeft}`
 	);
 	const remaining = $derived(
 		`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')} left`
@@ -132,10 +133,10 @@
 			class="relative flex w-full max-w-sm flex-col items-center gap-5 text-center"
 		>
 			<h2 id="{uid}-title" class="font-display text-xl font-bold text-soft-white">
-				Breathe with me
+				{t.breathing.title}
 			</h2>
 			<p id="{uid}-description" class="text-sm leading-relaxed text-pale-silver">
-				A minute to settle. Follow the ring: in for 4, out for 6. You can stop anytime.
+				{t.breathing.intro}
 			</p>
 
 			<div class="h-48 w-48 shrink-0">
@@ -164,7 +165,7 @@
 				onclick={close}
 				class="min-h-11 rounded-xl border border-border-subtle px-6 text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
 			>
-				{done ? 'Close' : 'Stop'}
+				{done ? t.common.close : t.breathing.stop}
 			</button>
 		</div>
 	</div>

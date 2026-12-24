@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { EmotionLabel } from '$lib/emotion/palette';
 import { MouthEnvelope } from '$lib/moon/mouth';
 
@@ -35,13 +36,6 @@ export const DECAY_MS = 120000;
 /** Speaking/thinking turn activity falls back to idle after this long without a refresh. */
 const ACTIVITY_IDLE_MS = 10000;
 
-const ACTIVITY_LABELS: Record<MoonActivity, string> = {
-	idle: 'Idle',
-	listening: 'Listening',
-	thinking: 'Thinking',
-	speaking: 'Speaking'
-};
-
 function neutralAffect(since = 0): MoonAffect {
 	return { label: 'neutral', confidence: 0, moodScore: 0, since };
 }
@@ -72,7 +66,7 @@ export class UIStore {
 						? 'listening'
 						: 'idle'
 	);
-	activityLabel: string = $derived(ACTIVITY_LABELS[this.activity]);
+	activityLabel: string = $derived(t.moon[this.activity]);
 
 	affect = $state<MoonAffect>(neutralAffect());
 

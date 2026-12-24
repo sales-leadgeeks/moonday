@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isLoginRequired } from '$lib/server/auth/current-user';
@@ -14,11 +15,11 @@ export const POST = apiRoute(
 		operation: 'session.start',
 		rateLimit: 'login',
 		body: z.object({ username: z.string().min(1).max(100), password: givenPasswordSchema }),
-		failure: { code: 'SIGN_IN_FAILED', message: 'Signing in did not work. Please try again.' }
+		failure: { code: 'SIGN_IN_FAILED', message: () => say.refusals.signInFailed }
 	},
 	async ({ event, body }) => {
 		if (!isLoginRequired()) {
-			throw new ApiError(409, 'SIGN_IN_NOT_NEEDED', 'This MOONDAY does not ask anyone to sign in.');
+			throw new ApiError(409, 'SIGN_IN_NOT_NEEDED', say.refusals.signInNotNeeded);
 		}
 		const account = await checkCredentials(event, body.username, body.password);
 		const { userId, username, role, mustChangePassword } = account;
@@ -35,7 +36,7 @@ export const DELETE = apiRoute(
 		rateLimit: 'write',
 		body: z.object({ everywhere: z.boolean().default(false) }),
 		bodyOptional: true,
-		failure: { code: 'SIGN_OUT_FAILED', message: 'Signing out did not work. Please try again.' }
+		failure: { code: 'SIGN_OUT_FAILED', message: () => say.refusals.signOutFailed }
 	},
 	async ({ event, body }) => {
 		const { session } = event.locals;

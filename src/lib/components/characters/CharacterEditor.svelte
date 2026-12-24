@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiJson, describeError } from '$lib/api/client';
 	import { BUILTIN_CHARACTERS } from '$lib/characters/builtin';
 	import { CHARACTER_LIMITS, type Trait } from '$lib/characters/types';
 	import { characterStore, type CharacterDraft } from '$lib/stores/character.svelte';
+	import SupportCard from '$lib/components/SupportCard.svelte';
+	import { supportFor } from '$lib/safety/support';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -23,24 +26,56 @@
 	let draft = $state<CharacterDraft>({ ...initial, traits: { ...initial.traits } });
 	let isSaving = $state(false);
 	let error = $state<string | null>(null);
-	let sample = $state('I had a long day and nothing worked.');
+	let sample = $state(t.characters.sampleMessage);
 	let reply = $state<string | null>(null);
 	let isTrying = $state(false);
+	/** A message to try out can be a message all the same. Needs no answer to show. */
+	let support = $state.raw<ReturnType<typeof supportFor>>(null);
 
 	const SLIDERS: Array<{ trait: Trait; label: string; low: string; high: string }> = [
-		{ trait: 'warmth', label: 'Warmth', low: 'matter-of-fact', high: 'very warm' },
-		{ trait: 'humor', label: 'Humor', low: 'serious', high: 'playful' },
-		{ trait: 'sarcasm', label: 'Sarcasm', low: 'none', high: 'plenty' },
-		{ trait: 'honesty', label: 'Candor', low: 'tactful', high: 'blunt' },
-		{ trait: 'formality', label: 'Formality', low: 'casual', high: 'formal' },
-		{ trait: 'moralDirectness', label: 'Guidance', low: 'just listens', high: 'gives direction' }
+		{
+			trait: 'warmth',
+			label: t.characters.warmth,
+			low: t.characters.warmthLow,
+			high: t.characters.warmthHigh
+		},
+		{
+			trait: 'humor',
+			label: t.characters.humor,
+			low: t.characters.humorLow,
+			high: t.characters.humorHigh
+		},
+		{
+			trait: 'sarcasm',
+			label: t.characters.sarcasm,
+			low: t.characters.sarcasmLow,
+			high: t.characters.sarcasmHigh
+		},
+		{
+			trait: 'honesty',
+			label: t.characters.candor,
+			low: t.characters.candorLow,
+			high: t.characters.candorHigh
+		},
+		{
+			trait: 'formality',
+			label: t.characters.formality,
+			low: t.characters.formalityLow,
+			high: t.characters.formalityHigh
+		},
+		{
+			trait: 'moralDirectness',
+			label: t.characters.guidance,
+			low: t.characters.guidanceLow,
+			high: t.characters.guidanceHigh
+		}
 	];
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (isSaving) return;
 		if (!draft.name.trim()) {
-			error = 'Give your character a name.';
+			error = t.characters.needsName;
 			return;
 		}
 		isSaving = true;
@@ -48,10 +83,12 @@
 		try {
 			const saved = await characterStore.save(draft, id);
 			if (!id) characterStore.selectCharacter(saved.id);
-			uiStore.setNotice(id ? `${saved.name} is updated.` : `${saved.name} is now your companion.`);
+			uiStore.setNotice(
+				id ? t.characters.isUpdated(saved.name) : t.characters.nowCompanion(saved.name)
+			);
 			await goto(resolve('/settings'));
 		} catch (reason) {
-			error = describeError(reason, 'It could not be saved. Your changes are still here.');
+			error = describeError(reason, t.characters.notSaved);
 		} finally {
 			isSaving = false;
 		}
@@ -60,6 +97,7 @@
 	async function tryOut() {
 		if (isTrying || !sample.trim()) return;
 		isTrying = true;
+		support = supportFor(sample, new Date(), settingsStore.responseLanguage);
 		reply = null;
 		try {
 			const answer = await apiJson<{ reply: string }>('/api/characters/preview', {
@@ -67,14 +105,14 @@
 				// It may not have a name yet.
 				body: {
 					...draft,
-					name: draft.name.trim() || 'Unnamed',
+					name: draft.name.trim() || t.characters.unnamed,
 					message: sample,
 					provider: settingsStore.provider
 				}
 			});
 			reply = answer.reply;
 		} catch (reason) {
-			uiStore.setNotice(describeError(reason, 'No answer came. Please try again.'), 'error');
+			uiStore.setNotice(describeError(reason, t.characters.noAnswer), 'error');
 		} finally {
 			isTrying = false;
 		}
@@ -88,7 +126,7 @@
 <form onsubmit={save} class="space-y-6">
 	<div class="ambient-panel space-y-5 rounded-3xl p-5 shadow-xl md:p-6">
 		<div>
-			<label for="character-name" class={labelClass}>Name</label>
+			<label for="character-name" class={labelClass}>{t.common.name}</label>
 			<input
 				id="character-name"
 				bind:value={draft.name}
@@ -99,7 +137,7 @@
 			/>
 		</div>
 		<div>
-			<label for="character-description" class={labelClass}>In a sentence</label>
+			<label for="character-description" class={labelClass}>{t.characters.inASentence}</label>
 			<input
 				id="character-description"
 				bind:value={draft.description}
@@ -109,15 +147,15 @@
 			/>
 		</div>
 		<div>
-			<label for="character-look" class={labelClass}>Moves like</label>
+			<label for="character-look" class={labelClass}>{t.characters.movesLike}</label>
 			<select id="character-look" bind:value={draft.look} class="select-dark mt-1 w-full text-sm">
-				{#each BUILTIN_CHARACTERS as { key, name } (key)}
-					<option value={key}>{name}</option>
+				{#each BUILTIN_CHARACTERS as { key } (key)}
+					<option value={key}>{t.builtin[key]}</option>
 				{/each}
 			</select>
 		</div>
 		<fieldset>
-			<legend class={labelClass}>How it sounds</legend>
+			<legend class={labelClass}>{t.characters.howItSounds}</legend>
 			<div class="mt-2 grid gap-4 sm:grid-cols-2">
 				{#each SLIDERS as { trait, label, low, high } (trait)}
 					<div>
@@ -140,18 +178,17 @@
 			</div>
 		</fieldset>
 		<div>
-			<label for="character-guide" class={labelClass}>Anything else about its manner</label>
+			<label for="character-guide" class={labelClass}>{t.characters.anythingElse}</label>
 			<textarea
 				id="character-guide"
 				bind:value={draft.guide}
 				rows="4"
 				maxlength={CHARACTER_LIMITS.guide}
 				aria-describedby="character-boundaries"
-				placeholder="For example: speaks like an old sailor, uses short sentences, never asks two questions at once."
+				placeholder={t.characters.guidePlaceholder}
 				class={inputClass}></textarea>
 			<p id="character-boundaries" class="mt-2 text-xs text-slate-gray">
-				This changes how MOONDAY sounds, and nothing else. It does not become a therapist, a real
-				person or somebody you know, and your safety always comes before the character.
+				{t.characters.onlyManner}
 			</p>
 		</div>
 	</div>
@@ -160,9 +197,9 @@
 		aria-labelledby="try-heading"
 		class="ambient-panel space-y-3 rounded-3xl p-5 shadow-xl md:p-6"
 	>
-		<h2 id="try-heading" class="text-sm font-bold text-soft-white">Hear how it answers</h2>
+		<h2 id="try-heading" class="text-sm font-bold text-soft-white">{t.characters.hearIt}</h2>
 		<label for="character-sample" class="block text-sm text-slate-gray"
-			>Your message. It goes to your AI service, and nothing of this is kept.</label
+			>{t.characters.samplePrivacy}</label
 		>
 		<div class="flex flex-col gap-2 sm:flex-row">
 			<input
@@ -177,10 +214,13 @@
 				onclick={tryOut}
 				disabled={isTrying || !sample.trim()}
 				class="min-h-11 cursor-pointer rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow hover:bg-cyan-glow/10 disabled:cursor-default disabled:opacity-60"
-				>{isTrying ? 'Listening…' : 'Try it'}</button
+				>{isTrying ? t.characters.listening : t.characters.tryIt}</button
 			>
 		</div>
 		<div aria-live="polite">
+			{#if support}
+				<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
+			{/if}
 			{#if reply}
 				<p
 					class="rounded-2xl border-l-2 border-moon-amber/60 bg-deep-navy/45 p-4 text-sm leading-relaxed whitespace-pre-wrap text-pale-silver"
@@ -199,12 +239,16 @@
 			type="submit"
 			disabled={isSaving}
 			class="primary-action min-h-11 cursor-pointer rounded-xl px-5 text-sm font-bold disabled:opacity-60"
-			>{isSaving ? 'Saving…' : id ? 'Save changes' : 'Save and choose'}</button
+			>{isSaving
+				? t.common.saving
+				: id
+					? t.characters.saveChanges
+					: t.characters.saveAndChoose}</button
 		>
 		<a
 			href={resolve('/settings')}
 			class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-gray hover:text-pale-silver"
-			>Cancel</a
+			>{t.common.cancel}</a
 		>
 	</div>
 </form>

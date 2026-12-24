@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { Character, CharacterStyle } from './types';
 
 /**
@@ -101,16 +102,15 @@ export function builtinCharacter(key: string | null | undefined) {
 	return BUILTIN_CHARACTERS.find((character) => character.key === wanted);
 }
 
-/** The built-in characters the way the browser handles all of them. */
-export const BUILTIN_LIST: Character[] = BUILTIN_CHARACTERS.map(
-	({ key, name, description, mood, traits, guide }) => ({
+/** The built-in characters the way the browser handles all of them, named in the reader's language. */
+export const builtinList = (): Character[] =>
+	BUILTIN_CHARACTERS.map(({ key, mood, traits, guide }) => ({
 		id: key,
 		look: key,
 		isCustom: false,
-		name,
-		description,
+		name: t.builtin[key],
+		description: t.builtin[`${key}_note`],
 		mood,
 		traits,
 		guide
-	})
-);
+	}));

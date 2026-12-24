@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { browser } from '$app/environment';
 	import { tick, type Snippet } from 'svelte';
 
@@ -8,8 +9,8 @@
 		description,
 		variant = 'default',
 		role = 'alertdialog',
-		confirmLabel = 'Confirm',
-		cancelLabel = 'Cancel',
+		confirmLabel = t.common.confirm,
+		cancelLabel = t.common.cancel,
 		onconfirm,
 		oncancel,
 		children,

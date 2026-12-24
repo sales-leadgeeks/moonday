@@ -11,7 +11,12 @@ function isConversationsRequest(method: 'GET' | 'POST') {
  * Opens a conversation of its own on the real API and database. Replies come from the scripted
  * provider that `playwright.config.ts` enables with `MOONDAY_FAKE_AI`.
  */
-export async function openNewConversation(page: Page) {
+const BUTTONS = {
+	en: { start: 'Start a new conversation', history: 'Open conversation history' },
+	id: { start: 'Mulai percakapan baru', history: 'Buka riwayat percakapan' }
+};
+
+export async function openNewConversation(page: Page, language: keyof typeof BUTTONS = 'en') {
 	await seedSettings(page, { proactiveCheckInsEnabled: false, voiceOutputEnabled: false });
 	// The page is server-rendered; its own first request proves that handlers are attached.
 	const hydrated = page.waitForResponse(isConversationsRequest('GET'));
@@ -21,16 +26,16 @@ export async function openNewConversation(page: Page) {
 	await expect(lastBubble(page)).toBeVisible();
 
 	const newConversation = page
-		.getByRole('button', { name: 'Start a new conversation' })
+		.getByRole('button', { name: BUTTONS[language].start })
 		.filter({ visible: true });
 	if ((await newConversation.count()) === 0) {
-		await page.getByRole('button', { name: 'Open conversation history', exact: true }).click();
+		await page.getByRole('button', { name: BUTTONS[language].history, exact: true }).click();
 	}
 	const created = page.waitForResponse(isConversationsRequest('POST'));
 	await newConversation.click();
 	const { conversation } = (await (await created).json()) as { conversation: { id: string } };
 	// Choosing or creating a conversation closes the drawer on small screens.
-	await expect(composer(page)).toBeInViewport();
+	await expect(page.locator('textarea').first()).toBeInViewport();
 	return conversation.id;
 }
 

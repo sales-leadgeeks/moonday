@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import type { PendingMemory } from '$lib/chat/types';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
@@ -26,9 +27,9 @@
 	class="mb-4 max-w-2xl rounded-xl border border-violet-glow/20 bg-violet-glow/6 p-3 text-xs text-slate-gray"
 >
 	<h2 id="memory-suggestions" class="font-semibold text-pale-silver">
-		MOONDAY found context that may be useful later.
+		{t.chat.foundContext}
 	</h2>
-	<p class="mt-1">Nothing is remembered or changed unless you choose it.</p>
+	<p class="mt-1">{t.chat.nothingWithoutYou}</p>
 	<ul class="mt-3 space-y-2">
 		{#each suggestions as memory (memory)}
 			<li
@@ -36,20 +37,20 @@
 			>
 				<div class="min-w-0">
 					{#if memory.replaces}
-						<p class="font-semibold text-pale-silver">Has this changed?</p>
+						<p class="font-semibold text-pale-silver">{t.chat.hasThisChanged}</p>
 						<dl class="mt-1 space-y-1">
 							<div>
-								<dt class="inline font-semibold">Known so far:</dt>
+								<dt class="inline font-semibold">{t.chat.knownSoFar}</dt>
 								<dd class="inline">{memory.replaces.content}</dd>
 							</div>
 							<div class="text-pale-silver">
-								<dt class="inline font-semibold">From now on:</dt>
+								<dt class="inline font-semibold">{t.chat.fromNowOn}</dt>
 								<dd class="inline">{memory.content}</dd>
 							</div>
 						</dl>
 					{:else}
 						{#if memory.type === 'open_thread'}
-							<p>Something to ask you about later:</p>
+							<p>{t.chat.askLater}</p>
 						{/if}
 						<p class="font-semibold text-pale-silver">{memory.title}</p>
 						<p class="mt-0.5">{memory.content}</p>
@@ -60,25 +61,26 @@
 						type="button"
 						onclick={() => save(memory)}
 						aria-label={memory.replaces
-							? `Update memory: ${memory.replaces.title}`
-							: `Save memory: ${memory.title}`}
+							? t.chat.updateMemory(memory.replaces.title)
+							: t.chat.saveMemory(memory.title)}
 						class="min-h-11 cursor-pointer font-semibold text-cyan-glow hover:text-soft-white md:min-h-7"
-						>{memory.replaces ? 'Update' : 'Save'}</button
+						>{memory.replaces ? t.common.update : t.common.save}</button
 					>
 					{#if memory.replaces}
 						<button
 							type="button"
 							onclick={() => save(memory, { asNew: true })}
-							aria-label={`Keep both: ${memory.replaces.title} and ${memory.title}`}
+							aria-label={t.chat.keepBothOf(memory.replaces.title, memory.title)}
 							class="min-h-11 cursor-pointer text-pale-silver hover:text-soft-white md:min-h-7"
-							>Keep both</button
+							>{t.chat.keepBoth}</button
 						>
 					{/if}
 					<button
 						type="button"
 						onclick={() => chatStore.dismissPendingMemory(memory)}
-						aria-label={`Not now: ${memory.title}`}
-						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7">Not now</button
+						aria-label={t.chat.notNowFor(memory.title)}
+						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7"
+						>{t.common.notNow}</button
 					>
 				</div>
 			</li>

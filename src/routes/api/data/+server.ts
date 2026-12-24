@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { endSession, startSession } from '$lib/server/auth/sessions';
@@ -10,7 +11,7 @@ import { DELETABLE, type PrivacyReport } from '$lib/types/privacy';
 export const GET = userRoute(
 	{
 		operation: 'data.summarize',
-		failure: { code: 'DATABASE_ERROR', message: 'Your data could not be counted.' }
+		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.dataNotCounted }
 	},
 	async ({ user }) =>
 		json({
@@ -30,7 +31,7 @@ export const DELETE = userRoute(
 		]),
 		failure: {
 			code: 'DELETE_FAILED',
-			message: 'Nothing was deleted. Please try again.'
+			message: () => say.refusals.nothingDeleted
 		}
 	},
 	async ({ event, user, body }) => {

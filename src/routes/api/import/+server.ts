@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { decryptBackup, isEncryptedBackup, WrongPassphraseError } from '$lib/server/backup/crypto';
@@ -12,11 +13,7 @@ async function openBackup(file: unknown, passphrase: string | undefined): Promis
 	try {
 		if (!isEncryptedBackup(file)) return readBackup(file);
 		if (!passphrase) {
-			throw new ApiError(
-				400,
-				'PASSPHRASE_REQUIRED',
-				'This backup is protected. Enter its passphrase.'
-			);
+			throw new ApiError(400, 'PASSPHRASE_REQUIRED', say.refusals.passphraseNeeded);
 		}
 		return readBackup(JSON.parse(await decryptBackup(file, passphrase)));
 	} catch (error) {
@@ -47,7 +44,7 @@ export const POST = userRoute(
 		}),
 		failure: {
 			code: 'RESTORE_FAILED',
-			message: 'The backup could not be restored. Your data was not changed.'
+			message: () => say.refusals.backupNotRestored
 		}
 	},
 	async ({ body: { backup, passphrase, mode, preview }, user }) => {

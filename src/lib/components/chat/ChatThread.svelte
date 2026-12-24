@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
@@ -89,8 +90,8 @@
 					class="rounded-full border border-cyan-glow/15 bg-deep-navy/50 px-4 py-2 text-xs font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white disabled:cursor-wait disabled:opacity-60"
 				>
 					{chatStore.loadingOlderConversationId === activeConv.id
-						? 'Loading earlier messages…'
-						: 'Load earlier messages'}
+						? t.chat.loadingEarlier
+						: t.chat.loadEarlier}
 				</button>
 			</div>
 		{/if}
@@ -100,10 +101,10 @@
 		{#if !hasConversationMessages && !awaitingFirstToken}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">
 				<p class="font-display text-lg font-semibold text-soft-white">
-					Hi, I’m {activeCompanionName}. What’s on your mind?
+					{t.chat.emptyGreeting(activeCompanionName)}
 				</p>
 				<p class="mt-1 text-sm text-slate-gray">
-					Start anywhere. Messy thoughts are fully supported.
+					{t.chat.startAnywhere}
 				</p>
 			</div>
 		{/if}
@@ -130,21 +131,21 @@
 		{#if chatStore.awaitsReply && !chatStore.error}
 			<!-- The reply was stopped or failed, possibly before this page was opened. -->
 			<div class="my-4 flex flex-wrap items-center gap-2 px-1 text-xs text-slate-gray">
-				<span>{activeCompanionName} has not answered this yet.</span>
+				<span>{t.chat.notAnswered(activeCompanionName)}</span>
 				<button
 					type="button"
 					onclick={() => chatStore.retryLastMessage()}
 					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-glow hover:border-cyan-glow/50 md:min-h-8"
 				>
-					Get a reply
+					{t.chat.getAReply}
 				</button>
 			</div>
 		{/if}
 
 		{#if showStarterPrompts}
 			<div class="max-w-lg mx-auto w-full px-2 pb-6 pt-3 text-center">
-				<p class="font-display text-sm font-semibold text-pale-silver">Need an opening line?</p>
-				<p class="mt-1 text-xs text-slate-gray">Borrow one. I won’t tell.</p>
+				<p class="font-display text-sm font-semibold text-pale-silver">{t.chat.needAnOpening}</p>
+				<p class="mt-1 text-xs text-slate-gray">{t.chat.borrowOne}</p>
 				<div class="grid gap-2 mt-4 text-left">
 					{#each starterPrompts as prompt (prompt)}
 						<button
@@ -159,7 +160,7 @@
 						type="button"
 						onclick={onOpenCoViewer}
 						class="w-full cursor-pointer rounded-2xl border border-violet-glow/25 bg-violet-glow/8 px-4 py-3 text-sm text-pale-silver transition-colors hover:bg-violet-glow/15"
-						>Bring me some internet drama</button
+						>{t.chat.bringDrama}</button
 					>
 				</div>
 			</div>
@@ -171,7 +172,7 @@
 				<div class="max-w-[70%] flex flex-col gap-1">
 					<div class="px-1 text-xs text-slate-gray select-none">
 						<span class="font-medium text-moon-amber/90">{activeCompanionName}</span>
-						<span>is thinking...</span>
+						<span>{t.chat.isThinking}</span>
 					</div>
 					<div
 						class="dark-section flex items-center gap-1 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-gray"

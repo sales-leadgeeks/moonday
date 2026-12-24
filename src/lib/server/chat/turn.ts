@@ -101,7 +101,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		chatMessages: [
 			{
 				role: 'system',
-				content: withSafetyGuidance(`${systemPrompt}${privacyNote}`, turnSafety, historyRecords)
+				content: withSafetyGuidance(`${systemPrompt}${privacyNote}`, turnSafety, history)
 			},
 			...historyRecords.map((record, index) =>
 				history[index].id === userMessage.id

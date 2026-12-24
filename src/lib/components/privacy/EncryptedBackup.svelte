@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import { downloadEncryptedBackup } from '$lib/settings/backup';
 	import { MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
@@ -13,7 +14,7 @@
 		if (isWorking) return;
 		if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
 			status = {
-				text: `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few unrelated words work well.`,
+				text: t.privacy.passphraseTooShort(MIN_PASSPHRASE_LENGTH),
 				failed: true
 			};
 			return;
@@ -23,10 +24,10 @@
 		try {
 			await downloadEncryptedBackup(passphrase);
 			passphrase = '';
-			status = { text: 'Your backup was downloaded.', failed: false };
+			status = { text: t.privacy.backupDownloaded, failed: false };
 		} catch (error) {
 			status = {
-				text: describeError(error, 'The backup could not be created. Is MOONDAY running?'),
+				text: describeError(error, t.privacy.backupFailed),
 				failed: true
 			};
 		} finally {
@@ -38,8 +39,8 @@
 <form onsubmit={download} class="space-y-3">
 	<PasswordField
 		bind:value={passphrase}
-		label="Passphrase for an encrypted backup"
-		hint="Keep it somewhere safe. Without it nobody can open the backup, MOONDAY included."
+		label={t.privacy.backupPassphrase}
+		hint={t.privacy.backupPassphraseHint}
 		autocomplete="new-password"
 		disabled={isWorking}
 	/>
@@ -47,7 +48,7 @@
 		type="submit"
 		disabled={isWorking}
 		class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-		>{isWorking ? 'Encrypting…' : 'Download encrypted backup'}</button
+		>{isWorking ? t.privacy.encrypting : t.privacy.downloadBackup}</button
 	>
 	<p
 		role="status"

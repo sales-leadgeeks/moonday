@@ -1,3 +1,5 @@
+import { say } from '$lib/server/messages';
+import type { missing } from '$lib/server/messages/refusals';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isAIProviderError } from '../ai/errors';
@@ -28,8 +30,8 @@ export class ApiError extends Error {
 	}
 }
 
-export function notFound(what: string): ApiError {
-	return new ApiError(404, 'NOT_FOUND', `${what} not found.`);
+export function notFound(what: keyof typeof missing): ApiError {
+	return new ApiError(404, 'NOT_FOUND', say.missing[what]);
 }
 
 export function errorResponse(
@@ -45,12 +47,13 @@ export function errorResponse(
 /** What a client sees when a handler fails in a way it did not foresee. */
 export interface UnexpectedFailure {
 	code: string;
-	message: string;
+	/** Read when it happens, in the language of that request. */
+	message: () => string;
 }
 
 const DEFAULT_FAILURE: UnexpectedFailure = {
 	code: 'INTERNAL_SERVER_ERROR',
-	message: 'Something went wrong. Please try again.'
+	message: () => say.refusals.somethingWrong
 };
 
 function validationMessage(error: z.ZodError): string {
@@ -79,23 +82,15 @@ export function failureResponse(
 		operation: context.operation
 	});
 	if (classifyDatabaseError(error) === 'unreachable') {
-		return errorResponse(
-			503,
-			'DATABASE_UNAVAILABLE',
-			'MOONDAY cannot reach its database right now. Nothing was lost; please try again in a moment.'
-		);
+		return errorResponse(503, 'DATABASE_UNAVAILABLE', say.refusals.databaseUnreachable);
 	}
 	if (error instanceof EncryptionKeyError) {
-		return errorResponse(
-			500,
-			'ENCRYPTION_KEY_INVALID',
-			'Your saved data cannot be read with the current encryption key. Nothing was changed.'
-		);
+		return errorResponse(500, 'ENCRYPTION_KEY_INVALID', say.refusals.wrongKey);
 	}
 	if (isAIProviderError(error)) {
 		const { code, message } = classifyChatTurnError(error);
 		return errorResponse(httpStatusForChatTurnError(code), code, message);
 	}
 	const { code, message } = context.failure ?? DEFAULT_FAILURE;
-	return errorResponse(500, code, message);
+	return errorResponse(500, code, message());
 }

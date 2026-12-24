@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { untrack } from 'svelte';
 	import VoiceButton from './VoiceButton.svelte';
 	import Popover from './Popover.svelte';
@@ -97,14 +98,14 @@
 			>
 				<Sparkles size={14} aria-hidden="true" />
 				{voiceStore.isPreparingSpeech
-					? 'MOONDAY is preparing your voice…'
+					? t.chat.preparingVoice
 					: voiceStore.isTranscribing
-						? 'Transcribing your recording…'
+						? t.chat.transcribing
 						: voiceStore.isListening
 							? voiceStore.recognitionState === 'starting'
-								? 'Starting microphone…'
-								: 'Listening… tap the microphone when you are done.'
-							: 'Transcript ready to review.'}
+								? t.chat.startingMicrophone
+								: t.chat.listeningTapWhenDone
+							: t.chat.transcriptReady}
 			</p>
 			{#if voiceStore.transcript.trim() && !voiceStore.isListening}
 				<button
@@ -112,7 +113,7 @@
 					onclick={discardTranscript}
 					class="min-h-11 px-2 text-slate-gray hover:text-pale-silver md:min-h-0"
 				>
-					Discard
+					{t.common.discard}
 				</button>
 			{/if}
 		</div>
@@ -133,8 +134,8 @@
 						aria-haspopup={ariaHasPopup}
 						aria-expanded={ariaExpanded}
 						class="composer-icon"
-						title="Add an image, link, or shared context"
-						aria-label="Add an image, link, or shared context"
+						title={t.chat.addContextLong}
+						aria-label={t.chat.addContextLong}
 					>
 						<Paperclip size={19} aria-hidden="true" />
 					</button>
@@ -143,7 +144,7 @@
 					<div
 						class="grid min-w-48 gap-1 rounded-2xl border border-cyan-glow/12 bg-soft-dark-blue p-1.5 text-xs shadow-2xl"
 						role="menu"
-						aria-label="Add context"
+						aria-label={t.chat.addContext}
 					>
 						<button
 							type="button"
@@ -154,7 +155,7 @@
 							}}
 							class="rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6"
 						>
-							Add image or link
+							{t.chat.addImageOrLink}
 						</button>
 						<button
 							type="button"
@@ -165,7 +166,7 @@
 							}}
 							class="rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6"
 						>
-							Bring something you saw
+							{t.chat.bringSomething}
 						</button>
 					</div>
 				{/if}
@@ -178,7 +179,7 @@
 			onkeydown={handleKeyDown}
 			onfocus={() => uiStore.setComposerFocused(true)}
 			onblur={() => uiStore.setComposerFocused(false)}
-			placeholder={voiceStore.isListening ? 'Listening…' : 'Share a thought…'}
+			placeholder={voiceStore.isListening ? t.chat.listening : t.chat.shareAThought}
 			rows="1"
 			class="max-h-36 min-h-11 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white placeholder:text-slate-gray"
 		></textarea>
@@ -188,12 +189,8 @@
 				type="button"
 				onclick={onToggleDoNotRemember}
 				class="composer-icon mobile-secondary-tool {doNotRemember ? 'active-private' : ''}"
-				title={doNotRemember
-					? 'Memory suggestions are off for this message'
-					: "Don't suggest memories from this message"}
-				aria-label={doNotRemember
-					? 'Memory suggestions are off for this message'
-					: "Don't suggest memories from this message"}
+				title={doNotRemember ? t.chat.suggestionsOff : t.chat.suggestionsTurnOff}
+				aria-label={doNotRemember ? t.chat.suggestionsOff : t.chat.suggestionsTurnOff}
 				aria-pressed={doNotRemember}
 			>
 				<BrainCircuit size={18} aria-hidden="true" />
@@ -208,12 +205,14 @@
 					: ''}"
 				title={!canResearch
 					? settingsStore.offer.localOnly
-						? 'MOONDAY stays on this machine, so it does not search the web'
-						: `${settingsStore.answering?.label ?? 'This service'} does not search the web`
+						? t.chat.noResearchLocal
+						: settingsStore.answering
+							? t.chat.noResearchBy(settingsStore.answering.label)
+							: t.privacy.nobodyAi
 					: chatStore.isWebSearchEnabled
-						? 'Web research enabled'
-						: 'Enable web research'}
-				aria-label={chatStore.isWebSearchEnabled ? 'Disable web research' : 'Enable web research'}
+						? t.chat.researchOn
+						: t.chat.enableResearch}
+				aria-label={chatStore.isWebSearchEnabled ? t.chat.disableResearch : t.chat.enableResearch}
 				aria-pressed={chatStore.isWebSearchEnabled}
 			>
 				<Globe2 size={19} aria-hidden="true" />
@@ -223,8 +222,8 @@
 				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
 				disabled={!isThinking && !textValue.trim()}
 				class="flex h-11 w-11 items-center justify-center rounded-full md:h-10 md:w-10 send-button border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none"
-				title={isThinking ? 'Stop this reply' : 'Send message'}
-				aria-label={isThinking ? 'Stop this reply' : 'Send message'}
+				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
+				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 			>
 				{#if isThinking}
 					<Square size={15} fill="currentColor" aria-hidden="true" />
@@ -237,7 +236,7 @@
 
 	{#if doNotRemember}
 		<p class="mt-2 px-3 text-xs text-slate-gray">
-			This message won't be used for memory suggestions.
+			{t.chat.notUsedForSuggestions}
 		</p>
 	{/if}
 
@@ -251,7 +250,7 @@
 				type="button"
 				onclick={() => (voiceStore.errorMessage = null)}
 				class="inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-pale-silver md:h-8 md:w-8"
-				aria-label="Dismiss voice error"
+				aria-label={t.chat.dismissVoiceError}
 			>
 				<X size={15} aria-hidden="true" />
 			</button>

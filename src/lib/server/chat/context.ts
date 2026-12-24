@@ -2,6 +2,8 @@ import type { CrisisCategory } from '../../safety/crisis';
 import { eq } from 'drizzle-orm';
 import { sideTaskProvider } from '../ai/side-tasks';
 import type { AIProviderName } from '../ai/types';
+import { fenceQuotes } from '../prompts/untrusted';
+import { rememberJudgement } from './recent-danger';
 import { fitWindow, historyBudget } from '../conversations/window';
 import { db } from '../db';
 import { conversations, messages, userProfiles } from '../db/schema';
@@ -27,6 +29,8 @@ export type TurnEmotion = {
 	confidence?: number;
 	shouldStoreMemory: boolean;
 	danger?: CrisisCategory;
+	/** Nobody was asked; see `EmotionAnalysis`. */
+	isGuess?: boolean;
 };
 
 export type ResponseLanguagePreference = 'auto' | 'en' | 'id';
@@ -34,7 +38,7 @@ export type ResponseLanguagePreference = 'auto' | 'en' | 'id';
 export async function findOrStartConversation(
 	userId: string,
 	conversationId: string | undefined,
-	character: { id: string; name: string }
+	character: { id: string; key: string }
 ): Promise<Conversation> {
 	const existing = conversationId ? await getConversation(userId, conversationId) : null;
 	return existing ?? (await startConversation(userId, character)).conversation;
@@ -91,6 +95,7 @@ export async function recordUserMessage(
 		.returning();
 	throwIfCancelled(signal);
 	const emotion = await readEmotion(content, signal, chosen);
+	if (!emotion.isGuess) rememberJudgement(message.id, emotion.danger ?? null);
 	await recordEmotion(conversationId, message.id, emotion);
 	return { message, emotion };
 }
@@ -123,7 +128,7 @@ export function toHistoryRecord({
 	role,
 	content
 }: Pick<Message, 'role' | 'content'>): HistoryRecord {
-	return { role: role === 'assistant' ? 'assistant' : 'user', content };
+	return role === 'assistant' ? { role, content } : { role: 'user', content: fenceQuotes(content) };
 }
 
 async function loadPersona(userId: string): Promise<string> {

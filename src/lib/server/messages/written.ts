@@ -1,0 +1,73 @@
+import { messages } from '../../i18n/define';
+
+export const written = messages({
+	nothingToSumUp: { en: 'There is nothing to sum up yet.', id: 'Belum ada yang bisa dirangkum.' },
+	quietDayMood: {
+		en: 'A quiet, reflective day with no logs.',
+		id: 'Hari yang tenang tanpa catatan.'
+	},
+	quietDaySummary: {
+		en: 'No mood logs or chat history were recorded today. Take some time to check in when you are ready.',
+		id: 'Tidak ada catatan suasana hati atau percakapan hari ini. Catat keadaanmu kapan pun kamu siap.'
+	},
+	quietDayEvents: {
+		en: 'No recorded events or conversations.',
+		id: 'Tidak ada peristiwa atau percakapan yang tercatat.'
+	},
+	quietDayFocus: {
+		en: 'Take a brief moment to log how you are feeling and chat with MOONDAY.',
+		id: 'Luangkan waktu sebentar untuk mencatat perasaanmu dan mengobrol dengan MOONDAY.'
+	},
+	neutralMood: { en: 'A day for reflecting.', id: 'Hari untuk merenung.' },
+	neutralSummary: {
+		en: 'MOONDAY read what was noted today.',
+		id: 'MOONDAY membaca catatan hari ini.'
+	},
+	neutralEvents: { en: 'Conversations and check-ins.', id: 'Percakapan dan catatan suasana hati.' },
+	neutralFocus: {
+		en: 'Keep checking in from time to time.',
+		id: 'Teruskan mencatat keadaanmu dari waktu ke waktu.'
+	},
+	weeklyNotEnough: {
+		en: 'There are not enough check-ins yet for a weekly mood pattern.',
+		id: 'Belum cukup catatan untuk melihat pola suasana hati minggu ini.'
+	},
+	weeklyAverage: {
+		en: (average: string, count: number) =>
+			`Your logged mood averaged ${average} out of 5 across ${count} check-in${count === 1 ? '' : 's'} this week.`,
+		id: (average, count) =>
+			`Rata-rata suasana hati yang kamu catat minggu ini ${average} dari 5, dari ${count} catatan.`
+	},
+	weeklyGoal: {
+		en: (title: string) => `You kept ${title} in view.`,
+		id: (title) => `Kamu tetap mengingat ${title}.`
+	},
+	weeklyNoHelper: {
+		en: 'No clear helper is recorded yet.',
+		id: 'Belum tercatat apa yang jelas membantu.'
+	},
+	weeklyNoStress: { en: 'No stress pattern is recorded yet.', id: 'Belum tercatat pola stres.' },
+	weeklyStress: {
+		en: (average: string) =>
+			`Your logged stress averaged ${average} out of 5. Treat this as a signal to check in, not a diagnosis.`,
+		id: (average) =>
+			`Rata-rata stres yang kamu catat ${average} dari 5. Anggap ini tanda untuk menengok dirimu, bukan diagnosis.`
+	},
+	weeklyFocus: {
+		en: 'Choose one small, realistic thing that would make the next few days easier.',
+		id: 'Pilih satu hal kecil yang realistis, yang membuat beberapa hari ke depan lebih mudah.'
+	},
+	/** The title of a conversation until there is something to name it after. */
+	newConversation: { en: 'New reflection', id: 'Renungan baru' },
+	greeting: {
+		en: (name: string) =>
+			`Hello! I'm here as ${name}. How are you feeling today? Let's navigate your thoughts together.`,
+		id: (name) =>
+			`Halo! Aku di sini sebagai ${name}. Bagaimana perasaanmu hari ini? Mari kita telusuri pikiranmu bersama.`
+	},
+	/** For a character somebody made: its name is their text, and MOONDAY does not say who it claims to be. */
+	plainGreeting: {
+		en: "Hello! I'm here. How are you feeling today?",
+		id: 'Halo! Aku di sini. Bagaimana perasaanmu hari ini?'
+	}
+});

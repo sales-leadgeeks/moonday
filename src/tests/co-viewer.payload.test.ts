@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	CO_VIEWER_MAX_CONTENT_LENGTH,
+	coViewerMaxContentLength,
 	MAX_CHAT_MESSAGE_LENGTH,
 	buildCoViewerPayload
 } from '$lib/chat/co-viewer-payload';
@@ -23,12 +23,12 @@ const SHOT: ImageAttachment = {
 describe('buildCoViewerPayload', () => {
 	it.each(CO_VIEWER_MODES)('%s: text at the composer limit still fits the chat limit', (mode) => {
 		const payload = buildCoViewerPayload({
-			content: 'x'.repeat(CO_VIEWER_MAX_CONTENT_LENGTH),
+			content: 'x'.repeat(coViewerMaxContentLength()),
 			mode,
 			images: []
 		});
 		expect(payload?.message.length).toBeLessThanOrEqual(MAX_CHAT_MESSAGE_LENGTH);
-		expect(payload?.message.endsWith('x'.repeat(CO_VIEWER_MAX_CONTENT_LENGTH))).toBe(true);
+		expect(payload?.message.endsWith('x'.repeat(coViewerMaxContentLength()))).toBe(true);
 	});
 
 	it('caps pasted text that skips the composer limit', () => {
@@ -53,8 +53,23 @@ describe('buildCoViewerPayload', () => {
 			urlContext: LINK
 		});
 		expect(payload?.message).toBe(
-			'I brought something I saw online. Please reality check on it:\n\nLook at this'
+			'I brought something I saw online. Please give me a reality check on it.\n\n> Look at this'
 		);
+	});
+
+	it('marks every line as quoted, whatever ends it', () => {
+		const payload = buildCoViewerPayload({
+			content: 'one\ntwo\r\nthree\rfour\u2028five',
+			mode: 'read_the_room',
+			images: []
+		});
+		expect(payload?.message.split('\n').slice(2)).toEqual([
+			'> one',
+			'> two',
+			'> three',
+			'> four',
+			'> five'
+		]);
 	});
 
 	it('omits a removed chip entirely', () => {
@@ -78,7 +93,7 @@ describe('buildCoViewerPayload', () => {
 		});
 		expect(payload?.options.images).toEqual([SHOT]);
 		expect(payload?.message).toBe(
-			'I brought something I saw online (a screenshot and a link). Please help me respond on it.'
+			'I brought something I saw online (a screenshot and a link). Please help me respond to it.'
 		);
 	});
 

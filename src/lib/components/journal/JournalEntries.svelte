@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { Trash2 } from 'lucide-svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
@@ -30,12 +31,12 @@
 			await apiSend('/api/journal/entries', { method: 'DELETE', body: { id: entry.id } });
 			entries = entries.filter(({ id }) => id !== entry.id);
 		} catch (error) {
-			uiStore.setNotice(describeError(error, 'The entry could not be deleted.'), 'error');
+			uiStore.setNotice(describeError(error, t.journal.entryNotDeleted), 'error');
 		}
 	}
 
 	const formatDay = (day: string) =>
-		new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
+		formatDate(`${day}T00:00:00`, {
 			weekday: 'long',
 			month: 'short',
 			day: 'numeric'
@@ -43,20 +44,20 @@
 </script>
 
 <section aria-labelledby="entries-heading">
-	<h2 id="entries-heading" class="text-sm font-bold text-soft-white">Your entries</h2>
+	<h2 id="entries-heading" class="text-sm font-bold text-soft-white">{t.journal.yourEntries}</h2>
 	{#if phase === 'failed'}
 		<p role="alert" class="mt-3 text-sm text-pale-silver">
-			Your entries could not be loaded.
+			{t.journal.entriesNotLoaded}
 			<button
 				type="button"
 				onclick={load}
 				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>Try again</button
+				>{t.common.tryAgain}</button
 			>
 		</p>
 	{:else if phase === 'ready' && entries.length === 0}
 		<p class="mt-3 text-sm text-slate-gray">
-			Nothing here yet. What you save from a reflection comes here, and only here.
+			{t.journal.noEntries}
 		</p>
 	{:else}
 		<ul class="mt-3 space-y-3">
@@ -75,7 +76,7 @@
 								toDelete = entry;
 								confirmOpen = true;
 							}}
-							aria-label="Delete entry: {entry.title ?? formatDay(entry.day)}"
+							aria-label={t.journal.deleteEntryNamed(entry.title ?? formatDay(entry.day))}
 							class="icon-button shrink-0 text-slate-gray hover:text-soft-red"
 						>
 							<Trash2 size={16} aria-hidden="true" />
@@ -92,9 +93,9 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title="Delete this entry?"
-	description="It cannot be brought back, except from a backup you have downloaded."
+	title={t.journal.deleteEntryTitle}
+	description={t.journal.deleteEntryNote}
 	variant="destructive"
-	confirmLabel="Delete"
+	confirmLabel={t.common.delete}
 	onconfirm={remove}
 />

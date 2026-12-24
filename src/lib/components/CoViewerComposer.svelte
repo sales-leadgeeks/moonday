@@ -1,15 +1,13 @@
 <script lang="ts">
-	import { CO_VIEWER_MODE_DETAILS, type CoViewerMode } from '$lib/types/co-viewer';
-	import {
-		CO_VIEWER_MAX_CONTENT_LENGTH,
-		type CoViewerSubmission
-	} from '$lib/chat/co-viewer-payload';
+	import { t } from '$lib/i18n';
+	import { CO_VIEWER_MODES, type CoViewerMode } from '$lib/types/co-viewer';
+	import { coViewerMaxContentLength, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import {
 		CONTEXT_IMAGE_TYPES,
 		MAX_CONTEXT_IMAGES,
 		createContextAttachments
 	} from '$lib/chat/context-attachments.svelte';
-	import { SHARED_CONTEXT_NOTE, linkHost, linkLabel } from '$lib/chat/shared-context';
+	import { linkHost, linkLabel } from '$lib/chat/shared-context';
 	import { Image as ImageIcon, Link as LinkIcon, X } from 'lucide-svelte';
 
 	let { onSubmit, onClose } = $props<{
@@ -59,29 +57,29 @@
 
 <div
 	class="mb-3 rounded-2xl border border-violet-glow/25 bg-violet-glow/5 p-4"
-	aria-label="Bring something you saw"
+	aria-label={t.chat.bringSomething}
 >
 	<div class="flex items-start justify-between gap-3">
 		<div>
-			<h2 class="text-sm font-semibold text-pale-silver">Bring something you saw</h2>
+			<h2 class="text-sm font-semibold text-pale-silver">{t.chat.bringSomething}</h2>
 			<p class="mt-1 text-xs text-slate-gray">
-				Paste a post, caption, comment, or URL. It stays in this conversation and is not saved as a
-				memory automatically.
+				{t.sharing.pasteIntro}
 			</p>
 		</div>
 		<button
 			type="button"
 			onclick={onClose}
-			class="rounded-lg px-2 py-1 text-xs text-slate-gray hover:text-pale-silver">Close</button
+			class="rounded-lg px-2 py-1 text-xs text-slate-gray hover:text-pale-silver"
+			>{t.common.close}</button
 		>
 	</div>
 
 	<textarea
 		bind:value={content}
 		rows="4"
-		maxlength={CO_VIEWER_MAX_CONTENT_LENGTH}
-		placeholder="Paste text or a link here…"
-		aria-label="What you saw"
+		maxlength={coViewerMaxContentLength()}
+		placeholder={t.sharing.pastePlaceholder}
+		aria-label={t.sharing.whatYouSaw}
 		class="mt-3 w-full resize-y rounded-xl border border-slate-gray/15 bg-deep-navy/70 p-3 text-sm text-soft-white placeholder:text-slate-gray focus:border-violet-glow/60"
 	></textarea>
 
@@ -94,7 +92,7 @@
 			class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-gray/15 px-3 py-1.5 text-xs text-pale-silver hover:border-violet-glow/50 md:min-h-9"
 		>
 			<LinkIcon size={14} aria-hidden="true" />
-			{attachments.preview ? 'Replace link' : 'Add a link'}
+			{attachments.preview ? t.sharing.replaceLink : t.sharing.addLink}
 		</button>
 		<input
 			bind:this={fileInput}
@@ -111,9 +109,9 @@
 			class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-gray/15 px-3 py-1.5 text-xs text-pale-silver hover:border-violet-glow/50 disabled:opacity-45 md:min-h-9"
 		>
 			<ImageIcon size={14} aria-hidden="true" />
-			Add a screenshot
+			{t.sharing.addScreenshot}
 		</button>
-		<span class="self-center text-xs text-slate-gray">Screenshots: 3 MB each, max 2</span>
+		<span class="self-center text-xs text-slate-gray">{t.sharing.screenshotLimits}</span>
 	</div>
 
 	{#if linkOpen}
@@ -121,7 +119,7 @@
 			<input
 				bind:value={url}
 				type="url"
-				aria-label="Link to preview"
+				aria-label={t.sharing.linkToPreview}
 				placeholder="https://example.com/post"
 				onkeydown={(event) => {
 					if (event.key === 'Enter' && !event.isComposing) {
@@ -136,17 +134,17 @@
 				onclick={addLink}
 				disabled={!url.trim() || attachments.isPreviewing}
 				class="rounded-xl border border-violet-glow/35 px-3 py-2 text-xs text-pale-silver disabled:opacity-45"
-				>{attachments.isPreviewing ? 'Fetching…' : 'Add preview'}</button
+				>{attachments.isPreviewing ? t.sharing.fetching : t.sharing.addPreview}</button
 			>
 		</div>
 		<p class="mt-1.5 text-xs text-slate-gray">
-			Fetching sends this URL to MOONDAY’s preview service. Only public http(s) links are allowed.
+			{t.sharing.fetchNote}
 		</p>
 	{/if}
 
 	{#if attachments.hasAny}
 		<div class="mt-3 rounded-xl border border-slate-gray/10 bg-deep-navy/45 p-2.5">
-			<ul class="flex flex-wrap gap-2" aria-label="Shared context">
+			<ul class="flex flex-wrap gap-2" aria-label={t.chat.sharedContext}>
 				{#if attachments.preview}
 					{@const label = linkLabel(attachments.preview)}
 					<li
@@ -160,7 +158,7 @@
 						<button
 							type="button"
 							onclick={attachments.removePreview}
-							aria-label="Remove {label}"
+							aria-label={t.sharing.removeNamed(label)}
 							class="icon-button h-11 w-11 shrink-0 text-slate-gray md:h-7 md:w-7"
 						>
 							<X size={13} aria-hidden="true" />
@@ -173,14 +171,14 @@
 					>
 						<img
 							src={image.dataUrl}
-							alt="Screenshot: {image.name}"
+							alt={t.sharing.screenshotNamed(image.name)}
 							class="h-8 w-8 shrink-0 rounded object-cover"
 						/>
 						<span class="min-w-0 truncate">{image.name}</span>
 						<button
 							type="button"
 							onclick={() => attachments.removeImage(image.id)}
-							aria-label="Remove {image.name}"
+							aria-label={t.sharing.removeNamed(image.name)}
 							class="icon-button h-11 w-11 shrink-0 text-slate-gray md:h-7 md:w-7"
 						>
 							<X size={13} aria-hidden="true" />
@@ -189,12 +187,12 @@
 				{/each}
 			</ul>
 			<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-				<p class="text-xs text-slate-gray">{SHARED_CONTEXT_NOTE}.</p>
+				<p class="text-xs text-slate-gray">{t.coViewing.onlyThisReply}.</p>
 				<button
 					type="button"
 					onclick={attachments.clear}
 					class="min-h-11 rounded-lg px-2 text-xs text-slate-gray hover:text-pale-silver md:min-h-8"
-					>Clear shared context</button
+					>{t.sharing.clearShared}</button
 				>
 			</div>
 		</div>
@@ -205,31 +203,32 @@
 	{/if}
 
 	<div class="mt-3 flex flex-wrap gap-2">
-		{#each Object.entries(CO_VIEWER_MODE_DETAILS) as [key, detail] (key)}
+		{#each CO_VIEWER_MODES as key (key)}
 			<button
 				type="button"
-				onclick={() => (mode = key as CoViewerMode)}
+				onclick={() => (mode = key)}
 				aria-pressed={mode === key}
 				class="rounded-lg border px-2.5 py-1.5 text-xs transition-colors {mode === key
 					? 'border-violet-glow/60 bg-violet-glow/15 text-pale-silver'
 					: 'border-slate-gray/15 text-slate-gray hover:border-slate-gray/35 hover:text-pale-silver'}"
-				title={detail.description}>{detail.label}</button
+				title={t.coViewing[`${key}_note`]}>{t.coViewing[key]}</button
 			>
 		{/each}
 	</div>
-	<p class="mt-2 text-xs text-slate-gray">{CO_VIEWER_MODE_DETAILS[mode].description}</p>
+	<p class="mt-2 text-xs text-slate-gray">{t.coViewing[`${mode}_note`]}</p>
 	<div class="mt-3 flex justify-end gap-2">
 		<button
 			type="button"
 			onclick={onClose}
-			class="rounded-lg px-3 py-2 text-xs text-slate-gray hover:text-pale-silver">Cancel</button
+			class="rounded-lg px-3 py-2 text-xs text-slate-gray hover:text-pale-silver"
+			>{t.common.cancel}</button
 		>
 		<button
 			type="button"
 			onclick={submit}
 			disabled={!canSubmit}
 			class="rounded-lg bg-violet-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
-			>{submitting ? 'Sending…' : 'Ask MOONDAY'}</button
+			>{submitting ? t.sharing.sending : t.sharing.askMoonday}</button
 		>
 	</div>
 </div>

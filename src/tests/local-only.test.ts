@@ -51,7 +51,8 @@ import { checkConfiguredProviderHealth } from '../lib/server/ai/health';
 import { configureEmbeddingRuntime } from '../lib/server/ai/embeddings';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { aiProviderLogs, conversations, messages, users } from '../lib/server/db/schema';
-import { assertLocalDatabase } from '../lib/server/net/outbound';
+import { createPostgresDatabase } from '../lib/server/db/connect';
+import { assertLocalDatabase, isLocalHost } from '../lib/server/net/outbound';
 import { fetchPublicPage } from '../lib/server/net/public-fetch';
 import { describeAiOffer, describeExternalServices } from '../lib/server/privacy';
 import { resetRateLimits } from '../lib/server/rateLimiter';
@@ -155,15 +156,38 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 	});
 
 	it('does not open a database that is somewhere else', async () => {
-		await expect(assertLocalDatabase('postgres://me:secret@1.1.1.1:5432/moonday')).rejects.toThrow(
-			'DATABASE_URL points to 1.1.1.1,'
+		/** Only what the driver would connect to counts, and that is not always what the URL says. */
+		const open = async (url: string) => {
+			const { hosts, close } = createPostgresDatabase(url);
+			try {
+				await assertLocalDatabase(hosts!);
+			} finally {
+				await close();
+			}
+		};
+		await expect(open('postgres://me:secret@1.1.1.1:5432/moonday')).rejects.toThrow(
+			'is at 1.1.1.1,'
 		);
-		for (const url of [
-			'postgres://me@localhost:5432/moonday',
-			'postgres:///moonday?host=/run/pg'
-		]) {
-			await expect(assertLocalDatabase(url)).resolves.toBeUndefined();
-		}
+		await expect(open('postgres://me@localhost:5432/moonday')).resolves.toBeUndefined();
+		vi.stubEnv('PGHOST', '1.1.1.1');
+		await expect(open('postgres:///moonday')).rejects.toThrow('is at 1.1.1.1,');
+		vi.unstubAllEnvs();
+	});
+
+	it.each([
+		['127.0.0.1', true],
+		['192.168.1.20', true],
+		['100.100.3.4', true],
+		['::1', true],
+		['fd12::1', true],
+		['::ffff:10.0.0.7', true],
+		['8.8.8.8', false],
+		['::ffff:8.8.8.8', false],
+		['64:ff9b::808:808', false],
+		['2002:808:808::1', false],
+		['198.18.0.1', false]
+	])('takes %s for local: %s', async (address, expected) => {
+		expect(await isLocalHost(address)).toBe(expected);
 	});
 
 	it('does not download the model that recalls by meaning', async () => {

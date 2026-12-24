@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { resolveRoute } from '$app/paths';
 	import MoodIcon from './MoodIcon.svelte';
 	import { supportCardCopy, type SupportCategory, type SupportLanguage } from '$lib/safety/copy';
@@ -18,7 +19,7 @@
 
 <div
 	role="note"
-	aria-label="Support options"
+	aria-label={t.support.options}
 	lang={language}
 	class="mt-2 w-full rounded-2xl border border-calm-green/30 bg-calm-green/8 px-4 py-3 text-sm text-soft-white"
 >
