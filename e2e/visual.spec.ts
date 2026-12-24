@@ -261,17 +261,6 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 		// Fix time for consistent screenshots
 		await page.clock.setFixedTime(new Date('2026-07-24T10:00:00Z'));
 
-		// Mood check-ins live in localStorage and have no GET endpoint, so the fixture
-		// has to be planted in the browser. The store no longer seeds invented
-		// check-ins of its own, which means test data now comes from the test.
-		await page.addInitScript((logs) => {
-			try {
-				localStorage.setItem('moonday_mood_logs', JSON.stringify(logs));
-			} catch {
-				// Storage is unavailable on about:blank; the real navigation re-runs this.
-			}
-		}, fixedMoodLogs);
-
 		// Seeds onboardingCompleted: true so no snapshot captures the welcome tour.
 		await seedSettings(page);
 
