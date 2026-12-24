@@ -30,6 +30,7 @@ _A cinematic, full-dark reflection space with conversation history, companion co
 - Response controls such as regenerate, shorter, more practical, and go deeper
 - Browser-native voice input and text-to-speech
 - Multiple AI providers behind a shared abstraction
+- Optional local accounts: `bun run account password`, then `MOONDAY_REQUIRE_LOGIN="true"`
 - [Backups](docs/backup.md) of everything you own, optionally encrypted, that can be previewed and restored
 
 ## Terminal client
@@ -103,7 +104,7 @@ For PGlite details, the optional Docker PostgreSQL setup, database reset, and `p
 
 MOONDAY can be installed as a desktop app from Chrome or Edge, shows a small offline page when the local server is not running, and can show optional in-app check-in reminders while it is open. See [Installable app and check-in reminders](docs/installable-app.md).
 
-For a private Ubuntu staging VPS, use the [VPS staging deployment runbook](docs/deployment/vps-staging.md). It uses a loopback-bound Bun service behind Tailscale Serve, a fresh managed PostgreSQL database, and a manual full-SHA deployment workflow. It is not a public deployment: the current single-local-user data model still requires authentication and tenant isolation before internet exposure.
+For a private Ubuntu staging VPS, use the [VPS staging deployment runbook](docs/deployment/vps-staging.md). It uses a loopback-bound Bun service behind Tailscale Serve, a fresh managed PostgreSQL database, and a manual full-SHA deployment workflow. It is not a public deployment. If several people share the tailnet, [turn on accounts](docs/deployment/vps-staging.md#ask-people-to-sign-in).
 
 Useful checks:
 

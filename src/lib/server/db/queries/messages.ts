@@ -1,11 +1,11 @@
 import { db } from '../client';
 import { conversations, messages } from '../schema';
 import { alias } from 'drizzle-orm/pg-core';
-import { and, asc, desc, eq, gt, gte, isNotNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, or } from 'drizzle-orm';
 
 export interface CreateMessageInput {
 	conversationId: string;
-	role: string; // 'user' | 'assistant' | 'system'
+	role: string; // 'user' | 'assistant'
 	content: string;
 	provider?: string;
 	model?: string;
@@ -31,30 +31,24 @@ export async function createMessage(input: CreateMessageInput) {
 	return result;
 }
 
-export async function getMessagesByConversationId(conversationId: string) {
+/** A conversation the user owns; for anybody else's ID nothing matches. */
+const inOwnConversation = (userId: string, conversationId: string) =>
+	and(
+		eq(messages.conversationId, conversationId),
+		exists(
+			db
+				.select({ id: conversations.id })
+				.from(conversations)
+				.where(and(eq(conversations.id, conversationId), eq(conversations.userId, userId)))
+		)
+	);
+
+export async function getMessagesByConversationId(userId: string, conversationId: string) {
 	return db
 		.select()
 		.from(messages)
-		.where(eq(messages.conversationId, conversationId))
-		.orderBy(asc(messages.createdAt));
-}
-
-export async function updateMessageEmotion(
-	id: string,
-	emotionLabel: string,
-	moodScore: number,
-	emotionConfidence?: number | null
-) {
-	const [result] = await db
-		.update(messages)
-		.set({
-			emotionLabel,
-			moodScore,
-			...(emotionConfidence !== undefined ? { emotionConfidence } : {})
-		})
-		.where(eq(messages.id, id))
-		.returning();
-	return result || null;
+		.where(inOwnConversation(userId, conversationId))
+		.orderBy(asc(messages.createdAt), asc(messages.id));
 }
 
 /**
@@ -80,13 +74,13 @@ export interface MessagePageCursor {
 	limit?: number;
 }
 
-/** Everything that sorts before the anchor message, by time and then by ID. */
-function sortsBefore(messageId: string) {
+/** Everything that sorts before the anchor, a message of the same conversation, by time and then by ID. */
+function sortsBefore(conversationId: string, messageId: string) {
 	const anchor = alias(messages, 'anchor');
 	const anchorTime = db
 		.select({ createdAt: anchor.createdAt })
 		.from(anchor)
-		.where(eq(anchor.id, messageId));
+		.where(and(eq(anchor.id, messageId), eq(anchor.conversationId, conversationId)));
 	return or(
 		lt(messages.createdAt, anchorTime),
 		and(eq(messages.createdAt, anchorTime), lt(messages.id, messageId))
@@ -94,15 +88,19 @@ function sortsBefore(messageId: string) {
 }
 
 /** One page of a conversation, oldest first, and whether earlier messages exist. */
-export async function getMessagePage(conversationId: string, cursor: MessagePageCursor = {}) {
+export async function getMessagePage(
+	userId: string,
+	conversationId: string,
+	cursor: MessagePageCursor = {}
+) {
 	const { before, beforeId, limit = MESSAGE_PAGE_SIZE } = cursor;
 	const rows = await db
 		.select()
 		.from(messages)
 		.where(
 			and(
-				eq(messages.conversationId, conversationId),
-				beforeId ? sortsBefore(beforeId) : before && lt(messages.createdAt, before)
+				inOwnConversation(userId, conversationId),
+				beforeId ? sortsBefore(conversationId, beforeId) : before && lt(messages.createdAt, before)
 			)
 		)
 		.orderBy(desc(messages.createdAt), desc(messages.id))

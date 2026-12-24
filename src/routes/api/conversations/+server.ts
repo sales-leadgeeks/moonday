@@ -16,7 +16,7 @@ import {
 } from '$lib/server/db/queries/messages';
 
 async function loadPage(userId: string, conversationId: string, cursor?: MessagePageCursor) {
-	const { messages, hasMore } = await getMessagePage(conversationId, cursor);
+	const { messages, hasMore } = await getMessagePage(userId, conversationId, cursor);
 	const feedback = await getFeedbackForMessages(
 		userId,
 		messages.filter(({ role }) => role === 'assistant').map(({ id }) => id)

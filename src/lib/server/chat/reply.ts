@@ -20,6 +20,7 @@ import {
 
 /** Everything decided before the provider is called. */
 export type PreparedTurn = {
+	userId: string;
 	conversationId: string;
 	conversationTitle: string | null;
 	userMessageId: string;
@@ -123,7 +124,7 @@ async function suggestMemories(turn: PreparedTurn): Promise<ExtractedMemory[]> {
 
 async function refreshSummary(turn: PreparedTurn): Promise<void> {
 	try {
-		await refreshConversationSummary(turn.conversationId);
+		await refreshConversationSummary(turn.userId, turn.conversationId);
 	} catch (error) {
 		if (turn.signal?.aborted) throw error;
 		// A recap is auxiliary; it must not turn a stored reply into an error that invites a retry.

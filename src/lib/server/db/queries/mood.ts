@@ -56,16 +56,6 @@ export async function getMoodLogsInDateRange(userId: string, startDate: Date, en
 		.orderBy(desc(moodLogs.createdAt));
 }
 
-export async function getLatestMoodLogByUserId(userId: string) {
-	const [result] = await db
-		.select()
-		.from(moodLogs)
-		.where(eq(moodLogs.userId, userId))
-		.orderBy(desc(moodLogs.createdAt))
-		.limit(1);
-	return result || null;
-}
-
 export async function deleteMoodLog(userId: string, id: string) {
 	const [result] = await db
 		.delete(moodLogs)

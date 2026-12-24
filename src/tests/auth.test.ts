@@ -368,9 +368,7 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 	});
 
 	it('starts the owner over without locking them out, and lets a member go', async () => {
-		const old = await insertFullUser(null, { username: 'placeholder', role: 'owner' });
-		await db.delete(accounts);
-		await db.delete(sessions);
+		const old = await insertFullUser();
 		await makeAccount('mira');
 		await makeAccount('budi', 'member');
 		const [owner, member] = [await signedIn('mira'), await signedIn('budi')];

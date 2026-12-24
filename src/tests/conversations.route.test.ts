@@ -64,7 +64,7 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 	});
 
 	it('renames an owned conversation and stores a recap after a meaningful exchange', async () => {
-		const summary = await refreshConversationSummary(conversationId);
+		const summary = await refreshConversationSummary(userId, conversationId);
 		expect(summary?.summary).toContain('project outline');
 
 		const response = await PATCH(

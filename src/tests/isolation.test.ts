@@ -1,0 +1,272 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { databaseAvailable } from './helpers/database';
+import { apiEvent } from './helpers/api-event';
+import { insertFullUser } from './helpers/full-user';
+
+vi.hoisted(() => {
+	process.env.MOONDAY_FAKE_AI = '1';
+	process.env.MOONDAY_REQUIRE_LOGIN = 'true';
+});
+
+import { closeDatabase, db } from '../lib/server/db/client';
+import { collectUserExport } from '../lib/server/db/queries/export';
+import * as schema from '../lib/server/db/schema';
+import type { RouteHandler } from '../lib/server/http/route';
+import { resetRateLimits } from '../lib/server/rateLimiter';
+import { load as loadSettings } from '../routes/(app)/settings/+page.server';
+
+/**
+ * Two people on one installation. Somebody who is signed in sends every kind of request with the other
+ * person's IDs, as if they had guessed them. No answer may contain the other's words or IDs, and the
+ * other's data must be the same afterwards.
+ *
+ * Every endpoint has to appear in `CASES`; the first test fails for one that does not.
+ */
+const MARK = 'ZEBRAFINCH';
+
+type Ids = {
+	user: string;
+	conversation: string;
+	userMessage: string;
+	reply: string;
+	memory: string;
+	mood: string;
+	day: string;
+	week: string;
+};
+type Case = {
+	body?: unknown;
+	query?: string;
+	id?: string;
+	/** What the answer has to be; without it, only that it says nothing about the other person. */
+	status?: number;
+};
+
+const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
+	'POST /api/chat': (theirs, mine) => [
+		// An ID that is not one's own is like one that does not exist: a new conversation starts.
+		{ body: { message: 'Hello', stream: false, conversationId: theirs.conversation }, status: 200 },
+		{
+			body: { message: 'x', stream: false, conversationId: theirs.conversation, reroll: true },
+			status: 404
+		},
+		{
+			body: {
+				message: 'x',
+				stream: false,
+				conversationId: theirs.conversation,
+				editId: theirs.userMessage
+			},
+			status: 404
+		},
+		{
+			body: {
+				message: 'x',
+				stream: false,
+				conversationId: mine.conversation,
+				editId: theirs.userMessage
+			},
+			status: 404
+		},
+		{ body: { message: 'What do you know about tomatoes and rain?', stream: false }, status: 200 }
+	],
+	'GET /api/conversations': (theirs, mine) => [
+		{ status: 200 },
+		{ query: `?conversationId=${theirs.conversation}`, status: 404 },
+		{ query: `?conversationId=${mine.conversation}&beforeId=${theirs.reply}`, status: 200 }
+	],
+	'POST /api/conversations': (theirs, mine) => [
+		{
+			body: { sourceConversationId: theirs.conversation, sourceMessageId: theirs.reply },
+			status: 404
+		},
+		{
+			body: { sourceConversationId: mine.conversation, sourceMessageId: theirs.reply },
+			status: 404
+		}
+	],
+	'PATCH /api/conversations/[id]': (theirs) => [
+		{ id: theirs.conversation, body: { title: 'Mine now' }, status: 404 }
+	],
+	'DELETE /api/conversations/[id]': (theirs) => [{ id: theirs.conversation, status: 404 }],
+	'POST /api/conversations/[id]/artifacts': (theirs) => [{ id: theirs.conversation, status: 404 }],
+	'GET /api/daily-continuity': () => [{ status: 200 }],
+	'GET /api/data': () => [{ status: 200 }],
+	'DELETE /api/data': () => [
+		{ body: { kinds: ['memories', 'moodLogs', 'reflections'] }, status: 200 },
+		{ body: { everything: true }, status: 204 }
+	],
+	'GET /api/export': () => [{ status: 200 }, { query: '?format=markdown', status: 200 }],
+	'POST /api/export': () => [{ body: { passphrase: 'tidal pools at dusk' }, status: 200 }],
+	'GET /api/feedback': () => [{ status: 200 }],
+	'POST /api/feedback': (theirs) => [
+		{ body: { messageId: theirs.reply, feedbackType: 'helpful' }, status: 404 }
+	],
+	'DELETE /api/feedback': (theirs) => [{ body: { messageId: theirs.reply }, status: 404 }],
+	'POST /api/import': () => [], // `backup.test.ts` restores files with another user's IDs.
+	'GET /api/journal/trends': () => [{ status: 200 }],
+	'GET /api/journal/weekly': () => [{ status: 200 }],
+	'POST /api/journal/weekly': () => [{ status: 201 }],
+	'PATCH /api/journal/weekly': (theirs) => [
+		{ body: { id: theirs.week, action: 'dismiss' }, status: 404 },
+		{ body: { id: theirs.week, action: 'correct', correction: 'Mine now' }, status: 404 }
+	],
+	'POST /api/journal/weekly/narrative': () => [{ status: 200 }],
+	'GET /api/memories': () => [{ status: 200 }],
+	'POST /api/memories': (theirs) => {
+		const memory = {
+			type: 'preference',
+			title: 'Borrowed',
+			content: 'Taken from somewhere else.',
+			importance: 5,
+			confidence: 0.9
+		};
+		return [
+			{ body: { ...memory, sourceConversationId: theirs.conversation }, status: 201 },
+			{
+				body: { ...memory, content: 'Another one.', sourceMessageId: theirs.userMessage },
+				status: 201
+			}
+		];
+	},
+	'PUT /api/memories': (theirs) => [
+		{ body: { id: theirs.memory, content: 'Mine now' }, status: 404 }
+	],
+	'DELETE /api/memories': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
+	'GET /api/mood': () => [{ status: 200 }],
+	'POST /api/mood': (theirs) => [
+		{ body: { id: theirs.mood, moodLabel: 'calm', moodScore: 1 }, status: 409 }
+	],
+	'DELETE /api/mood': (theirs) => [{ body: { id: theirs.mood }, status: 404 }],
+	'GET /api/reflections': () => [{ status: 200 }],
+	'POST /api/reflections': () => [{ body: { date: '2026-10-01' }, status: 201 }],
+	'DELETE /api/reflections': (theirs) => [{ body: { id: theirs.day }, status: 404 }],
+	'GET /api/settings': () => [{ status: 200 }],
+	'PATCH /api/settings': () => [{ body: { localEmergencyNumber: '112' }, status: 200 }]
+};
+
+/** Nothing here reads or writes anyone's stored data. */
+const WITHOUT_USER_DATA = [
+	'POST /api/context-preview',
+	'POST /api/speech',
+	'POST /api/transcribe',
+	// Who may do what with accounts and sessions is the subject of `auth.test.ts`.
+	'POST /api/session',
+	'DELETE /api/session',
+	'PUT /api/account/password',
+	'GET /api/accounts',
+	'POST /api/accounts',
+	'PATCH /api/accounts/[id]',
+	'DELETE /api/accounts/[id]'
+];
+
+const handlers = new Map(
+	Object.entries(
+		import.meta.glob<Record<string, unknown>>('../routes/api/**/+server.ts', { eager: true })
+	)
+		.filter(([file]) => !file.includes('/health/'))
+		.flatMap(([file, module]) =>
+			['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+				.filter((method) => method in module)
+				.map((method) => [
+					`${method} ${file.replace('../routes', '').replace('/+server.ts', '')}`,
+					module[method] as RouteHandler
+				])
+		) as Array<[string, RouteHandler]>
+);
+
+describe('isolation of endpoints', () => {
+	it('is tested for every endpoint there is', () => {
+		expect([...Object.keys(CASES), ...WITHOUT_USER_DATA].sort()).toEqual(
+			[...handlers.keys()].sort()
+		);
+	});
+});
+
+describe.skipIf(!databaseAvailable)('two people on one installation', () => {
+	let theirs: Ids;
+	let mine: Ids;
+	let theirData: string;
+
+	async function idsOf(userId: string): Promise<Ids> {
+		const data = await collectUserExport(userId);
+		const [conversation] = data.conversations;
+		return {
+			user: userId,
+			conversation: conversation.id,
+			userMessage: conversation.messages[0].id,
+			reply: conversation.messages[1].id,
+			memory: data.memories[0].id,
+			mood: data.moodLogs[0].id,
+			day: data.dailyReflections[0].id,
+			week: data.weeklyReflections[0].id
+		};
+	}
+	const snapshot = async (userId: string) =>
+		JSON.stringify({ ...(await collectUserExport(userId)), exportedAt: null });
+
+	beforeAll(async () => {
+		await db.delete(schema.users);
+		// The older user, so that nothing works by accident for whoever was here first.
+		const other = await insertFullUser({ mark: MARK, login: { username: 'mira', role: 'owner' } });
+		theirs = await idsOf(other);
+		theirData = await snapshot(other);
+	}, 60_000);
+	beforeEach(async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		resetRateLimits();
+		await db.delete(schema.users).where(eq(schema.users.id, mine?.user ?? theirs.week));
+		mine = await idsOf(await insertFullUser({ login: { username: 'budi', role: 'member' } }));
+	});
+	afterAll(async () => {
+		await db.delete(schema.users);
+		await closeDatabase();
+	});
+
+	const signedIn = async () => {
+		const [user] = await db.select().from(schema.users).where(eq(schema.users.id, mine.user));
+		return { session: { user, username: 'budi', role: 'member' } };
+	};
+
+	function expectNoTrace(text: string, sent = '') {
+		expect(text).not.toContain(MARK);
+		for (const id of Object.values(theirs)) {
+			// An ID that was part of the question tells nothing new.
+			if (!sent.includes(id)) expect(text).not.toContain(id);
+		}
+	}
+
+	it.each(Object.keys(CASES))('%s keeps them apart', async (endpoint) => {
+		const [method, path] = endpoint.split(' ');
+		const requests = CASES[endpoint](theirs, mine);
+		for (const { body, query = '', id, status } of requests) {
+			const response = await handlers.get(endpoint)!(
+				apiEvent(method, path.replace('[id]', id ?? '') + query, body, {
+					params: id ? { id } : {},
+					locals: await signedIn()
+				})
+			);
+			const text = await response.text();
+			const sent = JSON.stringify({ body, query, id });
+			expect([sent, response.status, status === undefined || response.status === status]).toEqual([
+				sent,
+				status ?? response.status,
+				true
+			]);
+			expectNoTrace(text, sent);
+			expect(await snapshot(theirs.user)).toBe(theirData);
+		}
+		// Nothing of the other person has found its way into what this one now has either.
+		const [me] = await db.select().from(schema.users).where(eq(schema.users.id, mine.user));
+		if (me) expectNoTrace(await snapshot(mine.user));
+	});
+
+	it('shows only the own profile in the settings', async () => {
+		const event = apiEvent('GET', '/settings', undefined, { locals: await signedIn() });
+		const data = await loadSettings(event as never);
+		expect(JSON.stringify(data)).toContain('Grows tomatoes');
+		expectNoTrace(JSON.stringify(data));
+	});
+});

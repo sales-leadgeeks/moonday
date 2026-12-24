@@ -19,17 +19,29 @@ import {
 
 const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 8, minute));
 
+type FullUserOptions = {
+	characterId?: string;
+	login?: { username: string; role: AccountRole };
+	/** Added to every text, to find out where this user's words turn up. */
+	mark?: string;
+};
+
 /** A user with something in every table and every column that is exported. The caller removes it. */
-export async function insertFullUser(
-	characterId: string | null = null,
-	login?: { username: string; role: AccountRole }
-): Promise<string> {
-	const [{ id: userId }] = await db.insert(users).values({ displayName: 'Mira' }).returning();
+export async function insertFullUser({
+	characterId,
+	login,
+	mark
+}: FullUserOptions = {}): Promise<string> {
+	const say = (text: string) => (mark ? `${text} ${mark}` : text);
+	const [{ id: userId }] = await db
+		.insert(users)
+		.values({ displayName: say('Mira') })
+		.returning();
 	await db.insert(userProfiles).values({
 		id: userId,
-		name: 'Mira',
-		bio: 'Grows tomatoes',
-		occupation: 'Gardener',
+		name: say('Mira'),
+		bio: say('Grows tomatoes'),
+		occupation: say('Gardener'),
 		communicationStyle: { tone: 'Analytical', formality: 'Professional' },
 		preferences: { proactiveCheckInTime: 'evening' }
 	});
@@ -38,8 +50,8 @@ export async function insertFullUser(
 		.values([
 			{
 				userId,
-				title: 'Harvest',
-				summary: 'Talked about the garden.',
+				title: say('Harvest'),
+				summary: say('Talked about the garden.'),
 				activeCharacterId: characterId,
 				memoryExtractionEnabled: false,
 				lastEmotionLabel: 'calm',
@@ -59,7 +71,7 @@ export async function insertFullUser(
 				id: idPrefix + String(index).padStart(12, '0'),
 				conversationId: long.id,
 				role: index % 2 ? 'assistant' : 'user',
-				content: `Line ${index} 🌿\nwith a second line`,
+				content: say(`Line ${index} 🌿\nwith a second line`),
 				provider: index % 2 ? 'groq' : null,
 				model: index % 2 ? 'test-model' : null,
 				emotionLabel: index % 2 ? null : 'calm',
@@ -69,7 +81,9 @@ export async function insertFullUser(
 			}))
 		)
 		.returning();
-	await db.insert(messages).values({ conversationId: short.id, role: 'user', content: 'Alone' });
+	await db
+		.insert(messages)
+		.values({ conversationId: short.id, role: 'user', content: say('Alone') });
 	await db.insert(responseFeedback).values({
 		userId,
 		messageId: rows[1].id,
@@ -83,8 +97,8 @@ export async function insertFullUser(
 			{
 				userId,
 				type: 'preference',
-				title: 'Tomatoes',
-				content: 'Mira is proud of her tomatoes.',
+				title: say('Tomatoes'),
+				content: say('Mira is proud of her tomatoes.'),
 				importance: 7,
 				confidence: 0.85,
 				sourceConversationId: long.id,
@@ -94,8 +108,8 @@ export async function insertFullUser(
 			{
 				userId,
 				type: 'emotional_pattern',
-				title: 'Rain',
-				content: 'Rainy days make Mira tired.',
+				title: say('Rain'),
+				content: say('Rainy days make Mira tired.'),
 				importance: 4,
 				confidence: 0.75,
 				isSensitive: true
@@ -111,25 +125,25 @@ export async function insertFullUser(
 		moodScore: 2,
 		energyLevel: 3,
 		stressLevel: 1,
-		note: 'Slept well'
+		note: say('Slept well')
 	});
 	await db.insert(dailyReflections).values({
 		userId,
 		date: '2026-10-01',
-		moodSummary: 'Calm',
-		emotionalSummary: 'A quiet day',
-		importantEvents: 'First harvest',
-		suggestedFocus: 'Rest'
+		moodSummary: say('Calm'),
+		emotionalSummary: say('A quiet day'),
+		importantEvents: say('First harvest'),
+		suggestedFocus: say('Rest')
 	});
 	await db.insert(weeklyReflections).values({
 		userId,
 		weekStart: '2026-09-28',
-		summary: 'A good week',
-		whatHelped: 'The garden',
-		whatFeltHeavy: 'Little',
-		suggestedFocus: 'More of it',
+		summary: say('A good week'),
+		whatHelped: say('The garden'),
+		whatFeltHeavy: say('Little'),
+		suggestedFocus: say('More of it'),
 		status: 'corrected',
-		correction: 'It was a great week'
+		correction: say('It was a great week')
 	});
 	if (login) {
 		await db.insert(accounts).values({ userId, ...login, passwordHash: 'not-a-hash' });

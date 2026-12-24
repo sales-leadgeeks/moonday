@@ -14,9 +14,11 @@ The staging environment is deliberately private:
 - Manual full-SHA GitHub Actions delivery through a protected `staging`
   environment.
 
-The current application has one local user and no authentication or tenant
-isolation. Keep staging private to a tightly controlled tailnet. Do not expose
-it to the public internet.
+By default the application has one local user and asks nobody to sign in. If
+more than one person can reach the tailnet address, turn on accounts as
+described in [Ask people to sign in](#ask-people-to-sign-in). Accounts are an
+additional layer behind the tailnet, not a replacement for it: do not expose
+staging to the public internet.
 
 ## Topology
 
@@ -197,6 +199,7 @@ The staging environment must set these values:
 | provider API key             | Present only for the selected provider and kept on the VPS               |
 | `ENCRYPTION_KEY`             | Exactly 32 bytes; preserve it across releases                            |
 | `ENCRYPTION_KEY_PREVIOUS`    | Only during a key rotation; see [Encryption](../encryption.md)           |
+| `MOONDAY_REQUIRE_LOGIN`      | Optional; `true` once the owner has a password                           |
 | `MOONDAY_RELEASE_SHA`        | Full deployed commit SHA, set by the release process                     |
 | `MOONDAY_TRANSFORMERS_CACHE` | Writable cache path, normally `/var/cache/moonday/transformers`          |
 
@@ -217,8 +220,7 @@ rm -- "$key_file"
 Paste the value into the protected VPS environment through the provider's
 secret mechanism or a root-only editor. Do not put it in GitHub Actions,
 issues, logs, shell history, screenshots, or the repository. Losing it makes
-encrypted message and memory content unrecoverable even if the database is
-restored.
+everything personal in the database unrecoverable, even from a backup.
 
 The GitHub environment may contain only deployment metadata and access
 material: the Tailscale workload identity, deploy SSH private key, pinned
@@ -263,6 +265,67 @@ Useful non-secret diagnostics:
 sudo journalctl -u moonday-staging -n 100 --no-pager
 sudo systemctl show moonday-staging -p ActiveState -p SubState -p ExecMainStatus
 ```
+
+## Upgrade a database from migration `0010`
+
+Releases up to migration `0010` stored titles, notes, reflections and the
+profile as readable text. This is the order for the first deployment after it:
+
+1. Take a database backup and keep its reference. The older release cannot read
+   what the newer one writes, so going back means restoring this backup.
+2. Check that `ENCRYPTION_KEY` in the environment file is the one in use. The
+   service no longer starts without a key, or with one that opens nothing.
+3. Deploy. The deployment runs the migrations (`0011` to the newest) before it
+   switches the release. Existing rows are kept; `0013` moves times that a
+   server outside UTC wrote in its own zone. Two tables are new, `accounts` and
+   `sessions`: if the runtime role does not own the schema, grant it the same
+   rights on them as on the others.
+4. Encrypt what earlier releases left readable. The service may keep running,
+   and the command can be repeated:
+
+   ```sh
+   sudo systemd-run --pipe --wait -p User=moonday \
+     -p EnvironmentFile=/etc/moonday/staging.env \
+     -p WorkingDirectory=/opt/moonday/current \
+     /usr/local/bin/bun run db:encrypt
+   ```
+
+5. Run the same command with `db:encrypt -- --check`. It should report that
+   everything is up to date.
+
+Nothing else changes: signing in stays off, and everything belongs to the one
+user as before.
+
+## Ask people to sign in
+
+Accounts are off until this is done, and existing data stays where it is.
+
+1. Give the owner a password. The command makes the existing user the owner, so
+   everything stored so far is theirs. `--pty` lets it ask without showing what
+   is typed:
+
+   ```sh
+   sudo systemd-run --pty --wait -p User=moonday \
+     -p EnvironmentFile=/etc/moonday/staging.env \
+     -p WorkingDirectory=/opt/moonday/current \
+     /usr/local/bin/bun run account password your-name
+   ```
+
+2. Set `MOONDAY_REQUIRE_LOGIN="true"` in `/etc/moonday/staging.env` and restart
+   the service.
+3. Open the tailnet address. It must show the sign-in page, and
+   `curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/memories`
+   on the host must print `401`. The health endpoints keep answering without
+   signing in.
+4. The owner adds everyone else under **Settings → People** and hands over the
+   first password in person. There is no registration and no email.
+
+The same command without a name resets a forgotten owner password and signs the
+owner out everywhere. To turn accounts off again, remove the variable and
+restart: MOONDAY then shows the owner's data to everyone who can reach it.
+
+Accounts keep the people who use MOONDAY apart. They do not protect anyone from
+whoever operates the server, who holds both the database and the key.
 
 ## Manual SHA deployment
 
@@ -389,6 +452,6 @@ Before calling staging usable, record:
 
 This runbook does not authorize or implement agent mode, shell execution,
 repository scanning, arbitrary filesystem exploration, browser control, device
-control, autonomous loops, automatic tool execution, public authentication,
-multi-user tenancy, or production exposure. Those require separate product,
+control, autonomous loops, automatic tool execution, public sign-up, or
+production exposure. Those require separate product,
 security, and architecture decisions.

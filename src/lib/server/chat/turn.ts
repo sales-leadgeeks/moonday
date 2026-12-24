@@ -92,6 +92,7 @@ async function prepareTurn(
 	const historyRecords = history.map(toHistoryRecord);
 
 	return {
+		userId,
 		conversationId: conversation.id,
 		conversationTitle: conversation.title,
 		userMessageId: userMessage.id,

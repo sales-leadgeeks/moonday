@@ -150,7 +150,7 @@ Foreign keys use cascade or set-null behavior according to ownership. Every colu
 - The terminal's normal chat execution context sets shell, filesystem, browser,
   tools, and device-control capabilities to `false`. Input sources are tracked
   separately and are always marked untrusted.
-- The current single-local-user model is not safe for public exposure without authentication and tenant isolation.
+- Signing in is optional and off by default ([ADR 0012](docs/adr/0012-optional-local-accounts.md)). Every query takes the user ID; `src/tests/isolation.test.ts` sends every endpoint another person's IDs. Neither makes MOONDAY a public service.
 
 ## Testing and verification
 
@@ -206,8 +206,8 @@ the previous three versions, and can be rolled back without down migrations.
 
 See the [private VPS staging runbook](docs/deployment/vps-staging.md) and
 [ADR 0007](docs/adr/0007-private-vps-staging.md) for the operator contract.
-This remains a private staging shape: the single-local-user model is not safe
-for public exposure without authentication and tenant isolation.
+This remains a private staging shape. Optional accounts keep the people on one
+tailnet apart; they do not make it a public service.
 
 ## Architectural constraints
 

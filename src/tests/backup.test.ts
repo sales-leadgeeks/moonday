@@ -177,7 +177,7 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 	}
 
 	async function createFullUser() {
-		const userId = await insertFullUser(characterId);
+		const userId = await insertFullUser({ characterId });
 		created.push(userId);
 		return userId;
 	}

@@ -5,19 +5,22 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 3 (Accounts and isolation). Phases 0 to 2 are complete.
+- Phase: 4 (Companion intelligence). Phases 0 to 3 are complete.
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-3.3 two-user isolation tests for every endpoint and entity.
+4.1 evaluation harness.
 
 ## Environment notes
 
 - Bun 1.3.5 (from the GitHub release), PostgreSQL 16 with `postgresql-16-pgvector` from apt.
 - No AI provider keys are present. No Hugging Face access is assumed; lexical fallback applies.
+- Seen once in about 40 mobile runs of `e2e/attachments.spec.ts`: the click that opens the attachment menu
+  had no effect. Not reproduced in 32 repeats, 20 of them under load; the cause is unknown. Look again in
+  the final audits.
 - Unit tests run on both engines; Postgres test databases are named `moonday_test*`.
 
 ## Slices
@@ -145,8 +148,13 @@ first and resumes at **Next**.
   - Off by default; a mistyped `MOONDAY_REQUIRE_LOGIN` stops the server instead of leaving it open.
   - The hook test walks every page and endpoint, so a new one cannot be left open by accident.
   - `e2e/sign-in.spec.ts` runs two people against a second server; other tabs follow a sign-out.
-- [ ] 3.3 Every query scoped by user, two-user isolation tests
-- [ ] 3.4 Runbook upgrade steps, staging configuration unchanged
+- [x] 3.3 Every query scoped by user, two-user isolation tests
+  - `isolation.test.ts` sends every endpoint requests with the other person's IDs: no answer contains their
+    words or IDs, and their data is the same afterwards. A new endpoint without a case fails the test.
+  - Fixed on the way: a new memory could be linked to another user's conversation; paging accepted another
+    conversation's message as its anchor.
+- [x] 3.4 Runbook upgrade steps, staging configuration unchanged
+  - The staging validator, unit file and deployment scripts are untouched and their tests pass.
 
 ### Phase 4: Companion intelligence
 

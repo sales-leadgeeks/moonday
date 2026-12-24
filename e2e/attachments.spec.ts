@@ -13,8 +13,15 @@ const PHOTO = Buffer.concat([
 
 test('a photo is gone from the browser and the server after the reply', async ({ page }) => {
 	const conversationId = await openNewConversation(page);
-	await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
-	await page.getByRole('menuitem', { name: 'Add image or link' }).click();
+	const choice = page.getByRole('menuitem', { name: 'Add image or link' });
+	// The history drawer may still be closing over the button on small screens.
+	await expect(async () => {
+		if (!(await choice.isVisible())) {
+			await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+		}
+		await expect(choice).toBeVisible({ timeout: 1_000 });
+	}).toPass();
+	await choice.click();
 	await page
 		.locator('input[type="file"]')
 		.first()

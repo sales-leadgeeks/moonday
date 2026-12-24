@@ -188,10 +188,14 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		const seen: string[] = [];
 		let cursor: string | undefined;
 		for (let page = 0; page < 10; page++) {
-			const { messages: rows, hasMore } = await getMessagePage(branch.conversation.id, {
-				beforeId: cursor,
-				limit: 10
-			});
+			const { messages: rows, hasMore } = await getMessagePage(
+				branch.conversation.userId,
+				branch.conversation.id,
+				{
+					beforeId: cursor,
+					limit: 10
+				}
+			);
 			seen.unshift(...rows.map(({ id }) => id));
 			if (!hasMore) break;
 			cursor = rows[0].id;

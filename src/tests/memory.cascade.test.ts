@@ -10,7 +10,7 @@ import {
 	characterProfiles
 } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { createMemoryWithEmbedding } from '../lib/server/db/queries/memories';
+import { createMemoryWithEmbedding } from './helpers/memories';
 import { POST as chatPOST } from '../routes/api/chat/+server';
 import { aiRouter } from '../lib/server/ai/router';
 import { getDefaultCharacterProfile } from '../lib/server/db/queries/characters';

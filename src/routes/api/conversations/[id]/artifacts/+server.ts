@@ -17,8 +17,8 @@ export const POST = userRoute(
 		const conversation = await getConversation(user.id, id);
 		if (!conversation) throw notFound('Conversation');
 
-		const refreshed = await refreshConversationSummary(id);
-		const messages = await getMessagesByConversationId(id);
+		const refreshed = await refreshConversationSummary(user.id, id);
+		const messages = await getMessagesByConversationId(user.id, id);
 		return json({
 			summary: refreshed?.summary || conversation.summary || 'No recap is available yet.',
 			actionItems: extractActionItems(messages)

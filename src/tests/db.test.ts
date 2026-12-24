@@ -8,22 +8,14 @@ import {
 	listConversations,
 	updateConversation
 } from '../lib/server/db/queries/conversations';
+import { createMessage, getMessagesByConversationId } from '../lib/server/db/queries/messages';
+import { createMoodLog, getMoodLogsByUserId } from '../lib/server/db/queries/mood';
 import {
-	createMessage,
-	getMessagesByConversationId,
-	updateMessageEmotion
-} from '../lib/server/db/queries/messages';
-import {
-	createMoodLog,
-	getMoodLogsByUserId,
-	getLatestMoodLogByUserId
-} from '../lib/server/db/queries/mood';
-import {
-	createMemoryWithEmbedding,
 	getMemoriesByUserId,
 	searchMemories,
 	deleteMemory
 } from '../lib/server/db/queries/memories';
+import { createMemoryWithEmbedding } from './helpers/memories';
 import {
 	createDailyReflection,
 	getDailyReflectionByDate,
@@ -137,14 +129,9 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 		testMessageId = msg.id;
 
 		// Fetch messages
-		const msgs = await getMessagesByConversationId(testConversationId);
+		const msgs = await getMessagesByConversationId(testUserId, testConversationId);
 		expect(msgs.length).toBeGreaterThan(0);
 		expect(msgs[0].content).toBe("Hello, MOONDAY. Let's explore some reflections.");
-
-		// Update emotion
-		const updated = await updateMessageEmotion(testMessageId, 'happy', 4);
-		expect(updated?.emotionLabel).toBe('happy');
-		expect(updated?.moodScore).toBe(4);
 	});
 
 	it('should support mood logging operations', async () => {
@@ -160,12 +147,8 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 		expect(mood).not.toBeNull();
 		expect(mood?.moodLabel).toBe('hopeful');
 
-		const latest = await getLatestMoodLogByUserId(testUserId);
-		expect(latest).not.toBeNull();
-		expect(latest?.moodLabel).toBe('hopeful');
-
 		const logs = await getMoodLogsByUserId(testUserId);
-		expect(logs.length).toBeGreaterThan(0);
+		expect(logs[0]).toMatchObject({ id: mood!.id, moodLabel: 'hopeful' });
 	});
 
 	it('should support memories and pgvector similarity search operations', async () => {

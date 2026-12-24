@@ -1,6 +1,7 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { conversations, messages } from '$lib/server/db/schema';
+import { getMessagesByConversationId } from '$lib/server/db/queries/messages';
+import { conversations } from '$lib/server/db/schema';
 
 const SUMMARY_AFTER_MESSAGE_COUNT = 4;
 const SUMMARY_MAX_LENGTH = 700;
@@ -14,12 +15,8 @@ function compact(content: string, limit: number) {
  * Stores a small, deterministic recap after a meaningful exchange. It intentionally
  * does not invoke another model or create an additional provider request.
  */
-export async function refreshConversationSummary(conversationId: string) {
-	const records = await db
-		.select({ role: messages.role, content: messages.content })
-		.from(messages)
-		.where(eq(messages.conversationId, conversationId))
-		.orderBy(asc(messages.createdAt));
+export async function refreshConversationSummary(userId: string, conversationId: string) {
+	const records = await getMessagesByConversationId(userId, conversationId);
 
 	const conversationalRecords = records.filter(
 		(record) => record.role === 'user' || record.role === 'assistant'
@@ -45,7 +42,7 @@ export async function refreshConversationSummary(conversationId: string) {
 	const [conversation] = await db
 		.update(conversations)
 		.set({ summary, updatedAt: new Date() })
-		.where(eq(conversations.id, conversationId))
+		.where(and(eq(conversations.id, conversationId), eq(conversations.userId, userId)))
 		.returning({ summary: conversations.summary, updatedAt: conversations.updatedAt });
 
 	return conversation ?? null;

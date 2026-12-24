@@ -1,5 +1,5 @@
 import { db } from '../client';
-import { memories, memoryEmbeddings } from '../schema';
+import { conversations, memories, memoryEmbeddings, messages } from '../schema';
 import { and, eq, desc, inArray, sql } from 'drizzle-orm';
 import type { MemoryType } from '../../../types/memory';
 
@@ -27,6 +27,35 @@ export interface UpdateMemoryInput {
 
 const owned = (userId: string, id: string) => and(eq(memories.id, id), eq(memories.userId, userId));
 
+/**
+ * Where a memory came from, as far as that still exists and is the user's own. Anything else is left out
+ * without a word: the answer must not tell whether somebody else has a conversation with that ID.
+ */
+async function ownSources(
+	userId: string,
+	{ sourceConversationId, sourceMessageId }: CreateMemoryInput
+) {
+	const [conversation] = sourceConversationId
+		? await db
+				.select({ id: conversations.id })
+				.from(conversations)
+				.where(and(eq(conversations.id, sourceConversationId), eq(conversations.userId, userId)))
+				.limit(1)
+		: [];
+	const [message] = sourceMessageId
+		? await db
+				.select({ id: messages.id })
+				.from(messages)
+				.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+				.where(and(eq(messages.id, sourceMessageId), eq(conversations.userId, userId)))
+				.limit(1)
+		: [];
+	return {
+		sourceConversationId: conversation?.id ?? null,
+		sourceMessageId: message?.id ?? null
+	};
+}
+
 export async function createMemory(input: CreateMemoryInput) {
 	const [result] = await db
 		.insert(memories)
@@ -37,9 +66,8 @@ export async function createMemory(input: CreateMemoryInput) {
 			content: input.content,
 			importance: input.importance,
 			confidence: input.confidence,
-			sourceConversationId: input.sourceConversationId,
-			sourceMessageId: input.sourceMessageId,
-			isSensitive: input.isSensitive ?? false
+			isSensitive: input.isSensitive ?? false,
+			...(await ownSources(input.userId, input))
 		})
 		.returning();
 	return result;
@@ -53,33 +81,6 @@ export async function replaceMemoryEmbedding(memoryId: string, embedding: number
 	await db.transaction(async (tx) => {
 		await tx.delete(memoryEmbeddings).where(eq(memoryEmbeddings.memoryId, memoryId));
 		if (embedding) await tx.insert(memoryEmbeddings).values({ memoryId, embedding });
-	});
-}
-
-export async function createMemoryWithEmbedding(input: CreateMemoryInput, embedding: number[]) {
-	return db.transaction(async (tx) => {
-		const [memory] = await tx
-			.insert(memories)
-			.values({
-				userId: input.userId,
-				type: input.type,
-				title: input.title,
-				content: input.content,
-				importance: input.importance,
-				confidence: input.confidence,
-				sourceConversationId: input.sourceConversationId,
-				sourceMessageId: input.sourceMessageId,
-				isSensitive: input.isSensitive ?? false
-			})
-			.returning();
-
-		const embeddingString = `[${embedding.join(',')}]`;
-		await tx.insert(memoryEmbeddings).values({
-			memoryId: memory.id,
-			embedding: sql`${embeddingString}::vector`
-		});
-
-		return memory;
 	});
 }
 

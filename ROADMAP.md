@@ -30,7 +30,6 @@ The existing backlog records P0–P10 as complete. This roadmap starts from the 
 
 ## Later — deployable private access
 
-- Add authentication, session security, CSRF review, and per-user data isolation before any public exposure.
 - Add deployment documentation, health checks, backups, restore drills, and secret management.
 - Decide whether encrypted search, managed pgvector, and local-first/offline behavior are needed.
 

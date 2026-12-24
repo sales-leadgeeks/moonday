@@ -179,6 +179,7 @@ export async function prepareVariantTurn(
 	const historyRecords = history.map(toHistoryRecord);
 
 	return {
+		userId,
 		conversationId: conversation.id,
 		conversationTitle: conversation.title,
 		userMessageId: message.id,

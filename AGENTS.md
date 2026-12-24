@@ -1204,7 +1204,7 @@ Even for a private MVP:
 - Never store passwords, secrets, tokens, or credentials as memories.
 - Be careful with sensitive emotional information.
 
-Authentication is optional while the app is local-only. Public exposure stays out of scope (ADR 0008).
+Signing in is optional and off by default (ADR 0012). Public exposure stays out of scope (ADR 0008).
 
 ---
 

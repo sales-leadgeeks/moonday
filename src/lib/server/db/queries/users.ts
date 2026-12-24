@@ -12,11 +12,6 @@ export async function createUser(input: { displayName: string }): Promise<User> 
 	return user;
 }
 
-export async function getUserById(id: string): Promise<User | null> {
-	const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
-	return user ?? null;
-}
-
 /**
  * The installation's own user: the owner once there are accounts, otherwise the oldest user. A member is
  * never taken for them, even if the owner has started over and is now the newest.

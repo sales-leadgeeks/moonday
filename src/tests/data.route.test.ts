@@ -41,7 +41,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 		await db.delete(schema.users);
 		await db.delete(schema.aiProviderLogs);
 		vi.stubEnv('MOONDAY_REQUIRE_LOGIN', 'true');
-		userId = await insertFullUser(null, { username: 'mira', role: 'member' });
+		userId = await insertFullUser({ login: { username: 'mira', role: 'member' } });
 		await db
 			.insert(schema.aiProviderLogs)
 			.values({ provider: 'groq', model: 'test-model', requestType: 'daily_chat' });

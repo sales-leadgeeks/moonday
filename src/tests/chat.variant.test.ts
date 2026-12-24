@@ -23,6 +23,7 @@ import { runPreparedTurn } from '$lib/server/chat/reply';
 
 async function firstEvent(emotion: PreparedTurn['emotion']): Promise<ChatTurnEvent> {
 	const generator = runPreparedTurn({
+		userId: 'u1',
 		conversationId: 'c1',
 		conversationTitle: null,
 		userMessageId: 'u1',

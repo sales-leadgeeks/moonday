@@ -73,9 +73,9 @@ procedure.
   provider fallback behavior.
 - A staging operator must maintain Tailscale ACLs, the VPS firewall, managed
   database backups, secret permissions, and the release retention policy.
-- The health endpoints are operational signals, not authentication. The
-  single-local-user model, loopback assumptions, and lack of tenant isolation
-  still make this unsuitable for public production.
+- The health endpoints are operational signals, not authentication. Accounts
+  are optional ([ADR 0012](0012-optional-local-accounts.md)), and nothing here
+  makes the service suitable for public production.
 - Normal chat remains conversation-only. Shell, arbitrary filesystem access,
   browser automation, device control, tools, autonomous loops, and agent mode
   are not enabled by this deployment decision. Terminal `stdin` and `--file`

@@ -18,7 +18,8 @@ import * as schema from '../lib/server/db/schema';
 import { acquirePgliteLock, createDatabase, isPgliteDirLocked } from '../lib/server/db/connect';
 import { closeDatabase, databaseKind } from '../lib/server/db/client';
 import { createUser } from '../lib/server/db/queries/users';
-import { createMemoryWithEmbedding, searchMemories } from '../lib/server/db/queries/memories';
+import { searchMemories } from '../lib/server/db/queries/memories';
+import { createMemoryWithEmbedding } from './helpers/memories';
 import { collectUserExport } from '../lib/server/db/queries/export';
 
 // The query modules import the global `db` from `../client`; back it with an in-memory PGlite
