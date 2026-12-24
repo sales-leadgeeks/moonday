@@ -18,6 +18,8 @@ export default defineConfig({
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure',
 		actionTimeout: 10000,
+		// For machines whose preinstalled Chromium is not the build this Playwright pins.
+		launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
 		// `reducedMotion` is only honoured inside `contextOptions`; a top-level
 		// `use.reducedMotion` is silently ignored. Freezes the moon's rAF loop.
 		contextOptions: { reducedMotion: 'reduce' }
