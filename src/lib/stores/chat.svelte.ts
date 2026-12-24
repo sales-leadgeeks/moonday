@@ -46,6 +46,8 @@ export class ChatStore extends ConversationStore {
 	isRerolling = $state<boolean>(false);
 	isWebSearchEnabled = $state<boolean>(false);
 	usedMemories = $state<UsedMemory[]>([]);
+	/** Text another page put into the message field, for the user to read, change and send. */
+	composerDraft = $state('');
 	pendingMemories = $state<PendingMemory[]>([]);
 	/**
 	 * Options of the last send (attachments, co-viewer mode, privacy choice), so a

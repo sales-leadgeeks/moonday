@@ -101,7 +101,7 @@ class Restore {
 		const conversationIds = await this.conversations();
 		const messageIds = await this.messages(conversationIds);
 		await this.memories(conversationIds, messageIds);
-		await this.owned('moodLogs', backup.moodLogs, (log) => ({
+		const moodIds = await this.owned('moodLogs', backup.moodLogs, (log) => ({
 			...log,
 			createdAt: date(log.createdAt)
 		}));
@@ -112,6 +112,11 @@ class Restore {
 		});
 		await this.owned('dailyReflections', backup.dailyReflections, withDates);
 		await this.owned('weeklyReflections', backup.weeklyReflections, withDates);
+		await this.owned('journalEntries', backup.journalEntries, (entry) => ({
+			...withDates(entry),
+			moodLogId: moodIds.of(entry.moodLogId),
+			conversationId: conversationIds.of(entry.conversationId)
+		}));
 		await this.owned('dismissedPatterns', backup.dismissedPatterns, (pattern) => ({
 			...pattern,
 			createdAt: date(pattern.createdAt)

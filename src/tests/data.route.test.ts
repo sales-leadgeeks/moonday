@@ -101,6 +101,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 		['memories', ['memories', 'memory_embeddings']],
 		['moodLogs', ['mood_logs']],
 		['reflections', ['daily_reflections', 'weekly_reflections', 'dismissed_patterns']],
+		['journalEntries', ['journal_entries']],
 		['profile', ['user_profiles']]
 	])('deletes only %s when asked to', async (kind, emptied) => {
 		const before = await rowCounts();
@@ -139,7 +140,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 
 		await remove({ kinds: [...DELETABLE] });
 		const empty = (await (await GET(await event('GET'))).json()) as PrivacyReport;
-		expect(Object.values(empty.stored)).toEqual(Array(7).fill({ count: 0, since: null }));
+		expect(Object.values(empty.stored)).toEqual(Array(8).fill({ count: 0, since: null }));
 		expect(empty.hasProfile).toBe(false);
 	});
 

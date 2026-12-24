@@ -35,6 +35,7 @@ type Ids = {
 	day: string;
 	week: string;
 	pattern: string;
+	entry: string;
 };
 type Case = {
 	body?: unknown;
@@ -114,6 +115,23 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { id: theirs.week, action: 'correct', correction: 'Mine now' }, status: 404 }
 	],
 	'POST /api/journal/weekly/narrative': () => [{ status: 200 }],
+	'GET /api/journal/entries': () => [{ status: 200 }],
+	'POST /api/journal/entries': (theirs) => [
+		{
+			body: {
+				kind: 'free',
+				day: '2026-10-03',
+				content: 'Mine',
+				moodLogId: theirs.mood,
+				conversationId: theirs.conversation
+			},
+			status: 201
+		}
+	],
+	'PUT /api/journal/entries': (theirs) => [
+		{ body: { id: theirs.entry, content: 'Mine now' }, status: 404 }
+	],
+	'DELETE /api/journal/entries': (theirs) => [{ body: { id: theirs.entry }, status: 404 }],
 	'GET /api/insights': () => [{ status: 200 }],
 	'POST /api/insights': () => [{ body: { pattern: 'topic:rain:heavier' }, status: 201 }],
 	'DELETE /api/insights': (theirs) => [{ body: { id: theirs.pattern }, status: 404 }],
@@ -206,7 +224,8 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 			mood: data.moodLogs[0].id,
 			day: data.dailyReflections[0].id,
 			week: data.weeklyReflections[0].id,
-			pattern: data.dismissedPatterns[0].id
+			pattern: data.dismissedPatterns[0].id,
+			entry: data.journalEntries[0].id
 		};
 	}
 	const snapshot = async (userId: string) =>

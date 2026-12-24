@@ -80,6 +80,8 @@ describe('stored value formats', () => {
 			'weekly_reflections.what_felt_heavy',
 			'weekly_reflections.suggested_focus',
 			'weekly_reflections.correction',
+			'journal_entries.title',
+			'journal_entries.content',
 			'dismissed_patterns.pattern'
 		]);
 	});

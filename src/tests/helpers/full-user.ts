@@ -7,6 +7,7 @@ import {
 	conversations,
 	dailyReflections,
 	dismissedPatterns,
+	journalEntries,
 	memories,
 	memoryEmbeddings,
 	messages,
@@ -122,14 +123,17 @@ export async function insertFullUser({
 	await db
 		.insert(memoryEmbeddings)
 		.values({ memoryId: tomatoes.id, embedding: new Array(EMBEDDING_DIMENSION).fill(0.05) });
-	await db.insert(moodLogs).values({
-		userId,
-		moodLabel: 'calm',
-		moodScore: 2,
-		energyLevel: 3,
-		stressLevel: 1,
-		note: say('Slept well')
-	});
+	const [mood] = await db
+		.insert(moodLogs)
+		.values({
+			userId,
+			moodLabel: 'calm',
+			moodScore: 2,
+			energyLevel: 3,
+			stressLevel: 1,
+			note: say('Slept well')
+		})
+		.returning();
 	await db.insert(dailyReflections).values({
 		userId,
 		date: '2026-10-01',
@@ -137,6 +141,15 @@ export async function insertFullUser({
 		emotionalSummary: say('A quiet day'),
 		importantEvents: say('First harvest'),
 		suggestedFocus: say('Rest')
+	});
+	await db.insert(journalEntries).values({
+		userId,
+		kind: 'evening',
+		day: '2026-10-02',
+		title: say('Let the day go'),
+		content: say('Too many letters today.'),
+		moodLogId: mood.id,
+		conversationId: long.id
 	});
 	await db.insert(dismissedPatterns).values({ userId, pattern: say('topic:rain:heavier') });
 	await db.insert(weeklyReflections).values({

@@ -148,6 +148,13 @@
       "when": 1798135712363,
       "tag": "0020_dismissed_patterns",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798136787119,
+      "tag": "0021_journal_entries",
+      "breakpoints": true
     }
   ]
 }

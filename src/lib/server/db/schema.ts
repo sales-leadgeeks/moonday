@@ -276,6 +276,37 @@ export const weeklyReflections = pgTable(
 	(table) => [unique('weekly_reflections_user_week_idx').on(table.userId, table.weekStart)]
 );
 
+/**
+ * What the user wrote for themselves, freely or along the questions of a guided reflection. No AI service
+ * sees an entry unless the user takes it into a conversation.
+ */
+export const journalEntries = pgTable(
+	'journal_entries',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		kind: text('kind').default('free').notNull(),
+		/** The user's calendar day, 'YYYY-MM-DD'. */
+		day: text('day').notNull(),
+		title: encryptedText('title'),
+		content: encryptedText('content').notNull(),
+		isDraft: boolean('is_draft').default(false).notNull(),
+		moodLogId: uuid('mood_log_id').references(() => moodLogs.id, { onDelete: 'set null' }),
+		conversationId: uuid('conversation_id').references(() => conversations.id, {
+			onDelete: 'set null'
+		}),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [
+		index('journal_entries_user_day_idx').on(table.userId, table.day),
+		index('journal_entries_mood_log_idx').on(table.moodLogId),
+		index('journal_entries_conversation_idx').on(table.conversationId)
+	]
+);
+
 /** Patterns the user did not recognize themselves in, so that they are not shown again. */
 export const dismissedPatterns = pgTable(
 	'dismissed_patterns',

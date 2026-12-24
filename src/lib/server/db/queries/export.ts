@@ -6,6 +6,7 @@ import {
 	conversations,
 	dailyReflections,
 	dismissedPatterns,
+	journalEntries,
 	memories,
 	messages,
 	moodLogs,
@@ -160,6 +161,23 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 		.where(eq(dismissedPatterns.userId, userId))
 		.orderBy(asc(dismissedPatterns.createdAt), asc(dismissedPatterns.id));
 
+	const entryRows = await tx
+		.select({
+			id: journalEntries.id,
+			kind: journalEntries.kind,
+			day: journalEntries.day,
+			title: raw(journalEntries.title),
+			content: raw(journalEntries.content),
+			isDraft: journalEntries.isDraft,
+			moodLogId: journalEntries.moodLogId,
+			conversationId: journalEntries.conversationId,
+			createdAt: journalEntries.createdAt,
+			updatedAt: journalEntries.updatedAt
+		})
+		.from(journalEntries)
+		.where(eq(journalEntries.userId, userId))
+		.orderBy(asc(journalEntries.day), asc(journalEntries.createdAt), asc(journalEntries.id));
+
 	const conversationRows = await tx
 		.select({
 			id: conversations.id,
@@ -271,6 +289,14 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			...row,
 			pattern: open(row.pattern),
 			createdAt: iso(row.createdAt)
+		})),
+		journalEntries: entryRows.map((row) => ({
+			...row,
+			kind: row.kind as UserBackup['journalEntries'][number]['kind'],
+			title: openOrNull(row.title),
+			content: open(row.content),
+			createdAt: iso(row.createdAt),
+			updatedAt: iso(row.updatedAt)
 		})),
 		conversations: conversationRows.map((row) => ({
 			...row,

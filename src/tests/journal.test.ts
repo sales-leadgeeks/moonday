@@ -1,0 +1,120 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { composeEntry, guideFor, GUIDES } from '../lib/reflections/guides';
+import { ENTRY_KINDS, MAX_ENTRY_LENGTH } from '../lib/types/journal';
+import { closeDatabase, db } from '../lib/server/db/client';
+import { createConversation, deleteConversation } from '../lib/server/db/queries/conversations';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { moodLogs } from '../lib/server/db/schema';
+import { DELETE, GET, POST, PUT } from '../routes/api/journal/entries/+server';
+import { apiEvent } from './helpers/api-event';
+import { databaseAvailable } from './helpers/database';
+
+describe('guided reflections', () => {
+	it('covers every kind of entry but free writing, once', () => {
+		expect(['free', ...GUIDES.map(({ kind }) => kind)].sort()).toEqual([...ENTRY_KINDS].sort());
+		expect(guideFor('evening')?.title).toBe('Let the day go');
+		expect(guideFor('free')).toBeUndefined();
+		expect(guideFor('nonsense')).toBeUndefined();
+	});
+
+	it('asks and never prescribes, diagnoses or promises', () => {
+		for (const guide of GUIDES) {
+			expect(guide.steps.length).toBeGreaterThanOrEqual(3);
+			for (const { question, hint } of guide.steps) {
+				expect(question).toMatch(/\?$/);
+				expect(hint).not.toBe('');
+			}
+			const text = JSON.stringify(guide);
+			expect(text).not.toMatch(
+				/therap|treat(?:ment|s)|diagnos|disorder|symptom|cure|heal|you should|you must|proven/i
+			);
+		}
+	});
+
+	it('keeps only what was answered, in order, with its question', () => {
+		const guide = guideFor('gratitude')!;
+		expect(composeEntry(guide, ['  Sun on the desk ', '', 'I called back'])).toBe(
+			`${guide.steps[0].question}\nSun on the desk\n\n${guide.steps[2].question}\nI called back`
+		);
+		expect(composeEntry(guide, [' ', ''])).toBe('');
+	});
+});
+
+describe.skipIf(!databaseAvailable)('journal entries over the API', () => {
+	let userId: string;
+	beforeAll(async () => {
+		({ id: userId } = await getOrCreateLocalUser());
+	});
+	afterAll(() => closeDatabase());
+
+	type Handler = (event: never) => Response | Promise<Response>;
+	async function call(handler: Handler, method: string, body?: unknown, query = '') {
+		const response = await handler(
+			apiEvent(method, `/api/journal/entries${query}`, body as Record<string, unknown>) as never
+		);
+		return { status: response.status, body: await response.json() };
+	}
+	const entry = { kind: 'free', day: '2026-05-03', content: 'A quiet morning.' };
+
+	it('keeps, lists by day, changes and deletes an entry', async () => {
+		const first = await call(POST, 'POST', entry);
+		expect(first).toMatchObject({ status: 201, body: { ...entry, isDraft: false, title: null } });
+		await call(POST, 'POST', { ...entry, day: '2026-05-10', content: 'A loud one.' });
+
+		const may = await call(GET, 'GET', undefined, '?from=2026-05-01&to=2026-05-31');
+		expect(may.body.map(({ day }: { day: string }) => day)).toEqual(['2026-05-10', '2026-05-03']);
+		const early = await call(GET, 'GET', undefined, '?from=2026-05-01&to=2026-05-05');
+		expect(early.body).toHaveLength(1);
+
+		const { id } = first.body;
+		const changed = await call(PUT, 'PUT', { id, title: 'Sunday', content: 'Quiet, then rain.' });
+		expect(changed.body).toMatchObject({
+			title: 'Sunday',
+			content: 'Quiet, then rain.',
+			day: entry.day
+		});
+		expect((await call(DELETE, 'DELETE', { id })).status).toBe(200);
+		expect((await call(DELETE, 'DELETE', { id })).status).toBe(404);
+	});
+
+	it('lets a draft be empty, and nothing else', async () => {
+		expect((await call(POST, 'POST', { ...entry, content: '  ' })).status).toBe(400);
+		const draft = await call(POST, 'POST', { ...entry, content: '', isDraft: true });
+		expect(draft.status).toBe(201);
+		const { id } = draft.body;
+		expect((await call(PUT, 'PUT', { id, content: ' ', isDraft: false })).status).toBe(400);
+		expect((await call(PUT, 'PUT', { id, content: 'Now', isDraft: false })).status).toBe(200);
+	});
+
+	it('refuses what cannot be an entry', async () => {
+		for (const wrong of [
+			{ ...entry, day: '3 May' },
+			{ ...entry, kind: 'diagnosis' },
+			{ ...entry, content: 'x'.repeat(MAX_ENTRY_LENGTH + 1) },
+			{ kind: 'free', day: '2026-05-03' }
+		]) {
+			expect((await call(POST, 'POST', wrong)).status).toBe(400);
+		}
+	});
+
+	it('points at a check-in and a conversation, and outlives both', async () => {
+		const [mood] = await db
+			.insert(moodLogs)
+			.values({ userId, moodLabel: 'calm', moodScore: 2 })
+			.returning();
+		const conversation = await createConversation({ userId, title: 'Rain' });
+		const linked = await call(POST, 'POST', {
+			...entry,
+			moodLogId: mood.id,
+			conversationId: conversation.id
+		});
+		expect(linked.body).toMatchObject({ moodLogId: mood.id, conversationId: conversation.id });
+
+		await deleteConversation(userId, conversation.id);
+		const [after] = (await call(GET, 'GET', undefined, '?from=2026-05-03&to=2026-05-03')).body;
+		expect(after).toMatchObject({ id: linked.body.id, moodLogId: mood.id, conversationId: null });
+
+		const nowhere = await call(POST, 'POST', { ...entry, conversationId: crypto.randomUUID() });
+		expect(nowhere.body.conversationId).toBeNull();
+	});
+});

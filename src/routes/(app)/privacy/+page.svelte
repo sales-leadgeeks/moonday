@@ -99,9 +99,9 @@
 		<div>
 			<dt class="text-sm font-semibold text-soft-white">Encrypted in the database</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				What is written in words: messages, titles, recaps, memories, check-in notes, reflections,
-				and the name, bio and occupation in your profile. The key is in this server’s settings, not
-				in the database.
+				What is written in words: messages, titles, recaps, memories, check-in notes, journal
+				entries, reflections, and the name, bio and occupation in your profile. The key is in this
+				server’s settings, not in the database.
 			</dd>
 		</div>
 		<div>
@@ -116,8 +116,8 @@
 		<div>
 			<dt class="text-sm font-semibold text-soft-white">In this browser</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				Your appearance, voice, AI and check-in settings. Never your messages, memories or
-				check-ins.
+				Your appearance, voice, AI and check-in settings, and which similar memories you decided to
+				keep (as numbers, not words). Never your messages, memories, journal or check-ins.
 			</dd>
 		</div>
 	</dl>

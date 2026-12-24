@@ -41,6 +41,13 @@
 			consequence: 'Your mood timeline starts over.'
 		},
 		{
+			kind: 'journalEntries',
+			label: 'Journal entries',
+			sections: ['journalEntries'],
+			detail: 'What you wrote for yourself, drafts included.',
+			consequence: 'The check-ins and conversations they point to stay.'
+		},
+		{
 			kind: 'reflections',
 			label: 'Reflections',
 			sections: ['dailyReflections', 'weeklyReflections', 'dismissedPatterns'],

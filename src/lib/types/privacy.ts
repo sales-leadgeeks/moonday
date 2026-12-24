@@ -6,6 +6,7 @@ export const DELETABLE = [
 	'memories',
 	'moodLogs',
 	'reflections',
+	'journalEntries',
 	'profile'
 ] as const;
 export type Deletable = (typeof DELETABLE)[number];

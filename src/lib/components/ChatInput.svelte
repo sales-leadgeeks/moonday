@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import VoiceButton from './VoiceButton.svelte';
 	import Popover from './Popover.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
@@ -23,7 +24,9 @@
 		onAddCoViewer?: () => void;
 	}>();
 
-	let textValue = $state('');
+	// Taken over once; from then on it is an ordinary message being written.
+	let textValue = $state(untrack(() => chatStore.composerDraft));
+	chatStore.composerDraft = '';
 	let contextMenuOpen = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 

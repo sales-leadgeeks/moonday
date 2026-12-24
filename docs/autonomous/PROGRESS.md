@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.8 guided reflections.
+4.9 custom characters.
 
 ## Environment notes
 
@@ -215,7 +215,13 @@ first and resumes at **Next**.
     much is compared: about 1 %, and a test keeps it under 5 %. Messages about danger are never a topic.
   - Each shows its days; "Keep in my words" turns it into a memory the user rewrites, "That is not me" keeps
     it away for good, with an undo.
-- [ ] 4.8 Guided reflections
+- [x] 4.8 Guided reflections (migration 0021)
+  - Consent: answers live on the page only; the user saves them, takes them into the message field, or keeps
+    nothing. Retention: saved ones are journal entries, encrypted, until deleted. Deletion: one by one, or
+    all entries on the privacy page. Failure: the answers stay on the page and can be saved again.
+  - Five of them: untangling a feeling, another side of a thought, a hard conversation, three good things,
+    letting the day go. No AI service is involved. Every question can be skipped, changed and left.
+  - The table for journal entries is complete (kind, day, draft, check-in, conversation); 5.3 builds on it.
 - [ ] 4.9 Custom characters
 - [ ] 4.10 Ollama provider and local-only mode
 
@@ -288,6 +294,9 @@ first and resumes at **Next**.
 
 - 2026-12-24: Goals and open threads are a kind of memory and not a table of their own. A second place for
   "what MOONDAY knows" would need its own consent, search, export and deletion, and could disagree.
+
+- 2026-12-24: Guided reflections use fixed questions and no AI service. They work without a key, are the same
+  on a bad day as on a good one, and nobody has to wonder who reads the answers.
 
 ## Blocked
 

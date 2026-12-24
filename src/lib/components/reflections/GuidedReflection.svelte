@@ -1,0 +1,160 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { apiJson, describeError } from '$lib/api/client';
+	import SupportCard from '$lib/components/SupportCard.svelte';
+	import { composeEntry, type Guide } from '$lib/reflections/guides';
+	import { supportFor } from '$lib/safety/support';
+	import { chatStore } from '$lib/stores/chat.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { uiStore } from '$lib/stores/ui.svelte';
+	import { dayIn, localTimeZone } from '$lib/time/day';
+	import type { JournalEntry } from '$lib/types/journal';
+
+	/**
+	 * One question at a time. The answers live on this page only: leaving it, at any point, is the way to
+	 * keep nothing. At the end the user decides what becomes of them.
+	 */
+	let { guide }: { guide: Guide } = $props();
+
+	// svelte-ignore state_referenced_locally
+	let answers = $state<string[]>(guide.steps.map(() => ''));
+	let index = $state(0);
+	let isSaving = $state(false);
+	let heading = $state<HTMLHeadingElement | null>(null);
+
+	const isAtEnd = $derived(index === guide.steps.length);
+	const step = $derived(guide.steps[index]);
+	const text = $derived(composeEntry(guide, answers));
+	const started = Date.now();
+	const support = $derived(
+		supportFor(answers.join('\n'), new Date(started), settingsStore.responseLanguage, started)
+	);
+
+	async function go(to: number) {
+		index = to;
+		await tick();
+		// So that a screen reader reads the new question, and Tab goes on from there.
+		heading?.focus();
+	}
+
+	async function save() {
+		if (isSaving) return;
+		isSaving = true;
+		try {
+			await apiJson<JournalEntry>('/api/journal/entries', {
+				method: 'POST',
+				body: { kind: guide.kind, day: dayIn(localTimeZone()), title: guide.title, content: text }
+			});
+			uiStore.setNotice('Saved to your journal.');
+			await goto(resolve('/journal'));
+		} catch (error) {
+			uiStore.setNotice(
+				describeError(error, 'It could not be saved. Your answers are still here.'),
+				'error'
+			);
+		} finally {
+			isSaving = false;
+		}
+	}
+
+	async function talk() {
+		// Into the message field and not sent: the user reads it once more and decides.
+		chatStore.composerDraft = `I would like to talk about this.\n\n${text}`;
+		await goto(resolve('/chat'));
+	}
+
+	const quietButton =
+		'inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm font-semibold text-slate-gray hover:text-pale-silver';
+	const mainButton =
+		'primary-action inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-5 text-sm font-bold disabled:cursor-default disabled:opacity-60';
+</script>
+
+<article class="ambient-panel mx-auto w-full max-w-2xl rounded-[2rem] p-6 shadow-xl md:p-8">
+	<p class="eyebrow">{guide.title}</p>
+	{#if isAtEnd}
+		<h1
+			bind:this={heading}
+			tabindex="-1"
+			class="font-display mt-2 text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
+		>
+			{text ? 'That is what you found.' : 'You looked in. That is enough.'}
+		</h1>
+		<p class="mt-2 text-sm text-slate-gray">{guide.closing}</p>
+		{#if text}
+			<dl class="mt-5 space-y-4">
+				{#each guide.steps as { question }, answered (question)}
+					{#if answers[answered].trim()}
+						<div>
+							<dt class="flex items-baseline justify-between gap-3 text-xs text-slate-gray">
+								{question}
+								<button
+									type="button"
+									onclick={() => go(answered)}
+									aria-label="Change your answer to: {question}"
+									class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-pale-silver md:min-h-0"
+									>Change</button
+								>
+							</dt>
+							<dd class="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-pale-silver">
+								{answers[answered].trim()}
+							</dd>
+						</div>
+					{/if}
+				{/each}
+			</dl>
+		{/if}
+	{:else}
+		<!-- The number of the question, not a score to reach. -->
+		<p class="mt-2 text-xs text-slate-gray">Question {index + 1} of {guide.steps.length}</p>
+		<h1
+			bind:this={heading}
+			id="reflection-question"
+			tabindex="-1"
+			class="font-display mt-1 text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
+		>
+			{step.question}
+		</h1>
+		<p id="reflection-hint" class="mt-2 text-sm text-slate-gray">{step.hint}</p>
+		<textarea
+			bind:value={answers[index]}
+			rows="5"
+			maxlength="5000"
+			aria-labelledby="reflection-question"
+			aria-describedby="reflection-hint"
+			class="mt-4 w-full resize-y rounded-2xl border border-slate-gray/15 bg-deep-navy p-4 text-base leading-relaxed text-soft-white focus:border-cyan-glow/40"
+		></textarea>
+	{/if}
+
+	{#if support}
+		<div class="mt-4">
+			<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
+		</div>
+	{/if}
+
+	<div class="mt-6 flex flex-wrap items-center gap-2">
+		{#if isAtEnd}
+			{#if text}
+				<button type="button" onclick={save} disabled={isSaving} class={mainButton}
+					>{isSaving ? 'Saving…' : 'Save to my journal'}</button
+				>
+				<button type="button" onclick={talk} class={quietButton}>Talk about it with MOONDAY</button>
+			{/if}
+			<a href={resolve('/journal')} class={quietButton}>{text ? 'Keep nothing' : 'Back'}</a>
+		{:else}
+			<button type="button" onclick={() => go(index + 1)} class={mainButton}
+				>{index === guide.steps.length - 1 ? 'Look back' : 'Next'}</button
+			>
+			{#if index > 0}
+				<button type="button" onclick={() => go(index - 1)} class={quietButton}>Back</button>
+			{/if}
+			<a href={resolve('/journal')} class="{quietButton} ml-auto">Leave</a>
+		{/if}
+	</div>
+	<p class="mt-4 text-xs text-slate-gray">
+		{isAtEnd
+			? 'Nothing is kept unless you save it. No AI service has seen this.'
+			: 'You can skip a question or leave at any time. Nothing is kept unless you save it at the end.'}
+	</p>
+</article>

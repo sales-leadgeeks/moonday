@@ -8,6 +8,7 @@ import {
 	conversations,
 	dailyReflections,
 	dismissedPatterns,
+	journalEntries,
 	memories,
 	messages,
 	moodLogs,
@@ -27,7 +28,8 @@ export const OWNED_TABLES = {
 	moodLogs,
 	dailyReflections,
 	weeklyReflections,
-	dismissedPatterns
+	dismissedPatterns,
+	journalEntries
 } as const;
 export type OwnedSection = keyof typeof OWNED_TABLES;
 const OWNED_SECTIONS = Object.keys(OWNED_TABLES) as OwnedSection[];

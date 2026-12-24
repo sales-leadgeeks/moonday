@@ -98,7 +98,7 @@ because the instance is a per-developer local file or memory with no deployment 
 `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out.
 
 Tables in `schema.ts`: `users`, `accounts`, `sessions`, `user_profiles`, `character_profiles`, `conversations`, `messages`,
-`mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `weekly_reflections`, `dismissed_patterns`,
+`mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `weekly_reflections`, `journal_entries`, `dismissed_patterns`,
 `response_feedback`, `ai_provider_logs`.
 
 Migrations live in `src/lib/server/db/migrations/` (the `out` path in `drizzle.config.ts`). Change
@@ -167,7 +167,7 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 `speechSynthesis.ts`), `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
-Routes: `/`, `/chat`, `/journal`, `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
+Routes: `/`, `/chat`, `/journal`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
 Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for the `(app)` layout (who is
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
