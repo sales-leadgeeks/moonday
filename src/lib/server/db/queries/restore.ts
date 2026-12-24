@@ -1,7 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { eq, inArray, isNull } from 'drizzle-orm';
 import { DATA_SECTIONS, type RestoreMode, type RestoreReport } from '../../../types/backup';
 import { orderedTimes, type UserBackup } from '../../backup/format';
+import { builtinCharacter } from '../../../characters/builtin';
+import { ensureBuiltinRow } from '../../characters/rows';
 import { db } from '../client';
 import {
 	characterProfiles,
@@ -42,9 +44,23 @@ const dates = (row: { createdAt: string; updatedAt: string }) => ({
 	updatedAt: date(row.updatedAt)
 });
 
+/** The ID that stands for an item of the backup when its own is taken. The same each time for each person. */
+function substituteId(userId: string, id: string): string {
+	const digest = createHash('sha256').update(`${userId}:${id}`).digest('hex');
+	// Version 8 is for IDs that somebody worked out themselves.
+	return [
+		digest.slice(0, 8),
+		digest.slice(8, 12),
+		`8${digest.slice(13, 16)}`,
+		`a${digest.slice(17, 20)}`,
+		digest.slice(20, 32)
+	].join('-');
+}
+
 /**
  * Which IDs of the backup can be used. One that is already the user's means "still there". One that is
- * somebody else's must be neither touched nor revealed, so that item gets a new ID.
+ * somebody else's must be neither touched nor revealed, so that item gets another, and finds itself again when
+ * the same backup is merged once more.
  */
 class IdPlan {
 	private constructor(
@@ -63,15 +79,18 @@ class IdPlan {
 			for (const row of await findOwners(chunk)) owners.set(row.id, row.userId);
 		}
 		const isForeign = (id: string) => owners.has(id) && owners.get(id) !== userId;
-		return new IdPlan(
-			userId,
-			owners,
-			new Map(ids.map((id) => [id, isForeign(id) ? randomUUID() : id]))
+		const planned = new Map(
+			ids.map((id) => [id, isForeign(id) ? substituteId(userId, id) : id] as const)
 		);
+		for (const chunk of chunks(ids.filter(isForeign).map((id) => planned.get(id)!))) {
+			for (const row of await findOwners(chunk)) owners.set(row.id, row.userId);
+		}
+		return new IdPlan(userId, owners, planned);
 	}
 
+	/** Whether the user still has this item of the backup. */
 	has(id: string): boolean {
-		return this.owners.get(id) === this.userId;
+		return this.owners.get(this.ids.get(id) ?? id) === this.userId;
 	}
 
 	/** The ID to store, or `null` for something that is not part of this backup. */
@@ -84,6 +103,8 @@ class Restore {
 	private readonly added = Object.fromEntries(
 		DATA_SECTIONS.map((section) => [section, 0])
 	) as SectionCounts;
+	/** The messages of the backup, by their ID in it, that are in the database now. */
+	private stored: ReadonlySet<string> = new Set();
 
 	constructor(
 		private readonly tx: Transaction,
@@ -185,6 +206,11 @@ class Restore {
 	}
 
 	private async conversations(characterIds: IdPlan): Promise<IdPlan> {
+		// A built-in character has no row before somebody talks to it, and on a new installation nobody has.
+		const wanted = new Set(
+			this.backup.conversations.map(({ characterTone }) => builtinCharacter(characterTone)?.key)
+		);
+		for (const key of wanted) if (key) await ensureBuiltinRow(this.tx, key);
 		const builtin = await this.tx
 			.select({ id: characterProfiles.id, tone: characterProfiles.tone })
 			.from(characterProfiles)
@@ -243,6 +269,11 @@ class Restore {
 				.values(chunk.map(({ message }) => ({ ...message, id: ids.of(message.id)! })));
 		}
 		this.added.messages = missing.length;
+		this.stored = new Set([
+			...all.map(({ message }) => message.id).filter((id) => ids.has(id)),
+			...missing.map(({ message }) => message.id)
+		]);
+		await this.recaps(conversationIds, ids);
 
 		for (const chunk of chunks(missing.filter(({ rating }) => rating !== null))) {
 			await this.tx.insert(responseFeedback).values(
@@ -257,6 +288,17 @@ class Restore {
 			);
 		}
 		return ids;
+	}
+
+	/** A recap counts only with the message it reaches to, and that comes after the conversation. */
+	private async recaps(conversationIds: IdPlan, messageIds: IdPlan): Promise<void> {
+		for (const { id, summary, summaryThroughMessageId: through } of this.backup.conversations) {
+			if (!summary || !through || !this.stored.has(through) || conversationIds.has(id)) continue;
+			await this.tx
+				.update(conversations)
+				.set({ summaryThroughMessageId: messageIds.of(through) })
+				.where(eq(conversations.id, conversationIds.of(id)!));
+		}
 	}
 
 	/** The conversations the user still has that hold anything the backup does not know. */
@@ -298,7 +340,11 @@ class Restore {
 		await this.owned('memories', unknown, (memory) => ({
 			...memory,
 			sourceConversationId: conversationIds.of(memory.sourceConversationId),
-			sourceMessageId: messageIds.of(memory.sourceMessageId),
+			// It may have been edited away since. What the user approved stays without it.
+			sourceMessageId:
+				memory.sourceMessageId && this.stored.has(memory.sourceMessageId)
+					? messageIds.of(memory.sourceMessageId)
+					: null,
 			lastReferencedAt: memory.lastReferencedAt ? date(memory.lastReferencedAt) : null,
 			completedAt: memory.completedAt ? date(memory.completedAt) : null,
 			...dates(memory)

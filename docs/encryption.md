@@ -10,6 +10,8 @@ Someone who gets only the database, or only a database backup, cannot read it.
 | Messages                                                 | Who wrote a message (you or MOONDAY), and when        |
 | Conversation titles and summaries                        | Emotion labels, mood scores, energy and stress levels |
 | Memory titles and content                                | Memory type, importance and confidence                |
+| Journal entries, and which patterns were not you         | Days and kinds of journal entries                     |
+| Characters you made                                      | Their traits, from 1 to 10                            |
 | Notes on check-ins                                       | The numeric vectors used to find related memories     |
 | Daily and weekly reflections, including your corrections | Ratings of replies, without their text                |
 | Your name, bio and occupation                            | Settings and communication preferences                |

@@ -84,7 +84,10 @@ export class MemoryStore {
 		const { sourceConversationId, sourceMessageId, ...fields } = suggestion;
 		const request =
 			replaces && !asNew
-				? { method: 'PUT' as const, body: { id: replaces.id, ...fields } }
+				? {
+						method: 'PUT' as const,
+						body: { id: replaces.id, insteadOf: replaces.content, ...fields }
+					}
 				: {
 						method: 'POST' as const,
 						body: {

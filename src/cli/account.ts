@@ -1,9 +1,9 @@
+import { t } from '../lib/i18n';
 import { createInterface } from 'node:readline';
 import {
 	MAX_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,
 	normalizeUsername,
-	USERNAME_HINT,
 	USERNAME_PATTERN
 } from '$lib/types/account';
 import { CliError, CliUsageError } from './errors';
@@ -67,7 +67,8 @@ async function choosePassword(name: string): Promise<string> {
 
 function checkName(value: string | undefined): string {
 	const name = normalizeUsername(value ?? '');
-	if (!USERNAME_PATTERN.test(name)) throw new CliUsageError(`A name has ${USERNAME_HINT}`);
+	if (!USERNAME_PATTERN.test(name))
+		throw new CliUsageError(`A name has ${t.settings.usernameHint}`);
 	return name;
 }
 

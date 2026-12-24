@@ -41,7 +41,9 @@ const createSchema = memoryFields.extend({
 const updateSchema = memoryFields.partial().extend({
 	id: z.uuid(),
 	/** Whether a goal or an open thread is done. */
-	completed: z.boolean().optional()
+	completed: z.boolean().optional(),
+	/** What the user was shown as known so far. If it says something else by now, nothing is overwritten. */
+	insteadOf: z.string().max(10_000).optional()
 });
 
 const REJECTIONS: Record<
@@ -98,9 +100,12 @@ export const PUT = userRoute(
 		body: updateSchema,
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.memoryNotUpdated }
 	},
-	async ({ user, body: { id, completed, ...changes } }) => {
+	async ({ user, body: { id, completed, insteadOf, ...changes } }) => {
 		const before = await getMemory(user.id, id);
 		if (!before) throw notFound('memory');
+		if (insteadOf !== undefined && insteadOf !== before.content) {
+			throw new ApiError(409, 'MEMORY_CHANGED', say.refusals.memoryChanged);
+		}
 		const { title, content } = { ...before, ...changes };
 		const isChanged = title !== before.title || content !== before.content;
 		if (isChanged && isSensitiveContent(`${title}. ${content}`)) {

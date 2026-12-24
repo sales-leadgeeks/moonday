@@ -1,5 +1,6 @@
 import { detectCrisisSignals } from '../../safety/crisis';
 import { meaningfulWords } from '../../text/words';
+import { addDays } from '../../time/day';
 import type { DayPart, PatternInsight, PatternReport, PatternSubject } from '../../types/insights';
 
 /**
@@ -56,18 +57,52 @@ function perDay(points: readonly MoodPoint[]): Map<string, number> {
 	return new Map([...scores].map(([day, values]) => [day, mean(values)]));
 }
 
+/** How much a day is like the one before it, from 0 to 1. Neighbours only, because days can be missing. */
+function persistence(series: ReadonlyMap<string, number>): number {
+	const average = mean([...series.values()]);
+	let together = 0;
+	let pairs = 0;
+	for (const [day, value] of series) {
+		const before = series.get(addDays(day, -1));
+		if (before === undefined) continue;
+		together += (value - average) * (before - average);
+		pairs++;
+	}
+	const spread = variance([...series.values()], average);
+	if (pairs < 5 || spread === 0) return 0;
+	const found = together / pairs / spread;
+	// A short series always looks a little less persistent than it is.
+	return Math.min(0.95, Math.max(0, found + (1 + 3 * found) / pairs));
+}
+
+/**
+ * How many days it takes to say as much as one day that stands for itself. Moods come in stretches, and so
+ * does what people write about: ten days about a move in one bad fortnight are not ten separate hints.
+ */
+function daysPerHint(having: ReadonlyMap<string, number>, days: ReadonlyMap<string, number>) {
+	const inside = mean([...having.values()]);
+	const outside = mean(without(days, having));
+	const isInside = new Map([...days].map(([day]) => [day, having.has(day) ? 1 : 0]));
+	// What the pattern itself explains is not persistence.
+	const rest = new Map(
+		[...days].map(([day, score]) => [day, score - (having.has(day) ? inside : outside)])
+	);
+	const both = persistence(isInside) * persistence(rest);
+	return (1 + both) / (1 - both);
+}
+
 /**
  * How likely a difference this large is by luck (a two-sided t-test). The t value is turned into a
  * normal one (Wallace) and that into a probability by its tail, which is exact enough where it matters.
  */
-function chanceOf(a: readonly number[], b: readonly number[]): number {
+function chanceOf(a: readonly number[], b: readonly number[], perHint: number): number {
 	const [averageA, averageB] = [mean(a), mean(b)];
 	// Never less than a small spread: five identical days are not proof of anything.
-	const errorA = Math.max(0.25, variance(a, averageA)) / a.length;
-	const errorB = Math.max(0.25, variance(b, averageB)) / b.length;
+	const errorA = (Math.max(0.25, variance(a, averageA)) * perHint) / a.length;
+	const errorB = (Math.max(0.25, variance(b, averageB)) * perHint) / b.length;
 	const t = Math.abs(averageA - averageB) / Math.sqrt(errorA + errorB);
 	// As few degrees of freedom as either side has: strict where there are few days.
-	const freedom = Math.min(a.length, b.length) - 1;
+	const freedom = Math.max(1, Math.min(a.length, b.length) / perHint - 1);
 	const z =
 		((8 * freedom + 1) / (8 * freedom + 3)) * Math.sqrt(freedom * Math.log(1 + t ** 2 / freedom));
 	return z < 1 ? 1 : Math.min(1, (Math.exp(-(z ** 2) / 2) * Math.sqrt(2 / Math.PI)) / z);
@@ -83,7 +118,8 @@ function compare(
 	subject: PatternSubject,
 	name: string,
 	having: Map<string, number>,
-	others: number[]
+	others: number[],
+	days: ReadonlyMap<string, number>
 ): Candidate | 'too few days' | 'nothing' {
 	const scores = [...having.values()];
 	const enough = MIN_DAYS[subject.kind];
@@ -112,7 +148,7 @@ function compare(
 			.sort()
 			.reverse()
 			.slice(0, MAX_EVIDENCE),
-		chance: chanceOf(scores, others)
+		chance: chanceOf(scores, others, daysPerHint(having, days))
 	};
 }
 
@@ -124,15 +160,21 @@ function weekdayPatterns(days: ReadonlyMap<string, number>) {
 		const having = new Map(
 			[...days].filter(([day]) => new Date(`${day}T00:00:00Z`).getUTCDay() === weekday)
 		);
-		return compare({ kind: 'weekday', weekday }, String(weekday), having, without(days, having));
+		return compare(
+			{ kind: 'weekday', weekday },
+			String(weekday),
+			having,
+			without(days, having),
+			days
+		);
 	});
 }
 
-function dayPartPatterns(points: readonly MoodPoint[]) {
+function dayPartPatterns(points: readonly MoodPoint[], days: ReadonlyMap<string, number>) {
 	return (['morning', 'afternoon', 'evening', 'night'] as const).map((part) => {
 		const having = perDay(points.filter(({ hour }) => dayPart(hour) === part));
 		const others = perDay(points.filter(({ hour }) => dayPart(hour) !== part));
-		return compare({ kind: 'daypart', part }, part, having, [...others.values()]);
+		return compare({ kind: 'daypart', part }, part, having, [...others.values()], days);
 	});
 }
 
@@ -168,41 +210,58 @@ function topicPatterns(talk: readonly Talk[], days: ReadonlyMap<string, number>)
 			written.set(word, (written.get(word) ?? 0) + 1);
 		}
 		const [[word]] = [...written].sort((a, b) => b[1] - a[1]);
-		return compare({ kind: 'topic', word }, key, having, without(days, having));
+		return compare({ kind: 'topic', word }, key, having, without(days, having), days);
 	});
 }
 
 const isComparison = <T>(result: T | 'too few days'): result is T => result !== 'too few days';
 
-export function findPatterns(
+/** Which of what was compared luck would hardly ever produce. The more is compared, the more special it has to be. */
+const beyondLuck = (compared: ReadonlyArray<Candidate | 'nothing'>) =>
+	compared
+		.filter((result) => result !== 'nothing')
+		.filter(({ chance }) => chance * compared.length <= MAX_LUCK);
+
+const CHECKS_AT_ONCE = 10;
+
+/** The texts in which somebody may be in danger. It takes a while, so other requests get their turn. */
+async function inDanger(talk: readonly Talk[]): Promise<Set<Talk>> {
+	const found = new Set<Talk>();
+	for (const [index, point] of talk.entries()) {
+		if (index % CHECKS_AT_ONCE === CHECKS_AT_ONCE - 1) {
+			await new Promise((resolve) => setImmediate(resolve));
+		}
+		if (detectCrisisSignals(point.text)) found.add(point);
+	}
+	return found;
+}
+
+export async function findPatterns(
 	points: readonly MoodPoint[],
 	dismissed: ReadonlySet<string> = new Set()
-): PatternReport {
+): Promise<PatternReport> {
 	const days = perDay(points);
 	const report = { daysSeen: days.size, daysNeeded: DAYS_NEEDED };
 	if (days.size < DAYS_NEEDED) return { ...report, insights: [] };
 
-	const others = [...weekdayPatterns(days), ...dayPartPatterns(points)];
-	const talk = talkOf(points);
-	let compared = [...others, ...topicPatterns(talk, days)].filter(isComparison);
-	const topics = new Set(
-		compared.flatMap((result) =>
-			result !== 'nothing' && result.kind === 'topic' ? [result.key.split(':')[1]] : []
-		)
-	);
-	if (topics.size > 0) {
+	const others = [...weekdayPatterns(days), ...dayPartPatterns(points, days)];
+	let talk = talkOf(points);
+	let patterns: Candidate[];
+	const checked = new Set<Talk>();
+	for (;;) {
+		patterns = beyondLuck([...others, ...topicPatterns(talk, days)].filter(isComparison));
 		// A message about danger is not a "topic". What it needs is people, not statistics. Only the texts
-		// behind a possible topic are checked, because that takes longer than everything else here.
-		const safe = talk.filter(
-			({ subjects, text }) =>
-				![...subjects.keys()].some((key) => topics.has(key)) || !detectCrisisSignals(text)
+		// behind a topic that would be shown are checked, because that takes longer than all of the rest.
+		const topics = patterns.flatMap(({ kind, key }) => (kind === 'topic' ? key.split(':')[1] : []));
+		const behind = talk.filter(
+			(point) => !checked.has(point) && topics.some((topic) => point.subjects.has(topic))
 		);
-		compared = [...others, ...topicPatterns(safe, days)].filter(isComparison);
+		for (const point of behind) checked.add(point);
+		const danger = await inDanger(behind);
+		if (danger.size === 0) break;
+		talk = talk.filter((point) => !danger.has(point));
 	}
-	const insights = compared
-		.filter((result) => result !== 'nothing')
-		// The more is compared, the more special each one has to be.
-		.filter(({ chance }) => chance * compared.length <= MAX_LUCK)
+	const insights = patterns
 		.filter(({ key }) => !dismissed.has(key))
 		.sort((a, b) => a.chance - b.chance)
 		// Two words that always come together are one pattern.

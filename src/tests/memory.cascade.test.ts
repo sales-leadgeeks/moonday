@@ -125,7 +125,7 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 		await db.delete(memories).where(eq(memories.id, memory.id));
 	});
 
-	it('should successfully sweep associated memories of subsequent deleted messages during timeline truncation / edit', async () => {
+	it('keeps an approved memory when an edit replaces the message it came from', async () => {
 		// 1. Set up consecutive messages with strict createdAt timestamps
 		const now = Date.now();
 		const T1 = new Date(now - 10000);
@@ -238,14 +238,14 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 		const msg4Check = await db.select().from(messages).where(eq(messages.id, msg4.id));
 		expect(msg4Check.length).toBe(0);
 
-		// 7. Verify that the memory referencing msg4 was deleted by the sweeper logic inside the edit transaction
-		const memoryCheck = await db.select().from(memories).where(eq(memories.id, memory.id));
-		expect(memoryCheck.length).toBe(0);
-
+		// 7. The user approved the memory, so only the user can take it away (ADR 0013).
+		const [kept] = await db.select().from(memories).where(eq(memories.id, memory.id));
+		expect(kept).toMatchObject({ content: memory.content, sourceMessageId: null });
 		const embeddingCheck = await db
 			.select()
 			.from(memoryEmbeddings)
 			.where(eq(memoryEmbeddings.memoryId, memory.id));
-		expect(embeddingCheck.length).toBe(0);
+		expect(embeddingCheck.length).toBe(1);
+		await db.delete(memories).where(eq(memories.id, memory.id));
 	});
 });

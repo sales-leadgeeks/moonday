@@ -38,6 +38,6 @@ from a newer version asks you to update first.
 
 ## Database backups
 
-For an installation on PostgreSQL, a regular `pg_dump` covers what this file does not: characters and
+For an installation on PostgreSQL, a regular `pg_dump` covers what this file does not: accounts and
 provider statistics. A dump only opens with the `ENCRYPTION_KEY` it was written under. See
 [encryption.md](encryption.md).

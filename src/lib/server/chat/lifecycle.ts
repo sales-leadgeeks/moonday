@@ -158,6 +158,13 @@ export async function persistCompletedAssistantTurn({
 	return db.transaction(async (tx) => {
 		throwIfCancelled(signal);
 
+		// The conversation first, like everybody who changes one: two that lock in different orders can wait for
+		// each other for ever.
+		await tx
+			.select({ id: conversations.id })
+			.from(conversations)
+			.where(eq(conversations.id, conversationId))
+			.for('update');
 		// The data may have been deleted or replaced by a backup while the reply was being written.
 		const [answered] = await tx
 			.select({ id: messages.id })

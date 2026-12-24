@@ -23,5 +23,9 @@ export const mood = messages({
 	stressLow: { en: 'At ease', id: 'Santai' },
 	stressHigh: { en: 'Stretched thin', id: 'Sangat tertekan' },
 	note: { en: 'Note (optional)', id: 'Catatan (opsional)' },
-	notePlaceholder: { en: 'Anything on your mind?', id: 'Ada yang sedang kamu pikirkan?' }
+	notePlaceholder: { en: 'Anything on your mind?', id: 'Ada yang sedang kamu pikirkan?' },
+	reminder: {
+		en: 'A moment for a quick check-in?',
+		id: 'Ada waktu sebentar untuk mencatat perasaanmu?'
+	}
 });

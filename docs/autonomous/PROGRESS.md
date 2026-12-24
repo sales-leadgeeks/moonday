@@ -5,14 +5,14 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 4 (Companion intelligence). Phases 0 to 3 are complete.
+- Phase: 5 (Experience). Phases 0 to 4 are complete.
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-4.12 (findings about the data), then 5.2.
+5.2 Search and command palette.
 
 ## Environment notes
 
@@ -256,17 +256,19 @@ first and resumes at **Next**.
     networks, and the lint rule knows every spelling of the modules that open connections.
   - Members get no extra guesses at a password; the given password cannot be kept; the terminal, `stream: false`
     and the character preview show the way to help as well.
-- [ ] 4.12 Findings of the independent review of phase 4 (data)
-  - [ ] Merging a backup fails for good when a memory's source message was edited away
-  - [ ] Editing a message deletes memories the user approved (against ADR 0013)
-  - [ ] The recap loses messages: after a branch, an edit inside it, a restore or the upgrade; when the budget is
-        raised above 200 messages; with very long messages
-  - [ ] Restoring on a new installation turns every built-in character into the default one
-  - [ ] The pattern finder blocks the server for seconds on a lot of text
-  - [ ] The luck test takes days for independent; moods and topics come in stretches
-  - [ ] Deleting a conversation can deadlock with a reply or recap being stored (PostgreSQL)
-  - [ ] An edit can race with the recap; an old "Update" can overwrite a newer memory
-  - [ ] Damaged characters in a backup; duplicates when merging under another user; outdated documents
+- [x] 4.12 Findings of the independent review of phase 4 (data)
+  - Editing a message leaves approved memories alone, and a backup brings back memories whose message is gone.
+  - The recap reads from the oldest message on and reaches exactly as far as it has read, in several steps if
+    it has to. It goes along into branches and backups. Very long messages are never dropped, and very many
+    short ones are condensed as well.
+  - Restoring makes the rows of the built-in characters it needs, refuses characters that could not answer, and
+    finds what it brought before when the same backup is merged under another user.
+  - The pattern finder looks for danger only in texts behind a topic it would show, and lets other requests in
+    between. It allows for moods and topics that last for days: at most 3 % of made-up lives without a pattern
+    get one, also where the review saw 64 %.
+  - Whoever changes a conversation locks it first; a test on PostgreSQL deadlocks without that.
+  - Not done: a server from before the recap marker that is run again after the upgrade can leave a marker that
+    promises too much. Going back to an older version is not supported.
 
 ### Phase 5: Experience
 
@@ -319,8 +321,8 @@ first and resumes at **Next**.
 
 - 2026-12-24: End-to-end tests run against the production build. It is what ships, it is three times
   faster than the dev server, and it exposed a first-request failure the dev server hid.
-- 2026-12-24: Deleting a conversation detaches its memories instead of deleting them, as the dialog
-  promises. Editing a message still removes memories learned from the messages it discards.
+- 2026-12-24: Deleting a conversation or editing a message detaches the memories that came from it instead of
+  deleting them. The user approved them (ADR 0013).
 
 - 2026-12-24: Link previews and web research read pages directly instead of through `r.jina.ai`, which
   learned every link a user shared. Pages that need JavaScript to show text now give a short preview.

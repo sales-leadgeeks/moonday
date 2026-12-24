@@ -102,7 +102,11 @@ const calleeName = ({ callee }: Node): string =>
 export function textReadOnImport(path: string): string[] {
 	const found: string[] = [];
 	const visit = (node: Node) => {
-		if (/Function|^MethodDefinition$/.test(node.type) || /^TS/.test(node.type)) return;
+		if (
+			/Function|^MethodDefinition$/.test(node.type) ||
+			/^TS(?!(As|Satisfies|NonNull)Expression)/.test(node.type)
+		)
+			return;
 		// Worked out when it is asked for.
 		if (node.type === 'CallExpression' && node.callee?.name === '$derived') return;
 		if (

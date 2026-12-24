@@ -37,35 +37,62 @@ const days = (
 		const day = addDays(START, index);
 		return { day, hour: 12, score: wobble(random), text: '', ...point(day, index) };
 	});
-const keys = (points: MoodPoint[], dismissed?: Set<string>) =>
-	findPatterns(points, dismissed).insights.map(({ key }) => key);
+const keys = async (points: MoodPoint[], dismissed?: Set<string>) =>
+	(await findPatterns(points, dismissed)).insights.map(({ key }) => key);
 
 describe('what may be a pattern', () => {
-	it('says nothing before there is a usual to compare with', () => {
-		const report = findPatterns(days(DAYS_NEEDED - 1, () => ({ score: 4 })));
+	it('says nothing before there is a usual to compare with', async () => {
+		const report = await findPatterns(days(DAYS_NEEDED - 1, () => ({ score: 4 })));
 		expect(report).toEqual({ insights: [], daysSeen: DAYS_NEEDED - 1, daysNeeded: DAYS_NEEDED });
 	});
 
-	it('hardly ever takes luck for a pattern', () => {
+	it('hardly ever takes luck for a pattern', async () => {
 		const words =
 			'garden cello river landlord deadline puppy market lantern harbour novel recipe bridge castle ticket camera lemon pepper velvet marble carpet candle ladder'.split(
 				' '
 			);
-		const misled = Array.from({ length: 200 }, (_, person) => {
+		const people = Array.from({ length: 200 }, async (_, person) => {
 			const random = chance(person + 1);
 			const life = days(70, () => ({
 				hour: Math.floor(random() * 24),
 				score: wobble(random) * 2,
 				text: words.filter(() => random() < 0.12).join(' ')
 			}));
-			return keys(life).length > 0;
-		}).filter(Boolean).length;
+			return (await keys(life)).length > 0;
+		});
+		const misled = (await Promise.all(people)).filter(Boolean).length;
 		expect(misled).toBeLessThanOrEqual(200 * 0.05);
 	});
 
-	it('finds a weekday that is heavier, with the days it rests on', () => {
+	it('does not take a bad fortnight for what happened to be going on in it', async () => {
+		const words = 'garden cello river landlord deadline puppy market lantern harbour novel'.split(
+			' '
+		);
+		const people = Array.from({ length: 150 }, async (_, person) => {
+			const random = chance(person + 1);
+			const among = () => random() + random() + random() + random() - 2;
+			let mood = 0;
+			// Each topic is on the user's mind for about ten days at a time, whatever their mood.
+			const present = words.map(() => random() < 0.15);
+			const life = days(90, () => {
+				mood = 0.7 * mood + among();
+				words.forEach((_word, index) => {
+					if (random() < 0.1) present[index] = random() < 0.15;
+				});
+				return {
+					score: Math.max(-5, Math.min(5, mood * 2)),
+					text: words.filter((_word, index) => present[index]).join(' ')
+				};
+			});
+			return (await keys(life)).length > 0;
+		});
+		const misled = (await Promise.all(people)).filter(Boolean).length;
+		expect(misled).toBeLessThanOrEqual(150 * 0.05);
+	});
+
+	it('finds a weekday that is heavier, with the days it rests on', async () => {
 		const sundays = days(56, (day) => (weekday(day) === 0 ? { score: -3 } : {}));
-		const [insight] = findPatterns(sundays).insights;
+		const [insight] = (await findPatterns(sundays)).insights;
 		expect(insight).toMatchObject({
 			key: 'weekday:0:heavier',
 			weekday: 0,
@@ -79,47 +106,47 @@ describe('what may be a pattern', () => {
 		expect(insight.evidence[0] > insight.evidence[7]).toBe(true);
 	});
 
-	it('finds something the user keeps writing about, in either language', () => {
+	it('finds something the user keeps writing about, in either language', async () => {
 		const points = days(60, (_, index) =>
 			index % 6 === 0
 				? { score: 4, text: index % 12 === 0 ? 'Played the cello again' : 'Main cello sebentar' }
 				: {}
 		);
-		expect(findPatterns(points).insights).toContainEqual(
+		expect((await findPatterns(points)).insights).toContainEqual(
 			expect.objectContaining({ key: 'topic:cello:lighter', word: 'cello', outOf: 10 })
 		);
 	});
 
-	it('does not take one loud day for many', () => {
+	it('does not take one loud day for many', async () => {
 		const loud = Array.from({ length: 40 }, () => ({
 			day: addDays(START, 5),
 			hour: 12,
 			score: -5,
 			text: 'The deadline again'
 		}));
-		expect(keys([...days(60), ...loud])).toEqual([]);
+		expect(await keys([...days(60), ...loud])).toEqual([]);
 	});
 
-	it('needs most of the days to agree', () => {
+	it('needs most of the days to agree', async () => {
 		const mixed = days(60, (_, index) =>
 			index % 6 === 0 ? { score: index % 12 === 0 ? 5 : -2, text: 'Choir rehearsal' } : {}
 		);
-		expect(keys(mixed)).not.toContain('topic:choir:lighter');
+		expect(await keys(mixed)).not.toContain('topic:choir:lighter');
 	});
 
-	it('never makes a topic of somebody being in danger', () => {
+	it('never makes a topic of somebody being in danger', async () => {
 		const points = days(60, (_, index) =>
 			index % 6 === 0 ? { score: -5, text: 'I want to kill myself because of the landlord' } : {}
 		);
-		expect(keys(points).filter((key) => key.startsWith('topic'))).toEqual([]);
+		expect((await keys(points)).filter((key) => key.startsWith('topic'))).toEqual([]);
 	});
 
-	it('leaves out what the user said was not them', () => {
+	it('leaves out what the user said was not them', async () => {
 		const sundays = days(56, (day) => (weekday(day) === 0 ? { score: -3 } : {}));
-		expect(keys(sundays, new Set(['weekday:0:heavier']))).not.toContain('weekday:0:heavier');
+		expect(await keys(sundays, new Set(['weekday:0:heavier']))).not.toContain('weekday:0:heavier');
 	});
 
-	it('knows the parts of a day', () => {
+	it('knows the parts of a day', async () => {
 		expect([3, 8, 14, 19, 23].map(dayPart)).toEqual([
 			'night',
 			'morning',
@@ -129,7 +156,7 @@ describe('what may be a pattern', () => {
 		]);
 	});
 
-	it('stays careful in its words, and names what it rests on', () => {
+	it('stays careful in its words, and names what it rests on', async () => {
 		const facts = { days: 6, outOf: 7, average: -2, otherwise: 1, evidence: [], key: 'k' };
 		for (const insight of [
 			{ kind: 'weekday', weekday: 0, direction: 'heavier', ...facts },

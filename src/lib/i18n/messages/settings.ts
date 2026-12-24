@@ -289,5 +289,9 @@ export const settings = messages({
 		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before.',
 		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya.'
 	},
-	onlineVoice: { en: 'online', id: 'online' }
+	onlineVoice: { en: 'online', id: 'online' },
+	usernameHint: {
+		en: '2 to 32 characters: letters, digits, dots, dashes and underscores, starting with a letter or digit.',
+		id: '2 sampai 32 karakter: huruf, angka, titik, tanda hubung, dan garis bawah, diawali huruf atau angka.'
+	}
 });

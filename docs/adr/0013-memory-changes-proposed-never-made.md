@@ -35,3 +35,7 @@ model recall goes by words.
 - Suggestions cost one request more context, and a wrong label from the model costs a glance, not a memory.
 - The vocabulary for matching words (`src/lib/text/words.ts`) is small and grows by hand.
 - Pairs the user chose to keep are remembered in the browser as IDs, so another browser asks once more.
+- Editing a message no longer takes away memories that came from the messages it replaces. They were approved,
+  and what the user approved only the user removes. (Until 2026-12-24 they were deleted without a word.)
+- An approved change carries what the card showed as known so far. If the memory says something else by then,
+  nothing is overwritten.

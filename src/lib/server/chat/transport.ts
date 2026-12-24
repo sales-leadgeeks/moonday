@@ -1,3 +1,4 @@
+import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { errorResponse } from '../http/errors';
 import { classifyChatTurnError, httpStatusForChatTurnError } from './errors';
@@ -101,5 +102,5 @@ export async function jsonResponse(
 		scope.dispose();
 	}
 	if (scope.isCancelled()) return clientClosedResponse();
-	return errorResponse(500, 'INTERNAL_SERVER_ERROR', 'The chat turn ended without a result.');
+	return errorResponse(500, 'INTERNAL_SERVER_ERROR', say.refusals.unexpected);
 }

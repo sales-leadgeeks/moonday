@@ -13,12 +13,14 @@ installation, its key and its migrations. People need a copy that outlives all t
 
 The JSON export is the backup. `src/lib/server/backup/format.ts` defines it with Zod and a version number,
 which goes up whenever something is added or changes meaning. Older versions are upgraded on reading; newer
-ones are refused. User IDs, embeddings, provider logs and characters are not part of it.
+ones are refused. User IDs, embeddings and provider logs are not part of it, nor are the built-in characters,
+which are code. A user's own characters are, since version 3.
 
 A restore is one database transaction. `merge` adds what is missing and changes nothing that is there.
 `replace` removes the user's data first. The preview does the same work and rolls it back, so its numbers
 cannot differ from the restore. IDs are kept, unless they belong to another user; then the item gets a new
-one, without saying so to either.
+one, without saying so to either. That ID is worked out from the user and the old ID, so merging the same
+backup again finds what is already there.
 
 An encrypted backup is the same file under a passphrase (scrypt, AES-256-GCM), not under `ENCRYPTION_KEY`,
 so it can be opened on another machine. The passphrase only ever travels in a request body and is never

@@ -4,6 +4,7 @@ import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 import { insertFullUser } from './helpers/full-user';
+import { ensureBuiltinRow } from '../lib/server/characters/rows';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { collectUserExport } from '../lib/server/db/queries/export';
 import { restoreBackup } from '../lib/server/db/queries/restore';
@@ -237,13 +238,7 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const [message] = backup.conversations[0].messages;
 		const exported: Array<[string, Parameters<typeof getTableColumns>[0], object, string[]]> = [
 			['profile', userProfiles, backup.profile, ['id']],
-			// The recap itself is kept; how far it reaches is worked out again after restoring.
-			[
-				'conversations',
-				conversations,
-				backup.conversations[0],
-				['userId', 'summaryThroughMessageId']
-			],
+			['conversations', conversations, backup.conversations[0], ['userId']],
 			['messages', messages, message, ['conversationId']],
 			['memories', memories, backup.memories[0], ['userId']],
 			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],
@@ -336,6 +331,76 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const continued = await texts();
 		await restoreBackup(userId, backup, { mode: 'merge' });
 		expect(await texts()).toEqual(continued);
+	});
+
+	it('brings back a memory whose message was edited away since', async () => {
+		const userId = await createFullUser();
+		const backup = await collectUserExport(userId);
+		const learned = backup.memories.find(({ sourceMessageId }) => sourceMessageId)!;
+		await db.delete(memories).where(eq(memories.id, learned.id));
+		await db.delete(messages).where(eq(messages.id, learned.sourceMessageId!));
+		// So that the backup leaves the conversation as it is.
+		const { conversationId } = { conversationId: learned.sourceConversationId! };
+		await db.insert(messages).values({ conversationId, role: 'user', content: 'Went on since' });
+
+		const report = await restoreBackup(userId, backup, { mode: 'merge' });
+		expect(report.sections.memories.added).toBe(1);
+		const [back] = await db.select().from(memories).where(eq(memories.id, learned.id));
+		expect(back).toMatchObject({ content: learned.content, sourceMessageId: null });
+	});
+
+	it('keeps a recap with the message it reaches to', async () => {
+		const original = await createFullUser();
+		const [{ id }] = (await collectUserExport(original)).conversations;
+		const [through] = await db
+			.select({ id: messages.id })
+			.from(messages)
+			.where(eq(messages.conversationId, id))
+			.limit(1);
+		await db
+			.update(conversations)
+			.set({ summary: 'About the tomatoes', summaryThroughMessageId: through.id })
+			.where(eq(conversations.id, id));
+		const backup = await collectUserExport(original);
+		// The IDs are taken here, so everything gets another one.
+		const other = await createUser('Other');
+		await restoreBackup(other, backup, { mode: 'merge' });
+		const [restored] = (await collectUserExport(other)).conversations;
+		expect(restored.summary).toBe('About the tomatoes');
+		const position = (conversation: typeof restored) =>
+			conversation.messages.findIndex(
+				(message) => message.id === conversation.summaryThroughMessageId
+			);
+		expect(position(restored)).toBe(position(backup.conversations[0]));
+		expect(position(restored)).toBeGreaterThanOrEqual(0);
+
+		// The same backup once more finds what it brought the first time.
+		expect(added(await restoreBackup(other, backup, { mode: 'merge' }))).toEqual(NONE);
+	});
+
+	it('gives a conversation its built-in character back, also where nobody has met it', async () => {
+		const mentor = await ensureBuiltinRow(db, 'mentor');
+		const original = await createFullUser();
+		await db
+			.update(conversations)
+			.set({ activeCharacterId: mentor })
+			.where(eq(conversations.userId, original));
+		const backup = await collectUserExport(original);
+		await db.delete(users).where(eq(users.id, original));
+		await db.delete(characterProfiles).where(eq(characterProfiles.id, mentor));
+
+		const userId = await createUser('New');
+		await restoreBackup(userId, backup, { mode: 'replace' });
+		const { conversations: restored } = await collectUserExport(userId);
+		expect(new Set(restored.map(({ characterTone }) => characterTone))).toEqual(
+			new Set(['mentor'])
+		);
+	});
+
+	it('refuses a character that could never answer', async () => {
+		const backup = copy(await collectUserExport(await createFullUser()));
+		backup.characters[0].traits.warmth = 0;
+		expect(() => readBackup(backup)).toThrow('characters.0.traits.warmth');
 	});
 
 	it('does not overwrite a profile text that cannot be read at the moment', async () => {

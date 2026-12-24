@@ -14,6 +14,9 @@ export const tokensOf = (messages: ReadonlyArray<{ content: string }>) =>
 /** However long they are, the last few messages always go along. */
 export const MIN_WINDOW_MESSAGES = 4;
 
+/** However short they are, no more than this many are open at a time. */
+export const MAX_OPEN_MESSAGES = 400;
+
 export const historyBudget = () => getConfig().chat.historyTokens;
 
 /** The newest messages (given oldest first) that fit into `budget`, still oldest first. */
@@ -29,4 +32,19 @@ export function fitWindow<T extends { content: string }>(
 		start -= 1;
 	}
 	return messages.slice(start);
+}
+
+/** The oldest messages that fit into `budget`, but at least one. */
+export function takeOldest<T extends { content: string }>(
+	messages: readonly T[],
+	budget: number
+): T[] {
+	let used = 0;
+	let end = 0;
+	while (end < messages.length) {
+		used += estimateTokens(messages[end].content);
+		if (used > budget && end > 0) break;
+		end += 1;
+	}
+	return messages.slice(0, end);
 }

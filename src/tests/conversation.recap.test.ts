@@ -20,11 +20,13 @@ import {
 	estimateTokens,
 	fitWindow,
 	historyBudget,
+	MAX_OPEN_MESSAGES,
 	MIN_WINDOW_MESSAGES,
 	tokensOf
 } from '../lib/server/conversations/window';
 import { closeDatabase, db } from '../lib/server/db/client';
 import {
+	branchConversation,
 	createConversation,
 	getConversation,
 	type Message
@@ -126,6 +128,81 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		expect(after.summary).toContain('Thought 0');
 		// Nothing the user did, so the list of conversations stays in its order.
 		expect(after.updatedAt).toEqual(before.updatedAt);
+	});
+
+	it('catches up with a long conversation that has no recap, and skips nothing', async () => {
+		const generate = requests();
+		const { userId, id, rows } = await conversationWith(160);
+		await condenseConversation(userId, id);
+		const read = JSON.stringify(generate.mock.calls);
+		const kept = new Set((await open(userId, id)).map((message: Message) => message.id));
+		const lost = rows.filter(
+			(row) => !kept.has(row.id) && !read.includes(row.content.slice(0, 12))
+		);
+		expect(lost.map(({ content }) => content.slice(0, 12))).toEqual([]);
+		expect(generate.mock.calls.length).toBeGreaterThan(2);
+		expect(tokensOf(await open(userId, id))).toBeLessThanOrEqual(historyBudget());
+	});
+
+	it('is made for very many short messages too, however few tokens they are', async () => {
+		const { userId, id } = await conversationWith(0);
+		await db.insert(messages).values(
+			Array.from({ length: MAX_OPEN_MESSAGES + 50 }, (_, index) => ({
+				conversationId: id,
+				role: index % 2 === 0 ? 'user' : 'assistant',
+				content: 'ok',
+				createdAt: new Date(Date.UTC(2026, 0, 1, 8, index))
+			}))
+		);
+		await condenseConversation(userId, id);
+		expect((await load(userId, id)).summaryThroughMessageId).not.toBeNull();
+		expect((await open(userId, id)).length).toBeLessThan(MAX_OPEN_MESSAGES);
+	});
+
+	it('loses nothing of very long messages, turn after turn', async () => {
+		const { userId, id } = await conversationWith(0);
+		const generate = requests();
+		const long = (name: string, length: number) => `${name} ${'x'.repeat(length)}`;
+		for (let turn = 0; turn < 6; turn++) {
+			const response = await chat(
+				apiEvent('POST', '/api/chat', {
+					stream: false,
+					conversationId: id,
+					message: long(`Question-${turn}`, 4_900)
+				})
+			);
+			expect(response.status).toBe(200);
+			await settleBackground();
+			const { summaryThroughMessageId: through } = await load(userId, id);
+			const [, sent] = generate.mock.calls.findLast(([task]) => task === 'daily_chat')!;
+			const read = JSON.stringify([
+				sent.messages,
+				...generate.mock.calls.filter(([task]) => task === 'conversation_summary')
+			]);
+			for (let earlier = 0; earlier <= turn; earlier++) {
+				expect([turn, earlier, read.includes(`Question-${earlier}`)]).toEqual([
+					turn,
+					earlier,
+					true
+				]);
+			}
+			expect(turn < 2 || through !== null).toBe(true);
+		}
+	});
+
+	it('goes along into a branch that begins after it', async () => {
+		const { userId, id, rows } = await conversationWith(40);
+		await condenseConversation(userId, id);
+		const { summary, summaryThroughMessageId: through } = await load(userId, id);
+		const reached = rows.findIndex((row) => row.id === through);
+
+		const late = (await branchConversation(userId, id, rows.at(-1)!.id))!;
+		expect(late.conversation.summary).toBe(summary);
+		expect(late.conversation.summaryThroughMessageId).toBe(late.messages[reached].id);
+		expect(late.messages[reached].content).toBe(rows[reached].content);
+
+		const early = (await branchConversation(userId, id, rows[reached - 1].id))!;
+		expect(early.conversation).toMatchObject({ summary: null, summaryThroughMessageId: null });
 	});
 
 	it('grows step by step and reads each part once', async () => {

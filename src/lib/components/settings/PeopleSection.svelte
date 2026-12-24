@@ -4,7 +4,7 @@
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import PasswordField from '$lib/components/PasswordField.svelte';
-	import { MIN_PASSWORD_LENGTH, USERNAME_HINT, type AccountSummary } from '$lib/types/account';
+	import { MIN_PASSWORD_LENGTH, type AccountSummary } from '$lib/types/account';
 	import SettingsSection from './SettingsSection.svelte';
 
 	let { open = $bindable(false) } = $props<{ open?: boolean }>();
@@ -171,7 +171,7 @@
 				class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white focus:border-violet-glow/60 focus:outline-none"
 			/>
 		</label>
-		<p id="people-name-hint" class="text-xs text-slate-gray">{USERNAME_HINT}</p>
+		<p id="people-name-hint" class="text-xs text-slate-gray">{t.settings.usernameHint}</p>
 		<PasswordField
 			bind:value={password}
 			label={t.settings.firstPassword}

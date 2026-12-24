@@ -1,5 +1,7 @@
 import { say } from '$lib/server/messages';
 import { z } from 'zod';
+import { CHARACTER_LIMITS } from '../../characters/types';
+import { traitsSchema } from '../characters/schema';
 import { ENTRY_KINDS } from '../../types/journal';
 import { MEMORY_TYPES } from '../../types/memory';
 import { RESPONSE_FEEDBACK_TYPES } from '../../types/feedback';
@@ -51,6 +53,8 @@ const conversationSchema = z.object({
 	id,
 	title: optionalText,
 	summary: optionalText,
+	/** The message the recap reaches to; one of `messages`. */
+	summaryThroughMessageId: id.nullable(),
 	/** Characters differ between installations, so the tone is the way to find an equivalent one. */
 	activeCharacterId: id.nullable(),
 	characterTone: z.string().max(100).nullable(),
@@ -145,11 +149,12 @@ export const backupSchema = z.object({
 	characters: unique(
 		z.object({
 			id,
-			name: text,
-			description: optionalText,
+			// The limits of the editor. A character outside them could not answer.
+			name: z.string().min(1).max(CHARACTER_LIMITS.name),
+			description: z.string().max(CHARACTER_LIMITS.description).nullable(),
 			look: z.string().max(100).nullable(),
-			traits: z.record(z.string().max(50), z.number().min(0).max(10)),
-			guide: text,
+			traits: traitsSchema,
+			guide: z.string().max(CHARACTER_LIMITS.guide),
 			createdAt: time,
 			updatedAt: time
 		})
@@ -165,6 +170,7 @@ export const backupSchema = z.object({
 export type UserBackup = z.infer<typeof backupSchema>;
 export type BackupConversation = UserBackup['conversations'][number];
 export type BackupMessage = BackupConversation['messages'][number];
+export type BackupCharacter = UserBackup['characters'][number];
 export type BackupMemory = UserBackup['memories'][number];
 
 /**
@@ -228,7 +234,8 @@ function fromVersion2(file: Json): Json {
 		memories: withDefaults(file.memories, { notRelevantCount: 0, completedAt: null }),
 		dismissedPatterns: [],
 		journalEntries: [],
-		characters: []
+		characters: [],
+		conversations: withDefaults(file.conversations, { summaryThroughMessageId: null })
 	};
 }
 

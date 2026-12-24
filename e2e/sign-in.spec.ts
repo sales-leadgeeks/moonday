@@ -36,7 +36,12 @@ async function signIn(page: Page, username: string, password: string) {
 
 async function openSection(page: Page, title: string) {
 	const section = page.locator('details', { has: page.getByText(title, { exact: true }) });
-	if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+	// A section that is opened before the page has taken over closes again.
+	await expect(async () => {
+		if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+		await page.waitForTimeout(200);
+		expect(await section.getAttribute('open')).not.toBeNull();
+	}).toPass();
 	return section;
 }
 

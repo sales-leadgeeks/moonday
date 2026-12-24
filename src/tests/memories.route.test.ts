@@ -80,6 +80,17 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 		expect((await call(POST, 'POST', secret)).body.error?.code).toBe('SENSITIVE_CONTENT');
 	});
 
+	it('does not replace what the user was not shown', async () => {
+		const id = await save('Chess');
+		const update = { id, content: 'Chess on Fridays.', insteadOf: 'Chess is what I want.' };
+		await call(PUT, 'PUT', { id, content: 'Chess, but only with Sari.' });
+		const late = await call(PUT, 'PUT', update);
+		expect(late.status).toBe(409);
+		expect(late.body.error?.code).toBe('MEMORY_CHANGED');
+		const now = { ...update, insteadOf: 'Chess, but only with Sari.' };
+		expect((await call(PUT, 'PUT', now)).body.content).toBe('Chess on Fridays.');
+	});
+
 	it('refuses private details in a changed memory too, and leaves it as it was', async () => {
 		const id = await save('Swimming');
 		const changed = await call(PUT, 'PUT', { id, content: 'I take 20 mg of fluoxetine.' });

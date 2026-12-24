@@ -101,7 +101,13 @@ describe('memory store persistence integrity', () => {
 			...(JSON.parse(String(init?.body)) as Record<string, unknown>)
 		}));
 		expect(requests).toEqual([
-			{ method: 'PUT', id, ...fields, content: suggestion.content },
+			{
+				method: 'PUT',
+				id,
+				insteadOf: suggestion.replaces!.content,
+				...fields,
+				content: suggestion.content
+			},
 			{ method: 'POST', ...fields, content: suggestion.content }
 		]);
 	});

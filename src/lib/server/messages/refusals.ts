@@ -466,6 +466,17 @@ export const refusals = messages({
 	notLocal: {
 		en: 'MOONDAY_LOCAL_ONLY is on, so only the model on this machine answers.',
 		id: 'MOONDAY_LOCAL_ONLY menyala, jadi hanya model di mesin ini yang menjawab.'
+	},
+	memoryChanged: {
+		en: 'This memory has changed since. Look at it on the Memories page first.',
+		id: 'Ingatan ini sudah berubah. Lihat dulu di halaman Ingatan.'
+	},
+	passwordTooLong: { en: 'This password is too long.', id: 'Kata sandi ini terlalu panjang.' },
+	proxyInBetween: {
+		en: (setting: string, address: string) =>
+			`${setting} is set, so this would not stay on your network. Add ${address} to NO_PROXY.`,
+		id: (setting, address) =>
+			`${setting} diatur, jadi ini tidak akan tetap di jaringanmu. Tambahkan ${address} ke NO_PROXY.`
 	}
 });
 

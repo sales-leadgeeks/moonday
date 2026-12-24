@@ -77,7 +77,14 @@ function fixture(): UserBackup {
 				name: 'Old Sailor',
 				description: 'Speaks like the sea',
 				look: 'calm',
-				traits: { warmth: 7 },
+				traits: {
+					warmth: 7,
+					humor: 1,
+					sarcasm: 1,
+					formality: 1,
+					honesty: 1,
+					moralDirectness: 1
+				},
 				guide: 'Short sentences.',
 				createdAt: '2026-10-02T08:00:00.000Z',
 				updatedAt: '2026-10-02T08:00:00.000Z'
@@ -123,6 +130,7 @@ function fixture(): UserBackup {
 				id: 'c1',
 				title: 'Evening check-in',
 				summary: 'Talked about sleep.',
+				summaryThroughMessageId: null,
 				activeCharacterId: null,
 				lastEmotionLabel: 'calm',
 				lastMoodScore: null,

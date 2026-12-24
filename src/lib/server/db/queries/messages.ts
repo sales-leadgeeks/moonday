@@ -96,8 +96,9 @@ export async function getMessagesSince(
 	conversationId: string,
 	afterId: string | null,
 	limit: number,
-	throughId?: string
+	{ throughId, from = 'newest' }: { throughId?: string; from?: 'newest' | 'oldest' } = {}
 ) {
+	const direction = from === 'newest' ? desc : asc;
 	const rows = await db
 		.select()
 		.from(messages)
@@ -112,9 +113,9 @@ export async function getMessagesSince(
 					: undefined
 			)
 		)
-		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.orderBy(direction(messages.createdAt), direction(messages.id))
 		.limit(limit);
-	return rows.reverse();
+	return from === 'newest' ? rows.reverse() : rows;
 }
 
 /** One page of a conversation, oldest first, and whether earlier messages exist. */

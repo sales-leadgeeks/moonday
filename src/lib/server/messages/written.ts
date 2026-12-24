@@ -59,6 +59,7 @@ export const written = messages({
 	},
 	/** The title of a conversation until there is something to name it after. */
 	newConversation: { en: 'New reflection', id: 'Renungan baru' },
+	branchOf: { en: (title: string) => `Branch: ${title}`, id: (title) => `Cabang: ${title}` },
 	greeting: {
 		en: (name: string) =>
 			`Hello! I'm here as ${name}. How are you feeling today? Let's navigate your thoughts together.`,

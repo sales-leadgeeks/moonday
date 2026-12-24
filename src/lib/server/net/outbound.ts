@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { getConfig } from '../config';
 import { getRuntimeEnvironment } from '../config/runtime';
+import { say } from '../messages';
 import { isPrivateAddress } from './public-address';
 
 /**
@@ -66,10 +67,7 @@ function assertNoProxy({ protocol, hostname }: URL): void {
 	if (!setting(name)) return;
 	const direct = (setting('NO_PROXY') ?? '').split(',').map((entry) => entry.trim());
 	if (direct.includes('*') || direct.includes(hostname)) return;
-	throw new LocalOnlyError(
-		'a proxy',
-		`${name} is set, so this would not stay on your network. Add ${hostname} to NO_PROXY.`
-	);
+	throw new LocalOnlyError('a proxy', say.refusals.proxyInBetween(name, hostname));
 }
 
 /**

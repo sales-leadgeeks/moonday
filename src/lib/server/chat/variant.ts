@@ -6,7 +6,7 @@ import { getConfig } from '../config';
 import { db } from '../db';
 import type { Conversation, Message } from '../db/queries/conversations';
 import { sentAfter } from '../db/queries/messages';
-import { conversations, memories, messages } from '../db/schema';
+import { conversations, messages } from '../db/schema';
 import { ApiError } from '../http/errors';
 import { buildCoViewerInstructions } from '../prompts/co-viewer';
 import { linkContext } from '../prompts/untrusted';
@@ -65,6 +65,13 @@ async function editMessage(
 	if (emotion.isGuess) forgetJudgement(messageId);
 	else rememberJudgement(messageId, emotion.danger ?? null);
 	const message = await db.transaction(async (tx) => {
+		// The conversation first, like everybody who changes one. The recap may have moved on since it was read.
+		const [current] = await tx
+			.select({ covered: conversations.summaryThroughMessageId })
+			.from(conversations)
+			.where(eq(conversations.id, conversation.id))
+			.for('update');
+		if (!current) throw notFound(say.refusals.messageToEditGone);
 		const [edited] = await tx
 			.update(messages)
 			.set({
@@ -82,13 +89,11 @@ async function editMessage(
 			.where(and(eq(messages.conversationId, conversation.id), sentAfter(messageId)));
 		const laterIds = later.map(({ id }) => id);
 		if (laterIds.length > 0) {
-			// What was learned from messages that no longer exist goes with them.
-			await tx.delete(memories).where(inArray(memories.sourceMessageId, laterIds));
 			await tx.delete(messages).where(inArray(messages.id, laterIds));
 		}
 
 		// A recap that reaches this far (or nobody knows how far) may quote what was just removed.
-		const covered = conversation.summaryThroughMessageId;
+		const { covered } = current;
 		const isRecapOutdated = covered === null || [messageId, ...laterIds].includes(covered);
 		await tx
 			.update(conversations)

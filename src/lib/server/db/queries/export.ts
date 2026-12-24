@@ -18,6 +18,7 @@ import {
 import { DEFAULT_DISPLAY_NAME } from './users';
 import { sanitizePreferences } from '../../../settings/preferences';
 import {
+	type BackupCharacter,
 	BACKUP_VERSION,
 	orderedTimes,
 	type BackupMessage,
@@ -198,6 +199,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			id: conversations.id,
 			title: raw(conversations.title),
 			summary: raw(conversations.summary),
+			summaryThroughMessageId: conversations.summaryThroughMessageId,
 			activeCharacterId: conversations.activeCharacterId,
 			characterTone: characterProfiles.tone,
 			memoryExtractionEnabled: conversations.memoryExtractionEnabled,
@@ -318,6 +320,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			name: open(row.name),
 			description: openOrNull(row.description),
 			guide: open(row.guide),
+			traits: row.traits as BackupCharacter['traits'],
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),

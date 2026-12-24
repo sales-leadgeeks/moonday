@@ -158,7 +158,7 @@ export async function branchConversation(
 				userId,
 				activeCharacterId: source.activeCharacterId,
 				memoryExtractionEnabled: source.memoryExtractionEnabled,
-				title: `Branch: ${source.title || 'Reflection'}`
+				title: say.written.branchOf(source.title || say.written.newConversation)
 			})
 			.returning();
 		const branched = await tx
@@ -178,6 +178,16 @@ export async function branchConversation(
 				}))
 			)
 			.returning();
-		return { conversation, messages: branched };
+
+		// The recap goes along if the branch begins after it. Rows come back in the order they went in.
+		const covered = copied.findIndex(({ id }) => id === source.summaryThroughMessageId);
+		if (covered === -1 || branched.length !== copied.length)
+			return { conversation, messages: branched };
+		const [withRecap] = await tx
+			.update(conversations)
+			.set({ summary: source.summary, summaryThroughMessageId: branched[covered].id })
+			.where(eq(conversations.id, conversation.id))
+			.returning();
+		return { conversation: withRecap, messages: branched };
 	});
 }

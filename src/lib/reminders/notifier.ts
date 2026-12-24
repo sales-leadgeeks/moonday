@@ -3,6 +3,7 @@
  * there is no push server. Every side effect is injected so the loop is
  * testable without timers, `Notification` or `localStorage`.
  */
+import { t } from '$lib/i18n';
 import {
 	latestCheckInAtOrBefore,
 	nextCheckInAt,
@@ -16,11 +17,11 @@ export const LAST_REMINDER_KEY = 'moonday_last_reminder_at';
 /** Re-evaluate at least this often, so a long sleep or clock change is noticed. */
 export const MAX_TIMER_MS = 6 * 60 * 60_000;
 
-export const CHECK_IN_NOTIFICATION = {
+export const checkInNotification = () => ({
 	title: 'MOONDAY',
-	body: 'A moment for a quick check-in?',
+	body: t.mood.reminder,
 	tag: 'moonday-checkin'
-} as const;
+});
 
 export interface ReminderSettings {
 	enabled: boolean;
@@ -102,7 +103,7 @@ export function startReminderLoop<TimerHandle>(deps: ReminderLoopDeps<TimerHandl
 
 		if (!alreadyShown && shouldFire(now, due) && deps.getPermission() === 'granted') {
 			try {
-				const result = deps.notify({ ...CHECK_IN_NOTIFICATION });
+				const result = deps.notify(checkInNotification());
 				if (result && typeof (result as Promise<unknown>).catch === 'function') {
 					(result as Promise<unknown>).catch(() => undefined);
 				}

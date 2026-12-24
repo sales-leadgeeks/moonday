@@ -2,8 +2,6 @@
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_PASSWORD_LENGTH = 1_000;
 export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{1,31}$/;
-export const USERNAME_HINT =
-	'2 to 32 characters: letters, digits, dots, dashes and underscores, starting with a letter or digit.';
 
 /** Names are matched without regard to case or stray spaces. */
 export const normalizeUsername = (value: string) => value.trim().toLowerCase();

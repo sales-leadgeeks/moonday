@@ -14,6 +14,8 @@ import { POST as chat } from '../routes/api/chat/+server';
 import { POST as createConversation } from '../routes/api/conversations/+server';
 import { DELETE as removeConversation } from '../routes/api/conversations/[id]/+server';
 import { aiRouter } from '../lib/server/ai/router';
+import { persistCompletedAssistantTurn } from '../lib/server/chat/lifecycle';
+import { deleteConversation } from '../lib/server/db/queries/conversations';
 import { forgetJudgement } from '../lib/server/chat/recent-danger';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
@@ -104,6 +106,30 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		expect(later.body.safety).toMatchObject({ category: 'self' });
 		expect(JSON.stringify(await db.select().from(messages))).not.toContain('"danger"');
 		generateChat.mockRestore();
+	});
+
+	it('can be deleted while a reply is being stored, without the two waiting for each other', async () => {
+		const { id: userId } = await getOrCreateLocalUser();
+		for (let round = 0; round < 15; round++) {
+			const { body } = await send({ message: `Thought ${round}` });
+			const answered = (await thread(body.conversationId)).at(-2)!;
+			const [stored, deleted] = await Promise.allSettled([
+				persistCompletedAssistantTurn({
+					conversationId: body.conversationId,
+					content: 'A late reply',
+					provider: 'groq',
+					model: 'a-model',
+					emotionLabel: 'neutral',
+					moodScore: 0,
+					answeredMessageId: answered.id
+				}),
+				deleteConversation(userId, body.conversationId)
+			]);
+			expect(deleted).toEqual({ status: 'fulfilled', value: true });
+			if (stored.status === 'rejected') {
+				expect(stored.reason).toMatchObject({ code: 'CONVERSATION_CHANGED' });
+			}
+		}
 	});
 
 	it('rerolls only the reply to the last message', async () => {

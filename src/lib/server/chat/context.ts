@@ -4,7 +4,13 @@ import { sideTaskProvider } from '../ai/side-tasks';
 import type { AIProviderName } from '../ai/types';
 import { fenceQuotes } from '../prompts/untrusted';
 import { rememberJudgement } from './recent-danger';
-import { fitWindow, historyBudget } from '../conversations/window';
+import {
+	fitWindow,
+	historyBudget,
+	MAX_OPEN_MESSAGES,
+	MIN_WINDOW_MESSAGES,
+	tokensOf
+} from '../conversations/window';
 import { db } from '../db';
 import { conversations, messages, userProfiles } from '../db/schema';
 import {
@@ -100,22 +106,26 @@ export async function recordUserMessage(
 	return { message, emotion };
 }
 
-/** A conversation this long since its last recap has never had one; `summary.ts` is about to catch up. */
-const MAX_HISTORY_MESSAGES = 200;
-
 /**
  * The messages after the recap, up to and including the one being answered, oldest first. The end is fixed
  * by that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
+ *
+ * All of them go along, also very long ones. Only a conversation whose recap has not caught up yet (it was
+ * just restored, say) has far too many; then the newest go, and `summary.ts` reads the others after the reply.
  */
 async function loadHistory(conversation: Conversation, answeredMessageId: string) {
 	const since = await getMessagesSince(
 		conversation.id,
 		conversation.summaryThroughMessageId,
-		MAX_HISTORY_MESSAGES,
-		answeredMessageId
+		MAX_OPEN_MESSAGES,
+		{ throughId: answeredMessageId }
 	);
-	// Twice the budget, because the recap follows only after a reply and one may be under way.
-	return fitWindow(since, historyBudget() * 2);
+	// Twice the budget, because the recap follows only after a reply and one may be under way. The last ones
+	// do not count: the recap always leaves some open, and this reply and its question are new.
+	const beforeLast = since.slice(0, -(MIN_WINDOW_MESSAGES + 2));
+	return tokensOf(beforeLast) <= historyBudget() * 2
+		? since
+		: fitWindow(since, historyBudget() * 2);
 }
 
 export type HistoryRecord = { role: 'user' | 'assistant'; content: string };

@@ -92,8 +92,10 @@ describe('no text outside the messages', () => {
 	it('is written in the code of the interface', () => {
 		const files = [
 			...components,
-			...globSync('src/lib/{chat,stores,settings,api,auth,journal,memory,reflections}/**/*.ts')
-		].filter((path) => !/\.test\.ts$|guides-(en|id)|pattern-words/.test(path));
+			...globSync(
+				'src/lib/{chat,stores,settings,api,auth,journal,memory,reflections,types,characters,voice,breathing,reminders,theme}/**/*.ts'
+			)
+		].filter((path) => !/\.test\.ts$|guides-(en|id)|pattern-words|characters\/builtin/.test(path));
 		const found = files.flatMap((path) => textInCode(path).map((text) => `${path}: ${text}`));
 		expect(
 			found.filter((entry) => !ALLOWED_IN_CODE.some((allowed) => entry.includes(allowed)))
@@ -130,7 +132,8 @@ const ALLOWED_IN_CODE = [
 	// Never reaches the screen as it is.
 	'chat.svelte.ts: Streaming interrupted.',
 	'chat.svelte.ts: Response body is not readable',
-	'preferences.ts: Emergency number must contain at least one digit'
+	'preferences.ts: Emergency number must contain at least one digit',
+	'schedule.ts: No check-in slot found within eight days'
 ];
 
 describe('which language', () => {

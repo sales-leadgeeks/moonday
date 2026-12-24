@@ -40,5 +40,6 @@ export const reflect = messages({
 	skipAnytime: {
 		en: 'You can skip a question or leave at any time. Nothing is kept unless you save it at the end.',
 		id: 'Kamu bisa melewati pertanyaan atau keluar kapan saja. Tidak ada yang disimpan kecuali kamu menyimpannya di akhir.'
-	}
+	},
+	doesNotExist: { en: 'This reflection does not exist.', id: 'Renungan ini tidak ada.' }
 });

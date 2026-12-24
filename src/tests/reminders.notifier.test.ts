@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-	CHECK_IN_NOTIFICATION,
+	checkInNotification,
 	LAST_REMINDER_KEY,
 	MAX_TIMER_MS,
 	readNotificationPermission,
@@ -83,7 +83,7 @@ describe('reminder notifier', () => {
 		expect(h.onlyTimer.delay).toBe(60 * 60_000);
 
 		h.fire();
-		expect(h.notifications).toEqual([CHECK_IN_NOTIFICATION]);
+		expect(h.notifications).toEqual([checkInNotification()]);
 		expect(h.notifications[0]).toEqual({
 			title: 'MOONDAY',
 			body: 'A moment for a quick check-in?',
