@@ -5,14 +5,14 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 1 (Reliability and code health)
+- Phase: 2 (Privacy, security and data ownership). Phases 0 and 1 are complete.
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-1.7 indexes, then 1.9 provider metrics.
+Phase 2, starting with 2.1 versioned ciphertext and key rotation.
 
 ## Environment notes
 
@@ -57,7 +57,10 @@ first and resumes at **Next**.
 - [x] 1.5 Zod validation with size limits for every body, query and parameter
 - [x] 1.6 Bounded rate limiting on every costly or mutating route
   - At most 5,000 clients are tracked; finished windows go first. Each policy has its own budget.
-- [ ] 1.7 Foreign-key and list-query indexes; measure a vector index
+- [x] 1.7 Foreign-key and list-query indexes; measure a vector index
+  - `bun run bench:db` on 5,000 messages and 5,000 memories: newest page of all conversations 131 → 19 ms,
+    newest page of the long one 3.3 → 0.6 ms, deleting a conversation 12 → 0.9 ms.
+  - A day's reflection and a memory's vector are now unique; the migration keeps the newest duplicate.
 - [x] 1.8 UI recovery: provider down, database down, cut stream, offline, two tabs, rapid sends
   - Each case is an end-to-end spec in `e2e/recovery.spec.ts` or `e2e/live-chat.spec.ts`.
   - A reply can be stopped; a stored message without a reply offers one, also after a reload.
@@ -66,7 +69,9 @@ first and resumes at **Next**.
   - Fixed on the way: memories and mood notes were kept in plaintext in `localStorage`; failed mood
     saves were lost silently; "delete all data" cleared the browser even when the server had not deleted
     anything.
-- [ ] 1.9 Provider reliability metrics without content
+- [x] 1.9 Provider reliability metrics without content (ADR 0009)
+  - The router records every attempt with outcome, category, latency, first token and fallback; rows
+    expire after 90 days; `bun run db:report` summarizes them.
 
 ### Phase 2: Privacy, security and data ownership
 
@@ -146,6 +151,8 @@ first and resumes at **Next**.
 - 2026-12-24: Deleting a conversation detaches its memories instead of deleting them, as the dialog
   promises. Editing a message still removes memories learned from the messages it discards.
 
+- 2026-12-24: No vector index. An exact scan of 5,000 memories takes about 6 ms, HNSW 0.9 ms, and the
+  saving disappears next to the embedding itself, while filtering by user could cost it matches.
 - 2026-12-24: Memories and check-ins are no longer cached in the browser. Check-ins that an earlier
   release kept only there are sent to the server once, then the copy is removed.
 

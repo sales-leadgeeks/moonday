@@ -21,6 +21,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0006](0006-terminal-hardening-boundaries.md)       | Explicit config, cancellation, capability, and context boundaries |
 | [0007](0007-private-vps-staging.md)                 | Private VPS staging with explicit operational boundaries          |
 | [0008](0008-authorized-scope-beyond-v0-1.md)        | Authorized scope beyond v0.1                                      |
+| [0009](0009-provider-attempt-log.md)                | Provider attempts recorded by the router, without content         |
 
 ## Creating an ADR
 

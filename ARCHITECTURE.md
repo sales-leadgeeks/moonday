@@ -109,10 +109,11 @@ performs the following logical sequence:
     transient context is excluded.
 
 Cancellation is explicit: after the user row exists, it remains; a partial
-assistant response and its provider log are discarded. The assistant row and
-provider log are written together only after successful provider completion. A
-race after that transaction can leave a complete assistant response even when
-the transport receives no terminal event.
+assistant response is discarded. A race after the reply has been stored can leave a
+complete assistant response even when the transport receives no terminal event.
+
+Every request to a provider is recorded with its outcome, error category and timing,
+never with content ([ADR 0009](docs/adr/0009-provider-attempt-log.md)).
 
 Failures returned to the browser use structured, non-sensitive errors. Provider fallback is limited to retryable availability failures.
 
