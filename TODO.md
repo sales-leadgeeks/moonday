@@ -13,7 +13,6 @@ This is the short executable queue. The current build is tracked in [docs/autono
 
 ## Immediate engineering work
 
-- [ ] Add a privacy-focused integration test proving transient attachments are not persisted or extracted as memories by default.
 - [ ] Measure local embedding cold-start latency and document the expected first-query behavior.
 
 ## Before any public deployment

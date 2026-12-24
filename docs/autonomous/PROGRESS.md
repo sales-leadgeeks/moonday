@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-2.8 tests that attachments, links, transcripts and audio are never persisted, logged or remembered.
+Phase 2 review by an independent agent, then 3.1 local accounts.
 
 ## Environment notes
 
@@ -122,7 +122,11 @@ first and resumes at **Next**.
     cascaded (now `SET NULL`, migration 0014); "clear all data" left weekly reflections, the profile and
     ratings behind; deleted preferences came back from the browser; on phones the end of every long page
     was hidden behind the navigation bar.
-- [ ] 2.8 Transient-data proofs (attachments, links, transcripts, audio)
+- [x] 2.8 Transient-data proofs (attachments, links, transcripts, audio)
+  - `transient-data.test.ts` sends marked photos, videos, links, files, recordings and spoken text through
+    the real routes, successes and failures, then searches every table (raw and decrypted), every log line
+    and the next prompt for the mark. It fails when the rule is taken out.
+  - `e2e/attachments.spec.ts`: after a photo was sent, no browser storage and no export contains it.
 
 ### Phase 3: Accounts and isolation
 
@@ -139,6 +143,8 @@ first and resumes at **Next**.
     appears. The check must also run in the browser.
 - [ ] 4.3 Untrusted data in prompts, injection tests
 - [ ] 4.4 Memory quality: merge, contradictions, decay, recall reasons, corrections
+  - The keyword filter drops any message with "morning", "hello" or "feel" before the model sees it, so
+    "every morning I…" can never be suggested.
 - [ ] 4.5 Hybrid retrieval, token budget, incremental summaries
 - [ ] 4.6 Goals and open threads
 - [ ] 4.7 Gentle pattern insights
@@ -158,6 +164,8 @@ first and resumes at **Next**.
 - [ ] 5.6 Moon avatar transitions
 - [ ] 5.7 Offline and drafts
 - [ ] 5.8 Empty, loading, error and first-use states
+  - "Use for next response" sends at once with a canned English sentence, so nobody can ask their own
+    question about a photo or link; a failed send loses the attachment.
 - [ ] 5.9 Terminal parity
 
 ### Phase 6: Performance and release readiness

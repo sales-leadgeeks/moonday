@@ -64,6 +64,8 @@ const EMOTION_WORDS: ReadonlyArray<[label: string, moodScore: number, words: Reg
 
 const DURABLE =
 	/remember|prefer|favou?rite|goal|project|always|every time|ingat|lebih suka|tujuan/i;
+/** Where shared files and links begin; the scripted reply quotes only what the user wrote. */
+const ATTACHED_CONTEXT = /\n\n\[(?:Context supplied via|Confirmed link preview)/;
 const INDONESIAN = /\b(aku|saya|kamu|tidak|nggak|yang|dan|hari ini|sedang|dengan|untuk)\b/i;
 
 type Directives = Map<string, string>;
@@ -140,7 +142,7 @@ function scriptedReflection(options: GenerateChatOptions): string {
 }
 
 function scriptedReply(text: string, directives: Directives): string {
-	const message = withoutDirectives(text.split('\n\n[Context supplied via')[0]);
+	const message = withoutDirectives(text.split(ATTACHED_CONTEXT)[0]);
 	const reply = INDONESIAN.test(message)
 		? `Aku mendengarkan. Kamu menulis: "${shorten(message, 120)}". Apa satu langkah kecil yang terasa mungkin sekarang?`
 		: `I hear you. You wrote: "${shorten(message, 120)}". What is one small next step that feels possible right now?`;
