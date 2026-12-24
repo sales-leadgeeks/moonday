@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.6 goals and open threads.
+4.7 gentle pattern insights.
 
 ## Environment notes
 
@@ -199,7 +199,13 @@ first and resumes at **Next**.
     checks that every message is in one of the two.
   - Without a service the recap waits, then uses the user's own words. An edit that reaches into it drops it.
   - The Summary button now sums up instead of quoting, and its panel can be closed.
-- [ ] 4.6 Goals and open threads
+- [x] 4.6 Goals and open threads (migration 0019)
+  - They are memories that go on until the user says they are done, so consent (approved or written by the
+    user), encryption, backup and deletion are the ones memories have. Done ones stay, come up less and never
+    by themselves; an open thread is not asked about any more after 30 days.
+  - "Still open" on the home page, a filter and a form on the memories page, "That's done" on the daily opening.
+  - The daily opening takes turns between goals, names what it is about, and ends the day at the user's
+    midnight instead of the server's.
 - [ ] 4.7 Gentle pattern insights
 - [ ] 4.8 Guided reflections
 - [ ] 4.9 Custom characters
@@ -271,6 +277,9 @@ first and resumes at **Next**.
   cases, opaquely. Rules, the AI service's judgement and a way to help that is always visible instead.
 - 2026-12-24: What the AI service makes of somebody's safety is used for the reply and the card and is
   stored nowhere.
+
+- 2026-12-24: Goals and open threads are a kind of memory and not a table of their own. A second place for
+  "what MOONDAY knows" would need its own consent, search, export and deletion, and could disagree.
 
 ## Blocked
 

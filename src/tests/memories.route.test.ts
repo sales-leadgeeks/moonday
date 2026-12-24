@@ -1,0 +1,99 @@
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { databaseAvailable } from './helpers/database';
+import { apiEvent } from './helpers/api-event';
+
+// The tests insert what they need; the embedding model is not part of them.
+vi.mock('$lib/server/ai/embeddings', () => ({
+	embeddingService: {
+		getEmbedding: async () => {
+			throw new Error('unavailable');
+		}
+	}
+}));
+
+import { GET, POST, PUT } from '../routes/api/memories/+server';
+import { POST as markNotRelevant } from '../routes/api/memories/not-relevant/+server';
+import { closeDatabase } from '../lib/server/db/client';
+import { getMemory, updateMemory } from '../lib/server/db/queries/memories';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+
+const fields = { type: 'personal_goal', importance: 5, confidence: 0.9 };
+type Answer = {
+	status: number;
+	body: Record<string, never> & { error?: { code: string; message: string } };
+};
+
+async function call(
+	handler: (event: never) => Response | Promise<Response>,
+	method: string,
+	body?: Record<string, unknown>,
+	path = '/api/memories'
+): Promise<Answer> {
+	const response = await handler(apiEvent(method, path, body) as never);
+	return { status: response.status, body: await response.json() };
+}
+const save = async (title: string, more: Record<string, unknown> = {}) =>
+	(await call(POST, 'POST', { ...fields, title, content: `${title} is what I want.`, ...more }))
+		.body.id as string;
+const ongoing = async (limit = 100) =>
+	(
+		(await call(GET, 'GET', undefined, `/api/memories?ongoing=true&limit=${limit}`))
+			.body as unknown as Array<{ title: string }>
+	).map(({ title }) => title);
+
+describe.skipIf(!databaseAvailable)('memories over the API', () => {
+	afterAll(() => closeDatabase());
+
+	it('lists what is still open, the most important first', async () => {
+		const pottery = await save('Pottery', { importance: 9 });
+		await save('Exam result', { type: 'open_thread', importance: 7 });
+		await save('Jasmine tea', { type: 'preference', importance: 10 });
+		const quiet = await save('Something private', { importance: 10 });
+		await updateMemory((await getOrCreateLocalUser()).id, quiet, { isSensitive: true });
+
+		expect((await ongoing()).slice(0, 2)).toEqual(['Pottery', 'Exam result']);
+		expect(await ongoing()).not.toContain('Jasmine tea');
+		expect(await ongoing()).not.toContain('Something private');
+		expect(await ongoing(1)).toEqual(['Pottery']);
+
+		const done = await call(PUT, 'PUT', { id: pottery, completed: true });
+		expect(done.body.completedAt).not.toBeNull();
+		expect(await ongoing()).not.toContain('Pottery');
+		// Saying it twice does not move the date.
+		const again = await call(PUT, 'PUT', { id: pottery, completed: true });
+		expect(again.body.completedAt).toBe(done.body.completedAt);
+		expect((await call(PUT, 'PUT', { id: pottery, completed: false })).body.completedAt).toBeNull();
+		expect(await ongoing()).toContain('Pottery');
+	});
+
+	it('says what is wrong with a memory it does not keep', async () => {
+		await save('Violin');
+		const twice = await call(POST, 'POST', {
+			...fields,
+			title: 'Music',
+			content: 'Violin is what I want.'
+		});
+		expect(twice.status).toBe(409);
+		expect(twice.body.error?.message).toContain('“Violin”');
+
+		const secret = { ...fields, title: 'Bank', content: 'My PIN is 4821.' };
+		expect((await call(POST, 'POST', secret)).body.error?.code).toBe('SENSITIVE_CONTENT');
+	});
+
+	it('refuses private details in a changed memory too, and leaves it as it was', async () => {
+		const id = await save('Swimming');
+		const changed = await call(PUT, 'PUT', { id, content: 'I take 20 mg of fluoxetine.' });
+		expect(changed.body.error?.code).toBe('SENSITIVE_CONTENT');
+		const { id: userId } = await getOrCreateLocalUser();
+		expect((await getMemory(userId, id))?.content).toBe('Swimming is what I want.');
+	});
+
+	it('notes that a memory did not belong', async () => {
+		const id = await save('Chess');
+		expect((await call(markNotRelevant, 'POST', { id })).status).toBe(200);
+		const { id: userId } = await getOrCreateLocalUser();
+		expect((await getMemory(userId, id))?.notRelevantCount).toBe(1);
+		const unknown = await call(markNotRelevant, 'POST', { id: crypto.randomUUID() });
+		expect(unknown.status).toBe(404);
+	});
+});

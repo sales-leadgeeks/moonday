@@ -1,7 +1,7 @@
 import { db } from '../client';
 import { conversations, memories, memoryEmbeddings, messages } from '../schema';
-import { and, eq, desc, inArray, sql } from 'drizzle-orm';
-import type { MemoryType } from '../../../types/memory';
+import { and, eq, desc, inArray, isNull, sql } from 'drizzle-orm';
+import { ONGOING_TYPES, type MemoryType } from '../../../types/memory';
 
 export type StoredMemory = typeof memories.$inferSelect;
 
@@ -25,6 +25,7 @@ export interface UpdateMemoryInput {
 	confidence?: number;
 	lastReferencedAt?: Date | null;
 	isSensitive?: boolean;
+	completedAt?: Date | null;
 }
 
 /** More would change nothing: such a memory comes up only when nothing else fits. */
@@ -100,6 +101,23 @@ export async function getMemoriesByUserId(userId: string) {
 		.from(memories)
 		.where(eq(memories.userId, userId))
 		.orderBy(desc(memories.updatedAt));
+}
+
+/** Goals, projects and open threads that are not done, the most important first. Sensitive ones stay out. */
+export async function listOngoing(userId: string, limit: number) {
+	return db
+		.select()
+		.from(memories)
+		.where(
+			and(
+				eq(memories.userId, userId),
+				eq(memories.isSensitive, false),
+				isNull(memories.completedAt),
+				inArray(memories.type, [...ONGOING_TYPES])
+			)
+		)
+		.orderBy(desc(memories.importance), desc(memories.updatedAt), desc(memories.id))
+		.limit(limit);
 }
 
 export async function updateMemory(userId: string, id: string, input: UpdateMemoryInput) {

@@ -6,27 +6,20 @@
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import MemoryCard from '$lib/components/memories/MemoryCard.svelte';
+	import MemoryForm from '$lib/components/memories/MemoryForm.svelte';
 	import SimilarMemories from '$lib/components/memories/SimilarMemories.svelte';
+	import { MEMORY_TYPE_LABELS, memoryTypeLabel } from '$lib/memory/labels';
+	import { isOngoingType } from '$lib/types/memory';
+	import { Plus } from 'lucide-svelte';
 
 	let searchQuery = $state('');
+	/** A kind of memory, all of them, or the goals and threads that are not done. */
 	let selectedType = $state<string>('all');
 
-	// Track which memory is currently being edited
-	let editingId = $state<string | null>(null);
+	let isAdding = $state(false);
 	let recentlyDeleted = $state<Memory | null>(null);
 	let undoTimer: ReturnType<typeof setTimeout> | null = null;
-	let editError = $state<string | null>(null);
-	let editForm = $state<{
-		title: string;
-		content: string;
-		type: Memory['type'];
-		importance: number;
-	}>({
-		title: '',
-		content: '',
-		type: 'preference',
-		importance: 5
-	});
 
 	let deleteDialogOpen = $state(false);
 	let memoryToDelete = $state<Memory | null>(null);
@@ -92,6 +85,7 @@
 
 	onMount(() => {
 		const focusId = page.url.searchParams.get('focus');
+		if (page.url.searchParams.get('show') === 'ongoing') selectedType = 'ongoing';
 		void memoryStore.loadMemories().then(() => {
 			if (focusId) void focusMemory(focusId);
 		});
@@ -100,24 +94,13 @@
 		};
 	});
 
-	// Get unique memory types present
-	const memoryTypes: { value: string; label: string }[] = [
-		{ value: 'all', label: 'All Categories' },
-		{ value: 'core_memory', label: 'Core Memories' },
-		{ value: 'preference', label: 'Preferences' },
-		{ value: 'emotional_pattern', label: 'Emotional Patterns' },
-		{ value: 'project_memory', label: 'Project Context' },
-		{ value: 'relationship_context', label: 'Relationship' },
-		{ value: 'personal_goal', label: 'Personal Goals' },
-		{ value: 'recurring_problem', label: 'Recurring Problems' },
-		{ value: 'reflection', label: 'Reflections' }
-	];
-
 	// Filtered memories list based on search and type selector
 	let filteredMemories = $derived.by(() => {
 		let list = memoryStore.list;
 
-		if (selectedType !== 'all') {
+		if (selectedType === 'ongoing') {
+			list = list.filter((m) => isOngoingType(m.type) && !m.completedAt);
+		} else if (selectedType !== 'all') {
 			list = list.filter((m) => m.type === selectedType);
 		}
 
@@ -127,41 +110,12 @@
 				(m) =>
 					m.title.toLowerCase().includes(query) ||
 					m.content.toLowerCase().includes(query) ||
-					m.type.toLowerCase().includes(query)
+					memoryTypeLabel(m.type).toLowerCase().includes(query)
 			);
 		}
 
 		return list;
 	});
-
-	function startEdit(memory: Memory) {
-		editingId = memory.id;
-		editForm = {
-			title: memory.title,
-			content: memory.content,
-			type: memory.type,
-			importance: memory.importance
-		};
-	}
-
-	function cancelEdit() {
-		editingId = null;
-	}
-
-	function saveEdit(id: string) {
-		if (!editForm.title.trim() || !editForm.content.trim()) {
-			editError = 'Title and content cannot be empty.';
-			return;
-		}
-		editError = null;
-		memoryStore.updateMemory(id, {
-			title: editForm.title.trim(),
-			content: editForm.content.trim(),
-			type: editForm.type,
-			importance: editForm.importance
-		});
-		editingId = null;
-	}
 
 	function promptDelete(memory: Memory) {
 		memoryToDelete = memory;
@@ -192,18 +146,14 @@
 		memoryToDelete = null;
 	}
 
-	function undoDelete() {
+	async function undoDelete() {
 		if (!recentlyDeleted) return;
-		memoryStore.addMemory({
-			type: recentlyDeleted.type,
-			title: recentlyDeleted.title,
-			content: recentlyDeleted.content,
-			importance: recentlyDeleted.importance,
-			confidence: recentlyDeleted.confidence
-		});
+		const { type, title, content, importance, confidence, completedAt } = recentlyDeleted;
 		recentlyDeleted = null;
 		if (undoTimer) clearTimeout(undoTimer);
 		undoTimer = null;
+		const restored = await memoryStore.addMemory({ type, title, content, importance, confidence });
+		if (restored && completedAt) await memoryStore.setCompleted(memoryStore.list[0].id, true);
 	}
 
 	function promptClearAll() {
@@ -306,8 +256,10 @@
 					aria-label="Filter by category"
 					class="select-dark w-full text-sm"
 				>
-					{#each memoryTypes as type (type.value)}
-						<option value={type.value}>{type.label}</option>
+					<option value="all">All categories</option>
+					<option value="ongoing">Still open: goals and threads</option>
+					{#each MEMORY_TYPE_LABELS as { value, label } (value)}
+						<option {value}>{label}</option>
 					{/each}
 				</select>
 			</div>
@@ -330,6 +282,40 @@
 		</div>
 	{/if}
 
+	{#if isAdding}
+		<section
+			aria-labelledby="add-memory"
+			class="ambient-panel space-y-4 rounded-3xl p-5 shadow-xl md:p-6"
+		>
+			<h2 id="add-memory" class="text-sm font-bold text-soft-white">
+				What should MOONDAY remember?
+			</h2>
+			<MemoryForm
+				initial={{
+					title: '',
+					content: '',
+					type: selectedType === 'ongoing' ? 'personal_goal' : 'preference',
+					importance: 5
+				}}
+				saveLabel="Remember this"
+				onCancel={() => (isAdding = false)}
+				onSave={async (fields) => {
+					const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
+					if (saved) isAdding = false;
+					return saved;
+				}}
+			/>
+		</section>
+	{:else}
+		<button
+			type="button"
+			onclick={() => (isAdding = true)}
+			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"
+		>
+			<Plus size={16} aria-hidden="true" /> Add something yourself
+		</button>
+	{/if}
+
 	{#if selectedType === 'all' && !searchQuery.trim()}
 		<SimilarMemories memories={memoryStore.list} onForget={forget} />
 	{/if}
@@ -337,177 +323,23 @@
 	<!-- Memories Grid List -->
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 		{#each filteredMemories as memory (memory.id)}
-			<div
-				data-memory-id={memory.id}
-				tabindex="-1"
-				class="cinematic-card relative space-y-3 rounded-3xl p-5 transition-colors duration-300 hover:border-cyan-glow/20 focus:outline-none md:p-6 {highlightedId ===
-				memory.id
-					? 'ring-2 ring-cyan-glow/40'
-					: ''}"
-			>
-				{#if editingId === memory.id}
-					<!-- Editing state Card Form -->
-					<div class="space-y-4">
-						<div class="space-y-1">
-							<label for="memory-title" class="block text-xs uppercase font-bold text-slate-gray"
-								>Title</label
-							>
-							<input
-								id="memory-title"
-								type="text"
-								bind:value={editForm.title}
-								class="w-full p-2 text-sm rounded-lg bg-deep-navy border border-slate-gray/10 text-soft-white focus:border-violet-glow/30"
-							/>
-						</div>
-						<div class="space-y-1">
-							<label for="memory-content" class="block text-xs uppercase font-bold text-slate-gray"
-								>Content</label
-							>
-							<textarea
-								id="memory-content"
-								bind:value={editForm.content}
-								rows="3"
-								class="w-full p-2 text-sm rounded-lg bg-deep-navy border border-slate-gray/10 text-soft-white focus:border-violet-glow/30 resize-none"
-							></textarea>
-						</div>
-						<div class="grid grid-cols-2 gap-4">
-							<div class="space-y-1">
-								<label
-									for="memory-category"
-									class="block text-xs uppercase font-bold text-slate-gray">Category</label
-								>
-								<select
-									id="memory-category"
-									bind:value={editForm.type}
-									class="select-dark w-full text-sm"
-								>
-									{#each memoryTypes.slice(1) as type (type.value)}
-										<option value={type.value}>{type.label}</option>
-									{/each}
-								</select>
-							</div>
-							<div class="space-y-1">
-								<label
-									for="memory-importance"
-									class="block text-xs uppercase font-bold text-slate-gray"
-									>Importance ({editForm.importance})</label
-								>
-								<input
-									id="memory-importance"
-									type="range"
-									min="1"
-									max="10"
-									bind:value={editForm.importance}
-									class="range-dark"
-								/>
-							</div>
-						</div>
-						{#if editError}
-							<p class="text-xs text-soft-red">{editError}</p>
-						{/if}
-						<!-- Action buttons -->
-						<div class="flex gap-2 pt-2 justify-end select-none">
-							<button
-								type="button"
-								onclick={cancelEdit}
-								class="min-h-11 px-3 rounded-lg border border-slate-gray/10 hover:bg-slate-gray/10 text-sm font-semibold text-pale-silver cursor-pointer md:min-h-9"
-							>
-								Cancel
-							</button>
-							<button
-								type="button"
-								onclick={() => saveEdit(memory.id)}
-								class="primary-action min-h-11 cursor-pointer rounded-lg px-4 text-sm font-bold md:min-h-9"
-							>
-								Save changes
-							</button>
-						</div>
-					</div>
-				{:else}
-					<!-- View state Card -->
-					<div class="flex justify-between items-start gap-2">
-						<span
-							class="text-xs bg-violet-glow/10 text-violet-glow border border-violet-glow/15 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider"
-						>
-							{memory.type.replace('_', ' ')}
-						</span>
-
-						<!-- Action Controls -->
-						<div class="flex items-center gap-1.5">
-							<button
-								type="button"
-								onclick={() => startEdit(memory)}
-								class="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray hover:text-cyan-glow transition-colors duration-300 cursor-pointer md:h-8 md:w-8"
-								aria-label="Edit memory"
-								title="Edit memory"
-							>
-								<svg
-									aria-hidden="true"
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke-width="2"
-									stroke="currentColor"
-									class="w-4 h-4"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
-									/>
-								</svg>
-							</button>
-							<button
-								type="button"
-								onclick={() => promptDelete(memory)}
-								class="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray hover:text-soft-red transition-colors duration-300 cursor-pointer md:h-8 md:w-8"
-								aria-label="Forget this memory"
-								title="Forget this memory"
-							>
-								<svg
-									aria-hidden="true"
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke-width="2"
-									stroke="currentColor"
-									class="w-4 h-4"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-									/>
-								</svg>
-							</button>
-						</div>
-					</div>
-
-					<h2 class="text-sm font-bold text-soft-white pr-10">{memory.title}</h2>
-					<p class="line-clamp-4 text-sm leading-relaxed text-pale-silver">{memory.content}</p>
-
-					<!-- Confidence signals -->
-					<div
-						class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-gray/10 text-xs tabular-nums"
-					>
-						<span class="px-2 py-1 rounded-md bg-violet-glow/10 text-violet-glow"
-							>Importance {memory.importance}/10</span
-						>
-						<span class="px-2 py-1 rounded-md bg-cyan-glow/10 text-cyan-glow"
-							>{Math.round(memory.confidence * 100)}% confidence</span
-						>
-						<span class="ml-auto text-slate-gray"
-							>Saved {new Date(memory.createdAt).toLocaleDateString()}</span
-						>
-					</div>
-				{/if}
-			</div>
+			<MemoryCard
+				{memory}
+				isHighlighted={highlightedId === memory.id}
+				onForget={() => promptDelete(memory)}
+			/>
 		{:else}
 			<div
 				class="col-span-1 md:col-span-2 bg-soft-dark-blue/40 border border-dashed border-slate-gray/10 rounded-3xl p-10 text-center text-slate-gray select-none py-16"
 			>
 				{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
-				{#if searchQuery.trim() || selectedType !== 'all'}
+				{#if selectedType === 'ongoing' && !searchQuery.trim()}
+					<p class="text-sm font-semibold text-pale-silver">Nothing is waiting.</p>
+					<p class="text-sm max-w-sm mx-auto mt-1">
+						A goal, or something you want to be asked about, can go here. MOONDAY may bring one up
+						on a new day.
+					</p>
+				{:else if searchQuery.trim() || selectedType !== 'all'}
 					<p class="text-sm font-semibold text-pale-silver">No memories matched your search.</p>
 					<p class="text-sm max-w-sm mx-auto mt-1">Try a different word or category.</p>
 				{:else}

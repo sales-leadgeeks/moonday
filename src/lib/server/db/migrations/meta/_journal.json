@@ -134,6 +134,13 @@
       "when": 1798134113776,
       "tag": "0018_conversation_recap",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798134762863,
+      "tag": "0019_memory_completed",
+      "breakpoints": true
     }
   ]
 }

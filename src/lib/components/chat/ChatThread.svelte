@@ -2,6 +2,8 @@
 	import { tick } from 'svelte';
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
+	import type { DailyContinuity } from '$lib/types/continuity';
+	import DailyContinuityCard from './DailyContinuityCard.svelte';
 	import MemorySuggestions from './MemorySuggestions.svelte';
 	import UsedMemories from './UsedMemories.svelte';
 	import { replyAnnouncement, shouldAnnounce } from '$lib/chat/announce';
@@ -15,8 +17,7 @@
 		hasConversationMessages,
 		lastAssistantId,
 		showStarterPrompts,
-		showDailyContinuity,
-		dailyContinuity,
+		continuity,
 		starterPrompts,
 		onSend,
 		onOpenCoViewer,
@@ -34,8 +35,8 @@
 		hasConversationMessages: boolean;
 		lastAssistantId: string | undefined;
 		showStarterPrompts: boolean;
-		showDailyContinuity: boolean;
-		dailyContinuity: { prompt: string } | null;
+		/** What to open the day with, if anything. */
+		continuity: DailyContinuity | null;
 		starterPrompts: string[];
 		onSend: (text: string) => unknown;
 		onOpenCoViewer: () => void;
@@ -93,33 +94,8 @@
 				</button>
 			</div>
 		{/if}
-		{#if showDailyContinuity}
-			<div class="dark-section mx-auto mb-4 max-w-lg rounded-2xl p-4 text-center">
-				<p class="text-xs font-semibold text-pale-silver">A new day, a gentle choice</p>
-				<p class="mt-1 text-xs text-slate-gray">
-					{dailyContinuity?.prompt}
-				</p>
-				<div class="mt-3 flex flex-wrap justify-center gap-2 text-xs">
-					<button
-						type="button"
-						onclick={() => onSend(dailyContinuity?.prompt || 'Let’s continue where we left off.')}
-						class="rounded-lg border border-slate-gray/15 px-2.5 py-1.5 text-pale-silver hover:border-cyan-glow/50"
-						>Continue</button
-					>
-					<button
-						type="button"
-						onclick={() => onSend('Help me reflect on yesterday before I begin today.')}
-						class="rounded-lg border border-slate-gray/15 px-2.5 py-1.5 text-pale-silver hover:border-cyan-glow/50"
-						>Reflect</button
-					>
-					<button
-						type="button"
-						onclick={onDismissDailyPrompt}
-						class="rounded-lg px-2.5 py-1.5 text-slate-gray hover:text-pale-silver"
-						>Start fresh</button
-					>
-				</div>
-			</div>
+		{#if continuity}
+			<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
 		{/if}
 		{#if !hasConversationMessages && !awaitingFirstToken}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">

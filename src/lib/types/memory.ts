@@ -6,11 +6,17 @@ export const MEMORY_TYPES = [
 	'project_memory',
 	'relationship_context',
 	'personal_goal',
+	/** Something near that the user would like to be asked about, such as an exam on Friday. */
+	'open_thread',
 	'recurring_problem',
 	'reflection'
 ] as const;
 
 export type MemoryType = (typeof MEMORY_TYPES)[number];
+
+/** What goes on until the user says it is done: goals, projects and open threads. */
+export const ONGOING_TYPES = ['personal_goal', 'project_memory', 'open_thread'] as const;
+export const isOngoingType = (type: string) => (ONGOING_TYPES as readonly string[]).includes(type);
 
 /** Something MOONDAY would like to remember. Nothing happens to it until the user agrees. */
 export type MemorySuggestion = {

@@ -92,6 +92,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			confidence: memories.confidence,
 			isSensitive: memories.isSensitive,
 			notRelevantCount: memories.notRelevantCount,
+			completedAt: memories.completedAt,
 			sourceConversationId: memories.sourceConversationId,
 			sourceMessageId: memories.sourceMessageId,
 			lastReferencedAt: memories.lastReferencedAt,
@@ -226,6 +227,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			title: open(row.title),
 			content: open(row.content),
 			lastReferencedAt: isoOrNull(row.lastReferencedAt),
+			completedAt: isoOrNull(row.completedAt),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),

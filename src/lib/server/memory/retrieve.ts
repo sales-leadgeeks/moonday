@@ -52,8 +52,9 @@ export async function findRelevantMemories(
 	]);
 	const candidates = all.filter((memory) => !memory.isSensitive);
 	const matches = matchByWords(text, candidates);
-	// "Not relevant here" halves how well a memory fits, each time.
-	const willingness = (memory: StoredMemory) => 0.5 ** memory.notRelevantCount;
+	// "Not relevant here" halves how well a memory fits, each time. So does being done, once.
+	const willingness = (memory: StoredMemory) =>
+		0.5 ** (memory.notRelevantCount + (memory.completedAt ? 1 : 0));
 	const bestWeight = Math.max(
 		0,
 		...[...matches].map(([memory, { weight }]) => weight * willingness(memory))
@@ -89,10 +90,12 @@ export async function retrieveRelevantMemories(
 	try {
 		const found = await findRelevantMemories(userId, text, { limit, threshold });
 		await markMemoriesReferenced(found.map(({ id }) => id));
-		return found.map(({ id, title, content, type, words }) => ({
+		return found.map(({ id, title, content, type, words, completedAt }) => ({
 			id,
 			title,
-			content,
+			content: completedAt
+				? `${content} (done since ${completedAt.toISOString().slice(0, 10)})`
+				: content,
 			type,
 			words
 		}));

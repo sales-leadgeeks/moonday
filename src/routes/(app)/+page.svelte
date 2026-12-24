@@ -6,6 +6,7 @@
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
+	import StillOpen from '$lib/components/StillOpen.svelte';
 	import SupportCard from '$lib/components/SupportCard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportFor } from '$lib/safety/support';
@@ -178,6 +179,8 @@
 			</div>
 		</section>
 	{/if}
+
+	<StillOpen />
 </div>
 
 <style>

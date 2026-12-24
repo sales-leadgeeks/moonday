@@ -114,7 +114,11 @@ function scriptedMemories(prompt: string): string {
 		.replace(/[.,!?]+$/, '');
 	return JSON.stringify([
 		{
-			type: /goal|tujuan/i.test(fact) ? 'personal_goal' : 'preference',
+			type: /goal|tujuan/i.test(fact)
+				? 'personal_goal'
+				: /exam|ujian/i.test(fact)
+					? 'open_thread'
+					: 'preference',
 			title: title.charAt(0).toUpperCase() + title.slice(1),
 			content: fact,
 			importance: 4,

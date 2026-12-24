@@ -53,6 +53,7 @@ Suggest something only when one of these is true:
 3. It is a goal or project that will go on.
 4. It is a feeling or problem that keeps coming back.
 5. It is a lasting fact about their life that will matter in later conversations (where they live, important people).
+6. It is something near and unsettled that a good friend would ask about in a few days (an exam on Friday, a hard phone call, waiting for a result). Use the type "open_thread" and name it in the title. Not for errands.
 
 Never suggest:
 - Small talk, one-off events, or how they feel right now.

@@ -279,6 +279,7 @@ class Restore {
 			sourceConversationId: conversationIds.of(memory.sourceConversationId),
 			sourceMessageId: messageIds.of(memory.sourceMessageId),
 			lastReferencedAt: memory.lastReferencedAt ? date(memory.lastReferencedAt) : null,
+			completedAt: memory.completedAt ? date(memory.completedAt) : null,
 			...dates(memory)
 		}));
 	}

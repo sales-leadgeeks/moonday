@@ -1,49 +1,46 @@
+import type { DailyContinuity } from '../../types/continuity';
+
+export type OngoingItem = { id: string; type: string; title: string; updatedAt: Date };
+
 export type DailyContinuityInput = {
-	latestMood?: {
-		moodLabel: string;
-		moodScore: number;
-		energyLevel?: number | null;
-		stressLevel?: number | null;
-	} | null;
-	goal?: { title: string; content: string } | null;
+	/** Of the latest check-in in the past days, from 1 to 5. */
+	stressLevel?: number | null;
+	/** Open goals and threads, the most important first. */
+	ongoing?: readonly OngoingItem[];
 	conversationTitle?: string | null;
 };
 
-export type DailyContinuity = {
-	source: 'mood' | 'goal' | 'conversation' | 'check_in';
-	prompt: string;
-};
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An open thread is about something near. After this long nobody wants to be asked any more. */
+const THREAD_DAYS = 30;
 
-const compact = (value: string, limit = 150) => {
-	const normalized = value.replace(/\s+/g, ' ').trim();
-	return normalized.length > limit ? `${normalized.slice(0, limit - 1).trimEnd()}…` : normalized;
-};
+/** A number that is the same all day and one higher the next. */
+const dayNumber = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY_MS);
 
-/** Builds one optional, non-diagnostic daily opening from user-approved context. */
-export function buildDailyContinuity(input: DailyContinuityInput): DailyContinuity {
-	if (input.latestMood && (input.latestMood.stressLevel ?? 0) >= 4) {
+/**
+ * Picks one thing to open the day with, from what the user has agreed to. Open threads come before goals.
+ * Those take turns by day, so the same question is not asked every morning.
+ */
+export function chooseDailyContinuity(input: DailyContinuityInput, today: string): DailyContinuity {
+	if ((input.stressLevel ?? 0) >= 4) return { source: 'stress' };
+
+	const ongoing = input.ongoing ?? [];
+	const oldest = Date.parse(`${today}T00:00:00Z`) - THREAD_DAYS * DAY_MS;
+	const threads = ongoing.filter(
+		({ type, updatedAt }) => type === 'open_thread' && updatedAt.getTime() >= oldest
+	);
+	const goals = ongoing.filter(({ type }) => type !== 'open_thread');
+	const candidates = threads.length > 0 ? threads : goals;
+	const chosen = candidates[dayNumber(today) % candidates.length];
+	if (chosen) {
 		return {
-			source: 'mood',
-			prompt: `Your last check-in carried a fair amount of stress. We can keep today small—what would make the next hour feel a little lighter?`
+			source: threads.length > 0 ? 'thread' : 'goal',
+			memoryId: chosen.id,
+			title: chosen.title
 		};
 	}
-
-	if (input.goal) {
-		return {
-			source: 'goal',
-			prompt: `You previously wanted to work on “${compact(input.goal.title, 90)}.” Would you like to choose one small next step for it today?`
-		};
-	}
-
 	if (input.conversationTitle) {
-		return {
-			source: 'conversation',
-			prompt: `Last time we talked about “${compact(input.conversationTitle, 90)}.” Would you like to continue, reflect, or start fresh?`
-		};
+		return { source: 'conversation', title: input.conversationTitle };
 	}
-
-	return {
-		source: 'check_in',
-		prompt: `A new day, a small check-in. How are you arriving today?`
-	};
+	return { source: 'check_in' };
 }

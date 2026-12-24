@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull } from 'drizzle-orm';
 import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
 import type { WeeklySource } from './weekly';
@@ -32,7 +32,14 @@ export async function loadWeeklySources(userId: string, weekStart: string): Prom
 		db
 			.select({ title: memories.title, content: memories.content })
 			.from(memories)
-			.where(and(eq(memories.userId, userId), eq(memories.type, 'personal_goal')))
+			.where(
+				and(
+					eq(memories.userId, userId),
+					eq(memories.type, 'personal_goal'),
+					eq(memories.isSensitive, false),
+					isNull(memories.completedAt)
+				)
+			)
 			.orderBy(desc(memories.updatedAt))
 			.limit(3)
 	]);

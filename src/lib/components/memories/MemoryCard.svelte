@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { Check, Pencil, RotateCcw, Trash2 } from 'lucide-svelte';
+	import { memoryTypeLabel } from '$lib/memory/labels';
+	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
+	import { isOngoingType } from '$lib/types/memory';
+	import MemoryForm from './MemoryForm.svelte';
+
+	/** One memory: read it, correct it, mark a goal as done, or forget it. */
+	let {
+		memory,
+		isHighlighted = false,
+		onForget
+	}: { memory: Memory; isHighlighted?: boolean; onForget: () => void } = $props();
+
+	let isEditing = $state(false);
+	const isDone = $derived(Boolean(memory.completedAt));
+	const actionClass =
+		'inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray transition-colors duration-300 cursor-pointer md:h-8 md:w-8';
+	const date = (value: string) => new Date(value).toLocaleDateString();
+</script>
+
+<div
+	data-memory-id={memory.id}
+	tabindex="-1"
+	class="cinematic-card relative space-y-3 rounded-3xl p-5 transition-colors duration-300 hover:border-cyan-glow/20 focus:outline-none md:p-6 {isHighlighted
+		? 'ring-2 ring-cyan-glow/40'
+		: ''}"
+>
+	{#if isEditing}
+		<MemoryForm
+			initial={memory}
+			saveLabel="Save changes"
+			onCancel={() => (isEditing = false)}
+			onSave={async (fields) => {
+				const saved = await memoryStore.updateMemory(memory.id, fields);
+				if (saved) isEditing = false;
+				return saved;
+			}}
+		/>
+	{:else}
+		<div class="flex items-start justify-between gap-2">
+			<span
+				class="rounded-full border border-violet-glow/15 bg-violet-glow/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-violet-glow uppercase"
+				>{memoryTypeLabel(memory.type)}</span
+			>
+			<div class="flex items-center gap-1.5">
+				<button
+					type="button"
+					onclick={() => (isEditing = true)}
+					class="{actionClass} hover:text-cyan-glow"
+					aria-label="Edit memory: {memory.title}"
+					title="Edit memory"
+				>
+					<Pencil size={16} aria-hidden="true" />
+				</button>
+				<button
+					type="button"
+					onclick={onForget}
+					class="{actionClass} hover:text-soft-red"
+					aria-label="Forget this memory: {memory.title}"
+					title="Forget this memory"
+				>
+					<Trash2 size={16} aria-hidden="true" />
+				</button>
+			</div>
+		</div>
+
+		<h2 class="pr-10 text-sm font-bold text-soft-white">{memory.title}</h2>
+		<p class="line-clamp-4 text-sm leading-relaxed text-pale-silver">{memory.content}</p>
+
+		{#if isOngoingType(memory.type)}
+			<button
+				type="button"
+				onclick={() => memoryStore.setCompleted(memory.id, !isDone)}
+				aria-label="{isDone ? 'Open again' : 'Mark as done'}: {memory.title}"
+				class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold text-cyan-glow hover:text-soft-white md:min-h-8"
+			>
+				{#if isDone}
+					<RotateCcw size={15} aria-hidden="true" /> Open again
+				{:else}
+					<Check size={16} aria-hidden="true" /> Mark as done
+				{/if}
+			</button>
+		{/if}
+
+		<div
+			class="flex flex-wrap items-center gap-2 border-t border-slate-gray/10 pt-3 text-xs tabular-nums"
+		>
+			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-glow"
+				>Importance {memory.importance}/10</span
+			>
+			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-glow"
+				>{Math.round(memory.confidence * 100)}% confidence</span
+			>
+			<span class="ml-auto text-slate-gray"
+				>{memory.completedAt
+					? `Done ${date(memory.completedAt)}`
+					: `Saved ${date(memory.createdAt)}`}</span
+			>
+		</div>
+	{/if}
+</div>

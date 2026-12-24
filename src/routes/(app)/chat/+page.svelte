@@ -11,6 +11,8 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import { localTimeZone } from '$lib/time/day';
+	import type { DailyContinuity } from '$lib/types/continuity';
 	import ChatInput from '$lib/components/ChatInput.svelte';
 	import CoViewerComposer from '$lib/components/CoViewerComposer.svelte';
 	import { buildCoViewerPayload, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
@@ -34,10 +36,7 @@
 	let historyPanelOpen = $state(true);
 	let clearChatDialogOpen = $state(false);
 	let dailyPromptDismissed = $state(false);
-	let dailyContinuity = $state<{
-		source: 'mood' | 'goal' | 'conversation' | 'check_in';
-		prompt: string;
-	} | null>(null);
+	let dailyContinuity = $state<DailyContinuity | null>(null);
 	let doNotRememberNextMessage = $state(false);
 	let coViewerOpen = $state(false);
 	let multimodalOpen = $state(false);
@@ -118,7 +117,9 @@
 	onMount(() => {
 		scrollToBottom('auto');
 		if (settingsStore.proactiveCheckInsEnabled && isPreferredContinuityTime()) {
-			void apiJson<{ continuity?: typeof dailyContinuity }>('/api/daily-continuity')
+			void apiJson<{ continuity?: DailyContinuity | null }>(
+				`/api/daily-continuity?timeZone=${encodeURIComponent(localTimeZone())}`
+			)
 				.then((data) => {
 					dailyContinuity = data.continuity || null;
 				})
@@ -135,6 +136,7 @@
 	});
 
 	async function handleSend(text: string) {
+		dailyPromptDismissed = true;
 		// Sending is an explicit request to see what comes back, so re-pin even if
 		// the reader had scrolled up while composing.
 		threadScroll.stickToBottom = true;
@@ -241,8 +243,7 @@
 			{hasConversationMessages}
 			{lastAssistantId}
 			{showStarterPrompts}
-			{showDailyContinuity}
-			{dailyContinuity}
+			continuity={showDailyContinuity ? dailyContinuity : null}
 			{starterPrompts}
 			onSend={handleSend}
 			onOpenCoViewer={() => (coViewerOpen = true)}

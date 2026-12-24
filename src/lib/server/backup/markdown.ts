@@ -135,6 +135,7 @@ export function renderExportMarkdown(data: UserBackup): string {
 			`- Sensitive: ${memory.isSensitive ? 'yes' : 'no'}`,
 			`- Created: ${memory.createdAt}`,
 			`- Updated: ${memory.updatedAt}`,
+			...(memory.completedAt ? [`- Done: ${memory.completedAt}`] : []),
 			'',
 			...quoted(memory.content),
 			''

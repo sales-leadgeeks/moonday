@@ -1,28 +1,130 @@
-import { describe, expect, it } from 'vitest';
-import { buildDailyContinuity } from '../lib/server/continuity/daily';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { continuityWords } from '../lib/chat/continuity';
+import { chooseDailyContinuity, type OngoingItem } from '../lib/server/continuity/daily';
+import { loadDailyContinuity } from '../lib/server/continuity/load';
+import { closeDatabase, db } from '../lib/server/db/client';
+import { createMemory, updateMemory } from '../lib/server/db/queries/memories';
+import { createUser } from '../lib/server/db/queries/users';
+import { conversations, messages } from '../lib/server/db/schema';
+import { databaseAvailable } from './helpers/database';
 
-describe('daily continuity', () => {
-	it('prioritizes a high-stress check-in without diagnosing the user', () => {
-		const result = buildDailyContinuity({
-			latestMood: { moodLabel: 'overwhelmed', moodScore: -3, stressLevel: 5 }
-		});
-		expect(result.source).toBe('mood');
-		expect(result.prompt).toContain('stress');
+const TODAY = '2026-07-10';
+const item = (id: string, type: string, day = TODAY): OngoingItem => ({
+	id,
+	type,
+	title: `About ${id}`,
+	updatedAt: new Date(`${day}T12:00:00Z`)
+});
+
+describe('what a day opens with', () => {
+	it('puts a stressful check-in first, without diagnosing anybody', () => {
+		const chosen = chooseDailyContinuity(
+			{ stressLevel: 5, ongoing: [item('garden', 'personal_goal')] },
+			TODAY
+		);
+		expect(chosen).toEqual({ source: 'stress' });
+		expect(continuityWords(chosen).prompt).toContain('stress');
 	});
 
-	it('follows up on a user goal before a generic conversation recap', () => {
-		const result = buildDailyContinuity({
-			goal: { title: 'Finish MOONDAY memory controls', content: 'Complete the privacy flow.' },
-			conversationTitle: 'An unfinished task'
+	it('asks about an open thread before a goal, and about a goal before a conversation', () => {
+		const ongoing = [item('garden', 'personal_goal'), item('exam', 'open_thread')];
+		const conversationTitle = 'An unfinished task';
+		expect(chooseDailyContinuity({ ongoing, conversationTitle }, TODAY)).toEqual({
+			source: 'thread',
+			memoryId: 'exam',
+			title: 'About exam'
 		});
-		expect(result.source).toBe('goal');
-		expect(result.prompt).toContain('Finish MOONDAY');
+		expect(chooseDailyContinuity({ ongoing: [ongoing[0]], conversationTitle }, TODAY).source).toBe(
+			'goal'
+		);
+		expect(chooseDailyContinuity({ conversationTitle }, TODAY)).toEqual({
+			source: 'conversation',
+			title: 'An unfinished task'
+		});
+		expect(chooseDailyContinuity({}, TODAY)).toEqual({ source: 'check_in' });
 	});
 
-	it('names what the last conversation was about, and nothing that was said in it', () => {
-		const result = buildDailyContinuity({ conversationTitle: 'An unfinished task' });
-		expect(result).toMatchObject({ source: 'conversation' });
-		expect(result.prompt).toContain('“An unfinished task.”');
-		expect(buildDailyContinuity({}).source).toBe('check_in');
+	it('lets goals take turns, and stays with one all day', () => {
+		const ongoing = ['a', 'b', 'c'].map((id) => item(id, 'personal_goal'));
+		const days = ['2026-07-10', '2026-07-11', '2026-07-12', '2026-07-13'];
+		const chosen = days.map((day) => {
+			const continuity = chooseDailyContinuity({ ongoing }, day);
+			return 'memoryId' in continuity ? continuity.memoryId : '';
+		});
+		expect(new Set(chosen.slice(0, 3)).size).toBe(3);
+		expect(chosen[3]).toBe(chosen[0]);
+	});
+
+	it('stops asking about something that was near a month ago', () => {
+		const ongoing = [item('exam', 'open_thread', '2026-06-01')];
+		expect(chooseDailyContinuity({ ongoing }, TODAY)).toEqual({ source: 'check_in' });
+	});
+
+	it('has words for everything, and never puts the question in the user’s mouth', () => {
+		for (const continuity of [
+			{ source: 'stress' },
+			{ source: 'thread', memoryId: 'm', title: 'The exam' },
+			{ source: 'goal', memoryId: 'm', title: 'The garden' },
+			{ source: 'conversation', title: 'Sleep' },
+			{ source: 'check_in' }
+		] as const) {
+			const { prompt, reply } = continuityWords(continuity);
+			expect(prompt).toMatch(/\?/);
+			expect(reply).not.toMatch(/\?/);
+			if ('title' in continuity) {
+				expect(prompt).toContain(continuity.title);
+				expect(reply).toContain(continuity.title);
+			}
+		}
+	});
+});
+
+describe.skipIf(!databaseAvailable)('what is loaded for it', () => {
+	let userId: string;
+	const memory = (type: 'personal_goal' | 'open_thread' | 'preference', title: string) => ({
+		userId,
+		type,
+		title,
+		content: `${title} matters`,
+		importance: 5,
+		confidence: 0.9
+	});
+
+	beforeAll(async () => {
+		({ id: userId } = await createUser({ displayName: 'Continuity' }));
+	});
+	afterAll(() => closeDatabase());
+
+	it('leaves out what is done, sensitive or no goal at all', async () => {
+		await createMemory(memory('preference', 'Tea'));
+		await createMemory({ ...memory('personal_goal', 'Private'), isSensitive: true });
+		const garden = await createMemory(memory('personal_goal', 'Garden'));
+		expect(await loadDailyContinuity(userId, 'UTC')).toMatchObject({ title: 'Garden' });
+		await updateMemory(userId, garden.id, { completedAt: new Date() });
+		expect(await loadDailyContinuity(userId, 'UTC')).toEqual({ source: 'check_in' });
+	});
+
+	it('ends the day at the user’s midnight', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-10T20:00:00Z') });
+		try {
+			const [conversation] = await db
+				.insert(conversations)
+				.values({ userId, title: 'Sleep' })
+				.returning();
+			await db.insert(messages).values({
+				conversationId: conversation.id,
+				role: 'user',
+				content: 'Good evening',
+				// 23:00 the day before in Jakarta, where it is 03:00 now.
+				createdAt: new Date('2026-07-10T16:00:00Z')
+			});
+			expect(await loadDailyContinuity(userId, 'UTC')).toBeNull();
+			expect(await loadDailyContinuity(userId, 'Asia/Jakarta')).toEqual({
+				source: 'conversation',
+				title: 'Sleep'
+			});
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

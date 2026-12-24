@@ -209,6 +209,8 @@ export const memories = pgTable(
 		isSensitive: boolean('is_sensitive').default(false).notNull(),
 		/** How often the user said it did not belong in a conversation. Only lowers its rank. */
 		notRelevantCount: integer('not_relevant_count').default(0).notNull(),
+		/** When the user said that a goal or an open thread is done. It then no longer comes up by itself. */
+		completedAt: timestamp('completed_at'),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},

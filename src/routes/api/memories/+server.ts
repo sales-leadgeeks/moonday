@@ -5,6 +5,7 @@ import {
 	deleteMemory,
 	getMemoriesByUserId,
 	getMemory,
+	listOngoing,
 	updateMemory
 } from '$lib/server/db/queries/memories';
 import {
@@ -28,7 +29,11 @@ const createSchema = memoryFields.extend({
 	sourceConversationId: z.uuid().nullish(),
 	sourceMessageId: z.uuid().nullish()
 });
-const updateSchema = memoryFields.partial().extend({ id: z.uuid() });
+const updateSchema = memoryFields.partial().extend({
+	id: z.uuid(),
+	/** Whether a goal or an open thread is done. */
+	completed: z.boolean().optional()
+});
 
 const REJECTIONS: Record<MemoryRejection, [status: number, code: string, message: string]> = {
 	confidence_threshold: [
@@ -53,9 +58,15 @@ function refusal(reason: MemoryRejection, known?: { title: string }): ApiError {
 export const GET = userRoute(
 	{
 		operation: 'memories.list',
+		query: z.object({
+			/** Only goals and open threads that are not done, the most important first. */
+			ongoing: z.stringbool().default(false),
+			limit: z.coerce.number().int().min(1).max(100).default(100)
+		}),
 		failure: { code: 'DATABASE_ERROR', message: 'Your memories could not be loaded.' }
 	},
-	async ({ user }) => json(await getMemoriesByUserId(user.id))
+	async ({ user, query: { ongoing, limit } }) =>
+		json(await (ongoing ? listOngoing(user.id, limit) : getMemoriesByUserId(user.id)))
 );
 
 export const POST = userRoute(
@@ -79,7 +90,7 @@ export const PUT = userRoute(
 		body: updateSchema,
 		failure: { code: 'DATABASE_ERROR', message: 'The memory could not be updated.' }
 	},
-	async ({ user, body: { id, ...changes } }) => {
+	async ({ user, body: { id, completed, ...changes } }) => {
 		const before = await getMemory(user.id, id);
 		if (!before) throw notFound('Memory');
 		const { title, content } = { ...before, ...changes };
@@ -87,7 +98,12 @@ export const PUT = userRoute(
 		if (isChanged && isSensitiveContent(`${title}. ${content}`)) {
 			throw refusal('sensitive_content');
 		}
-		const updated = await updateMemory(user.id, id, changes);
+		const updated = await updateMemory(user.id, id, {
+			...changes,
+			...(completed === undefined
+				? {}
+				: { completedAt: completed ? (before.completedAt ?? new Date()) : null })
+		});
 		if (!updated) throw notFound('Memory');
 
 		if (isChanged) await indexMemory(id, await embedMemory(updated));

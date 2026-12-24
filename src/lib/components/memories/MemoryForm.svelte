@@ -1,0 +1,109 @@
+<script lang="ts">
+	import { MEMORY_TYPE_LABELS } from '$lib/memory/labels';
+	import type { Memory } from '$lib/stores/memory.svelte';
+
+	type Fields = Pick<Memory, 'title' | 'content' | 'type' | 'importance'>;
+
+	/** Writes or corrects one memory. `onSave` says whether it worked; if not, the form stays as it is. */
+	let {
+		initial,
+		saveLabel,
+		onSave,
+		onCancel
+	}: {
+		initial: Fields;
+		saveLabel: string;
+		onSave: (fields: Fields) => Promise<boolean>;
+		onCancel: () => void;
+	} = $props();
+
+	// The form starts from what is given and then belongs to the user.
+	// svelte-ignore state_referenced_locally
+	let fields = $state<Fields>({ ...initial });
+	let error = $state<string | null>(null);
+	let isSaving = $state(false);
+	const id = $props.id();
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (isSaving) return;
+		const title = fields.title.trim();
+		const content = fields.content.trim();
+		if (!title || !content) {
+			error = 'Title and content cannot be empty.';
+			return;
+		}
+		error = null;
+		isSaving = true;
+		await onSave({ ...fields, title, content });
+		isSaving = false;
+	}
+
+	const inputClass =
+		'w-full p-2 text-sm rounded-lg bg-deep-navy border border-slate-gray/10 text-soft-white focus:border-violet-glow/30';
+	const labelClass = 'block text-xs uppercase font-bold text-slate-gray';
+</script>
+
+<form onsubmit={submit} class="space-y-4">
+	<div class="space-y-1">
+		<label for="{id}-title" class={labelClass}>Title</label>
+		<input
+			id="{id}-title"
+			type="text"
+			maxlength="255"
+			bind:value={fields.title}
+			class={inputClass}
+			aria-invalid={error !== null && !fields.title.trim()}
+			aria-describedby={error ? `${id}-error` : undefined}
+		/>
+	</div>
+	<div class="space-y-1">
+		<label for="{id}-content" class={labelClass}>Content</label>
+		<textarea
+			id="{id}-content"
+			rows="3"
+			maxlength="5000"
+			bind:value={fields.content}
+			class="{inputClass} resize-none"
+			aria-invalid={error !== null && !fields.content.trim()}
+			aria-describedby={error ? `${id}-error` : undefined}></textarea>
+	</div>
+	<div class="grid grid-cols-2 gap-4">
+		<div class="space-y-1">
+			<label for="{id}-type" class={labelClass}>Category</label>
+			<select id="{id}-type" bind:value={fields.type} class="select-dark w-full text-sm">
+				{#each MEMORY_TYPE_LABELS as { value, label } (value)}
+					<option {value}>{label}</option>
+				{/each}
+			</select>
+		</div>
+		<div class="space-y-1">
+			<label for="{id}-importance" class={labelClass}>Importance ({fields.importance})</label>
+			<input
+				id="{id}-importance"
+				type="range"
+				min="1"
+				max="10"
+				bind:value={fields.importance}
+				class="range-dark"
+			/>
+		</div>
+	</div>
+	{#if error}
+		<p id="{id}-error" role="alert" class="text-xs text-soft-red">{error}</p>
+	{/if}
+	<div class="flex justify-end gap-2 pt-2 select-none">
+		<button
+			type="button"
+			onclick={onCancel}
+			class="min-h-11 cursor-pointer rounded-lg border border-slate-gray/10 px-3 text-sm font-semibold text-pale-silver hover:bg-slate-gray/10 md:min-h-9"
+			>Cancel</button
+		>
+		<button
+			type="submit"
+			disabled={isSaving}
+			class="primary-action min-h-11 cursor-pointer rounded-lg px-4 text-sm font-bold disabled:opacity-60 md:min-h-9"
+			>{isSaving ? 'Saving…' : saveLabel}</button
+		>
+	</div>
+</form>

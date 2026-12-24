@@ -48,6 +48,9 @@
 							</div>
 						</dl>
 					{:else}
+						{#if memory.type === 'open_thread'}
+							<p>Something to ask you about later:</p>
+						{/if}
 						<p class="font-semibold text-pale-silver">{memory.title}</p>
 						<p class="mt-0.5">{memory.content}</p>
 					{/if}

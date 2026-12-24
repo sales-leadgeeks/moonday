@@ -14,6 +14,8 @@ export interface Memory {
 	importance: number; // 1-10
 	confidence: number; // 0-1
 	createdAt: string;
+	/** When a goal or an open thread was done. */
+	completedAt?: string | null;
 }
 
 /** Where earlier releases kept a plaintext copy of every memory in the browser. */
@@ -117,6 +119,21 @@ export class MemoryStore {
 		} catch (error) {
 			replace(previous);
 			this.report('Memory not updated.', error);
+			return false;
+		}
+	}
+
+	/** Marks a goal or an open thread as done, or opens it again. */
+	async setCompleted(id: string, completed: boolean) {
+		try {
+			const updated = await apiJson<Memory>('/api/memories', {
+				method: 'PUT',
+				body: { id, completed }
+			});
+			this.list = this.list.map((memory) => (memory.id === id ? updated : memory));
+			return true;
+		} catch (error) {
+			this.report('Not changed.', error);
 			return false;
 		}
 	}

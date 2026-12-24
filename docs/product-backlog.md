@@ -69,6 +69,7 @@ MOONDAY should not pursue Character.AI as a public character marketplace. Its ad
 - [x] Use explicit user goals, recent mood, and unfinished topics for a single relevant follow-up.
 - [x] Let the user configure timing, frequency, and disable proactive prompts entirely.
 - [x] Add a “continue,” “reflect,” and “start fresh” choice at the beginning of a new day.
+- [x] Let the user write down goals and open threads, mark them as done, and be asked about one at a time.
 
 **Done when:** a follow-up feels timely and useful, and the user always controls whether it happens.
 

@@ -289,7 +289,11 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 			route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify(fixedMemories)
+				body: JSON.stringify(
+					route.request().url().includes('ongoing=true')
+						? fixedMemories.filter(({ type }) => type === 'project_memory')
+						: fixedMemories
+				)
 			})
 		);
 
