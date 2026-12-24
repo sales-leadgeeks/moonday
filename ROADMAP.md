@@ -3,12 +3,13 @@
 **Status:** Forward-looking; priorities may change after private use  
 **Implemented history:** See [docs/product-backlog.md](docs/product-backlog.md)
 
+[ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md) authorizes the work below; [docs/autonomous/PROGRESS.md](docs/autonomous/PROGRESS.md) tracks it slice by slice.
+
 The existing backlog records P0–P10 as complete. This roadmap starts from the current product rather than repeating completed work.
 
 ## Now — reliability and trust hardening
 
 - Run the complete check, lint, unit, database, Playwright, and visual-regression suite on a clean environment.
-- Reconcile duplicate migration locations and document one authoritative migration workflow.
 - Verify encryption-key setup, rotation expectations, and behavior when encryption is disabled.
 - Audit transient image, URL, transcript, and speech data for explicit retention and deletion guarantees.
 - Add observable provider reliability metrics without recording private prompt content.
@@ -32,8 +33,6 @@ The existing backlog records P0–P10 as complete. This roadmap starts from the 
 - Add authentication, session security, CSRF review, and per-user data isolation before any public exposure.
 - Add deployment documentation, health checks, backups, restore drills, and secret management.
 - Decide whether encrypted search, managed pgvector, and local-first/offline behavior are needed.
-- Evaluate a Tauri desktop shell only after the web experience is stable.
-- Explore lower-latency speech and wake-word experiments only with explicit, local privacy controls.
 
 **Exit signal:** MOONDAY can be remotely accessed without weakening the privacy guarantees of the local version.
 

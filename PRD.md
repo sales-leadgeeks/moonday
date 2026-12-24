@@ -1,7 +1,7 @@
 # MOONDAY Product Requirements
 
 **Status:** Living product definition  
-**Current target:** Private, single-user companion  
+**Current target:** Private companion for one person, with optional local accounts ([ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md))  
 **Product name:** Mindful Optimist Onboard Navigator Developed Around You
 
 ## Why we are building this
@@ -24,7 +24,7 @@ MOONDAY gives one person a calm, practical place to:
 
 ## Target user
 
-The initial user is an individual running MOONDAY privately who wants a personal reflection companion and is comfortable configuring a local web application and AI provider credentials. Multi-user SaaS needs are explicitly outside the current product boundary.
+The initial user is an individual running MOONDAY privately who wants a personal reflection companion and is comfortable configuring a local web application and AI provider credentials. An installation may hold a few local accounts that its owner creates; multi-user SaaS needs are outside the product boundary.
 
 ## Core jobs to be done
 
@@ -95,7 +95,7 @@ The initial user is an individual running MOONDAY privately who wants a personal
 - Distress receives empathy and grounding; credible risk of harm prompts reaching trusted people or local emergency services.
 - Raw private conversations are not logged in normal operation.
 - API keys remain server-only and are never stored in the database.
-- Public deployment requires authentication and an explicit privacy/security review.
+- The app is not publicly reachable. Remote private access uses local accounts and the staging boundary in ADR 0007.
 
 ## Success criteria
 
@@ -114,10 +114,10 @@ Quality is evaluated through task completion, response feedback, memory precisio
 
 - Therapy, diagnosis, crisis treatment, or medical workflows.
 - Public character marketplaces, social feeds, followers, or engagement mechanics.
-- OAuth, billing, or multi-user SaaS in the private MVP.
+- OAuth, billing, public sign-up, or multi-user SaaS.
 - Passive surveillance, feed ingestion, or autonomous actions in external accounts.
 - Custom-model training on private conversations.
-- Native mobile/desktop clients, 3D avatars, wake words, or complex automation in the current release.
+- Native mobile/desktop clients, 3D avatars, wake words, or complex automation.
 
 ## Related documents
 

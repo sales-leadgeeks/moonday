@@ -1,6 +1,6 @@
 # MOONDAY Work Queue
 
-This is the short executable queue. Product intent belongs in [PRD.md](PRD.md); sequencing belongs in [ROADMAP.md](ROADMAP.md); completed history remains in [docs/product-backlog.md](docs/product-backlog.md).
+This is the short executable queue. The current build is tracked in [docs/autonomous/PROGRESS.md](docs/autonomous/PROGRESS.md). Product intent belongs in [PRD.md](PRD.md); sequencing belongs in [ROADMAP.md](ROADMAP.md); completed history remains in [docs/product-backlog.md](docs/product-backlog.md).
 
 ## Documentation baseline
 
@@ -13,10 +13,7 @@ This is the short executable queue. Product intent belongs in [PRD.md](PRD.md); 
 
 ## Immediate engineering work
 
-- [ ] Run and record a clean `bun run check`, `bun run lint`, and `bun run test` baseline.
-- [ ] Run database-backed tests against a fresh PostgreSQL container and migrations.
 - [ ] Run Playwright and visual snapshots at supported desktop and mobile sizes.
-- [ ] Choose and document the authoritative migration directory; remove ambiguity between `drizzle/` and `src/lib/server/db/migrations/` in a dedicated change.
 - [ ] Audit every API handler for the documented structured-error envelope.
 - [ ] Add a privacy-focused integration test proving transient attachments are not persisted or extracted as memories by default.
 - [ ] Add an encryption operations note covering key generation, backup, loss, and future rotation.

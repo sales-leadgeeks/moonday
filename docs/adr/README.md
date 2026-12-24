@@ -20,6 +20,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0005](0005-terminal-client-shared-core.md)         | Terminal client of the shared Moonday core                        |
 | [0006](0006-terminal-hardening-boundaries.md)       | Explicit config, cancellation, capability, and context boundaries |
 | [0007](0007-private-vps-staging.md)                 | Private VPS staging with explicit operational boundaries          |
+| [0008](0008-authorized-scope-beyond-v0-1.md)        | Authorized scope beyond v0.1                                      |
 
 ## Creating an ADR
 

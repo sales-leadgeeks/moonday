@@ -73,7 +73,9 @@ When the user expresses emotional distress, MOONDAY should respond with empathy,
 
 ## MVP Scope
 
-Build **MOONDAY v0.1** only.
+v0.1 is complete. [ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md) defines the current scope;
+progress is tracked in [`docs/autonomous/PROGRESS.md`](docs/autonomous/PROGRESS.md). The v0.1 lists below
+are kept as the product's baseline.
 
 ### Included in v0.1
 
@@ -94,27 +96,30 @@ Build **MOONDAY v0.1** only.
 - LLM provider abstraction for DeepSeek and Claude
 - Local development with Bun
 
-### Not included in v0.1
+### Out of scope
 
-Do not build these yet:
+Do not build these:
 
 - Mobile app
 - Desktop app
 - 3D avatar
+- Wake word
 - Deepgram integration
 - ElevenLabs integration
-- User marketplace
+- User marketplace, public characters, or social feeds
+- Engagement or streak mechanics
 - Multi-user SaaS billing
-- OAuth login
+- OAuth login or public sign-up
 - Advanced agent automation
 - Calendar/email integrations
+- Feed scraping, account connections, or passive monitoring
 - Custom model training
 - Fine-tuning
 - Complex mental health features
 - Medical diagnosis
 - Production-grade therapy workflows
 
-The first version should be personal, private, and focused.
+The product stays personal, private, and focused.
 
 ---
 
@@ -1199,7 +1204,7 @@ Even for a private MVP:
 - Never store passwords, secrets, tokens, or credentials as memories.
 - Be careful with sensitive emotional information.
 
-For v0.1, authentication can be skipped if the app is local-only. If deployed publicly, add authentication before exposing private data.
+Authentication is optional while the app is local-only. Public exposure stays out of scope (ADR 0008).
 
 ---
 
@@ -1316,41 +1321,9 @@ MOONDAY v0.1 is complete when:
 
 ---
 
-## Future Roadmap
+## Roadmap
 
-After v0.1, consider:
-
-### v0.2
-
-- Better memory ranking
-- Better vector search
-- Streaming responses
-- Weekly emotional pattern summary
-- Local-first mode
-- Better character customization
-
-### v0.3
-
-- Deepgram integration
-- Better voice latency
-- Wake word experiment
-- Rive or Lottie avatar upgrade
-- More advanced journal timeline
-
-### v0.4
-
-- Desktop app with Tauri
-- Local model support with Ollama
-- Offline memory cache
-- Encrypted memory storage
-
-### v1.0
-
-- Fully personalized artificial emotional companion
-- Multi-character system
-- Strong privacy controls
-- Cross-device sync
-- Optional mobile companion
+See [ROADMAP.md](ROADMAP.md) and [ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md).
 
 ---
 
