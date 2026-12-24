@@ -8,9 +8,17 @@ import {
 	LOCAL_ONLY_MESSAGE
 } from '$lib/server/security/loopback';
 
-/** A configuration that must never serve anyone stops the server instead of failing per request. */
-export const init: ServerInit = () => {
-	if (!building) getConfig();
+/**
+ * Runs before the first request is accepted, so a server that cannot work stops with a clear error.
+ *
+ * Opening the database here is also a correctness fix. Routes are imported on demand, and when several
+ * first requests import the client at once, Bun gives all but the first a module whose top-level
+ * `await` has not finished, with `db` still undefined.
+ */
+export const init: ServerInit = async () => {
+	if (building) return;
+	getConfig();
+	await import('$lib/server/db/client');
 };
 
 /** Keep the private MVP inaccessible from non-loopback clients. */

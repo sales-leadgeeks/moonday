@@ -170,7 +170,7 @@ describe('fake AI provider guard', () => {
 		}));
 		try {
 			const { init } = await import('../../../../hooks.server');
-			expect(() => init()).toThrow('MOONDAY_FAKE_AI');
+			await expect(init()).rejects.toThrow('MOONDAY_FAKE_AI');
 		} finally {
 			vi.doUnmock('$env/dynamic/private');
 			vi.resetModules();
