@@ -156,3 +156,47 @@ test.describe('breathe with me', () => {
 		await expect(dialog).toBeHidden();
 	});
 });
+
+test.describe('a moon nobody can see', () => {
+	test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+	/** How often the moon is drawn anew within half a second. */
+	const drawings = (page: Page) =>
+		page.evaluate(async () => {
+			let count = 0;
+			const observer = new MutationObserver((changes) => (count += changes.length));
+			for (const moon of document.querySelectorAll('[data-moon-running]')) {
+				observer.observe(moon, { attributes: true, subtree: true });
+			}
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			observer.disconnect();
+			return count;
+		});
+
+	test('rests while the tab is hidden or a dialog lies over it, and goes on afterwards', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto('/memories');
+		await expect(page.locator(RUNNING_MOON)).toHaveCount(1, { timeout: 15_000 });
+		expect(await drawings(page)).toBeGreaterThan(20);
+
+		const setHidden = (hidden: boolean) =>
+			page.evaluate((value) => {
+				Object.defineProperty(document, 'hidden', { configurable: true, value });
+				document.dispatchEvent(new Event('visibilitychange'));
+			}, hidden);
+		await setHidden(true);
+		await expect(page.locator(RUNNING_MOON)).toHaveCount(0);
+		expect(await drawings(page)).toBe(0);
+		await setHidden(false);
+		await expect(page.locator(RUNNING_MOON)).toHaveCount(1);
+
+		await page.keyboard.press('Control+k');
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await expect(page.locator(RUNNING_MOON)).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.locator(RUNNING_MOON)).toHaveCount(1);
+		expect(await drawings(page)).toBeGreaterThan(20);
+	});
+});

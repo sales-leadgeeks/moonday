@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.6 Moon avatar.
+5.7 Offline.
 
 ## Environment notes
 
@@ -319,7 +319,11 @@ first and resumes at **Next**.
     (`src/lib/text/language.ts`): held-out 45 % → 90 %, mistaken 1.7 % → 0 %. Replies use it too.
   - Fixed on the way: the menu of a short reply was cut off and covered by the message above; menus are now drawn
     above everything.
-- [ ] 5.6 Moon avatar transitions
+- [x] 5.6 Moon avatar
+  - The movement is plain code now (`src/lib/moon/engine.ts`, `frame.ts`), and a test steps through every change of
+    feeling and activity to see that nothing ever jumps. The light changes over about a second.
+  - It rests while the tab is hidden, while it is out of view, and while a dialog lies over it, and goes on where it
+    was. With reduced motion it is a still picture.
 - [ ] 5.7 Offline and drafts
 - [ ] 5.8 Empty, loading, error and first-use states
   - "Use for next response" sends at once with a canned English sentence, so nobody can ask their own

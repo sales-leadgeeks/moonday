@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
+	import { uiStore } from '$lib/stores/ui.svelte';
 
 	/**
 	 * Something that has to be dealt with, or closed, before the page goes on. The browser's own modal dialog
@@ -28,6 +29,7 @@
 		if (open && !dialog.open) dialog.showModal();
 		else if (!open && dialog.open) dialog.close();
 	});
+	$effect(() => (open ? uiStore.cover() : undefined));
 </script>
 
 <!-- A click on the dialog itself is one beside its content. The keyboard has Escape. -->

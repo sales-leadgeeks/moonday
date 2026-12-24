@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { t } from '$lib/i18n';
 import type { EmotionLabel } from '$lib/emotion/palette';
 import { MouthEnvelope } from '$lib/moon/mouth';
@@ -50,6 +51,8 @@ export class UIStore {
 	supportOpen = $state(false);
 	/** Search and commands. */
 	paletteOpen = $state(false);
+	/** How many dialogs and drawers lie over the page. */
+	coveredBy = $state(0);
 	/** The minute of breathing, wherever it was started. */
 	breatheOpen = $state(false);
 
@@ -96,6 +99,12 @@ export class UIStore {
 	private decayTimeoutId: ReturnType<typeof setTimeout> | null = null;
 	private heldUntil = 0;
 	private gentleTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+	/** Something lies over the page until the returned function is called. */
+	cover(): () => void {
+		untrack(() => this.coveredBy++);
+		return () => void this.coveredBy--;
+	}
 
 	setNotice(message: string, tone: NoticeTone = 'success') {
 		this.notice = { message, tone };

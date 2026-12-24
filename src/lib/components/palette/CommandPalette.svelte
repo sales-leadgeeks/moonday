@@ -67,6 +67,8 @@
 		}
 	});
 
+	$effect(() => (uiStore.paletteOpen ? uiStore.cover() : undefined));
+
 	$effect(() => {
 		const wanted = words;
 		request?.abort();

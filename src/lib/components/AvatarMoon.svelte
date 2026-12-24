@@ -1,161 +1,11 @@
-<script lang="ts" module>
-	import {
-		NUMERIC_KEYS,
-		browPath,
-		eyePath,
-		hexToRgb,
-		mixRgb,
-		mouthPath,
-		rgbString,
-		type MoonActivity,
-		type MoonParams,
-		type MoonTargets
-	} from '$lib/moon/expressions';
-
-	const TAU = Math.PI * 2;
-	const MOON_MID = hexToRgb('#fdecb8');
-	const MOON_EDGE = hexToRgb('#d9a441');
-	const ORBIT_OPACITY = [0.95, 0.6, 0.35] as const;
-
-	const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-	const f = (n: number) => n.toFixed(2);
-
-	/** Everything one frame needs; the live loop fills it from springs, still frames from targets. */
-	interface FrameInput {
-		p: MoonParams;
-		glow: readonly number[];
-		listening: number;
-		thinking: number;
-		/** Mouth opening, 0..1. */
-		mo: number;
-		/** Blink multiplier on eye opening, 1 = open. */
-		blink: number;
-		/** Breath curve value, 0..1 (0.5 = rest). */
-		breath: number;
-		bobY: number;
-		gx: number;
-		gy: number;
-		ringPhases: readonly [number, number];
-		orbitAngle: number;
-	}
-
-	interface MoonFrame {
-		float: string;
-		body: string;
-		face: string;
-		eyeL: string;
-		eyeR: string;
-		shines: { cx: string; cy: string; r: string; opacity: string }[];
-		browL: string;
-		browR: string;
-		browOpacity: string;
-		mouth: string;
-		mouthOpacity: string;
-		cheek: string;
-		glowColor: string;
-		glowStops: string[];
-		glowR: string;
-		moonMid: string;
-		moonEdge: string;
-		guideR: string;
-		guideOpacity: string;
-		rings: { r: string; opacity: string }[];
-		orbit: { cx: string; cy: string; opacity: string }[];
-	}
-
-	/** Pure port of the prototype frame renderer (attribute values only, no DOM). */
-	function buildFrame(i: FrameInput): MoonFrame {
-		const p = i.p;
-		const o = clamp(p.eyeOpen, 0, 1.05) * i.blink;
-		const ex = i.gx * 2.1;
-		const ey = i.gy * 1.6;
-		const b = i.breath;
-		const sx = p.scale * (1 + p.depth * (b - 0.5));
-		const sy = p.scale * (1 + p.depth * (b - 0.5) * 2);
-
-		const shine = clamp((o - 0.3) * 2, 0, 1) * 0.9;
-		const sr = 1.05 * clamp(o * 1.6, 0, 1);
-		const sh = 3.6 * o;
-
-		const by = 38.6 + p.brow + ey * 0.5;
-		const wy = p.worry;
-		const as = p.asym;
-
-		const ga = p.glowAmt;
-		const glowColor = rgbString(i.glow);
-
-		return {
-			float: `translate(0 ${f(i.bobY)})`,
-			body: `translate(50 50) rotate(${f(p.tilt * 0.3)}) scale(${f(sx)} ${f(sy)}) translate(-50 -50)`,
-			face: `translate(${f(i.gx * 1.1)} ${f(i.gy * 0.9)}) rotate(${f(p.tilt)} 50 50)`,
-			eyeL: eyePath(36 + ex, 47 + ey, o, p.eyeSmile),
-			eyeR: eyePath(64 + ex, 47 + ey, o, p.eyeSmile),
-			shines: [36, 64].map((cx) => ({
-				cx: f(cx + ex + 1.3 + i.gx * 0.4),
-				cy: f(47 + ey - sh * 0.45 - 0.2),
-				r: f(sr),
-				opacity: f(shine)
-			})),
-			browL: browPath(30.5 + ex, 41 + ex, by + wy * 1.4 - as * 3.8, by - wy * 3.2 - as * 3.8),
-			browR: browPath(69.5 + ex, 59 + ex, by + wy * 1.4 + as * 0.8, by - wy * 3.2 + as * 0.8),
-			browOpacity: f(clamp(p.browOp, 0, 1)),
-			mouth: mouthPath(50 + ex * 0.6, 60 + ey * 0.4, p.mouthW, p.mouth, i.mo),
-			mouthOpacity: f(clamp(i.mo * 5, 0, 1)),
-			cheek: f(clamp(p.cheek, 0, 1) * 0.5),
-			glowColor,
-			glowStops: [ga, ga * 0.8, ga * 0.32, 0].map((op) => f(clamp(op, 0, 1))),
-			glowR: f(78 * p.glowSize * (1 + (b - 0.5) * (0.06 + p.guide * 0.1))),
-			moonMid: rgbString(mixRgb(MOON_MID, i.glow, 0.14 * ga)),
-			moonEdge: rgbString(mixRgb(MOON_EDGE, i.glow, 0.32 * ga)),
-			guideR: f(51 + b * 13),
-			guideOpacity: f(p.guide * (0.22 + 0.38 * b)),
-			rings: i.ringPhases.map((ph) => ({
-				r: f(47 + ph * 17),
-				opacity: f((1 - ph) * 0.55 * i.listening)
-			})),
-			orbit: ORBIT_OPACITY.map((op, k) => {
-				const a = i.orbitAngle - k * 0.38;
-				return {
-					cx: f(50 + Math.cos(a) * 57),
-					cy: f(50 + Math.sin(a) * 57 * 0.32 - 30),
-					opacity: f(i.thinking * op)
-				};
-			})
-		};
-	}
-
-	/** Snapped, motionless frame for static moons, reduced motion, SSR and paused live moons. */
-	function stillFrame(t: MoonTargets, activity: MoonActivity): MoonFrame {
-		return buildFrame({
-			p: t.params,
-			glow: t.glowRgb,
-			listening: t.activityWeights.listening,
-			thinking: t.activityWeights.thinking,
-			mo: activity === 'speaking' ? 0.32 : clamp(t.params.mouthBase, 0, 1),
-			blink: 1,
-			breath: 0.5,
-			bobY: 0,
-			gx: t.params.gazeX,
-			gy: t.params.gazeY,
-			ringPhases: [0.35, 0.65],
-			orbitAngle: -1.2
-		});
-	}
-</script>
-
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
-	import {
-		breathCurve,
-		computeTargets,
-		ease,
-		type NumericKey,
-		type Sparkle
-	} from '$lib/moon/expressions';
-	import { MoonSpring } from '$lib/moon/spring';
+	import { computeTargets, type MoonActivity, type Sparkle } from '$lib/moon/expressions';
+	import { MoonEngine } from '$lib/moon/engine';
+	import { f, stillFrame, type MoonFrame } from '$lib/moon/frame';
 	import { t } from '$lib/i18n';
 	import { emotionDisplay, isEmotionLabel, type EmotionLabel } from '$lib/emotion/palette';
 
@@ -233,62 +83,14 @@
 			inView &&
 			pageVisible &&
 			!prefersReducedMotion.current &&
-			(!uiStore.breathing.active || breathingHost)
+			// What covers the page also blurs it, and a moving picture would be blurred again and again.
+			(uiStore.coveredBy === 0 || breathingHost)
 	);
 
-	/* ---------- live engine (never created for static moons) ---------- */
-
-	type Engine = {
-		params: Record<NumericKey, MoonSpring>;
-		glow: MoonSpring[];
-		listening: MoonSpring;
-		thinking: MoonSpring;
-		speaking: MoonSpring;
-		mouth: MoonSpring;
-		sacX: MoonSpring;
-		sacY: MoonSpring;
-		all: MoonSpring[];
-	};
-
-	function createEngine(t: MoonTargets): Engine {
-		const params = {} as Record<NumericKey, MoonSpring>;
-		for (const k of NUMERIC_KEYS) params[k] = new MoonSpring(t.params[k]);
-		const glow = t.glowRgb.map((c) => new MoonSpring(c, 0.04, 0.82));
-		const w = t.activityWeights;
-		const listening = new MoonSpring(w.listening, 0.08, 0.75);
-		const thinking = new MoonSpring(w.thinking, 0.08, 0.75);
-		const speaking = new MoonSpring(w.speaking, 0.1, 0.7);
-		const mouth = new MoonSpring(clamp(t.params.mouthBase, 0, 1), 0.42, 0.52);
-		const sacX = new MoonSpring(0, 0.22, 0.6);
-		const sacY = new MoonSpring(0, 0.22, 0.6);
-		return {
-			params,
-			glow,
-			listening,
-			thinking,
-			speaking,
-			mouth,
-			sacX,
-			sacY,
-			all: [...Object.values(params), ...glow, listening, thinking, speaking, mouth, sacX, sacY]
-		};
-	}
-
-	function retarget(e: Engine, t: MoonTargets) {
-		for (const k of NUMERIC_KEYS) e.params[k].target = t.params[k];
-		e.glow.forEach((s, i) => (s.target = t.glowRgb[i]));
-		e.listening.target = t.activityWeights.listening;
-		e.thinking.target = t.activityWeights.thinking;
-		e.speaking.target = t.activityWeights.speaking;
-	}
-
-	const engine = isLive ? untrack(() => createEngine(targets)) : null;
-
-	// Non-reactive loop state shared by the effects below.
-	let liveActivity: MoonActivity = untrack(() => activity);
-	let discrete = untrack(() => targets.discrete);
-	let prevLabel: EmotionLabel = untrack(() => label);
-	let blinkQueued = false;
+	// Never created for static moons.
+	const engine = isLive ? untrack(() => new MoonEngine(targets, activity)) : null;
+	let sparkle: Sparkle = untrack(() => targets.discrete.sparkle);
+	let previousLabel: EmotionLabel = untrack(() => label);
 
 	/* ---------- element refs ---------- */
 
@@ -382,7 +184,9 @@
 	};
 	const sparks: Spark[] = [];
 	const SPARK_GAP: Partial<Record<Sparkle, number>> = { twinkle: 240, rise: 380, drift: 850 };
+	const TAU = Math.PI * 2;
 	const rand = (a: number, b: number) => a + Math.random() * (b - a);
+	let nextSpark = 0;
 
 	function spawnSpark(type: Sparkle) {
 		if (!el.sparks) return;
@@ -437,159 +241,69 @@
 		sparks.length = 0;
 	}
 
-	/* ---------- frame loop ---------- */
-
-	function startLoop(e: Engine): () => void {
-		let raf = 0;
-		let last = performance.now();
-		let breathPh = 0;
-		let bobPh = 0;
-		let nextSaccade = last + 1500;
-		let nextBlink = last + 2000;
-		let blinkStart = -1;
-		let nextSyl = 0;
-		let sylEnv = 0;
-		let nextSpark = 0;
-		const p = {} as MoonParams;
-
-		function blinkFactor(now: number): number {
-			if (blinkStart < 0 && (now >= nextBlink || blinkQueued)) {
-				blinkStart = now;
-				blinkQueued = false;
-			}
-			if (blinkStart < 0) return 1;
-			const t = (now - blinkStart) / discrete.blinkMs;
-			if (t >= 1) {
-				blinkStart = -1;
-				nextBlink =
-					now + (Math.random() < 0.14 ? 220 : rand(discrete.blink[0], discrete.blink[1]) * 1000);
-				return 1;
-			}
-			return t < 0.45 ? 1 - ease(t / 0.45) : ease((t - 0.45) / 0.55);
+	function updateSparks(now: number, elapsed: number) {
+		const gap = SPARK_GAP[sparkle];
+		if (gap && now > nextSpark && sparks.length < 14) {
+			spawnSpark(sparkle);
+			nextSpark = now + gap * rand(0.7, 1.3);
 		}
-
-		function mouthLevel(now: number, n: number): number {
-			const wall = Date.now();
-			sylEnv *= Math.pow(0.86, n);
-			if (wall - uiStore.mouth.lastPulseAt < 500) return uiStore.mouth.sample(wall);
-			const audio = uiStore.audioLevel?.sample();
-			if (audio != null) return audio;
-			if (liveActivity === 'speaking' && now > nextSyl) {
-				sylEnv = Math.max(sylEnv, rand(0.3, 0.85));
-				nextSyl = now + rand(110, 260);
+		for (let i = sparks.length - 1; i >= 0; i--) {
+			const s = sparks[i];
+			s.age += elapsed;
+			s.x += s.vx * elapsed;
+			s.y += s.vy * elapsed;
+			const k = s.age / s.life;
+			if (k >= 1) {
+				s.node.remove();
+				sparks.splice(i, 1);
+				continue;
 			}
-			return sylEnv;
+			s.node.setAttribute('cx', f(s.x));
+			s.node.setAttribute('cy', f(s.y));
+			s.node.setAttribute('opacity', f(Math.sin(Math.PI * k) * s.o));
 		}
-
-		function updateSparks(now: number, dt: number) {
-			const gap = SPARK_GAP[discrete.sparkle];
-			if (gap && now > nextSpark && sparks.length < 14) {
-				spawnSpark(discrete.sparkle);
-				nextSpark = now + gap * rand(0.7, 1.3);
-			}
-			for (let i = sparks.length - 1; i >= 0; i--) {
-				const s = sparks[i];
-				s.age += dt;
-				s.x += s.vx * dt;
-				s.y += s.vy * dt;
-				const k = s.age / s.life;
-				if (k >= 1) {
-					s.node.remove();
-					sparks.splice(i, 1);
-					continue;
-				}
-				s.node.setAttribute('cx', f(s.x));
-				s.node.setAttribute('cy', f(s.y));
-				s.node.setAttribute('opacity', f(Math.sin(Math.PI * k) * s.o));
-			}
-		}
-
-		function tick(now: number) {
-			const dt = Math.min(64, Math.max(0, now - last));
-			last = now;
-			const n = dt / 16.667;
-			for (const s of e.all) s.step(n);
-			for (const k of NUMERIC_KEYS) p[k] = e.params[k].value;
-
-			// A session host follows the wall clock so the ring matches the overlay's countdown
-			// (same arithmetic as `breathPhase` in `$lib/breathing/session`).
-			const session = breathingHost ? uiStore.breathing : null;
-			breathPh = session?.active
-				? (Math.max(0, Date.now() - session.startedAt) % 10_000) / 10_000
-				: (breathPh + (dt / 1000) * (p.bpm / 60)) % 1;
-			bobPh = (bobPh + (dt / 1000) * p.bobHz) % 1;
-
-			if (now > nextSaccade) {
-				const big = e.thinking.value > 0.5 ? 0.35 : 0.14;
-				e.sacX.target = rand(-big, big);
-				e.sacY.target = rand(-big * 0.6, big * 0.6);
-				nextSaccade = now + rand(1400, 4200);
-			}
-			const think = e.thinking.value;
-
-			e.mouth.target = clamp(p.mouthBase + mouthLevel(now, n) * e.speaking.value, 0, 1);
-
-			applyFrame(
-				buildFrame({
-					p,
-					glow: e.glow.map((s) => s.value),
-					listening: e.listening.value,
-					thinking: think,
-					mo: e.mouth.value,
-					blink: blinkFactor(now),
-					breath: breathCurve(breathPh),
-					bobY: Math.sin(bobPh * TAU) * p.bob,
-					gx: p.gazeX + e.sacX.value + Math.sin(now / 900) * 0.14 * think,
-					gy: p.gazeY + e.sacY.value + Math.cos(now / 1300) * 0.1 * think,
-					ringPhases: [(now / 1700) % 1, (now / 1700 + 0.5) % 1],
-					orbitAngle: now / 650
-				})
-			);
-			if (!compact) updateSparks(now, dt);
-			raf = requestAnimationFrame(tick);
-		}
-
-		raf = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(raf);
 	}
 
-	/** Snap every spring to its target and paint one motionless frame. */
-	function renderStill(e: Engine, t: MoonTargets, a: MoonActivity) {
-		e.sacX.target = 0;
-		e.sacY.target = 0;
-		e.mouth.target = a === 'speaking' ? 0.32 : clamp(t.params.mouthBase, 0, 1);
-		for (const s of e.all) s.snap();
-		applyFrame(stillFrame(t, a));
+	/** What a voice or a stream says about the mouth; `null` when neither does. */
+	function mouthFromOutside(): number | null {
+		const wall = Date.now();
+		if (wall - uiStore.mouth.lastPulseAt < 500) return uiStore.mouth.sample(wall);
+		return uiStore.audioLevel?.sample() ?? null;
 	}
 
-	// Retarget springs whenever activity or affect changes. Never writes to the store.
+	// A new feeling or activity only moves what the engine aims at. Never writes to the store.
 	$effect(() => {
 		if (!engine) return;
-		const t = targets;
-		const a = activity;
-		const l = label;
-		untrack(() => {
-			retarget(engine, t);
-			discrete = t.discrete;
-			liveActivity = a;
-			if (l !== prevLabel) {
-				prevLabel = l;
-				blinkQueued = true;
-			}
-			if (!running) renderStill(engine, t, a);
-		});
+		engine.aim(targets, activity);
+		sparkle = targets.discrete.sparkle;
+		if (label !== previousLabel) {
+			previousLabel = label;
+			engine.blink();
+		}
+		if (prefersReducedMotion.current) applyFrame(engine.still());
 	});
 
-	// One rAF loop, only while live, on screen, the tab is visible and motion is allowed.
+	// One loop, only while somebody can see it. Pausing leaves the moon as it is, and it goes on from there.
 	$effect(() => {
-		if (!engine) return;
-		if (!running) {
-			untrack(() => renderStill(engine, targets, activity));
-			return;
-		}
-		const stop = startLoop(engine);
+		if (!engine || !running) return;
+		let handle = 0;
+		let last = performance.now();
+		const draw = (now: number) => {
+			const elapsed = now - last;
+			last = now;
+			applyFrame(
+				engine.step(elapsed, {
+					mouth: mouthFromOutside(),
+					breathingSince:
+						breathingHost && uiStore.breathing.active ? uiStore.breathing.startedAt : null
+				})
+			);
+			if (!compact) updateSparks(now, elapsed);
+			handle = requestAnimationFrame(draw);
+		};
+		handle = requestAnimationFrame(draw);
 		return () => {
-			stop();
+			cancelAnimationFrame(handle);
 			clearSparks();
 		};
 	});
