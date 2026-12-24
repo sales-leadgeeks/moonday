@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 
-const environment = vi.hoisted(() => ({ ORIGIN: '' }));
+const environment = vi.hoisted(() => ({ ORIGIN: '', MOONDAY_REQUIRE_LOGIN: '' }));
+const sessions = vi.hoisted(() => ({ resolveSession: vi.fn() }));
+vi.mock('$lib/server/auth/sessions', () => sessions);
 vi.mock('$lib/server/config/runtime', () => ({
 	getRuntimeEnvironment: () => environment,
 	getRuntimeVariable: (name: string) => environment[name as 'ORIGIN']
@@ -21,7 +23,8 @@ async function request(
 		url,
 		request: new Request(url, { method, headers: { Host: 'localhost:5180', ...headers } }),
 		// SvelteKit matches the decoded path.
-		route: { id: decodeURI(url.pathname) },
+		route: { id: decodeURI(url.pathname).replace(/\/__data\.json$/, '') },
+		locals: {},
 		isDataRequest: url.pathname.endsWith('/__data.json'),
 		isSubRequest: false,
 		getClientAddress: () => address
@@ -30,7 +33,8 @@ async function request(
 		const response = await handle({ event, resolve });
 		return { status: response.status, headers: response.headers, response, resolve };
 	} catch (error) {
-		return { status: (error as { status: number }).status, resolve };
+		const { status, location } = error as { status: number; location?: string };
+		return { status, location, resolve };
 	}
 }
 
@@ -108,5 +112,82 @@ describe('server hook', () => {
 		expect((await request('/chat', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status).toBe(
 			200
 		);
+	});
+});
+
+describe('when people have to sign in', () => {
+	/** Every page and endpoint there is, so a new one cannot be left open by accident. */
+	const files = Object.keys(
+		import.meta.glob(['../routes/**/+page.svelte', '../routes/**/+server.ts'])
+	);
+	const routes = files.map((file) => ({
+		isApi: file.includes('/api/'),
+		path:
+			file
+				.replace('../routes', '')
+				.replace(/\/\([^)]+\)/g, '')
+				.replace(/\/\+(page\.svelte|server\.ts)$/, '')
+				.replace('[id]', '00000000-0000-4000-8000-000000000001') || '/'
+	}));
+	const PUBLIC = ['/api/health/live', '/api/health/ready', '/api/session', '/login'];
+	const session = { user: { id: 'u1' }, username: 'mira', role: 'owner' };
+
+	beforeEach(() => {
+		environment.MOONDAY_REQUIRE_LOGIN = 'true';
+		sessions.resolveSession.mockReset().mockResolvedValue(null);
+	});
+	afterEach(() => {
+		environment.MOONDAY_REQUIRE_LOGIN = '';
+	});
+
+	it('knows every route', () => {
+		expect(routes.length).toBeGreaterThan(30);
+		for (const path of PUBLIC) expect(routes.map((route) => route.path)).toContain(path);
+	});
+
+	it.each(routes)('answers $path only to people who are signed in', async ({ path, isApi }) => {
+		const stranger = await request(path);
+		if (PUBLIC.includes(path)) {
+			expect(stranger.status).toBe(200);
+			return;
+		}
+		expect(stranger.resolve).not.toHaveBeenCalled();
+		if (isApi) {
+			expect(stranger.status).toBe(401);
+			expect((await stranger.response!.json()).error.code).toBe('SIGN_IN_REQUIRED');
+		} else {
+			expect(stranger.status).toBe(303);
+			expect(stranger.location).toBe(`/login?${new URLSearchParams({ next: path })}`);
+		}
+		sessions.resolveSession.mockResolvedValue(session);
+		expect((await request(path)).status).toBe(200);
+	});
+
+	it('protects the data behind a page and an address nobody made', async () => {
+		expect((await request('/settings/__data.json')).status).toBe(303);
+		expect((await request('/no-such-page')).status).toBe(303);
+	});
+
+	it('still refuses other machines, hosts and sites, session or not', async () => {
+		sessions.resolveSession.mockResolvedValue(session);
+		expect((await request('/chat', { address: '192.168.1.20' })).status).toBe(403);
+		expect((await request('/chat', { headers: { Host: 'evil.example' } })).status).toBe(403);
+		expect(
+			(await request('/api/memories', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status
+		).toBe(403);
+	});
+
+	it('does not let anyone in when sessions cannot be checked', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		sessions.resolveSession.mockRejectedValue(new Error('connect ECONNREFUSED'));
+		expect((await request('/api/memories')).status).toBe(500);
+		expect((await request('/chat')).status).toBe(503);
+		expect((await request('/api/health/ready')).status).toBe(200);
+	});
+
+	it('does not look at cookies when nobody has to sign in', async () => {
+		environment.MOONDAY_REQUIRE_LOGIN = 'false';
+		expect((await request('/chat')).status).toBe(200);
+		expect(sessions.resolveSession).not.toHaveBeenCalled();
 	});
 });

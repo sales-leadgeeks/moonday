@@ -3,6 +3,7 @@ import { DATA_SECTIONS, type DataSection } from '../../../types/backup';
 import type { Deletable, PrivacyReport, StoredCount } from '../../../types/privacy';
 import { db } from '../client';
 import {
+	accounts,
 	aiProviderLogs,
 	conversations,
 	dailyReflections,
@@ -13,7 +14,7 @@ import {
 	users,
 	weeklyReflections
 } from '../schema';
-import { DEFAULT_DISPLAY_NAME } from './users';
+import { DEFAULT_DISPLAY_NAME, type User } from './users';
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type SectionCounts = Record<DataSection, number>;
@@ -82,12 +83,28 @@ export async function deleteUserData(
 /**
  * Removes the user and everything that belongs to them; the foreign keys see to that. Provider
  * statistics name no user, so they go once nobody is left whose use they could describe.
+ *
+ * The owner keeps the way in: a new, empty user takes over the name and password, because otherwise
+ * nobody could look after this installation. Returns that user, or `null` when nobody took over.
  */
-export async function deleteUser(userId: string): Promise<void> {
-	await db.transaction(async (tx) => {
+export async function deleteUser(userId: string): Promise<User | null> {
+	return db.transaction(async (tx) => {
+		const [login] = await tx
+			.select()
+			.from(accounts)
+			.where(and(eq(accounts.userId, userId), eq(accounts.role, 'owner')))
+			.limit(1);
 		await tx.delete(users).where(eq(users.id, userId));
 		const [anyone] = await tx.select({ id: users.id }).from(users).limit(1);
 		if (!anyone) await tx.delete(aiProviderLogs);
+		if (!login) return null;
+
+		const [successor] = await tx
+			.insert(users)
+			.values({ displayName: DEFAULT_DISPLAY_NAME })
+			.returning();
+		await tx.insert(accounts).values({ ...login, userId: successor.id });
+		return successor;
 	});
 }
 

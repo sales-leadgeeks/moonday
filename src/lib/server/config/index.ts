@@ -32,7 +32,10 @@ export type {
 } from './deployment';
 
 export type ConfigErrorCode =
-	'INVALID_DEFAULT_PROVIDER' | 'INVALID_MODEL' | 'FAKE_PROVIDER_FORBIDDEN';
+	| 'INVALID_DEFAULT_PROVIDER'
+	| 'INVALID_MODEL'
+	| 'FAKE_PROVIDER_FORBIDDEN'
+	| 'INVALID_REQUIRE_LOGIN';
 
 /** A local configuration error, distinct from a remote provider failure. */
 export class MoondayConfigError extends Error {
@@ -160,6 +163,20 @@ function fakeProviderEnabled(source: ConfigSource): boolean {
 }
 
 /**
+ * `MOONDAY_REQUIRE_LOGIN` protects private data, so a value that is not understood stops the server
+ * instead of quietly meaning "no".
+ */
+function loginRequired(source: ConfigSource): boolean {
+	const value = read(source, 'MOONDAY_REQUIRE_LOGIN')?.toLowerCase();
+	if (!value || ['0', 'false', 'no', 'off'].includes(value)) return false;
+	if (['1', 'true', 'yes', 'on'].includes(value)) return true;
+	throw new MoondayConfigError(
+		'INVALID_REQUIRE_LOGIN',
+		'MOONDAY_REQUIRE_LOGIN must be "true" or "false".'
+	);
+}
+
+/**
  * Parse host-provided environment values into one framework-neutral snapshot.
  * The optional source is the adapter seam: SvelteKit, Bun, tests, and future
  * runtimes can all provide the same simple string map without importing one
@@ -224,6 +241,7 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 			vectorSearch: parseBoolean(read(source, 'ENABLE_VECTOR_SEARCH'), true),
 			voice: parseBoolean(read(source, 'ENABLE_VOICE_FEATURES'), true)
 		},
+		auth: { required: loginRequired(source) },
 		warnings
 	};
 }

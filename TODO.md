@@ -17,7 +17,6 @@ This is the short executable queue. The current build is tracked in [docs/autono
 
 ## Before any public deployment
 
-- [ ] Add authentication and secure sessions.
 - [ ] Enforce per-user authorization on every conversation, message, memory, mood, reflection, and feedback query.
 - [ ] Add CSRF, origin, rate-limit, upload, URL-fetch, and security-header review.
 - [ ] Configure managed secrets, encrypted backups, restore testing, and log retention.

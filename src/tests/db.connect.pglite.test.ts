@@ -120,12 +120,12 @@ describe('PGlite migration runner', () => {
 					return rows[0]?.id;
 				};
 
-				expect(await tableCount()).toBe(12);
+				expect(await tableCount()).toBe(14);
 				expect(await migrationRowCount(handle)).toBe(journalEntryCount());
 				const lastId = await lastMigrationId();
 
 				await handle.migrate(migrationsFolder);
-				expect(await tableCount()).toBe(12);
+				expect(await tableCount()).toBe(14);
 				expect(await migrationRowCount(handle)).toBe(journalEntryCount());
 				expect(await lastMigrationId()).toBe(lastId);
 			} finally {

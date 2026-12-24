@@ -1,5 +1,6 @@
 import type { AIProviderName } from '$lib/server/ai/types';
 import { PROVIDER_NAMES as SHARED_PROVIDER_NAMES } from '../lib/config/provider-defaults';
+import { ACCOUNT_ACTIONS, type AccountAction } from './account';
 import { CliUsageError, redactSensitiveText } from './errors';
 
 export { CliUsageError };
@@ -56,7 +57,16 @@ export function formatConfiguredChatDefault(defaults: ConfiguredChatDefaults): s
 }
 
 export type CliCommand =
-	'repl' | 'oneshot' | 'new' | 'continue' | 'history' | 'model' | 'provider' | 'doctor' | 'help';
+	| 'repl'
+	| 'oneshot'
+	| 'new'
+	| 'continue'
+	| 'history'
+	| 'model'
+	| 'provider'
+	| 'doctor'
+	| 'account'
+	| 'help';
 
 export type CliOptions = {
 	command: CliCommand;
@@ -64,6 +74,9 @@ export type CliOptions = {
 	prompt?: string;
 	/** Conversation id (or unique prefix) for `continue`. */
 	conversationRef?: string;
+	/** What `account` does, and for whom. */
+	accountAction?: AccountAction;
+	accountName?: string;
 	provider?: AIProviderName;
 	model?: string;
 	files: string[];
@@ -87,6 +100,10 @@ Commands:
   model                          Show current model routing
   provider                       List AI providers and availability
   doctor                         Check the configured provider/model (no generation)
+  account [list]                 List who can sign in
+  account password [name]        Set a new password (the owner's if no name is given)
+  account add <name>             Let someone else sign in
+  account remove <name>          Remove an account and everything it has stored
 
 Options:
   --model <name>                 Override the routed model
@@ -112,6 +129,7 @@ const COMMAND_WORDS = new Set([
 	'model',
 	'provider',
 	'doctor',
+	'account',
 	'help'
 ]);
 
@@ -228,6 +246,24 @@ export function parseArgs(argv: string[]): CliOptions {
 				}
 				options.command = 'doctor';
 				return options;
+			case 'account': {
+				const [action = 'list', name, ...extra] = rest;
+				if (!(ACCOUNT_ACTIONS as readonly string[]).includes(action)) {
+					throw new CliUsageError(
+						`Unknown account command "${redactSensitiveText(action)}". Use one of: ${ACCOUNT_ACTIONS.join(', ')}.`
+					);
+				}
+				const needsName = action === 'add' || action === 'remove';
+				if (extra.length > 0 || (action === 'list' && name) || (needsName && !name)) {
+					throw new CliUsageError(
+						`Usage: moonday account ${action}${action === 'list' ? '' : needsName ? ' <name>' : ' [name]'}`
+					);
+				}
+				options.command = 'account';
+				options.accountAction = action as AccountAction;
+				options.accountName = name;
+				return options;
+			}
 			case 'continue':
 				if (rest.length > 1) {
 					throw new CliUsageError('Command "continue" takes at most one conversation id.');

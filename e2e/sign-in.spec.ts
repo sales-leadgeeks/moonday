@@ -1,0 +1,145 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { OWNER_PASSWORD, SIGN_IN_BASE_URL } from './helpers/sign-in-server';
+import { E2E_DEFAULT_SETTINGS } from './helpers/settings-seed';
+
+test.use({ baseURL: SIGN_IN_BASE_URL });
+// One owner and one throttle for all of them.
+test.describe.configure({ mode: 'serial' });
+
+/** Another person at another machine. */
+async function openBrowser(browser: Browser): Promise<Page> {
+	const context = await browser.newContext({
+		baseURL: SIGN_IN_BASE_URL,
+		storageState: {
+			cookies: [],
+			origins: [
+				{
+					origin: SIGN_IN_BASE_URL,
+					localStorage: [
+						{
+							name: 'moonday_settings',
+							value: JSON.stringify({ ...E2E_DEFAULT_SETTINGS, proactiveCheckInsEnabled: false })
+						}
+					]
+				}
+			]
+		}
+	});
+	return context.newPage();
+}
+
+async function signIn(page: Page, username: string, password: string) {
+	await page.getByLabel('Name').fill(username);
+	await page.getByLabel('Password').fill(password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+async function openSection(page: Page, title: string) {
+	const section = page.locator('details', { has: page.getByText(title, { exact: true }) });
+	if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+	return section;
+}
+
+test('a stranger sees the sign-in page and nothing else', async ({ page, request }) => {
+	await page.goto('/memories?focus=abc');
+	await expect(page).toHaveURL(/\/login\?next=/);
+	await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+	await expect(page.getByRole('navigation')).toHaveCount(0);
+	expect((await request.get('/api/memories')).status()).toBe(401);
+	expect((await request.get('/api/export')).status()).toBe(401);
+
+	await signIn(page, 'owner', 'not the password');
+	await expect(page.getByRole('alert')).toContainText('do not match');
+	await expect(page.getByLabel('Password')).toHaveValue('');
+});
+
+test('signing in never leads to another site', async ({ page }) => {
+	for (const next of ['https://evil.example/', '//evil.example/', '/\\evil.example/']) {
+		await page.context().clearCookies();
+		await page.goto(`/login?${new URLSearchParams({ next })}`);
+		await signIn(page, 'owner', OWNER_PASSWORD);
+		await expect(page).toHaveURL(`${SIGN_IN_BASE_URL}/`);
+	}
+});
+
+test('two people share an installation without seeing each other', async ({
+	browser
+}, testInfo) => {
+	const member = `budi-${testInfo.project.name}`;
+	const password = 'nine quiet harbours';
+	const ownerPage = await openBrowser(browser);
+	await ownerPage.goto('/settings');
+	await signIn(ownerPage, 'owner', OWNER_PASSWORD);
+	// Back where they were going.
+	await expect(ownerPage).toHaveURL(/\/settings$/);
+
+	const people = await openSection(ownerPage, 'People');
+	await people.getByLabel('Name', { exact: true }).fill(member);
+	await people.getByLabel('First password').fill(password);
+	await people.getByRole('button', { name: 'Add account' }).click();
+	await expect(people.getByRole('status')).toContainText(`${member} can sign in now`);
+
+	const saved = await ownerPage.request.post('/api/memories', {
+		data: {
+			type: 'preference',
+			title: `Lighthouse walks of the owner ${testInfo.project.name}`,
+			content: `The owner likes walking alone at night, says ${testInfo.project.name}.`,
+			importance: 5,
+			confidence: 0.9
+		}
+	});
+	expect(saved.status(), await saved.text()).toBe(201);
+	const { id } = (await saved.json()) as { id: string };
+
+	const memberPage = await openBrowser(browser);
+	await memberPage.goto('/memories');
+	await signIn(memberPage, member, password);
+	await expect(memberPage).toHaveURL(/\/memories$/);
+	// Somebody new in this browser: what it remembered about the last person is gone, the tour included.
+	await memberPage.getByRole('button', { name: 'Skip for now' }).click();
+	await expect(memberPage.getByText('Lighthouse walks of the owner')).toHaveCount(0);
+	expect((await memberPage.request.delete('/api/memories', { data: { id } })).status()).toBe(404);
+	expect((await memberPage.request.get('/api/accounts')).status()).toBe(403);
+	await memberPage.goto('/settings');
+	await expect(memberPage.getByText('Your account', { exact: true })).toBeVisible();
+	await expect(memberPage.getByText('People', { exact: true })).toHaveCount(0);
+
+	// The owner removes the account; the member's open page notices with its next request.
+	await people.getByRole('button', { name: `Remove ${member}` }).click();
+	await ownerPage.getByRole('button', { name: 'Remove account and data' }).click();
+	await expect(people.getByRole('status')).toContainText(`${member} was removed`);
+	await memberPage
+		.getByRole('link', { name: 'Memories' })
+		.filter({ visible: true })
+		.first()
+		.click();
+	await expect(memberPage).toHaveURL(/\/login/);
+	await ownerPage.context().close();
+	await memberPage.context().close();
+});
+
+test('signing out ends it in every tab and forgets the person', async ({ browser, isMobile }) => {
+	const page = await openBrowser(browser);
+	await page.goto('/privacy');
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	await expect(page).toHaveURL(/\/privacy$/);
+	const other = await page.context().newPage();
+	await other.goto('/journal');
+	await expect(other).toHaveURL(/\/journal$/);
+	await page.request.patch('/api/settings', { data: { localEmergencyNumber: '118' } });
+
+	if (isMobile) {
+		await page.goto('/settings');
+		const account = await openSection(page, 'Your account');
+		await account.getByRole('button', { name: 'Sign out', exact: true }).click();
+	} else {
+		await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
+	}
+	await expect(page).toHaveURL(/\/login/);
+	await expect(other).toHaveURL(/\/login/);
+	expect((await page.request.get('/api/memories')).status()).toBe(401);
+	const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+	expect(kept).not.toContain('118');
+	expect(kept).toContain('theme');
+	await page.context().close();
+});

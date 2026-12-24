@@ -22,12 +22,17 @@ export const RATE_LIMITS = {
 	linkPreview: { limit: 20, windowMs: MINUTE },
 	export: { limit: 20, windowMs: MINUTE },
 	import: { limit: 20, windowMs: MINUTE },
+	/** On top of the growing wait per name (`auth/throttle.ts`); each attempt costs a slow hash. */
+	login: { limit: 20, windowMs: MINUTE },
 	write: { limit: 120, windowMs: MINUTE }
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
 
+/** Per person where people sign in: behind a proxy they all come from the same address. */
 function clientKey(event: RequestEvent): string {
+	const person = event.locals?.session?.user.id;
+	if (person) return person;
 	try {
 		return event.getClientAddress();
 	} catch {

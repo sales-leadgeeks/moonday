@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { SignedInAccount } from '$lib/auth/session';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
 	import CompanionSection from '$lib/components/settings/CompanionSection.svelte';
 	import SafetySection from '$lib/components/settings/SafetySection.svelte';
@@ -8,10 +9,12 @@
 	import VoiceSection from '$lib/components/settings/VoiceSection.svelte';
 	import ContinuitySection from '$lib/components/settings/ContinuitySection.svelte';
 	import MemorySection from '$lib/components/settings/MemorySection.svelte';
+	import AccountSection from '$lib/components/settings/AccountSection.svelte';
+	import PeopleSection from '$lib/components/settings/PeopleSection.svelte';
 	import DataSection from '$lib/components/settings/DataSection.svelte';
 
 	let { data, form } = $props<{
-		data: { profile: unknown };
+		data: { profile: unknown; account: SignedInAccount | null };
 		form: { success?: boolean; error?: unknown; values?: unknown } | null;
 	}>();
 
@@ -25,7 +28,9 @@
 		memory: false,
 		safety: false,
 		appearance: false,
-		data: false
+		data: false,
+		account: false,
+		people: false
 	});
 
 	onMount(() => {
@@ -39,7 +44,9 @@
 				memory: true,
 				safety: true,
 				appearance: true,
-				data: true
+				data: true,
+				account: true,
+				people: true
 			};
 		}
 	});
@@ -70,5 +77,11 @@
 	<VoiceSection bind:open={expandedSections.voice} />
 	<ContinuitySection bind:open={expandedSections.continuity} />
 	<MemorySection bind:open={expandedSections.memory} />
+	{#if data.account}
+		<AccountSection bind:open={expandedSections.account} username={data.account.username} />
+		{#if data.account.role === 'owner'}
+			<PeopleSection bind:open={expandedSections.people} />
+		{/if}
+	{/if}
 	<DataSection bind:open={expandedSections.data} />
 </div>

@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
-	const user = await currentUser();
+export const load: PageServerLoad = async (event) => {
+	const user = await currentUser(event);
 	return { profile: await getOrCreateProfile(user.id) };
 };
 
@@ -33,8 +33,8 @@ const profileSchema = z.object({
 });
 
 export const actions: Actions = {
-	default: async ({ request }) => {
-		const formData = await request.formData();
+	default: async (event) => {
+		const formData = await event.request.formData();
 		const name = formData.get('name')?.toString() || '';
 		const bio = formData.get('bio')?.toString() || '';
 		const occupation = formData.get('occupation')?.toString() || '';
@@ -61,7 +61,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const user = await currentUser();
+			const user = await currentUser(event);
 			await saveProfile(user.id, {
 				...result.data,
 				communicationStyle: JSON.parse(result.data.communicationStyle)

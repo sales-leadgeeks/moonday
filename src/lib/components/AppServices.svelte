@@ -5,6 +5,7 @@
 	import { dev } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { followOtherTabs } from '$lib/auth/session';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import {
 		readNotificationPermission,
@@ -15,6 +16,8 @@
 
 	let registration = $state<ServiceWorkerRegistration | null>(null);
 	let notificationsSupported = $state(false);
+
+	onMount(followOtherTabs);
 
 	onMount(() => {
 		notificationsSupported = typeof Notification !== 'undefined';

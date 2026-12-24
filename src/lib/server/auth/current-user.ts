@@ -1,16 +1,38 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import { getConfig } from '../config';
 import { ensureKeyMatchesData } from '../db/key-check';
 import { getLocalUser, getOrCreateLocalUser, type User } from '../db/queries/users';
+import { ApiError } from '../http/errors';
 
 export type CurrentUser = User;
 
-/** The user a request acts for, created on first use. Every route and page load resolves it here. */
-export async function currentUser(): Promise<CurrentUser> {
+export const isLoginRequired = () => getConfig().auth.required;
+
+function signedInUser(event: RequestEvent): CurrentUser {
+	// The server hook has already turned such a request away; this is what every query relies on.
+	if (!event.locals.session) {
+		throw new ApiError(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+	}
+	return event.locals.session.user;
+}
+
+/**
+ * The user a request acts for: whoever is signed in, or the local user when nobody has to sign in.
+ * Every route and page load resolves it here.
+ */
+export async function currentUser(event: RequestEvent): Promise<CurrentUser> {
 	await ensureKeyMatchesData();
-	return getOrCreateLocalUser();
+	return isLoginRequired() ? signedInUser(event) : getOrCreateLocalUser();
 }
 
 /** The same user, but `null` before first use: for reads that must not write anything. */
-export async function existingUser(): Promise<CurrentUser | null> {
+export async function existingUser(event: RequestEvent): Promise<CurrentUser | null> {
 	await ensureKeyMatchesData();
-	return getLocalUser();
+	return isLoginRequired() ? signedInUser(event) : getLocalUser();
+}
+
+/** Who the terminal client acts for. It opens the database itself, so there is nobody to ask. */
+export async function localOwner(): Promise<CurrentUser> {
+	await ensureKeyMatchesData();
+	return getOrCreateLocalUser();
 }

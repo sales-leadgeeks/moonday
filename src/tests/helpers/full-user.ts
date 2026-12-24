@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../../lib/server/db/client';
+import type { AccountRole } from '../../lib/types/account';
 import {
 	EMBEDDING_DIMENSION,
+	accounts,
 	conversations,
 	dailyReflections,
 	memories,
@@ -9,6 +11,7 @@ import {
 	messages,
 	moodLogs,
 	responseFeedback,
+	sessions,
 	userProfiles,
 	users,
 	weeklyReflections
@@ -17,7 +20,10 @@ import {
 const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 8, minute));
 
 /** A user with something in every table and every column that is exported. The caller removes it. */
-export async function insertFullUser(characterId: string | null = null): Promise<string> {
+export async function insertFullUser(
+	characterId: string | null = null,
+	login?: { username: string; role: AccountRole }
+): Promise<string> {
 	const [{ id: userId }] = await db.insert(users).values({ displayName: 'Mira' }).returning();
 	await db.insert(userProfiles).values({
 		id: userId,
@@ -125,5 +131,11 @@ export async function insertFullUser(characterId: string | null = null): Promise
 		status: 'corrected',
 		correction: 'It was a great week'
 	});
+	if (login) {
+		await db.insert(accounts).values({ userId, ...login, passwordHash: 'not-a-hash' });
+		await db
+			.insert(sessions)
+			.values({ userId, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 86_400_000) });
+	}
 	return userId;
 }

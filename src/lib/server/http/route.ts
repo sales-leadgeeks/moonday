@@ -111,7 +111,7 @@ export function userRoute<Body = undefined, Query = undefined, Params = undefine
 	return build(
 		options,
 		true,
-		async (context) => ({ ...context, user: await currentUser() }),
+		async (context) => ({ ...context, user: await currentUser(context.event) }),
 		handler
 	);
 }

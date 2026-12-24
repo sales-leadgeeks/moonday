@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
+import { endSession, startSession } from '$lib/server/auth/sessions';
 import { deleteUser, deleteUserData, summarizeUserData } from '$lib/server/db/queries/user-data';
 import { userRoute } from '$lib/server/http';
 import { describeExternalServices } from '$lib/server/privacy';
@@ -32,9 +33,12 @@ export const DELETE = userRoute(
 			message: 'Nothing was deleted. Please try again.'
 		}
 	},
-	async ({ user, body }) => {
+	async ({ event, user, body }) => {
 		if ('everything' in body) {
-			await deleteUser(user.id);
+			const successor = await deleteUser(user.id);
+			if (event.locals.session) {
+				await (successor ? startSession(event, successor.id) : endSession(event));
+			}
 			return new Response(null, { status: 204 });
 		}
 		return json({ removed: await deleteUserData(user.id, [...new Set(body.kinds)]) });

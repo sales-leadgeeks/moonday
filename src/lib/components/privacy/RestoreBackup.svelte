@@ -14,7 +14,7 @@
 		type RestoreMode,
 		type RestoreReport
 	} from '$lib/types/backup';
-	import PassphraseField from './PassphraseField.svelte';
+	import PasswordField from '$lib/components/PasswordField.svelte';
 
 	let { onrestored } = $props<{ onrestored: () => Promise<void> }>();
 
@@ -125,7 +125,7 @@
 
 	{#if file}
 		{#if file.encrypted}
-			<PassphraseField
+			<PasswordField
 				bind:value={() => passphrase, (value) => ((passphrase = value), forgetPreview())}
 				label="Passphrase of this backup"
 				disabled={busy !== null}

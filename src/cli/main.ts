@@ -192,6 +192,10 @@ export async function main(argv: string[]): Promise<number> {
 				return await showDoctor(doctorOptionsFromCli(options));
 			case 'history':
 				return await showHistory();
+			case 'account': {
+				const { runAccountCommand } = await import('./account');
+				return await runAccountCommand(options.accountAction!, options.accountName);
+			}
 			case 'oneshot':
 				return await oneshot(options);
 			case 'repl':

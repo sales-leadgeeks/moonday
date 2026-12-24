@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { count, eq, getTableColumns, getTableName, is } from 'drizzle-orm';
 import { PgTable, type PgColumn } from 'drizzle-orm/pg-core';
 import { databaseAvailable } from './helpers/database';
@@ -6,7 +6,6 @@ import { apiEvent } from './helpers/api-event';
 import { insertFullUser } from './helpers/full-user';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { collectUserExport } from '../lib/server/db/queries/export';
-import { getLocalUser } from '../lib/server/db/queries/users';
 import * as schema from '../lib/server/db/schema';
 import { resetRateLimits } from '../lib/server/rateLimiter';
 import { DELETABLE, type Deletable, type PrivacyReport } from '../lib/types/privacy';
@@ -26,21 +25,28 @@ async function rowCounts(): Promise<Record<string, number>> {
 	}
 	return counts;
 }
-const remove = (body: unknown) => DELETE(apiEvent('DELETE', '/api/data', body));
 
 describe.skipIf(!databaseAvailable)('/api/data', () => {
 	let userId: string;
+	/** Signed in as the user under test, the way the server hook does it. */
+	const event = async (method: string, body?: unknown) => {
+		const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
+		return apiEvent(method, '/api/data', body, { locals: { session: { user, role: 'member' } } });
+	};
+	const remove = async (body: unknown) => DELETE(await event('DELETE', body));
 
 	beforeEach(async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		resetRateLimits();
 		await db.delete(schema.users);
 		await db.delete(schema.aiProviderLogs);
-		userId = await insertFullUser();
+		vi.stubEnv('MOONDAY_REQUIRE_LOGIN', 'true');
+		userId = await insertFullUser(null, { username: 'mira', role: 'member' });
 		await db
 			.insert(schema.aiProviderLogs)
 			.values({ provider: 'groq', model: 'test-model', requestType: 'daily_chat' });
 	});
+	afterEach(() => vi.unstubAllEnvs());
 	afterAll(async () => {
 		await db.delete(schema.users);
 		await db.delete(schema.aiProviderLogs);
@@ -61,10 +67,19 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 		}
 	});
 
+	it('does the same for the only user of an installation without accounts', async () => {
+		vi.stubEnv('MOONDAY_REQUIRE_LOGIN', 'false');
+		await db.delete(schema.users);
+		userId = await insertFullUser();
+		expect((await DELETE(apiEvent('DELETE', '/api/data', { everything: true }))).status).toBe(204);
+		for (const [table, rows] of Object.entries(await rowCounts())) {
+			expect([table, rows]).toEqual([table, 0]);
+		}
+	});
+
 	it("does not touch another user's data", async () => {
 		const other = await insertFullUser();
 		const before = await collectUserExport(other);
-		expect((await getLocalUser())?.id).toBe(userId);
 
 		await remove({ kinds: [...DELETABLE] });
 		await remove({ everything: true });
@@ -100,11 +115,13 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 			const { memories } = await collectUserExport(userId);
 			expect(memories.map(({ title }) => title)).toContain('Tomatoes');
 		}
-		if (kind === 'profile') expect((await getLocalUser())?.displayName).toBe('Local User');
+		if (kind === 'profile') {
+			expect((await db.select().from(schema.users))[0].displayName).toBe('Local User');
+		}
 	});
 
 	it('counts what is stored and names services without revealing anything', async () => {
-		const response = await GET(apiEvent('GET', '/api/data'));
+		const response = await GET(await event('GET'));
 		const report = (await response.json()) as PrivacyReport;
 		expect(report).toMatchObject({
 			stored: {
@@ -121,7 +138,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 		expect(JSON.stringify(report)).not.toMatch(/Mira|Harvest|key|http/i);
 
 		await remove({ kinds: [...DELETABLE] });
-		const empty = (await (await GET(apiEvent('GET', '/api/data'))).json()) as PrivacyReport;
+		const empty = (await (await GET(await event('GET'))).json()) as PrivacyReport;
 		expect(Object.values(empty.stored)).toEqual(Array(6).fill({ count: 0, since: null }));
 		expect(empty.hasProfile).toBe(false);
 	});

@@ -96,7 +96,7 @@ Runtime startup still never applies migrations to a Postgres database. The one e
 because the instance is a per-developer local file or memory with no deployment boundary; set
 `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out.
 
-Tables in `schema.ts`: `users`, `user_profiles`, `character_profiles`, `conversations`, `messages`,
+Tables in `schema.ts`: `users`, `accounts`, `sessions`, `user_profiles`, `character_profiles`, `conversations`, `messages`,
 `mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `ai_provider_logs`.
 
 Migrations live in `src/lib/server/db/migrations/` (the `out` path in `drizzle.config.ts`). Change
@@ -128,6 +128,13 @@ size, Zod validation, the current user and the `{ error: { code, message } }` sh
 receives validated input and throws `ApiError` to refuse. `src/tests/api.contract.test.ts` runs against
 every route, so a new one is covered without adding it anywhere. By-ID queries take the user ID first.
 
+### Signing in
+
+Off by default; `MOONDAY_REQUIRE_LOGIN=true` turns it on (ADR 0012). `src/hooks.server.ts` resolves the
+session into `event.locals.session` and turns everyone else away; `src/lib/server/auth/` has passwords,
+sessions and throttling. Handlers use the `user` that `userRoute` passes in, never a global. `requireOwner`
+guards account management. The terminal client uses `localOwner()`. `bun run account` manages accounts.
+
 ### Server modules
 
 Each of these is small and single-purpose; the directory names are broader than their contents:
@@ -153,8 +160,9 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 `speechSynthesis.ts`), `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
-Routes: `/`, `/chat`, `/journal`, `/memories`, `/privacy`, `/settings`, with endpoints under `src/routes/api/`.
-Only `/settings` has a server `load`; every other route fetches from the client after mount.
+Routes: `/`, `/chat`, `/journal`, `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
+Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for the `(app)` layout (who is
+signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never
 `fetch` directly. Conversations, messages, memories and check-ins are never cached in the browser.

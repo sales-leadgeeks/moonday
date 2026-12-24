@@ -9,11 +9,14 @@ import {
 	jsonb,
 	customType,
 	index,
-	unique
+	unique,
+	uniqueIndex
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { vector } from 'drizzle-orm/pg-core';
 import { encrypt, decryptOrPlaceholder } from './encryption';
 import type { UserPreferences } from '../../settings/preferences';
+import type { AccountRole } from '../../types/account';
 
 /**
  * Personal free text. Every column that can hold something the user wrote, or something written about
@@ -40,6 +43,49 @@ export const users = pgTable('users', {
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at').defaultNow().notNull()
 });
+
+/**
+ * How a user signs in, when this installation asks for that. Without it (the default on a personal
+ * machine) the table is empty and everything belongs to the one local user.
+ */
+export const accounts = pgTable(
+	'accounts',
+	{
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.primaryKey(),
+		/** Lower case. Readable, because signing in has to look it up. */
+		username: text('username').notNull().unique(),
+		role: text('role').$type<AccountRole>().notNull(),
+		passwordHash: text('password_hash').notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [
+		uniqueIndex('accounts_one_owner_idx')
+			.on(table.role)
+			.where(sql`${table.role} = 'owner'`)
+	]
+);
+
+/** A browser that is signed in. Only a hash of its token is stored, so a copy of the database opens nothing. */
+export const sessions = pgTable(
+	'sessions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		tokenHash: text('token_hash').notNull().unique(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		lastUsedAt: timestamp('last_used_at').defaultNow().notNull(),
+		expiresAt: timestamp('expires_at').notNull()
+	},
+	(table) => [
+		index('sessions_user_idx').on(table.userId),
+		index('sessions_expires_idx').on(table.expiresAt)
+	]
+);
 
 export const userProfiles = pgTable('user_profiles', {
 	id: uuid('id')

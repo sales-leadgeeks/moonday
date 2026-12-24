@@ -22,6 +22,7 @@
 		"dev": "vite dev",
 		"setup": "bun scripts/setup.ts",
 		"moonday": "bun src/cli/moonday.ts",
+		"account": "bun src/cli/moonday.ts account",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",

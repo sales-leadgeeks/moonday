@@ -1,9 +1,10 @@
 import { building } from '$app/environment';
-import { error, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
+import { error, redirect, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
-import { errorResponse } from '$lib/server/http/errors';
+import { errorResponse, failureResponse } from '$lib/server/http/errors';
+import { logError } from '$lib/server/logging';
 import { applySecurityHeaders } from '$lib/server/security/headers';
 import { isTrustedRequest } from '$lib/server/security/same-origin';
 import {
@@ -31,6 +32,34 @@ export const init: ServerInit = async () => {
 function refuse(event: RequestEvent, code: string, message: string): Response {
 	if (event.route.id?.startsWith('/api/')) return errorResponse(403, code, message);
 	throw error(403, message);
+}
+
+/** What can be reached without signing in: signing in itself, and the health checks. */
+const PUBLIC_ROUTES = new Set(['/login', '/api/session', '/api/health/live', '/api/health/ready']);
+
+/**
+ * Finds out who is asking and, when people have to sign in, sends everyone else to the sign-in page.
+ * This comes after the loopback, host and origin checks and replaces none of them. It covers every
+ * route, so a new one is protected without doing anything for it.
+ */
+async function turnAwayStrangers(event: RequestEvent): Promise<Response | null> {
+	event.locals.session = null;
+	if (!getConfig().auth.required) return null;
+	const isApi = Boolean(event.route.id?.startsWith('/api/'));
+	try {
+		// Imported here for the same reason as in `init`: the database opens there first.
+		const { resolveSession } = await import('$lib/server/auth/sessions');
+		event.locals.session = await resolveSession(event);
+	} catch (failure) {
+		if (PUBLIC_ROUTES.has(event.route.id ?? '')) return null;
+		if (isApi) return failureResponse(failure, { operation: 'session.resolve', event });
+		logError('session.resolve_failed', failure, { operation: 'resolve' });
+		throw error(503, 'MOONDAY cannot reach its database right now. Please try again in a moment.');
+	}
+	if (event.locals.session || PUBLIC_ROUTES.has(event.route.id ?? '')) return null;
+	if (isApi) return errorResponse(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+	const { pathname, search } = event.url;
+	throw redirect(303, `/login?${new URLSearchParams({ next: pathname + search })}`);
 }
 
 /** Who may talk to this server at all, before any route sees the request. */
@@ -66,7 +95,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const response = await resolve(event);
+	const response = (await turnAwayStrangers(event)) ?? (await resolve(event));
 	applySecurityHeaders(response, ORIGIN);
 	return response;
 };

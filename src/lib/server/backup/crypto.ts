@@ -1,5 +1,6 @@
-import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { deriveKey, SCRYPT_COST } from '../security/scrypt';
 
 /**
  * A backup protected by a passphrase, independent of `ENCRYPTION_KEY`, so it can be restored on another
@@ -7,9 +8,6 @@ import { z } from 'zod';
  * AES-256-GCM hides the content and notices any change to it.
  */
 const KIND = 'encrypted-backup';
-const COST = { N: 2 ** 17, r: 8, p: 1 } as const;
-/** Enough memory for the most expensive parameters a file may ask for. */
-const MAX_MEMORY = 300 * 1024 * 1024;
 
 const base64 = z.string().regex(/^[A-Za-z0-9+/]*={0,2}$/);
 const envelopeSchema = z.object({
@@ -39,30 +37,17 @@ export class WrongPassphraseError extends Error {
 	}
 }
 
-function deriveKey(
-	passphrase: string,
-	salt: Buffer,
-	{ N, r, p }: { N: number; r: number; p: number }
-): Promise<Buffer> {
-	return new Promise((resolve, reject) => {
-		// NFKC, so the same passphrase typed on another keyboard gives the same key.
-		scrypt(passphrase.normalize('NFKC'), salt, 32, { N, r, p, maxmem: MAX_MEMORY }, (error, key) =>
-			error ? reject(error) : resolve(key)
-		);
-	});
-}
-
 export function isEncryptedBackup(file: unknown): boolean {
 	return (file as { app?: { kind?: unknown } } | null)?.app?.kind === KIND;
 }
 
 export async function encryptBackup(content: string, passphrase: string): Promise<EncryptedBackup> {
 	const [salt, iv] = [randomBytes(16), randomBytes(12)];
-	const cipher = createCipheriv('aes-256-gcm', await deriveKey(passphrase, salt, COST), iv);
+	const cipher = createCipheriv('aes-256-gcm', await deriveKey(passphrase, salt, SCRYPT_COST), iv);
 	const data = Buffer.concat([cipher.update(content, 'utf8'), cipher.final()]);
 	return {
 		app: { name: 'MOONDAY', kind: KIND, version: 1 },
-		kdf: { name: 'scrypt', ...COST, salt: salt.toString('base64') },
+		kdf: { name: 'scrypt', ...SCRYPT_COST, salt: salt.toString('base64') },
 		cipher: {
 			name: 'aes-256-gcm',
 			iv: iv.toString('base64'),

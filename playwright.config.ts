@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { OWNER_PASSWORD, SIGN_IN_BASE_URL } from './e2e/helpers/sign-in-server';
 
 const playwrightPort = process.env.PLAYWRIGHT_PORT || '5180';
 const playwrightBaseUrl = `http://127.0.0.1:${playwrightPort}`;
+
+const signInDatabase = `.pglite/e2e-sign-in-${new URL(SIGN_IN_BASE_URL).port}`;
 
 const DELETES_DATA = /privacy\.spec\.ts$/;
 
@@ -56,20 +59,36 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] }
 		}
 	],
-	webServer: {
-		// The built server, so specs exercise what is shipped. `bun run test:e2e` builds it first.
-		command: 'bun run start',
-		url: playwrightBaseUrl,
-		// Local runs default to their own PGlite directory so e2e never touches .pglite/dev;
-		// CI passes its Postgres URL through the environment. With reuseExistingServer, a dev
-		// server already running on the port is reused with whatever database it opened.
-		reuseExistingServer: !process.env.CI,
-		env: {
-			DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e',
-			PORT: playwrightPort,
-			// Scripted replies: specs that reach the real chat path need no key and no network.
-			MOONDAY_FAKE_AI: '1'
+	webServer: [
+		{
+			// The built server, so specs exercise what is shipped. `bun run test:e2e` builds it first.
+			command: 'bun run start',
+			url: playwrightBaseUrl,
+			// Local runs default to their own PGlite directory so e2e never touches .pglite/dev;
+			// CI passes its Postgres URL through the environment. With reuseExistingServer, a dev
+			// server already running on the port is reused with whatever database it opened.
+			reuseExistingServer: !process.env.CI,
+			env: {
+				DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e',
+				PORT: playwrightPort,
+				// Scripted replies: specs that reach the real chat path need no key and no network.
+				MOONDAY_FAKE_AI: '1'
+			},
+			timeout: 120000
 		},
-		timeout: 120000
-	}
+		{
+			// A second installation that asks people to sign in, always from scratch.
+			command: `rm -rf ${signInDatabase} ${signInDatabase}.lock && echo "$OWNER_PASSWORD" | bun run account password owner && bun run start`,
+			url: `${SIGN_IN_BASE_URL}/api/health/live`,
+			reuseExistingServer: false,
+			env: {
+				DATABASE_URL: `pglite:./${signInDatabase}`,
+				PORT: new URL(SIGN_IN_BASE_URL).port,
+				OWNER_PASSWORD,
+				MOONDAY_REQUIRE_LOGIN: 'true',
+				MOONDAY_FAKE_AI: '1'
+			},
+			timeout: 120000
+		}
+	]
 });

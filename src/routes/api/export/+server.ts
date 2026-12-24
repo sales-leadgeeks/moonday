@@ -1,3 +1,4 @@
+import type { RequestEvent } from '@sveltejs/kit';
 import { z } from 'zod';
 import { existingUser } from '$lib/server/auth/current-user';
 import { ApiError, apiRoute } from '$lib/server/http';
@@ -33,9 +34,9 @@ const querySchema = z.object({
 
 const failure = { code: 'EXPORT_FAILED', message: 'The export could not be created.' };
 
-async function collect(): Promise<UserBackup> {
+async function collect(event: RequestEvent): Promise<UserBackup> {
 	// Reading never creates a user: an empty installation has nothing to export.
-	const user = await existingUser();
+	const user = await existingUser(event);
 	if (!user) throw new ApiError(404, 'NOTHING_TO_EXPORT', 'There is no data to export yet.');
 
 	const data = await collectUserExport(user.id);
@@ -66,7 +67,7 @@ export const GET = apiRoute(
 		if (!isSameOriginFetch(event.request.headers)) {
 			throw new ApiError(403, 'CROSS_SITE_REQUEST', 'Cross-site requests are not allowed.');
 		}
-		const data = await collect();
+		const data = await collect(event);
 		const body = format === 'json' ? JSON.stringify(data, null, 2) : renderExportMarkdown(data);
 		const { contentType, extension } = FORMATS[format];
 		return download(body, contentType, `moonday-export-${dayOf(data)}.${extension}`);
@@ -88,8 +89,8 @@ export const POST = apiRoute(
 		}),
 		failure
 	},
-	async ({ body: { passphrase } }) => {
-		const data = await collect();
+	async ({ event, body: { passphrase } }) => {
+		const data = await collect(event);
 		const encrypted = await encryptBackup(JSON.stringify(data), passphrase);
 		return download(
 			JSON.stringify(encrypted),

@@ -2,7 +2,7 @@
 	import { describeError } from '$lib/api/client';
 	import { downloadEncryptedBackup } from '$lib/settings/backup';
 	import { MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
-	import PassphraseField from './PassphraseField.svelte';
+	import PasswordField from '$lib/components/PasswordField.svelte';
 
 	let passphrase = $state('');
 	let isWorking = $state(false);
@@ -36,7 +36,7 @@
 </script>
 
 <form onsubmit={download} class="space-y-3">
-	<PassphraseField
+	<PasswordField
 		bind:value={passphrase}
 		label="Passphrase for an encrypted backup"
 		hint="Keep it somewhere safe. Without it nobody can open the backup, MOONDAY included."

@@ -9,7 +9,7 @@
 		value?: string;
 		label: string;
 		hint?: string;
-		autocomplete?: 'off' | 'new-password';
+		autocomplete?: 'off' | 'new-password' | 'current-password';
 		disabled?: boolean;
 	}>();
 

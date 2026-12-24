@@ -24,6 +24,16 @@ export function isAbortError(error: unknown): boolean {
 	return error instanceof Error && error.name === 'AbortError';
 }
 
+/**
+ * The session ended while a page was open. Its content belongs to somebody who is no longer signed in,
+ * so the whole page goes, not just this request.
+ */
+function goToSignIn() {
+	if (typeof window === 'undefined' || window.location.pathname === '/login') return;
+	const { pathname, search } = window.location;
+	window.location.assign(`/login?${new URLSearchParams({ next: pathname + search })}`);
+}
+
 async function errorFrom(response: Response): Promise<ApiRequestError> {
 	let code = `HTTP_${response.status}`;
 	let message = `MOONDAY could not complete this request (HTTP ${response.status}).`;
@@ -34,6 +44,7 @@ async function errorFrom(response: Response): Promise<ApiRequestError> {
 	} catch {
 		// Not the API's own error, such as a proxy page: the status has to do.
 	}
+	if (code === 'SIGN_IN_REQUIRED') goToSignIn();
 	return new ApiRequestError(code, message, response.status);
 }
 

@@ -5,14 +5,14 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 2 (Privacy, security and data ownership). Phases 0 and 1 are complete.
+- Phase: 3 (Accounts and isolation). Phases 0 to 2 are complete.
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-Phase 2 review by an independent agent, then 3.1 local accounts.
+fix the findings of the independent review of Phase 2, then 3.3.
 
 ## Environment notes
 
@@ -130,8 +130,13 @@ Phase 2 review by an independent agent, then 3.1 local accounts.
 
 ### Phase 3: Accounts and isolation
 
-- [ ] 3.1 Accounts and sessions schema, password hashing, owner CLI
-- [ ] 3.2 Login, logout, logout everywhere, throttling, session rotation
+- [x] 3.1 Accounts and sessions schema, password hashing, owner CLI (ADR 0012, migration 0015)
+  - `bun run account password` sets or resets the owner's password and, the first time, makes the existing
+    user the owner. Tried by hand on a real terminal and through a pipe.
+- [x] 3.2 Login, logout, logout everywhere, throttling, session rotation
+  - Off by default; a mistyped `MOONDAY_REQUIRE_LOGIN` stops the server instead of leaving it open.
+  - The hook test walks every page and endpoint, so a new one cannot be left open by accident.
+  - `e2e/sign-in.spec.ts` runs two people against a second server; other tabs follow a sign-out.
 - [ ] 3.3 Every query scoped by user, two-user isolation tests
 - [ ] 3.4 Runbook upgrade steps, staging configuration unchanged
 

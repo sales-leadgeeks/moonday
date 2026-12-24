@@ -1,6 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, getTableColumns, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../client';
-import { users } from '../schema';
+import { accounts, users } from '../schema';
 
 export type User = typeof users.$inferSelect;
 
@@ -18,14 +18,17 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 /**
- * The installation's own user: the oldest row, so the answer never depends on physical row order.
+ * The installation's own user: the owner once there are accounts, otherwise the oldest user. A member is
+ * never taken for them, even if the owner has started over and is now the newest.
  * Returns `null` before first use.
  */
 export async function getLocalUser(): Promise<User | null> {
 	const [user] = await db
-		.select()
+		.select(getTableColumns(users))
 		.from(users)
-		.orderBy(asc(users.createdAt), asc(users.id))
+		.leftJoin(accounts, eq(accounts.userId, users.id))
+		.where(or(isNull(accounts.role), eq(accounts.role, 'owner')))
+		.orderBy(sql`${accounts.role} is null`, asc(users.createdAt), asc(users.id))
 		.limit(1);
 	return user ?? null;
 }

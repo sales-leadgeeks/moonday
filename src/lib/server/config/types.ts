@@ -26,6 +26,10 @@ export type MoondayConfig = {
 		vectorSearch: boolean;
 		voice: boolean;
 	};
+	auth: {
+		/** Everyone signs in. Off by default: on a personal machine the local user is the only one. */
+		required: boolean;
+	};
 	/** Non-secret configuration migrations or normalization notices. */
 	warnings: string[];
 };

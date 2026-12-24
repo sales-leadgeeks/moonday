@@ -13,6 +13,10 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { PrivacyReport } from '$lib/types/privacy';
 
+	let { data } = $props();
+	/** A member's account goes with their data; the owner keeps the way in. */
+	const isMember = $derived(data.account?.role === 'member');
+
 	let report = $state.raw<PrivacyReport | null>(null);
 	let loadError = $state<string | null>(null);
 	let deleteOpen = $state(false);
@@ -182,8 +186,10 @@
 		<div class="space-y-1">
 			<h2 class="text-base font-bold text-soft-red">Delete everything</h2>
 			<p class="text-sm text-slate-gray">
-				All of the above, the provider statistics and this browser’s settings. MOONDAY starts over
-				as if you had never met. Backups you downloaded are yours to delete.
+				{isMember
+					? 'All of the above, this browser’s settings and your account. You can only sign in again if the owner makes you a new one.'
+					: 'All of the above and this browser’s settings. MOONDAY starts over as if you had never met.'}
+				Backups you downloaded are yours to delete.
 			</p>
 		</div>
 		<button
@@ -199,7 +205,9 @@
 <Dialog
 	bind:open={deleteOpen}
 	title="Delete everything MOONDAY knows about you?"
-	description="Conversations, memories, check-ins, reflections, your profile and this browser’s settings. It cannot be undone, except from a backup you have downloaded."
+	description="Conversations, memories, check-ins, reflections, your profile{isMember
+		? ', your account'
+		: ''} and this browser’s settings. It cannot be undone, except from a backup you have downloaded."
 	variant="destructive"
 	confirmLabel="Delete everything"
 	onconfirm={deleteEverything}
