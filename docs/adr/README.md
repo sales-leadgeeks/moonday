@@ -27,6 +27,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0012](0012-optional-local-accounts.md)             | Optional local accounts, off by default                           |
 | [0013](0013-memory-changes-proposed-never-made.md)  | Memory changes are proposed, never made                           |
 | [0014](0014-characters-are-a-manner-of-speaking.md) | Characters are a manner of speaking                               |
+| [0015](0015-local-models-and-local-only.md)         | A local model, and a mode in which nothing leaves                 |
 
 ## Creating an ADR
 

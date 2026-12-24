@@ -9,6 +9,7 @@
 		onTranscript?: (text: string) => void;
 	}>();
 
+	const isAvailable = $derived(voiceStore.isSupported && settingsStore.offer.dictation);
 	let unsupportedDialogOpen = $state(false);
 
 	// Set up the voice store listener callback hooks when initialized
@@ -44,19 +45,23 @@
 	<button
 		type="button"
 		onclick={handleVoiceClick}
-		disabled={!voiceStore.isSupported || voiceStore.isTranscribing}
-		class="relative flex items-center justify-center h-11 w-11 md:h-10 md:w-10 rounded-full transition-all duration-300 {!voiceStore.isSupported
+		disabled={!isAvailable || voiceStore.isTranscribing}
+		class="relative flex items-center justify-center h-11 w-11 md:h-10 md:w-10 rounded-full transition-all duration-300 {!isAvailable
 			? 'bg-soft-dark-blue/50 text-slate-gray/40 cursor-not-allowed opacity-50'
 			: voiceStore.isListening
 				? 'bg-cyan-glow text-deep-navy shadow-cyan-glow cursor-pointer'
 				: 'bg-soft-dark-blue text-slate-gray hover:bg-slate-gray/10 hover:text-pale-silver cursor-pointer'}"
 		title={!voiceStore.isSupported
 			? 'Microphone recording is not supported in this browser'
-			: voiceStore.isTranscribing
-				? 'Transcribing your recording…'
-				: voiceStore.isListening
-					? 'Listening… tap to stop'
-					: 'Tap to start dictation'}
+			: !settingsStore.offer.dictation
+				? settingsStore.offer.localOnly
+					? 'MOONDAY stays on this machine, so it cannot turn speech into text'
+					: 'Dictation is not set up here'
+				: voiceStore.isTranscribing
+					? 'Transcribing your recording…'
+					: voiceStore.isListening
+						? 'Listening… tap to stop'
+						: 'Tap to start dictation'}
 		aria-label={voiceStore.isListening ? 'Stop voice dictation' : 'Start voice dictation'}
 	>
 		<!-- Pulsing background shadow -->

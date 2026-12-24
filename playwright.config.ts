@@ -1,10 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { LOCAL_ONLY_BASE_URL, OLLAMA_PORT } from './e2e/helpers/local-only-server';
 import { OWNER_PASSWORD, SIGN_IN_BASE_URL } from './e2e/helpers/sign-in-server';
 
 const playwrightPort = process.env.PLAYWRIGHT_PORT || '5180';
 const playwrightBaseUrl = `http://127.0.0.1:${playwrightPort}`;
 
 const signInDatabase = `.pglite/e2e-sign-in-${new URL(SIGN_IN_BASE_URL).port}`;
+
+const localOnlyDatabase = `.pglite/e2e-local-only-${new URL(LOCAL_ONLY_BASE_URL).port}`;
 
 const DELETES_DATA = /privacy\.spec\.ts$/;
 
@@ -87,6 +90,30 @@ export default defineConfig({
 				OWNER_PASSWORD,
 				MOONDAY_REQUIRE_LOGIN: 'true',
 				MOONDAY_FAKE_AI: '1'
+			},
+			timeout: 120000
+		},
+		{
+			command: `bun e2e/helpers/ollama.ts ${OLLAMA_PORT}`,
+			url: `http://127.0.0.1:${OLLAMA_PORT}/api/tags`,
+			reuseExistingServer: false,
+			timeout: 30000
+		},
+		{
+			// A third one that keeps everything here. Its replies are not scripted inside MOONDAY: they come over
+			// HTTP from the stand-in for Ollama above.
+			command: `rm -rf ${localOnlyDatabase} ${localOnlyDatabase}.lock && bun run start`,
+			url: `${LOCAL_ONLY_BASE_URL}/api/health/live`,
+			reuseExistingServer: false,
+			env: {
+				DATABASE_URL: `pglite:./${localOnlyDatabase}`,
+				PORT: new URL(LOCAL_ONLY_BASE_URL).port,
+				MOONDAY_LOCAL_ONLY: 'true',
+				MOONDAY_FAKE_AI: '',
+				OLLAMA_BASE_URL: `http://127.0.0.1:${OLLAMA_PORT}`,
+				OLLAMA_MODEL: 'moon-local',
+				NO_PROXY: '127.0.0.1',
+				no_proxy: '127.0.0.1'
 			},
 			timeout: 120000
 		}

@@ -5,6 +5,7 @@
 	import { BUILTIN_CHARACTERS } from '$lib/characters/builtin';
 	import { CHARACTER_LIMITS, type Trait } from '$lib/characters/types';
 	import { characterStore, type CharacterDraft } from '$lib/stores/character.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
 	/** Makes or changes one of the user's own characters, and lets them hear it before they decide. */
@@ -64,7 +65,12 @@
 			const answer = await apiJson<{ reply: string }>('/api/characters/preview', {
 				method: 'POST',
 				// It may not have a name yet.
-				body: { ...draft, name: draft.name.trim() || 'Unnamed', message: sample }
+				body: {
+					...draft,
+					name: draft.name.trim() || 'Unnamed',
+					message: sample,
+					provider: settingsStore.provider
+				}
 			});
 			reply = answer.reply;
 		} catch (reason) {

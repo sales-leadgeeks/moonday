@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { aiRouter } from '../ai/router';
+import type { AIProviderName } from '../ai/types';
 import { db } from '../db/client';
 import { getConversation, type Conversation, type Message } from '../db/queries/conversations';
 import { getMessagesSince } from '../db/queries/messages';
@@ -33,11 +34,14 @@ const transcript = (records: readonly Message[]) =>
 		.map(({ role, content }) => `${role === 'assistant' ? 'MOONDAY' : 'User'}: ${content}`)
 		.join('\n');
 
+/** `provider` is set when the words must stay with one of them. */
+type AskOptions = { signal?: AbortSignal; provider?: AIProviderName };
+
 async function askForRecap(
 	task: string,
 	earlier: string | null,
 	records: readonly Message[],
-	signal?: AbortSignal
+	{ signal, provider }: AskOptions = {}
 ): Promise<string> {
 	const { content } = await aiRouter.generateChat('conversation_summary', {
 		messages: [
@@ -59,6 +63,7 @@ async function askForRecap(
 		],
 		temperature: 0.2,
 		maxTokens: 500,
+		provider,
 		signal
 	});
 	if (!content.trim()) throw new Error('The recap came back empty.');
@@ -103,7 +108,11 @@ async function storeRecap(before: Conversation, summary: string, through: Messag
 const inProgress = new Set<string>();
 
 /** Moves the recap forward when the messages after it have become too many. */
-export async function condenseConversation(userId: string, conversationId: string): Promise<void> {
+export async function condenseConversation(
+	userId: string,
+	conversationId: string,
+	provider?: AIProviderName
+): Promise<void> {
 	if (inProgress.has(conversationId)) return;
 	inProgress.add(conversationId);
 	try {
@@ -126,7 +135,8 @@ export async function condenseConversation(userId: string, conversationId: strin
 			recap = await askForRecap(
 				'Work the new messages into the recap. At most 200 words in all.',
 				earlier,
-				fitWindow(older, budget * 2)
+				fitWindow(older, budget * 2),
+				{ provider }
 			);
 		} catch {
 			logWarn('conversation.recap_unavailable', { operation: 'condense' });
@@ -146,7 +156,7 @@ export async function condenseConversation(userId: string, conversationId: strin
  */
 export async function recapConversation(
 	conversation: Conversation,
-	signal?: AbortSignal
+	options: AskOptions = {}
 ): Promise<string | null> {
 	const covered = conversation.summaryThroughMessageId;
 	const earlier = covered ? conversation.summary : null;
@@ -157,10 +167,10 @@ export async function recapConversation(
 			'Write a short recap of the whole conversation for the user to read, in four sentences at most. Address them as "you".',
 			earlier,
 			fitWindow(open, historyBudget() * 2),
-			signal
+			options
 		);
 	} catch (error) {
-		if (signal?.aborted) throw error;
+		if (options.signal?.aborted) throw error;
 		logWarn('conversation.recap_unavailable', { operation: 'recap' });
 		return recapInOwnWords(earlier, open);
 	}

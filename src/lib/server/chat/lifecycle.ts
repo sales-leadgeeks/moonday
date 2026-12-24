@@ -216,7 +216,8 @@ export async function generateAndPersistConversationTitle(
 	conversationId: string,
 	userMessage: string,
 	assistantMessage: string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	provider?: AIProviderName
 ) {
 	throwIfCancelled(signal);
 	const fallbackTitle = conversationTitleFromMessage(userMessage);
@@ -235,6 +236,7 @@ export async function generateAndPersistConversationTitle(
 			stream: false,
 			temperature: 0.2,
 			maxTokens: 32,
+			provider,
 			signal
 		});
 		throwIfCancelled(signal);

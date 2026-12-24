@@ -16,6 +16,26 @@ describe('framework-neutral Moonday configuration', () => {
 		expect(config.ai.providers.groq.model).toBe(DEFAULT_AI_MODEL);
 	});
 
+	it('turns Ollama on when it is asked for, and only then', () => {
+		const ollama = (source: Record<string, string>) => loadConfig(source).ai.providers.ollama;
+		expect(ollama({}).enabled).toBe(false);
+		expect(ollama({ OLLAMA_MODEL: 'gemma3:4b' })).toMatchObject({
+			enabled: true,
+			model: 'gemma3:4b',
+			baseUrl: 'http://127.0.0.1:11434'
+		});
+		const chosen = loadConfig({ DEFAULT_AI_PROVIDER: 'ollama', OLLAMA_MODEL: 'gemma3:4b' });
+		expect(chosen.ai).toMatchObject({ defaultProvider: 'ollama', defaultModel: 'gemma3:4b' });
+		expect(chosen.localOnly).toBe(false);
+	});
+
+	it('warns when a local model would lose its instructions', () => {
+		const warnings = (tokens: string) =>
+			loadConfig({ OLLAMA_MODEL: 'gemma3:4b', MOONDAY_HISTORY_TOKENS: tokens }).warnings;
+		expect(warnings('4096')).toEqual([]);
+		expect(warnings('5000')).toEqual([expect.stringContaining('OLLAMA_CONTEXT_TOKENS')]);
+	});
+
 	it('keeps provider-specific models separate from the configured default model', () => {
 		const config = loadConfig({
 			DEFAULT_AI_PROVIDER: 'groq',
@@ -71,7 +91,7 @@ describe('framework-neutral Moonday configuration', () => {
 		expect(() => loadConfig({ DEFAULT_AI_PROVIDER: 'openai' })).toThrowError(
 			new MoondayConfigError(
 				'INVALID_DEFAULT_PROVIDER',
-				'DEFAULT_AI_PROVIDER="openai" is unsupported. Choose one of: deepseek, claude, groq, kiwi.'
+				'DEFAULT_AI_PROVIDER="openai" is unsupported. Choose one of: deepseek, claude, groq, kiwi, ollama.'
 			)
 		);
 	});

@@ -1,4 +1,5 @@
 import { aiRouter } from '../ai/router';
+import { sideTaskProvider } from '../ai/side-tasks';
 import type { AIProviderName, ChatMessage, GenerateChatResult } from '../ai/types';
 import type { ExecutionContext } from '../capabilities';
 import { getConfig } from '../config';
@@ -124,7 +125,12 @@ async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> 
 			limit: KNOWN_MEMORIES,
 			threshold: 0.35
 		});
-		return await extractMemories(userMessage, historyRecords, known);
+		return await extractMemories(
+			userMessage,
+			historyRecords,
+			known,
+			sideTaskProvider(turn.provider)
+		);
 	} catch (error) {
 		if (turn.signal?.aborted) throw error;
 		logError('chat.memory_extraction_failed', error, {
@@ -196,12 +202,18 @@ export async function* runPreparedTurn(
 		});
 
 		const conversationTitle = turn.shouldGenerateConversationTitle
-			? await generateAndPersistConversationTitle(conversationId, turn.userMessage, content, signal)
+			? await generateAndPersistConversationTitle(
+					conversationId,
+					turn.userMessage,
+					content,
+					signal,
+					sideTaskProvider(turn.provider)
+				)
 			: null;
 		throwIfCancelled(signal);
 		const pendingMemories = await suggestMemories(turn);
 		runInBackground('condense_conversation', () =>
-			condenseConversation(turn.userId, conversationId)
+			condenseConversation(turn.userId, conversationId, sideTaskProvider(turn.provider))
 		);
 
 		yield emit({

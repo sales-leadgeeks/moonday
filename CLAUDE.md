@@ -63,7 +63,8 @@ bun run tts:up / tts:up:gpu / tts:down / tts:logs   # Kokoro TTS
 ### AI provider routing
 
 `src/lib/server/ai/router.ts` maps a task type to a provider and model. Providers live in
-`src/lib/server/ai/providers/`: `claude`, `deepseek`, `groq`, `kiwi`.
+`src/lib/server/ai/providers/`: `claude`, `ollama`, and `deepseek`, `groq`, `kiwi` on the shared
+`openai-compatible.ts`.
 
 Task types: `daily_chat`, `memory_extract`, `reflection_deep`, `emotional_reason`, `fallback`.
 Defaults send `daily_chat` / `memory_extract` / `fallback` to the configured
@@ -73,7 +74,12 @@ when Claude is available, then use the explicit fallback order.
 
 `getProviderForTask()` overrides the configured provider when its API key is missing, falling back in
 the order `groq → kiwi → deepseek → claude`. This means the provider actually used at runtime often
-differs from the routing table, depending on which keys are set.
+differs from the routing table, depending on which keys are set. A local default (`ollama`) never falls back,
+and `sideTaskProvider()` keeps the jobs around a reply with it (ADR 0015).
+
+The server sends nothing except through `net/outbound.ts` (`outboundFetch`) and `net/public-fetch.ts`, where
+`MOONDAY_LOCAL_ONLY` is enforced; ESLint forbids `fetch`, `node:https` and the like elsewhere on the server.
+`describeAiOffer()` tells the browser what is set up; `settingsStore.provider` is only set when the user chose.
 
 ### Database
 
@@ -165,8 +171,7 @@ Each of these is small and single-purpose; the directory names are broader than 
 ### Client
 
 Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `character`, `chat`, `memory`,
-`mood`, `settings`, `ui`, `voice`. Also `src/lib/voice/` (`speechRecognition.ts`,
-`speechSynthesis.ts`), `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
+`mood`, `settings`, `ui`, `voice`. Also `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
 Routes: `/`, `/chat`, `/journal`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
@@ -213,12 +218,12 @@ Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs th
 
 `.env.example` is the reference. `DATABASE_URL` is required — `client.ts` throws without it. Provider
 keys are all optional individually, but the router needs at least one of `DEEPSEEK_API_KEY`,
-`ANTHROPIC_API_KEY`, `GROQ_API_KEY`, or `KIWI_API_KEY`. `ENCRYPTION_KEY`, `TAVILY_API_KEY`,
+`ANTHROPIC_API_KEY`, `GROQ_API_KEY`, or `KIWI_API_KEY`, or a local model in `OLLAMA_MODEL`. `ENCRYPTION_KEY`, `TAVILY_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `SEARXNG_BASE_URL`, and the `KOKORO_TTS_*` values gate optional features.
 
 ## Further reading
 
-`docs/local-postgres.md`, `docs/local-kokoro-tts.md`, `docs/product-backlog.md`,
+`docs/local-postgres.md`, `docs/local-ai.md`, `docs/local-kokoro-tts.md`, `docs/product-backlog.md`,
 `docs/thoughtful-co-viewer.md`.
 
 ## graphify

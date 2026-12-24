@@ -34,8 +34,57 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		// Everything the server sends goes through these two files, where MOONDAY_LOCAL_ONLY is enforced.
+		files: [
+			'src/lib/server/**/*.ts',
+			'src/routes/**/*.server.ts',
+			'src/routes/**/+server.ts',
+			'src/cli/**/*.ts',
+			'src/hooks.server.ts'
+		],
+		ignores: [
+			'src/lib/server/net/outbound.ts',
+			'src/lib/server/net/public-fetch.ts',
+			'**/*.test.ts'
+		],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{ name: 'fetch', message: 'Use outboundFetch from $lib/server/net/outbound.' },
+				{
+					name: 'WebSocket',
+					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+				}
+			],
+			'no-restricted-properties': [
+				'error',
+				{
+					object: 'globalThis',
+					property: 'fetch',
+					message: 'Use outboundFetch from $lib/server/net/outbound.'
+				},
+				{
+					object: 'Bun',
+					property: 'fetch',
+					message: 'Use outboundFetch from $lib/server/net/outbound.'
+				},
+				{
+					object: 'Bun',
+					property: 'connect',
+					message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+				}
+			],
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: ['node:http', 'node:https', 'node:http2', 'node:tls', 'node:dgram', 'undici'].map(
+						(name) => ({
+							name,
+							message: 'Nothing may leave this machine unseen; see net/outbound.ts.'
+						})
+					)
+				}
+			]
+		}
 	}
 );

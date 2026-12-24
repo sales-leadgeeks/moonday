@@ -1,0 +1,282 @@
+import {
+	assertToolRequestAllowed,
+	DEFAULT_CHAT_EXECUTION_CONTEXT,
+	type ExecutionContext
+} from '../../capabilities';
+import { getConfig, PROVIDER_API_KEY_ENV_KEYS, type MoondayConfig } from '../../config';
+import { addressesFromUser } from '../../prompts/untrusted';
+import { executeTool, searchToolsSpecification } from '../../tools/browser';
+import {
+	createProviderConfigError,
+	createProviderError,
+	fetchProvider,
+	providerErrorFromResponse,
+	providerLabel
+} from '../errors';
+import type {
+	AIProvider,
+	AIProviderName,
+	ChatMessage,
+	ChatStreamChunk,
+	GenerateChatOptions,
+	GenerateChatResult
+} from '../types';
+
+type ToolCall = { id: string; type?: string; function: { name: string; arguments: string } };
+
+type CompletionChunk = {
+	choices?: Array<{
+		message?: { role?: string; content?: string | null; tool_calls?: ToolCall[] };
+		delta?: { content?: string | null };
+		finish_reason?: string;
+	}>;
+	usage?: { prompt_tokens?: number; completion_tokens?: number };
+};
+
+type Usage = { inputTokens?: number; outputTokens?: number };
+
+/** Tokens add up over the requests of one reply. A service that does not count leaves them unknown. */
+function addUsage(total: Usage, usage: CompletionChunk['usage']) {
+	if (!usage) return;
+	total.inputTokens = (total.inputTokens ?? 0) + (usage.prompt_tokens ?? 0);
+	total.outputTokens = (total.outputTokens ?? 0) + (usage.completion_tokens ?? 0);
+}
+
+/** Reads a stream line by line, whatever pieces it arrives in, and lets go of it when nobody reads on. */
+export async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+	const reader = body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = '';
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			buffer += decoder.decode(value, { stream: true });
+			const lines = buffer.split(/\r?\n/);
+			buffer = lines.pop() ?? '';
+			for (const line of lines) if (line.trim()) yield line.trim();
+		}
+		if (buffer.trim()) yield buffer.trim();
+	} finally {
+		// The service may already have closed the stream.
+		await reader.cancel().catch(() => {});
+		reader.releaseLock();
+	}
+}
+
+function parse(json: string): CompletionChunk | null {
+	try {
+		return JSON.parse(json) as CompletionChunk;
+	} catch {
+		// Not every line is for us.
+		return null;
+	}
+}
+
+/**
+ * A service that speaks the OpenAI chat completions protocol. What differs between them is their name and
+ * address, how they take media, and how they search the web.
+ */
+export abstract class OpenAICompatibleProvider implements AIProvider {
+	abstract readonly name: AIProviderName;
+	/** Whether web research goes through the tools of `tools/browser.ts`. */
+	protected readonly usesSearchTools: boolean = false;
+
+	constructor(protected readonly config: MoondayConfig = getConfig()) {}
+
+	/** Fields that only this service knows. */
+	protected extraFields(options: GenerateChatOptions): Record<string, unknown> {
+		void options;
+		return {};
+	}
+
+	/** A message the way this service takes it. Media goes only where it is understood. */
+	protected toRequestMessage(message: ChatMessage): Record<string, unknown> {
+		const { role, content, name, tool_call_id, tool_calls } = message;
+		return { role, content, name, tool_call_id, tool_calls };
+	}
+
+	generateChat(
+		options: GenerateChatOptions & { stream: true }
+	): Promise<AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown>>;
+	generateChat(options: GenerateChatOptions & { stream?: false }): Promise<GenerateChatResult>;
+	generateChat(
+		options: GenerateChatOptions
+	): Promise<GenerateChatResult | AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown>>;
+	async generateChat(
+		options: GenerateChatOptions
+	): Promise<GenerateChatResult | AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown>> {
+		if (options.enableWebSearch) {
+			assertToolRequestAllowed(options.executionContext ?? DEFAULT_CHAT_EXECUTION_CONTEXT, {
+				requiredCapabilities: ['browser']
+			});
+		}
+		const startedAt = Date.now();
+		const model = options.model || this.config.ai.providers[this.name].model;
+		const usage: Usage = {};
+		const finish = (content: string): GenerateChatResult => ({
+			content,
+			provider: this.name,
+			model,
+			...usage,
+			latencyMs: Date.now() - startedAt
+		});
+
+		// With tools the first answer may be a request to search, so it is read as a whole.
+		if (options.enableWebSearch && this.usesSearchTools) {
+			const first = await this.request(options, model, options.messages, {
+				tools: searchToolsSpecification
+			});
+			const data = (await first.json()) as CompletionChunk;
+			addUsage(usage, data.usage);
+			const { message, finish_reason } = data.choices?.[0] ?? {};
+			const calls = finish_reason === 'tool_calls' ? (message?.tool_calls ?? []) : [];
+			const research = () => this.research(options, message?.content ?? '', calls);
+
+			if (options.stream) {
+				return calls.length > 0
+					? this.streamAfterResearch(options, model, research, usage, finish)
+					: this.streamWhole(message?.content ?? '', finish);
+			}
+			if (calls.length === 0) return finish(message?.content ?? '');
+			const second = await this.request(options, model, await research());
+			return finish(await this.readWhole(second, usage, options));
+		}
+
+		if (options.stream) {
+			const response = await this.request(options, model, options.messages, { stream: true });
+			return this.readStream(this.bodyOf(response, model), usage, finish);
+		}
+		return finish(
+			await this.readWhole(await this.request(options, model, options.messages), usage, options)
+		);
+	}
+
+	private async request(
+		options: GenerateChatOptions,
+		model: string,
+		messages: ChatMessage[],
+		{ stream = false, tools }: { stream?: boolean; tools?: unknown } = {}
+	): Promise<Response> {
+		const { apiKey, baseUrl } = this.config.ai.providers[this.name];
+		if (!apiKey)
+			throw createProviderConfigError(this.name, PROVIDER_API_KEY_ENV_KEYS[this.name][0]);
+		const response = await fetchProvider(this.name, model, `${baseUrl}/chat/completions`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+			signal: options.signal,
+			body: JSON.stringify({
+				model,
+				messages: messages.map((message) => this.toRequestMessage(message)),
+				temperature: options.temperature ?? 0.7,
+				max_tokens: options.maxTokens ?? 2048,
+				...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
+				...(tools ? { tools } : {}),
+				...this.extraFields(options)
+			})
+		});
+		if (!response.ok) throw await providerErrorFromResponse(this.name, model, response);
+		return response;
+	}
+
+	private bodyOf(response: Response, model: string): ReadableStream<Uint8Array> {
+		if (response.body) return response.body;
+		throw createProviderError({
+			provider: this.name,
+			model,
+			status: 503,
+			category: 'provider_unavailable',
+			message: `${providerLabel(this.name)} returned a response without a readable stream.`
+		});
+	}
+
+	private async readWhole(
+		response: Response,
+		usage: Usage,
+		{ executionContext = DEFAULT_CHAT_EXECUTION_CONTEXT }: GenerateChatOptions
+	): Promise<string> {
+		const data = (await response.json()) as CompletionChunk;
+		addUsage(usage, data.usage);
+		const message = data.choices?.[0]?.message;
+		// No tool was offered with this request. One that is asked for all the same is refused, not run.
+		if (message?.tool_calls?.length) {
+			assertToolRequestAllowed(executionContext, { requiredCapabilities: ['browser'] });
+		}
+		return message?.content ?? '';
+	}
+
+	private async *readStream(
+		body: ReadableStream<Uint8Array>,
+		usage: Usage,
+		finish: (content: string) => GenerateChatResult
+	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
+		let content = '';
+		for await (const line of readLines(body)) {
+			if (!line.startsWith('data:') || line === 'data: [DONE]') continue;
+			const chunk = parse(line.slice(5));
+			const token = chunk?.choices?.[0]?.delta?.content;
+			if (token) {
+				content += token;
+				yield token;
+			}
+			addUsage(usage, chunk?.usage);
+		}
+		return finish(content);
+	}
+
+	/** An answer that came in one piece, passed on in words so that it reads like any other. */
+	private async *streamWhole(
+		content: string,
+		finish: (content: string) => GenerateChatResult
+	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
+		for (const word of content.match(/\S+\s*|\s+/g) ?? []) {
+			yield word;
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+		return finish(content);
+	}
+
+	private async *streamAfterResearch(
+		options: GenerateChatOptions,
+		model: string,
+		research: () => Promise<ChatMessage[]>,
+		usage: Usage,
+		finish: (content: string) => GenerateChatResult
+	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
+		yield { type: 'status', message: 'Cross-checking data on the web...' };
+		const response = await this.request(options, model, await research(), { stream: true });
+		return yield* this.readStream(this.bodyOf(response, model), usage, finish);
+	}
+
+	/** Runs the searches the model asked for. Returns the conversation with their results in it. */
+	private async research(
+		options: GenerateChatOptions,
+		content: string,
+		calls: ToolCall[]
+	): Promise<ChatMessage[]> {
+		const context: ExecutionContext = options.executionContext ?? DEFAULT_CHAT_EXECUTION_CONTEXT;
+		const messages: ChatMessage[] = [
+			...options.messages,
+			{ role: 'assistant', content, tool_calls: calls }
+		];
+		for (const { id, function: tool } of calls) {
+			assertToolRequestAllowed(context, {
+				requiredCapabilities: ['web_search', 'deep_read'].includes(tool.name) ? ['browser'] : []
+			});
+			let args: unknown;
+			try {
+				args = JSON.parse(tool.arguments);
+			} catch {
+				throw new Error('Invalid tool arguments returned by the provider.');
+			}
+			const result = await executeTool(
+				tool.name,
+				args,
+				context,
+				addressesFromUser(options.messages)
+			);
+			messages.push({ role: 'tool', tool_call_id: id, name: tool.name, content: result });
+		}
+		return messages;
+	}
+}

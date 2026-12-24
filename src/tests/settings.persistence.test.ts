@@ -17,8 +17,7 @@ describe('settings persistence', () => {
 
 	it('round-trips every field through serialize and parse', () => {
 		const custom: PersistedSettings = {
-			provider: 'claude',
-			model: 'some-model',
+			chosenProvider: 'claude',
 			responseLanguage: 'id',
 			voiceInputEnabled: false,
 			voiceOutputEnabled: false,
@@ -68,18 +67,25 @@ describe('settings persistence', () => {
 		expect(parsed.theme).toBe('dark');
 		expect(parsed.checkInRemindersEnabled).toBe(false);
 		expect(parsed.onboardingCompleted).toBe(false);
-		expect(parsed.provider).toBe('groq');
-		expect(parsed.model).toBe('m');
 		expect(parsed.responseLanguage).toBe('en');
 		expect(parsed.voiceRate).toBe(1.0);
 		expect(parsed.proactiveCheckInTime).toBe('evening');
 	});
 
+	it('keeps an earlier choice of provider, but not the one everybody was given', () => {
+		const saved = (value: object) => parseSettings(JSON.stringify(value)).chosenProvider;
+		expect(saved({ provider: 'claude' })).toBe('claude');
+		expect(saved({ provider: 'groq' })).toBeNull();
+		expect(saved({ provider: 'nope' })).toBeNull();
+		// Once it is a choice of its own, Groq can be chosen as well.
+		expect(saved({ chosenProvider: 'groq' })).toBe('groq');
+		expect(saved({ chosenProvider: null, provider: 'claude' })).toBeNull();
+	});
+
 	it('rejects invalid values per field', () => {
 		const parsed = parseSettings(
 			JSON.stringify({
-				provider: 'nope',
-				model: '',
+				chosenProvider: 'nope',
 				responseLanguage: 'fr',
 				voiceRate: 5,
 				voiceInputEnabled: 'yes',

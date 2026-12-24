@@ -139,8 +139,9 @@ describe('provider model health probes', () => {
 			fetch: fetchMock
 		});
 
-		expect(results).toHaveLength(4);
+		expect(results).toHaveLength(5);
 		expect(results.find((result) => result.provider === 'groq')?.status).toBe('available');
 		expect(results.find((result) => result.provider === 'kiwi')?.status).toBe('unsupported');
+		expect(results.find((result) => result.provider === 'ollama')?.status).toBe('not_configured');
 	});
 });

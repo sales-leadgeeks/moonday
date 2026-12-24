@@ -9,6 +9,7 @@ import {
 	PROVIDER_BASE_URL_ENV_KEYS,
 	PROVIDER_MODEL_ENV_KEYS
 } from './constants';
+import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import type { ConfigSource, MoondayConfig } from './types';
 import { getRuntimeEnvironment } from './runtime';
 import { redactSensitiveText } from '../security/redaction';
@@ -35,7 +36,8 @@ export type ConfigErrorCode =
 	| 'INVALID_DEFAULT_PROVIDER'
 	| 'INVALID_MODEL'
 	| 'FAKE_PROVIDER_FORBIDDEN'
-	| 'INVALID_REQUIRE_LOGIN';
+	| 'INVALID_REQUIRE_LOGIN'
+	| 'INVALID_LOCAL_ONLY';
 
 /** A local configuration error, distinct from a remote provider failure. */
 export class MoondayConfigError extends Error {
@@ -163,31 +165,36 @@ function fakeProviderEnabled(source: ConfigSource): boolean {
 }
 
 /**
- * `MOONDAY_REQUIRE_LOGIN` protects private data, so a value that is not understood stops the server
- * instead of quietly meaning "no".
+ * Reads a switch that protects private data. A value that is not understood stops the server instead of
+ * quietly meaning "no".
  */
-function loginRequired(source: ConfigSource): boolean {
-	const value = read(source, 'MOONDAY_REQUIRE_LOGIN')?.toLowerCase();
+function strictSwitch(
+	source: ConfigSource,
+	key: 'MOONDAY_REQUIRE_LOGIN' | 'MOONDAY_LOCAL_ONLY',
+	code: ConfigErrorCode
+): boolean {
+	const value = read(source, key)?.toLowerCase();
 	if (!value || ['0', 'false', 'no', 'off'].includes(value)) return false;
 	if (['1', 'true', 'yes', 'on'].includes(value)) return true;
-	throw new MoondayConfigError(
-		'INVALID_REQUIRE_LOGIN',
-		'MOONDAY_REQUIRE_LOGIN must be "true" or "false".'
-	);
+	throw new MoondayConfigError(code, `${key} must be "true" or "false".`);
 }
 
-const DEFAULT_HISTORY_TOKENS = 2_400;
-const HISTORY_TOKENS_RANGE = { min: 500, max: 100_000 } as const;
+const TOKEN_SETTINGS = {
+	MOONDAY_HISTORY_TOKENS: { fallback: 2_400, min: 500, max: 100_000 },
+	OLLAMA_CONTEXT_TOKENS: { fallback: 8_192, min: 2_048, max: 262_144 }
+} as const;
 
-function historyTokens(source: ConfigSource, warnings: string[]): number {
-	const value = read(source, 'MOONDAY_HISTORY_TOKENS');
-	if (!value) return DEFAULT_HISTORY_TOKENS;
-	const { min, max } = HISTORY_TOKENS_RANGE;
+function tokenSetting(
+	source: ConfigSource,
+	key: keyof typeof TOKEN_SETTINGS,
+	warnings: string[]
+): number {
+	const { fallback, min, max } = TOKEN_SETTINGS[key];
+	const value = read(source, key);
+	if (!value) return fallback;
 	if (/^\d+$/.test(value) && Number(value) >= min && Number(value) <= max) return Number(value);
-	warnings.push(
-		`MOONDAY_HISTORY_TOKENS must be a whole number from ${min} to ${max}; using ${DEFAULT_HISTORY_TOKENS}.`
-	);
-	return DEFAULT_HISTORY_TOKENS;
+	warnings.push(`${key} must be a whole number from ${min} to ${max}; using ${fallback}.`);
+	return fallback;
 }
 
 /**
@@ -206,10 +213,14 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 		);
 	}
 
-	const defaultProvider: AIProviderName = rawProvider
+	const localOnly = strictSwitch(source, 'MOONDAY_LOCAL_ONLY', 'INVALID_LOCAL_ONLY');
+	const wantedProvider: AIProviderName = rawProvider
 		? (rawProvider as AIProviderName)
 		: DEFAULT_AI_PROVIDER;
-	const configuredDefaultModel = read(source, 'DEFAULT_AI_MODEL');
+	const defaultProvider = localOnly ? LOCAL_PROVIDER : wantedProvider;
+	// The model belongs to the provider it was named for.
+	const configuredDefaultModel =
+		defaultProvider === wantedProvider ? read(source, 'DEFAULT_AI_MODEL') : undefined;
 	const providerDefaultModel = read(source, PROVIDER_MODEL_ENV_KEYS[defaultProvider]);
 	const defaultModelSource = configuredDefaultModel
 		? 'DEFAULT_AI_MODEL'
@@ -226,9 +237,15 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 
 	const providers = {} as Record<AIProviderName, MoondayConfig['ai']['providers'][AIProviderName]>;
 	for (const provider of AI_PROVIDER_NAMES) {
+		const isLocal = provider === LOCAL_PROVIDER;
+		// Real keys are not even read while replies are scripted, nor when nothing may leave this machine.
+		const setting = readFirst(source, PROVIDER_API_KEY_ENV_KEYS[provider]);
+		const apiKey = localOnly || isLocal ? undefined : fake ? 'fake' : setting;
 		providers[provider] = {
-			// Real keys are not even read while replies are scripted.
-			apiKey: fake ? 'fake' : readFirst(source, PROVIDER_API_KEY_ENV_KEYS[provider]),
+			enabled: isLocal
+				? localOnly || defaultProvider === provider || Boolean(setting)
+				: Boolean(apiKey),
+			apiKey,
 			baseUrl: providerBaseUrl(source, provider),
 			model:
 				provider === defaultProvider
@@ -237,6 +254,17 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 		};
 	}
 
+	const historyTokens = tokenSetting(source, 'MOONDAY_HISTORY_TOKENS', warnings);
+	const ollamaContextTokens = tokenSetting(source, 'OLLAMA_CONTEXT_TOKENS', warnings);
+	// Ollama cuts off what does not fit without a word, and the instructions come first.
+	if (providers.ollama.enabled && historyTokens > ollamaContextTokens / 2) {
+		warnings.push(
+			'MOONDAY_HISTORY_TOKENS should be at most half of OLLAMA_CONTEXT_TOKENS, or the local model forgets its instructions.'
+		);
+	}
+	if (localOnly) {
+		warnings.push('MOONDAY_LOCAL_ONLY is on: only Ollama on this machine or network is used.');
+	}
 	if (fake) warnings.push('MOONDAY_FAKE_AI is on: replies are scripted, not from an AI model.');
 
 	return {
@@ -248,15 +276,17 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 			fake,
 			defaultProvider,
 			defaultModel,
-			providers
+			providers,
+			ollamaContextTokens
 		},
 		features: {
 			memoryExtraction: parseBoolean(read(source, 'ENABLE_MEMORY_EXTRACTION'), true),
 			vectorSearch: parseBoolean(read(source, 'ENABLE_VECTOR_SEARCH'), true),
 			voice: parseBoolean(read(source, 'ENABLE_VOICE_FEATURES'), true)
 		},
-		chat: { historyTokens: historyTokens(source, warnings) },
-		auth: { required: loginRequired(source) },
+		chat: { historyTokens },
+		auth: { required: strictSwitch(source, 'MOONDAY_REQUIRE_LOGIN', 'INVALID_REQUIRE_LOGIN') },
+		localOnly,
 		warnings
 	};
 }

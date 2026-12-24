@@ -1,10 +1,12 @@
 import type { AIProviderName } from '../ai/types';
 import { DEFAULT_PROVIDER_MODELS } from './constants';
 
-export type ProviderModelCatalogKind = 'openai-compatible' | 'anthropic' | 'unsupported';
+export type ProviderModelCatalogKind = 'openai-compatible' | 'anthropic' | 'ollama' | 'unsupported';
 
 export type ProviderCatalogEntry = Readonly<{
 	displayName: string;
+	/** Whether it does anything with "web research". The others would leave it out without a word. */
+	searchesWeb: boolean;
 	defaultModel: string;
 	modelListKind: ProviderModelCatalogKind;
 	modelListPath?: string;
@@ -19,18 +21,21 @@ export type ProviderCatalogEntry = Readonly<{
 export const PROVIDER_CATALOG: Record<AIProviderName, ProviderCatalogEntry> = {
 	deepseek: {
 		displayName: 'DeepSeek',
+		searchesWeb: false,
 		defaultModel: DEFAULT_PROVIDER_MODELS.deepseek,
 		modelListKind: 'openai-compatible',
 		modelListPath: '/models'
 	},
 	claude: {
 		displayName: 'Claude',
+		searchesWeb: false,
 		defaultModel: DEFAULT_PROVIDER_MODELS.claude,
 		modelListKind: 'anthropic',
 		modelListPath: '/v1/models'
 	},
 	groq: {
 		displayName: 'Groq',
+		searchesWeb: true,
 		defaultModel: DEFAULT_PROVIDER_MODELS.groq,
 		modelListKind: 'openai-compatible',
 		modelListPath: '/models',
@@ -42,8 +47,16 @@ export const PROVIDER_CATALOG: Record<AIProviderName, ProviderCatalogEntry> = {
 	},
 	kiwi: {
 		displayName: 'Kiwi',
+		searchesWeb: true,
 		defaultModel: DEFAULT_PROVIDER_MODELS.kiwi,
 		modelListKind: 'unsupported'
+	},
+	ollama: {
+		displayName: 'Ollama',
+		searchesWeb: false,
+		defaultModel: DEFAULT_PROVIDER_MODELS.ollama,
+		modelListKind: 'ollama',
+		modelListPath: '/api/tags'
 	}
 };
 

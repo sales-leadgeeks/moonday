@@ -5,7 +5,7 @@ import type { PreparedTurn } from '$lib/server/chat/reply';
 // The start event is emitted before any provider, persistence or DB work, so every
 // collaborator is stubbed and the generator is closed right after `start`.
 vi.mock('$lib/server/ai/router', () => ({ aiRouter: { generateChat: vi.fn(), route: vi.fn() } }));
-vi.mock('$lib/server/config', () => ({ getConfig: vi.fn() }));
+vi.mock('$lib/server/config', () => ({ getConfig: vi.fn(() => ({ localOnly: false })) }));
 vi.mock('$lib/server/conversations/summary', () => ({ refreshConversationSummary: vi.fn() }));
 vi.mock('$lib/server/memory/extract', () => ({ extractMemories: vi.fn() }));
 vi.mock('$lib/server/logging', () => ({ logError: vi.fn(), logWarn: vi.fn() }));

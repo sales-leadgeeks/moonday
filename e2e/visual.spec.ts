@@ -211,8 +211,7 @@ const fixedSettings = {
 		}
 	],
 	activeCharacterId: 'friendly',
-	provider: 'deepseek',
-	model: 'deepseek-chat',
+	chosenProvider: 'deepseek',
 	responseLanguage: 'en',
 	memoryExtractionEnabled: true,
 	voiceEnabled: true,

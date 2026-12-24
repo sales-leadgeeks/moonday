@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { LOCAL_PROVIDER, PROVIDER_NAMES } from '../../config/provider-defaults';
+import type { AIProviderName } from '../ai/types';
 import type { MoondayConfig } from '../config';
 import { ApiError } from '../http/errors';
 import { CO_VIEWER_MODES } from '../../types/co-viewer';
@@ -10,7 +12,7 @@ export const chatRequestSchema = z.object({
 	conversationId: z.uuid().optional(),
 	message: z.string().trim().min(1, 'Message cannot be empty').max(5000, 'Message is too long'),
 	characterId: z.string().trim().min(1).max(100).optional(),
-	provider: z.enum(['deepseek', 'claude', 'groq', 'kiwi']).optional(),
+	provider: z.enum(PROVIDER_NAMES).optional(),
 	stream: z.boolean().default(true),
 	reroll: z.boolean().default(false),
 	editId: z.uuid().optional(),
@@ -63,29 +65,40 @@ export function isOrdinaryTurn(request: ChatRequest): boolean {
 	);
 }
 
-/** Refuses media up front when no configured provider can look at it. */
+/**
+ * Who answers this request, or `undefined` to leave it to the router. Media goes to a service that
+ * understands it, unless the user's words were to stay with the local model: then all of it stays there.
+ */
+export function providerFor(
+	request: ChatRequest,
+	config: MoondayConfig
+): AIProviderName | undefined {
+	const chosen = config.localOnly
+		? LOCAL_PROVIDER
+		: (request.provider ?? config.ai.defaultProvider);
+	if (chosen === LOCAL_PROVIDER) return LOCAL_PROVIDER;
+	if (request.videos.length) return 'kiwi';
+	if (request.images.length) return chosen === 'kiwi' ? 'kiwi' : 'claude';
+	return request.provider;
+}
+
+/** Refuses media up front when nobody who may see it can look at it. */
 export function assertMediaSupported(request: ChatRequest, config: MoondayConfig): void {
-	const { kiwi, claude } = config.ai.providers;
-	if (request.videos.length && !kiwi.apiKey) {
-		throw new ApiError(
-			503,
-			'VIDEO_CONTEXT_UNAVAILABLE',
-			'Video context requires a Kiwi LLM API key. Add KIWI_API_KEY to your environment.'
-		);
+	if (!request.videos.length && !request.images.length) return;
+	const provider = providerFor(request, config)!;
+	const kind = request.videos.length ? 'Video' : 'Image';
+	const refuse = (message: string) => {
+		throw new ApiError(503, `${kind.toUpperCase()}_CONTEXT_UNAVAILABLE`, message);
+	};
+	if (provider === LOCAL_PROVIDER) {
+		// Whether the model can see pictures is its own to say.
+		if (request.videos.length) refuse('A model on your own machine cannot watch videos.');
+		return;
 	}
-	if (!request.images.length) return;
-	if (request.provider === 'kiwi' && !kiwi.apiKey) {
-		throw new ApiError(
-			503,
-			'IMAGE_CONTEXT_UNAVAILABLE',
-			'Image context with Kiwi LLM requires KIWI_API_KEY in your environment.'
-		);
-	}
-	if (request.provider !== 'kiwi' && !claude.apiKey) {
-		throw new ApiError(
-			503,
-			'IMAGE_CONTEXT_UNAVAILABLE',
-			'Image context requires an Anthropic API key. You can still describe the image in text.'
-		);
-	}
+	if (config.ai.providers[provider].enabled) return;
+	refuse(
+		provider === 'kiwi'
+			? `${kind} context requires a Kiwi LLM API key. Add KIWI_API_KEY to your environment.`
+			: 'Image context requires an Anthropic API key. You can still describe the image in text.'
+	);
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MEMORY_TYPES, type MemorySuggestion } from '../../types/memory';
 import { overlap, subjectOf } from '../../text/words';
 import { aiRouter } from '../ai/router';
-import type { ChatMessage } from '../ai/types';
+import type { AIProviderName, ChatMessage } from '../ai/types';
 import { logError, logInfo } from '../logging';
 import { quoteUntrusted } from '../prompts/untrusted';
 import { isSensitiveContent } from './sensitive';
@@ -92,7 +92,8 @@ const isRepeated = (suggestion: { title: string; content: string }, known: Known
 export async function extractMemories(
 	userMessage: string,
 	conversationContext: ChatMessage[] = [],
-	known: readonly KnownMemory[] = []
+	known: readonly KnownMemory[] = [],
+	provider?: AIProviderName
 ): Promise<MemorySuggestion[]> {
 	if (!mayHoldMemory(userMessage)) return [];
 
@@ -114,7 +115,8 @@ export async function extractMemories(
 				{ role: 'system', content: SYSTEM_PROMPT },
 				{ role: 'user', content: parts.filter(Boolean).join('\n\n') }
 			],
-			temperature: 0.1
+			temperature: 0.1,
+			provider
 		});
 
 		return parseSuggestions(answer).flatMap((raw): MemorySuggestion[] => {

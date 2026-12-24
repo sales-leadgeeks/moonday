@@ -12,6 +12,7 @@
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { localTimeZone } from '$lib/time/day';
+	import type { ProviderName } from '$lib/config/provider-defaults';
 	import type { DailyContinuity } from '$lib/types/continuity';
 	import ChatInput from '$lib/components/ChatInput.svelte';
 	import CoViewerComposer from '$lib/components/CoViewerComposer.svelte';
@@ -181,8 +182,9 @@
 		});
 	}
 
-	function switchProvider() {
-		settingsStore.setProvider(settingsStore.provider === 'deepseek' ? 'groq' : 'deepseek');
+	async function switchProvider(provider: ProviderName) {
+		settingsStore.setProvider(provider);
+		await chatStore.retryLastMessage();
 	}
 
 	async function retryWithoutWebSearch() {

@@ -29,7 +29,8 @@ _A cinematic, full-dark reflection space with conversation history, companion co
 - Mood check-ins, daily reflection, and memory extraction/recall
 - Response controls such as regenerate, shorter, more practical, and go deeper
 - Browser-native voice input and text-to-speech
-- Multiple AI providers behind a shared abstraction
+- Multiple AI providers behind a shared abstraction, or a [model on your own machine](docs/local-ai.md)
+- An optional mode in which nothing leaves your machine and network
 - Optional local accounts: `bun run account password`, then `MOONDAY_REQUIRE_LOGIN="true"`
 - [Backups](docs/backup.md) of everything you own, optionally encrypted, that can be previewed and restored
 
@@ -81,7 +82,7 @@ bun run setup
 Keep a copy of the `ENCRYPTION_KEY` it writes: saved data cannot be read without it. See
 [Encryption](docs/encryption.md).
 
-2. Add at least one AI provider key to `.env`, or set `MOONDAY_FAKE_AI="1"` to look around with scripted
+2. Add at least one AI provider key to `.env`, or name a [local model](docs/local-ai.md), or set `MOONDAY_FAKE_AI="1"` to look around with scripted
    replies.
 3. Start the app:
 
@@ -95,7 +96,7 @@ PGlite applies pending migrations automatically when it opens. `bun run db:seed`
 
 The checked-in default route is Groq with `openai/gpt-oss-20b`. Override
 `DEFAULT_AI_PROVIDER` and `DEFAULT_AI_MODEL` together when selecting another
-provider. `bun run moonday doctor` checks the selected model without generating
+provider, or [use a local model](docs/local-ai.md). `bun run moonday doctor` checks the selected model without generating
 content. Memory embeddings are best-effort: semantic search is used when the
 local model is available, with deterministic lexical retrieval as a safe
 fallback; `bun run db:backfill-embeddings` can populate missing vectors later.

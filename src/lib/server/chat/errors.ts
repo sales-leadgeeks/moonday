@@ -1,3 +1,4 @@
+import { isAIProviderError } from '../ai/errors';
 import { classifyDatabaseError } from '../db/errors';
 import { safeErrorMessage } from '../security/redaction';
 
@@ -41,6 +42,9 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 		};
 	}
 	const detail = safeErrorMessage(error);
+	if (isAIProviderError(error) && error.advice) {
+		return { code: 'LOCAL_MODEL_UNAVAILABLE', message: error.advice, detail };
+	}
 	if (e?.code === 'INVALID_DEFAULT_PROVIDER' || e?.code === 'INVALID_MODEL') {
 		return {
 			code: 'CONFIGURATION_ERROR',
@@ -194,6 +198,7 @@ export function httpStatusForChatTurnError(code: string): number {
 		case 'AI_PROVIDER_RATE_LIMIT':
 			return 429;
 		case 'MODEL_UNAVAILABLE':
+		case 'LOCAL_MODEL_UNAVAILABLE':
 		case 'AI_PROVIDER_UNAVAILABLE':
 		case 'DATABASE_UNAVAILABLE':
 			return 503;

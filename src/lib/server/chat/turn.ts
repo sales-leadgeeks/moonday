@@ -68,7 +68,8 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const { message: userMessage, emotion } = await recordUserMessage(
 		conversation.id,
 		message,
-		signal
+		signal,
+		options.provider
 	);
 	const turnSafety = evaluateTurnSafety(message, emotion.danger);
 	throwIfCancelled(signal);

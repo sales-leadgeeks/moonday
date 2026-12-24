@@ -147,14 +147,31 @@ test('a stream cut mid-reply keeps the text on screen, offers a retry and stores
 
 test('another provider answers when the default one is down', async ({ page }) => {
 	const conversationId = await openNewConversation(page);
-	// The default settings name a provider explicitly, which rules out a silent switch; the
-	// terminal client and the title task use the routed default instead.
-	const response = await page.request.post('/api/chat', {
-		data: { conversationId, message: '[[fake:down=groq]] Hello again.', stream: false }
-	});
-	expect(response.ok()).toBe(true);
+	// Nobody was chosen in the settings, so whoever can answer does.
+	await send(page, '[[fake:down=groq]] Hello again.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect.poll(async () => (await savedMessages(page, conversationId)).length).toBe(3);
 	const saved = await savedMessages(page, conversationId);
 	expect(saved.at(-1)?.content).toContain('Hello again.');
+});
+
+test('a provider the user chose is not replaced behind their back', async ({ page }) => {
+	await openNewConversation(page);
+	await page.evaluate(() => {
+		const settings = JSON.parse(localStorage.getItem('moonday_settings') ?? '{}');
+		localStorage.setItem(
+			'moonday_settings',
+			JSON.stringify({ ...settings, chosenProvider: 'groq' })
+		);
+	});
+	await page.reload();
+	await send(page, '[[fake:down=groq]] Are you there?');
+	await expect(page.getByRole('alert')).toBeVisible();
+
+	// Somebody else is one click away, by name, and answers the same message.
+	await page.getByRole('button', { name: /^Try .+ instead$/ }).click();
+	await expect(lastBubble(page)).toContainText('Are you there?');
+	await expect(page.getByRole('alert')).toBeHidden();
 });
 
 test('the support card appears even when no provider can answer', async ({ page }) => {

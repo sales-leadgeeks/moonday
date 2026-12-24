@@ -1,5 +1,4 @@
 import {
-	DEFAULT_AI_MODEL,
 	DEFAULT_AI_PROVIDER,
 	PROVIDER_NAMES,
 	type ProviderName
@@ -11,8 +10,8 @@ export const EMERGENCY_NUMBER_MAX_LENGTH = 24;
 export type ThemePreference = 'dark' | 'light' | 'system';
 
 export interface PersistedSettings {
-	provider: ProviderName;
-	model: string;
+	/** Who the user wants to answer; `null` leaves it to the installation. */
+	chosenProvider: ProviderName | null;
 	responseLanguage: 'auto' | 'en' | 'id';
 	voiceInputEnabled: boolean;
 	voiceOutputEnabled: boolean;
@@ -29,8 +28,7 @@ export interface PersistedSettings {
 }
 
 export const DEFAULT_SETTINGS: PersistedSettings = {
-	provider: DEFAULT_AI_PROVIDER,
-	model: DEFAULT_AI_MODEL,
+	chosenProvider: null,
 	responseLanguage: 'auto',
 	voiceInputEnabled: true,
 	voiceOutputEnabled: true,
@@ -70,6 +68,16 @@ function bool(value: unknown, fallback: boolean): boolean {
 	return typeof value === 'boolean' ? value : fallback;
 }
 
+/**
+ * Earlier versions stored `provider` for everybody, chosen or not. Only one that differs from what they
+ * started with must have been a choice.
+ */
+function chosenProvider(p: Record<string, unknown>): ProviderName | null {
+	const saved = 'chosenProvider' in p ? p.chosenProvider : p.provider;
+	if (!('chosenProvider' in p) && saved === DEFAULT_AI_PROVIDER) return null;
+	return PROVIDER_NAMES.find((name) => name === saved) ?? null;
+}
+
 /** Pure: never throws. Unknown, missing or invalid fields fall back to defaults. */
 export function parseSettings(raw: string | null): PersistedSettings {
 	const defaults = DEFAULT_SETTINGS;
@@ -85,8 +93,7 @@ export function parseSettings(raw: string | null): PersistedSettings {
 	}
 	const p = parsed as Record<string, unknown>;
 	return {
-		provider: pick(p.provider, PROVIDER_NAMES, defaults.provider),
-		model: typeof p.model === 'string' && p.model ? p.model : defaults.model,
+		chosenProvider: chosenProvider(p),
 		responseLanguage: pick(p.responseLanguage, ['auto', 'en', 'id'], defaults.responseLanguage),
 		voiceInputEnabled: bool(p.voiceInputEnabled, defaults.voiceInputEnabled),
 		voiceOutputEnabled: bool(p.voiceOutputEnabled, defaults.voiceOutputEnabled),
@@ -116,8 +123,7 @@ export function parseSettings(raw: string | null): PersistedSettings {
 
 export function serializeSettings(store: PersistedSettings): PersistedSettings {
 	return {
-		provider: store.provider,
-		model: store.model,
+		chosenProvider: store.chosenProvider,
 		responseLanguage: store.responseLanguage,
 		voiceInputEnabled: store.voiceInputEnabled,
 		voiceOutputEnabled: store.voiceOutputEnabled,

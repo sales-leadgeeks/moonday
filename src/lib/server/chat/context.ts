@@ -1,5 +1,7 @@
 import type { CrisisCategory } from '../../safety/crisis';
 import { eq } from 'drizzle-orm';
+import { sideTaskProvider } from '../ai/side-tasks';
+import type { AIProviderName } from '../ai/types';
 import { fitWindow, historyBudget } from '../conversations/window';
 import { db } from '../db';
 import { conversations, messages, userProfiles } from '../db/schema';
@@ -39,8 +41,13 @@ export async function findOrStartConversation(
 }
 
 /** Classifies a message; the confidence is normalised so it can be stored as it is. */
-export async function readEmotion(message: string, signal?: AbortSignal): Promise<TurnEmotion> {
-	const analysis = await classifyEmotion(message, signal);
+export async function readEmotion(
+	message: string,
+	signal?: AbortSignal,
+	/** Who writes the reply, if that was chosen. */
+	chosen?: AIProviderName
+): Promise<TurnEmotion> {
+	const analysis = await classifyEmotion(message, signal, sideTaskProvider(chosen));
 	return { ...analysis, confidence: toStoredConfidence(analysis.confidence) ?? undefined };
 }
 
@@ -75,14 +82,15 @@ export async function recordEmotion(
 export async function recordUserMessage(
 	conversationId: string,
 	content: string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	chosen?: AIProviderName
 ): Promise<{ message: Message; emotion: TurnEmotion }> {
 	const [message] = await db
 		.insert(messages)
 		.values({ conversationId, role: 'user', content })
 		.returning();
 	throwIfCancelled(signal);
-	const emotion = await readEmotion(content, signal);
+	const emotion = await readEmotion(content, signal, chosen);
 	await recordEmotion(conversationId, message.id, emotion);
 	return { message, emotion };
 }

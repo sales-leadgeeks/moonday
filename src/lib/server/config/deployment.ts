@@ -140,7 +140,7 @@ function addProviderIssues(
 	const hasCredential = PROVIDER_API_KEY_ENV_KEYS[provider].some((key) =>
 		Boolean(value(source, key))
 	);
-	if (!hasCredential && !providerConfig?.apiKey) {
+	if (!hasCredential && !providerConfig?.enabled) {
 		issues.push(
 			issue('PROVIDER_CREDENTIALS', 'Credentials for the selected AI provider are not configured.')
 		);

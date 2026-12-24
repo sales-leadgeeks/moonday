@@ -11,7 +11,8 @@ export const PROVIDER_FALLBACK_ORDER: readonly AIProviderName[] = [
 	'groq',
 	'kiwi',
 	'deepseek',
-	'claude'
+	'claude',
+	'ollama'
 ];
 
 /** The operationally supported default for local development and the CLI. */
@@ -26,28 +27,33 @@ export const DEFAULT_PROVIDER_BASE_URLS: Record<AIProviderName, string> = {
 	deepseek: 'https://api.deepseek.com',
 	claude: 'https://api.anthropic.com',
 	groq: 'https://api.groq.com/openai/v1',
-	kiwi: 'https://api.kiwillm.in/v1'
+	kiwi: 'https://api.kiwillm.in/v1',
+	ollama: 'http://127.0.0.1:11434'
 };
 
 export const PROVIDER_MODEL_ENV_KEYS: Record<AIProviderName, string> = {
 	deepseek: 'DEEPSEEK_MODEL',
 	claude: 'CLAUDE_MODEL',
 	groq: 'GROQ_MODEL',
-	kiwi: 'KIWI_MODEL'
+	kiwi: 'KIWI_MODEL',
+	ollama: 'OLLAMA_MODEL'
 };
 
 export const PROVIDER_BASE_URL_ENV_KEYS: Record<AIProviderName, string> = {
 	deepseek: 'DEEPSEEK_BASE_URL',
 	claude: 'ANTHROPIC_BASE_URL',
 	groq: 'GROQ_BASE_URL',
-	kiwi: 'KIWI_BASE_URL'
+	kiwi: 'KIWI_BASE_URL',
+	ollama: 'OLLAMA_BASE_URL'
 };
 
 export const PROVIDER_API_KEY_ENV_KEYS: Record<AIProviderName, readonly string[]> = {
 	deepseek: ['DEEPSEEK_API_KEY'],
 	claude: ['ANTHROPIC_API_KEY'],
 	groq: ['GROQ_API_KEY'],
-	kiwi: ['KIWI_API_KEY', 'KIWILLM_API_KEY']
+	kiwi: ['KIWI_API_KEY', 'KIWILLM_API_KEY'],
+	// It needs none; naming a model or an address is what turns it on.
+	ollama: ['OLLAMA_MODEL', 'OLLAMA_BASE_URL']
 };
 
 /**

@@ -1,3 +1,4 @@
+import { LocalOnlyError, outboundFetch } from '../net/outbound';
 import { redactSensitiveText } from '../security/redaction';
 import type { AIProviderName } from './types';
 
@@ -18,6 +19,8 @@ export type ProviderErrorOptions = Readonly<{
 	status?: number;
 	category?: ProviderErrorCategory;
 	message?: string;
+	/** What the user can do about it, in words that may be shown as they are. */
+	advice?: string;
 	detail?: string;
 	cause?: unknown;
 }>;
@@ -26,7 +29,8 @@ const PROVIDER_LABELS: Record<AIProviderName, string> = {
 	deepseek: 'DeepSeek',
 	claude: 'Claude',
 	groq: 'Groq',
-	kiwi: 'Kiwi'
+	kiwi: 'Kiwi',
+	ollama: 'Ollama'
 };
 
 function errorStatus(error: unknown): number | undefined {
@@ -103,19 +107,23 @@ export class AIProviderError extends Error {
 	readonly status?: number;
 	readonly category: ProviderErrorCategory;
 	readonly retryable: boolean;
+	readonly advice?: string;
 	/** Redacted provider detail retained for an explicit debug surface only. */
 	readonly detail?: string;
 
 	constructor(options: ProviderErrorOptions) {
 		const category = options.category ?? statusCategory(options.status);
 		super(
-			options.message ?? defaultMessage(options.provider, options.model, category, options.status)
+			options.message ??
+				options.advice ??
+				defaultMessage(options.provider, options.model, category, options.status)
 		);
 		this.name = 'AIProviderError';
 		this.provider = options.provider;
 		this.model = options.model;
 		this.status = options.status;
 		this.category = category;
+		this.advice = options.advice;
 		this.retryable =
 			category === 'rate_limit' || category === 'timeout' || category === 'provider_unavailable';
 		this.detail = options.detail ? redactSensitiveText(options.detail).slice(0, 2_000) : undefined;
@@ -206,14 +214,17 @@ export async function fetchProvider(
 	provider: AIProviderName,
 	model: string | undefined,
 	input: string | URL,
-	init?: RequestInit
+	init?: RequestInit,
+	where?: { mustBeLocal?: boolean }
 ): Promise<Response> {
 	try {
-		return await globalThis.fetch(input, init);
+		return await outboundFetch(input, init, where);
 	} catch (error) {
 		if (init?.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) {
 			throw error;
 		}
+		// A decision and not a fault: trying again would change nothing.
+		if (error instanceof LocalOnlyError) throw error;
 		throw providerNetworkError(provider, model, error);
 	}
 }

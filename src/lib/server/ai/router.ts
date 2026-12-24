@@ -11,7 +11,8 @@ import {
 	type ExecutionContext
 } from '../capabilities';
 import { observeStream, trackAttempt, type AttemptListener } from './attempts';
-import { isAIProviderError, normalizeProviderError } from './errors';
+import { createProviderError, isAIProviderError, normalizeProviderError } from './errors';
+import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import { runInBackground } from '../background';
 import { logWarn } from '../logging';
 import { ClaudeProvider } from './providers/claude';
@@ -19,6 +20,7 @@ import { DeepSeekProvider } from './providers/deepseek';
 import { FakeProvider } from './providers/fake';
 import { GroqProvider } from './providers/groq';
 import { KiwiProvider } from './providers/kiwi';
+import { OllamaProvider } from './providers/ollama';
 import type {
 	AIProvider,
 	AIProviderName,
@@ -46,15 +48,24 @@ export class AIRouter {
 					claude: new FakeProvider('claude'),
 					deepseek: new FakeProvider('deepseek'),
 					groq: new FakeProvider('groq'),
-					kiwi: new FakeProvider('kiwi')
+					kiwi: new FakeProvider('kiwi'),
+					ollama: new FakeProvider('ollama')
 				}
 			: {
 					claude: new ClaudeProvider(config),
 					deepseek: new DeepSeekProvider(config),
 					groq: new GroqProvider(config),
-					kiwi: new KiwiProvider(config)
+					kiwi: new KiwiProvider(config),
+					ollama: new OllamaProvider(config)
 				};
 
+		// Whoever makes the local model their default wants their words to stay, the deeper ones above all.
+		const deeperProvider: AIProviderName =
+			config.ai.defaultProvider === LOCAL_PROVIDER ? LOCAL_PROVIDER : 'claude';
+		const deeper = {
+			provider: deeperProvider,
+			model: config.ai.providers[deeperProvider].model
+		};
 		this.routes = {
 			daily_chat: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
 			conversation_title: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
@@ -63,14 +74,8 @@ export class AIRouter {
 				model: config.ai.defaultModel
 			},
 			memory_extract: { provider: config.ai.defaultProvider, model: config.ai.defaultModel },
-			reflection_deep: {
-				provider: 'claude',
-				model: config.ai.providers.claude.model
-			},
-			emotional_reason: {
-				provider: 'claude',
-				model: config.ai.providers.claude.model
-			},
+			reflection_deep: deeper,
+			emotional_reason: deeper,
 			fallback: { provider: config.ai.defaultProvider, model: config.ai.defaultModel }
 		};
 
@@ -112,7 +117,7 @@ export class AIRouter {
 	}
 
 	isProviderAvailable(name: AIProviderName): boolean {
-		return Boolean(this.config.ai.providers[name]?.apiKey);
+		return Boolean(this.config.ai.providers[name]?.enabled);
 	}
 
 	private fallbackCandidates(
@@ -127,6 +132,8 @@ export class AIRouter {
 		if (requestedProvider !== undefined || requestedModel !== undefined) {
 			return [requestedProvider || routeProvider];
 		}
+		// Nor when it was to stay on this machine: better no answer than one from somewhere else.
+		if (routeProvider === LOCAL_PROVIDER) return [LOCAL_PROVIDER];
 
 		const preferred = this.config.ai.defaultProvider || routeProvider;
 		const available = PROVIDER_FALLBACK_ORDER.filter((provider) =>
@@ -204,6 +211,13 @@ export class AIRouter {
 			assertToolRequestAllowed(executionContext, { requiredCapabilities: ['browser'] });
 		}
 		const targetProvider = options.provider || this.route(taskType).provider;
+		if (this.config.localOnly && targetProvider !== LOCAL_PROVIDER) {
+			throw createProviderError({
+				provider: targetProvider,
+				category: 'invalid_request',
+				advice: 'MOONDAY_LOCAL_ONLY is on, so only the model on this machine answers.'
+			});
+		}
 		if (options.model !== undefined) validateModelIdentifier(targetProvider, options.model);
 		const candidates = this.fallbackCandidates(taskType, options.provider, options.model);
 		let lastError: unknown;

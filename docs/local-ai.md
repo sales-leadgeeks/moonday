@@ -1,0 +1,60 @@
+# Answering with a model on your own machine
+
+MOONDAY can use [Ollama](https://ollama.com) instead of an online service.
+
+1. Install Ollama and get a model that fits your machine, for example:
+
+```sh
+ollama pull qwen3:8b
+```
+
+2. Name it in `.env` and make it the one that answers:
+
+```sh
+DEFAULT_AI_PROVIDER="ollama"
+DEFAULT_AI_MODEL="qwen3:8b"
+OLLAMA_MODEL="qwen3:8b"
+```
+
+3. Check it, without generating anything:
+
+```sh
+bun run moonday doctor
+```
+
+With Ollama as the default, replies, titles, moods, memory suggestions, recaps and reflections all stay with it,
+and no online service steps in when it fails. If you set up online services as well, a message goes to one of
+them only when you choose it under Settings.
+
+## Nothing leaves this machine
+
+```sh
+MOONDAY_LOCAL_ONLY="true"
+```
+
+This is the stronger promise. It takes effect when MOONDAY starts, and then:
+
+| Off                                       | What happens instead                                            |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| Online AI services, even with keys set    | Ollama answers                                                  |
+| Web search, also with your own SearXNG    | The button says why it is off                                   |
+| Link previews and reading web pages       | A message says why                                              |
+| Dictation                                 | Type; recordings would go to Groq                               |
+| Voices that a browser makes online        | Kokoro, or a voice that is on your device                       |
+| A database on another network             | MOONDAY does not start                                          |
+| Downloading the model for semantic search | Memories are recalled by words, unless it was downloaded before |
+
+"This machine" includes your own network, so Ollama and Kokoro may run on another computer at home. If
+`HTTP_PROXY` is set, add the address of Ollama to `NO_PROXY`; MOONDAY refuses to send your words through a proxy.
+
+The switch covers MOONDAY only. Ollama can also run models in its own cloud. MOONDAY refuses those, and
+`OLLAMA_NO_CLOUD=1` turns them off in Ollama itself.
+
+## Choosing a model
+
+- `OLLAMA_CONTEXT_TOKENS` (8192) is how much the model reads at once. More needs more memory. Keep
+  `MOONDAY_HISTORY_TOKENS` at half of it or less.
+- Photos need a model that can see. Others say so instead of guessing.
+- The first answer takes longer, because Ollama loads the model.
+- Small models follow instructions less reliably. This has not been measured with MOONDAY; `bun run eval -- --real`
+  shows how yours does with invented conversations.

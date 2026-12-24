@@ -1,3 +1,5 @@
+import { isLocalOnly } from '../net/outbound';
+
 export const EMBEDDING_MODEL_NAME = 'Xenova/all-MiniLM-L6-v2';
 export const EMBEDDING_DIMENSION = 384;
 export const EMBEDDING_CACHE_ENV = 'MOONDAY_TRANSFORMERS_CACHE';
@@ -75,7 +77,8 @@ async function loadTransformers(): Promise<{
 function configureLoadedRuntime(runtime: TransformersRuntime): void {
 	const { env, LogLevel } = runtime;
 	env.logLevel = LogLevel.ERROR;
-	env.allowRemoteModels = true;
+	// In local-only mode the model has to be in the cache already; recall goes by words until it is.
+	env.allowRemoteModels = !isLocalOnly();
 	env.allowLocalModels = true;
 	env.useFS = true;
 	env.useFSCache = true;

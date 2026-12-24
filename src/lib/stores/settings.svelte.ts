@@ -1,11 +1,7 @@
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
-import {
-	DEFAULT_AI_MODEL,
-	DEFAULT_AI_PROVIDER,
-	DEFAULT_PROVIDER_MODELS,
-	type ProviderName
-} from '$lib/config/provider-defaults';
+import type { ProviderName } from '$lib/config/provider-defaults';
+import type { AiOffer } from '$lib/types/ai';
 import { deleteStoredData } from '$lib/settings/privacy';
 import { reloadOtherTabs } from '$lib/tabs';
 import {
@@ -52,8 +48,15 @@ function writeStorage(key: string, value: unknown) {
 }
 
 export class SettingsStore {
-	provider = $state<ProviderName>(DEFAULT_AI_PROVIDER);
-	model = $state<string>(DEFAULT_AI_MODEL);
+	/** What this installation offers; the layout of the signed-in pages fills it in. */
+	offer = $state.raw<AiOffer>({ localOnly: false, usual: null, providers: [], dictation: false });
+	chosenProvider = $state<ProviderName | null>(null);
+	/** The user's choice, as long as it can be had here. Otherwise the server decides. */
+	provider = $derived(this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name);
+	/** Who will answer the next message, if all goes well. */
+	answering = $derived(
+		this.offer.providers.find(({ name }) => name === (this.provider ?? this.offer.usual))
+	);
 	responseLanguage = $state<'auto' | 'en' | 'id'>('auto');
 	voiceInputEnabled = $state<boolean>(true);
 	voiceOutputEnabled = $state<boolean>(true);
@@ -89,8 +92,7 @@ export class SettingsStore {
 	constructor() {
 		if (browser) {
 			const saved = parseSettings(localStorage.getItem(SETTINGS_STORAGE_KEY));
-			this.provider = saved.provider;
-			this.model = saved.model;
+			this.chosenProvider = saved.chosenProvider;
 			this.responseLanguage = saved.responseLanguage;
 			this.voiceInputEnabled = saved.voiceInputEnabled;
 			this.voiceOutputEnabled = saved.voiceOutputEnabled;
@@ -245,12 +247,7 @@ export class SettingsStore {
 	}
 
 	setProvider(provider: ProviderName) {
-		this.provider = provider;
-		this.model = DEFAULT_PROVIDER_MODELS[provider];
-	}
-
-	setModel(model: string) {
-		this.model = model;
+		this.chosenProvider = provider;
 	}
 
 	setResponseLanguage(language: 'auto' | 'en' | 'id') {

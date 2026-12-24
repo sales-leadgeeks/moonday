@@ -12,6 +12,7 @@
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
 	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
+	import { untrack } from 'svelte';
 	import {
 		Bookmark,
 		CircleAlert,
@@ -24,6 +25,9 @@
 	} from 'lucide-svelte';
 
 	let { children, data } = $props();
+
+	// The same for everybody and for as long as the server runs, so once is enough.
+	settingsStore.offer = untrack(() => data.ai);
 
 	// Navigation items
 	const navItems = [

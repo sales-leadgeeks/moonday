@@ -6,8 +6,7 @@ import type { Page } from '@playwright/test';
  * accidentally renders or snapshots the onboarding dialog.
  */
 export const E2E_DEFAULT_SETTINGS = {
-	provider: 'groq',
-	model: 'openai/gpt-oss-20b',
+	chosenProvider: null,
 	responseLanguage: 'auto',
 	voiceInputEnabled: true,
 	voiceOutputEnabled: true,

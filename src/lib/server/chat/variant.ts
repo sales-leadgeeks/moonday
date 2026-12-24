@@ -21,7 +21,7 @@ import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
 import { resolveCharacter } from '../characters/resolve';
 import type { PreparedTurn } from './reply';
-import type { ChatRequest } from './request';
+import { providerFor, type ChatRequest } from './request';
 import { evaluateTurnSafety, withSafetyGuidance } from './safety';
 
 /**
@@ -41,7 +41,8 @@ async function editMessage(
 	conversation: Conversation,
 	messageId: string,
 	content: string,
-	signal: AbortSignal
+	signal: AbortSignal,
+	chosen?: AIProviderName
 ): Promise<Answered> {
 	const [original] = await db
 		.select({ id: messages.id })
@@ -57,7 +58,7 @@ async function editMessage(
 	if (!original) throw notFound('Message to edit not found');
 
 	// Classified before the transaction, which must not stay open during a provider call.
-	const emotion = await readEmotion(content, signal);
+	const emotion = await readEmotion(content, signal, chosen);
 	const message = await db.transaction(async (tx) => {
 		const [edited] = await tx
 			.update(messages)
@@ -119,29 +120,25 @@ async function findRerollTarget(conversationId: string): Promise<Answered> {
 	};
 }
 
-function providerFor(request: ChatRequest): AIProviderName | undefined {
-	if (request.videos.length) return 'kiwi';
-	if (request.images.length) return request.provider === 'kiwi' ? 'kiwi' : 'claude';
-	return request.provider;
-}
-
 export async function prepareVariantTurn(
 	userId: string,
 	request: ChatRequest,
 	signal: AbortSignal
 ): Promise<PreparedTurn> {
 	const { editId, reroll, images, videos, urlContext, coViewerMode } = request;
-	const { features } = getConfig();
+	const config = getConfig();
+	const { features } = config;
+	const provider = providerFor(request, config);
 	throwIfCancelled(signal);
 	const character = await resolveCharacter(userId, request.characterId);
 	const conversation = await findOrStartConversation(userId, request.conversationId, character);
 	throwIfCancelled(signal);
 
 	const { message, emotion } = editId
-		? await editMessage(conversation, editId, request.message, signal)
+		? await editMessage(conversation, editId, request.message, signal, provider)
 		: reroll
 			? await findRerollTarget(conversation.id)
-			: await recordUserMessage(conversation.id, request.message, signal);
+			: await recordUserMessage(conversation.id, request.message, signal, provider);
 	throwIfCancelled(signal);
 	// Checked on the text being answered: for a reroll, that is the stored message.
 	const turnSafety = evaluateTurnSafety(message.content, emotion.danger);
@@ -203,7 +200,7 @@ export async function prepareVariantTurn(
 			)
 		],
 		historyRecords,
-		provider: providerFor(request),
+		provider,
 		temperature: character.temperature,
 		stream: request.stream,
 		enableWebSearch: request.enableWebSearch,

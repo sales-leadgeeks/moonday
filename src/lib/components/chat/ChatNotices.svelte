@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { chatStore } from '$lib/stores/chat.svelte';
+	import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
 	import { X } from 'lucide-svelte';
 
@@ -9,9 +11,18 @@
 		onRetryWithoutWebSearch
 	}: {
 		onRetry: () => void;
-		onSwitchProvider: () => void;
+		onSwitchProvider: (provider: ProviderName) => void;
 		onRetryWithoutWebSearch: () => void;
 	} = $props();
+
+	/** Somebody else to ask. Never offered in passing when the user's words were to stay with a local model. */
+	const other = $derived.by(() => {
+		const { answering, offer } = settingsStore;
+		if (answering?.name === LOCAL_PROVIDER) return undefined;
+		const place = offer.providers.findIndex(({ name }) => name === answering?.name);
+		const next = offer.providers[(place + 1) % offer.providers.length];
+		return next?.name === answering?.name ? undefined : next;
+	});
 </script>
 
 {#if chatStore.error}
@@ -27,11 +38,13 @@
 						>Retry</button
 					>
 					{#if chatStore.errorSource === 'reply'}
-						<button
-							type="button"
-							onclick={onSwitchProvider}
-							class="font-semibold hover:text-soft-white">Switch provider</button
-						>
+						{#if other}
+							<button
+								type="button"
+								onclick={() => onSwitchProvider(other.name)}
+								class="font-semibold hover:text-soft-white">Try {other.label} instead</button
+							>
+						{/if}
 						{#if chatStore.isWebSearchEnabled}
 							<button
 								type="button"

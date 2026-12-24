@@ -1,5 +1,6 @@
 import { EMOTION_LABELS, type EmotionLabel } from '$lib/emotion/palette';
 import { aiRouter } from '../ai/router';
+import type { AIProviderName } from '../ai/types';
 import { logError, logWarn } from '../logging';
 import { CRISIS_CATEGORIES } from '../../safety/crisis';
 import type { EmotionAnalysis } from './types';
@@ -89,7 +90,8 @@ export function classifyEmotionHeuristic(text: string): EmotionAnalysis {
 
 export async function classifyEmotion(
 	message: string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	provider?: AIProviderName
 ): Promise<EmotionAnalysis> {
 	const systemPrompt = `You are the MOONDAY Emotion Engine.
 Analyze the user's input message and return a JSON object with the following structure:
@@ -119,6 +121,7 @@ Guidelines:
 				{ role: 'user', content: message }
 			],
 			temperature: 0.1,
+			provider,
 			signal
 		});
 

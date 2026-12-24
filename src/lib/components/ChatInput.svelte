@@ -4,6 +4,7 @@
 	import Popover from './Popover.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { shouldSubmitOnEnter } from '$lib/chat/composer';
 	import { BrainCircuit, Globe2, Square, Paperclip, Send, Sparkles, X } from 'lucide-svelte';
@@ -23,6 +24,8 @@
 		onAddContext?: () => void;
 		onAddCoViewer?: () => void;
 	}>();
+
+	const canResearch = $derived(Boolean(settingsStore.answering?.searchesWeb));
 
 	// Taken over once; from then on it is an ordinary message being written.
 	let textValue = $state(untrack(() => chatStore.composerDraft));
@@ -198,10 +201,18 @@
 			<button
 				type="button"
 				onclick={() => chatStore.toggleWebSearch()}
-				class="composer-icon mobile-secondary-tool {chatStore.isWebSearchEnabled
+				disabled={!canResearch}
+				class="composer-icon mobile-secondary-tool disabled:cursor-not-allowed disabled:opacity-40 {chatStore.isWebSearchEnabled &&
+				canResearch
 					? 'active-research'
 					: ''}"
-				title={chatStore.isWebSearchEnabled ? 'Web research enabled' : 'Enable web research'}
+				title={!canResearch
+					? settingsStore.offer.localOnly
+						? 'MOONDAY stays on this machine, so it does not search the web'
+						: `${settingsStore.answering?.label ?? 'This service'} does not search the web`
+					: chatStore.isWebSearchEnabled
+						? 'Web research enabled'
+						: 'Enable web research'}
 				aria-label={chatStore.isWebSearchEnabled ? 'Disable web research' : 'Enable web research'}
 				aria-pressed={chatStore.isWebSearchEnabled}
 			>

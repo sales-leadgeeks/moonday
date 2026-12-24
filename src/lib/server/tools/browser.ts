@@ -1,3 +1,4 @@
+import { assertNotLocalOnly, outboundFetch } from '../net/outbound';
 import { fetchPublicPage } from '../net/public-fetch';
 import { extractPageText, type PageText } from '../net/page-text';
 import {
@@ -37,7 +38,7 @@ export async function fetchFromSearXNG(query: string): Promise<SearchResult[]> {
 	}, 6000);
 
 	try {
-		const res = await fetch(url, {
+		const res = await outboundFetch(url, {
 			signal: controller.signal,
 			headers: {
 				Accept: 'application/json'
@@ -71,7 +72,7 @@ export async function fetchFromTavily(query: string): Promise<SearchResult[]> {
 		throw new Error('TAVILY_API_KEY is not configured');
 	}
 
-	const res = await fetch('https://api.tavily.com/search', {
+	const res = await outboundFetch('https://api.tavily.com/search', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({
@@ -119,7 +120,7 @@ export async function fetchFromBrave(query: string): Promise<SearchResult[]> {
 	url.searchParams.set('q', query);
 	url.searchParams.set('count', '5');
 
-	const res = await fetch(url.toString(), {
+	const res = await outboundFetch(url.toString(), {
 		headers: {
 			Accept: 'application/json',
 			'X-Subscription-Token': braveKey
@@ -282,6 +283,8 @@ export async function executeTool(
 		if (name === 'web_search') {
 			if (args && typeof args === 'object' && 'query' in args && typeof args.query === 'string') {
 				const query = args.query;
+				// Even a search engine of one's own passes the question on to others.
+				assertNotLocalOnly('web search');
 				if (!query) {
 					throw new Error('Missing "query" parameter for web_search');
 				}

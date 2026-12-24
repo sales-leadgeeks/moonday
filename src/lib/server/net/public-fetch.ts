@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { connect as connectTcp, isIP, type Socket } from 'node:net';
 import { checkServerIdentity, connect as connectTls, type TLSSocket } from 'node:tls';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
+import { assertNotLocalOnly } from './outbound';
 import { isPublicAddress } from './public-address';
 
 /**
@@ -309,6 +310,7 @@ export async function fetchPublicPage(
 	options: PublicFetchOptions = {},
 	signal?: AbortSignal
 ): Promise<PublicPage> {
+	assertNotLocalOnly('the web');
 	const deadline = Date.now() + (options.timeoutMs ?? TIMEOUT_MS);
 	let url = parsePublicUrl(link, options);
 	signal?.throwIfAborted();

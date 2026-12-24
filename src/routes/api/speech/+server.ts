@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiError, apiRoute } from '$lib/server/http';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
 import { logWarn } from '$lib/server/logging';
+import { outboundFetch } from '$lib/server/net/outbound';
 
 const DEFAULT_KOKORO_URL = 'http://127.0.0.1:8880';
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -30,13 +31,19 @@ export const POST = apiRoute(
 		const timeout = AbortSignal.timeout(relayTimeoutMs(env.KOKORO_TTS_TIMEOUT_MS));
 		let response: Response;
 		try {
-			response = await fetch(`${env.KOKORO_TTS_URL || DEFAULT_KOKORO_URL}/v1/audio/speech`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ ...body, voice: body.voice || env.KOKORO_TTS_VOICE || 'af_sarah' }),
-				// Interrupting playback in the browser also stops the synthesis.
-				signal: AbortSignal.any([timeout, event.request.signal])
-			});
+			response = await outboundFetch(
+				`${env.KOKORO_TTS_URL || DEFAULT_KOKORO_URL}/v1/audio/speech`,
+				{
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						...body,
+						voice: body.voice || env.KOKORO_TTS_VOICE || 'af_sarah'
+					}),
+					// Interrupting playback in the browser also stops the synthesis.
+					signal: AbortSignal.any([timeout, event.request.signal])
+				}
+			);
 		} catch {
 			logWarn('speech.local_relay_unavailable', { route: '/api/speech', operation: 'relay' });
 			throw timeout.aborted

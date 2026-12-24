@@ -10,6 +10,7 @@ import {
 	type DatabaseKind,
 	type MoondayDatabase
 } from './connect';
+import { assertLocalDatabase } from '../net/outbound';
 import { isPgliteUrl } from './db-guard';
 
 const env = getRuntimeEnvironment();
@@ -22,6 +23,8 @@ if (!connectionString) {
 // The terminal client keeps stdout clean for conversational output; migration
 // notices stay visible for the web app and scripts.
 const quiet = env.MOONDAY_CLI === '1';
+
+if (!building && !isPgliteUrl(connectionString)) await assertLocalDatabase(connectionString);
 
 // Postgres opens synchronously and never applies migrations here. A `pglite:` URL opens an
 // in-process database that brings its own schema up to date (opt out with

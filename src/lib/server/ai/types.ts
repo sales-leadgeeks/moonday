@@ -1,6 +1,6 @@
 import type { ExecutionContext } from '../capabilities';
 
-export type AIProviderName = 'deepseek' | 'claude' | 'groq' | 'kiwi';
+export type AIProviderName = 'deepseek' | 'claude' | 'groq' | 'kiwi' | 'ollama';
 
 export type RoutingTaskType =
 	| 'daily_chat'

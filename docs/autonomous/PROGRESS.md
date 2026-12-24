@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.10 Ollama provider and local-only mode.
+End of phase 4: independent review of migrations 0016 to 0022, the prompts and what leaves the machine; then 5.1.
 
 ## Environment notes
 
@@ -230,7 +230,16 @@ first and resumes at **Next**.
     invisible to other people on the installation.
   - Their words are fenced in the prompt and the boundaries come after them; with somebody in danger the
     safety guidance follows even those.
-- [ ] 4.10 Ollama provider and local-only mode
+- [x] 4.10 Ollama provider and local-only mode (ADR 0015, `docs/local-ai.md`)
+  - Consent: the operator's switch in `.env`. Nothing new is stored. Failure: an error that says what to do.
+  - With every online service set up, a whole conversation makes requests to the stand-in for Ollama only;
+    each of the other ways out is tried and refused. The same in a browser against a third installation.
+  - Refused as not local: models in the cloud of Ollama, outside addresses, redirects, proxies. Bun sends even
+    requests to 127.0.0.1 through `HTTP_PROXY`.
+  - Four copies of the same streaming code became one (`openai-compatible.ts`).
+  - Fixed on the way: the browser sent "Groq" for everybody and so overruled `DEFAULT_AI_PROVIDER`; web research
+    could be switched on for services that ignore it; the microphone recorded even when nothing could transcribe.
+  - Not measured: a real Ollama and a real local model. There is neither in this environment.
 
 ### Phase 5: Experience
 
@@ -305,6 +314,9 @@ first and resumes at **Next**.
 - 2026-12-24: Guided reflections use fixed questions and no AI service. They work without a key, are the same
   on a bad day as on a good one, and nobody has to wonder who reads the answers.
 
+- 2026-12-24: Without a choice of their own, people get whoever `DEFAULT_AI_PROVIDER` names, with the usual
+  fallback. A choice saved earlier is kept unless it is "Groq", which everybody had without choosing.
+
 ## Blocked
 
 Nothing yet.
@@ -314,4 +326,4 @@ Nothing yet.
 - **CI does not run.** The repository is a fork, and GitHub holds Actions on forks until the owner
   enables them in the Actions tab (Actions → "I understand my workflows, go ahead and enable them").
   Until then every CI step is run locally against PostgreSQL 16 with the CI environment.
-- Smoke tests with real provider keys.
+- Smoke tests with real provider keys, and with a real Ollama (`docs/local-ai.md`).

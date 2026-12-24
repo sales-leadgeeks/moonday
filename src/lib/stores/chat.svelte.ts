@@ -320,7 +320,7 @@ export class ChatStore extends ConversationStore {
 			provider: settingsStore.provider,
 			language: settingsStore.responseLanguage,
 			stream: true,
-			enableWebSearch: this.isWebSearchEnabled,
+			enableWebSearch: this.isWebSearchEnabled && Boolean(settingsStore.answering?.searchesWeb),
 			enableMemoryExtraction: settingsStore.memoryExtractionEnabled,
 			...body
 		};

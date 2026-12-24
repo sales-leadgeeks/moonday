@@ -80,7 +80,8 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 - PostgreSQL with the pgvector extension is the durable store. Local development
   uses the Docker Compose service; staging uses a fresh managed PostgreSQL
   database with TLS and operator-controlled backups.
-- DeepSeek, Anthropic Claude, Groq, and Kiwi are available through one AI interface; configured availability determines fallback.
+- DeepSeek, Anthropic Claude, Groq, Kiwi and a local model through Ollama are available through one AI interface; configured availability determines fallback. A local default has none.
+- Every request the server makes goes through `src/lib/server/net/outbound.ts` or `public-fetch.ts`; a lint rule sees to that. `MOONDAY_LOCAL_ONLY` is enforced there ([ADR 0015](docs/adr/0015-local-models-and-local-only.md)).
 - Hugging Face Transformers `Xenova/all-MiniLM-L6-v2` runs the current
   embedding path locally. If local inference is unavailable, metadata-only
   memories remain usable through deterministic lexical retrieval; vector rows

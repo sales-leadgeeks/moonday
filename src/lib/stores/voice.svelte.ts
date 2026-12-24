@@ -354,7 +354,10 @@ export class VoiceStore {
 		utterance.rate = settingsStore.voiceRate;
 		utterance.pitch = 1.0;
 
-		const voices = this.voices.length ? this.voices : window.speechSynthesis.getVoices();
+		const { localOnly } = settingsStore.offer;
+		const known = this.voices.length ? this.voices : window.speechSynthesis.getVoices();
+		// Some voices are made online, from the text they are given.
+		const voices = localOnly ? known.filter((voice) => voice.localService) : known;
 		const selectedVoice = settingsStore.voiceName
 			? voices.find((voice) => voice.name === settingsStore.voiceName)
 			: undefined;
@@ -368,8 +371,18 @@ export class VoiceStore {
 						v.name.includes('Zira') ||
 						v.name.includes('Samantha'))
 			);
-		if (preferredVoice) {
-			utterance.voice = preferredVoice;
+		const voice =
+			preferredVoice ??
+			(localOnly
+				? voices.find((v) => v.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()))
+				: undefined);
+		if (voice) {
+			utterance.voice = voice;
+		} else if (localOnly) {
+			this.currentUtterance = null;
+			this.errorMessage =
+				'MOONDAY stays on this machine, and this device has no voice of its own for this language.';
+			return;
 		}
 
 		utterance.onstart = () => {

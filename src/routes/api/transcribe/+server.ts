@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { ApiError, apiRoute } from '$lib/server/http';
 import { assertDeclaredSize } from '$lib/server/http/body';
+import { outboundFetch } from '$lib/server/net/outbound';
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
@@ -21,7 +22,11 @@ export const POST = apiRoute(
 		const { ai } = getConfig();
 		const { apiKey, baseUrl } = ai.providers.groq;
 		if (!apiKey) {
-			throw new ApiError(503, 'TRANSCRIPTION_UNAVAILABLE', 'Groq transcription is not configured.');
+			throw new ApiError(
+				503,
+				'TRANSCRIPTION_UNAVAILABLE',
+				'Dictation needs Groq, which is not set up here.'
+			);
 		}
 
 		assertDeclaredSize(request, MAX_AUDIO_BYTES + MULTIPART_OVERHEAD_BYTES);
@@ -47,7 +52,7 @@ export const POST = apiRoute(
 		upstream.append('model', 'whisper-large-v3');
 		upstream.append('response_format', 'json');
 		if (language === 'en' || language === 'id') upstream.append('language', language);
-		const response = await fetch(`${baseUrl}/audio/transcriptions`, {
+		const response = await outboundFetch(`${baseUrl}/audio/transcriptions`, {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${apiKey}` },
 			body: upstream,

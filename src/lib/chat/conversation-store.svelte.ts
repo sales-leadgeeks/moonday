@@ -11,6 +11,7 @@ import {
 	type ConversationArtifacts,
 	type ServerMessage
 } from './types';
+import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
 
@@ -270,7 +271,7 @@ export class ConversationStore {
 		this.isRecapping = true;
 		try {
 			await this.attempt(
-				`/api/conversations/${conversationId}/artifacts`,
+				`/api/conversations/${conversationId}/artifacts${settingsStore.provider ? `?provider=${settingsStore.provider}` : ''}`,
 				{ method: 'POST' },
 				'Unable to create a conversation summary.',
 				async (response) => {

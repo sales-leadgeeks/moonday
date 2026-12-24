@@ -14,6 +14,8 @@ import {
 	providerErrorFromResponse,
 	providerLabel
 } from './errors';
+import { outboundFetch } from '../net/outbound';
+import { isRemoteModel } from './providers/ollama';
 import type { AIProviderName } from './types';
 
 export type ProviderHealthStatus =
@@ -143,21 +145,21 @@ function withTimeout(
 
 function extractModelIds(payload: unknown): string[] | null {
 	if (!payload || typeof payload !== 'object') return null;
-	const data =
+	const listed =
 		(payload as { data?: unknown; models?: unknown }).data ??
 		(payload as { models?: unknown }).models;
-	if (!Array.isArray(data)) return null;
+	if (!Array.isArray(listed)) return null;
+	// One that Ollama passes on to its cloud is not one MOONDAY would use.
+	const data = listed.filter((entry) => !isRemoteModel(entry ?? {}));
 
 	const ids = data
 		.map((entry) => {
 			if (typeof entry === 'string') return entry;
-			if (
-				entry &&
-				typeof entry === 'object' &&
-				typeof (entry as { id?: unknown }).id === 'string'
-			) {
-				return (entry as { id: string }).id;
-			}
+			if (!entry || typeof entry !== 'object') return null;
+			// OpenAI-compatible services say `id`, Ollama says `model`.
+			const { id, model } = entry as { id?: unknown; model?: unknown };
+			if (typeof id === 'string') return id;
+			if (typeof model === 'string') return model;
 			return null;
 		})
 		.filter((id): id is string => Boolean(id));
@@ -206,8 +208,8 @@ async function listModels(
 		};
 	}
 
-	const apiKey = config.ai.providers[provider].apiKey;
-	if (!apiKey) {
+	const { apiKey, enabled } = config.ai.providers[provider];
+	if (!enabled) {
 		return {
 			provider,
 			model,
@@ -219,14 +221,14 @@ async function listModels(
 
 	const checkedUrl = joinUrl(config.ai.providers[provider].baseUrl, catalog.modelListPath);
 	const request = withTimeout(options.signal, options.timeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS);
-	const fetchImpl = options.fetch ?? globalThis.fetch;
+	const fetchImpl = options.fetch ?? outboundFetch;
 
 	try {
 		const headers: Record<string, string> = { Accept: 'application/json' };
 		if (catalog.modelListKind === 'anthropic') {
-			headers['x-api-key'] = apiKey;
+			headers['x-api-key'] = apiKey!;
 			headers['anthropic-version'] = '2023-06-01';
-		} else {
+		} else if (apiKey) {
 			headers.Authorization = `Bearer ${apiKey}`;
 		}
 
@@ -265,14 +267,16 @@ async function listModels(
 			});
 		}
 
+		// Ollama lists `name:latest` for a model asked for as `name`.
+		const isListed = models.includes(model) || models.includes(`${model}:latest`);
 		return {
 			provider,
 			model,
-			status: models.includes(model) ? 'available' : 'model_unavailable',
+			status: isListed ? 'available' : 'model_unavailable',
 			models,
 			modelCatalog: catalog.modelListKind,
 			latencyMs: Date.now() - startedAt,
-			message: models.includes(model)
+			message: isListed
 				? `${providerLabel(provider)} model is available.`
 				: `${providerLabel(provider)} model "${model}" was not returned by the provider catalog.`
 		};
