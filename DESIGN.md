@@ -70,7 +70,8 @@ Use the dark green-navy foundation across all screens. Cyan communicates active 
 
 - **Home:** orient the user, offer a daily check-in, and make starting or continuing effortless.
 - **Chat / Reflections:** prioritize messages and composer; show thinking, speech, memory use, and steering without crowding the transcript.
-- **Journal:** present daily/weekly reflection and mood trends as narrative aids, not clinical charts.
+- **Journal:** a place to write, a month at a glance, and one page per day; reflections and trends are narrative aids, not clinical charts. An empty day is never a missed one: no streaks, no counts of what is lacking.
+- **Writing:** the words come first. Saving happens by itself and stays quiet unless it fails.
 - **Memories:** make search, type, importance, sensitivity, edit, and deletion understandable.
 - **Settings:** group personality, provider, voice, and memory controls progressively.
 - **Privacy:** say plainly what is kept, who else sees it, and for how long; export, restore, and delete from the same page.

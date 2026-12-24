@@ -1,10 +1,10 @@
-export type HitKind = 'conversation' | 'message' | 'memory' | 'entry';
+export type HitKind = 'conversation' | 'message' | 'memory' | 'entry' | 'checkIn';
 
 /** One place where the words were found. */
 export type SearchHit = {
 	kind: HitKind;
 	id: string;
-	/** What it is called: the conversation, the memory, the entry. May be empty. */
+	/** What it is called: the conversation, the memory, the entry; the feeling of a check-in. May be empty. */
 	title: string | null;
 	/** The words with a little of what stands around them, and where in it they are. */
 	excerpt: string;

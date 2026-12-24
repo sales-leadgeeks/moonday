@@ -1,15 +1,15 @@
-import { and, desc, eq, lt, or } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { SearchHit, SearchResults } from '../../types/search';
 import { db } from '../db/client';
-import { conversations, journalEntries, memories, messages } from '../db/schema';
+import { conversations, journalEntries, memories, messages, moodLogs } from '../db/schema';
 import { containsAll, excerptOf, termsOf } from './match';
 
 /**
  * Looks for words in everything the user wrote or kept. The database only has it encrypted, so it is read and
  * opened here, piece by piece, newest first. Neither the words nor what was found is stored or logged.
  */
-const MAX_HITS = { conversation: 5, memory: 8, entry: 8, message: 20 } as const;
+const MAX_HITS = { conversation: 5, memory: 8, entry: 8, checkIn: 8, message: 20 } as const;
 const PAGE = 500;
 /** After this long the user gets what there is, and may ask for more. */
 const TIME_MS = 1_500;
@@ -79,6 +79,30 @@ async function inJournal(userId: string, terms: string[]): Promise<SearchHit[]> 
 			title,
 			...excerptOf(content, terms),
 			at: day
+		}));
+}
+
+/** The notes that check-ins were given. */
+async function inCheckIns(userId: string, terms: string[]): Promise<SearchHit[]> {
+	const rows = await db
+		.select({
+			id: moodLogs.id,
+			moodLabel: moodLogs.moodLabel,
+			note: moodLogs.note,
+			createdAt: moodLogs.createdAt
+		})
+		.from(moodLogs)
+		.where(and(eq(moodLogs.userId, userId), isNotNull(moodLogs.note)))
+		.orderBy(desc(moodLogs.createdAt));
+	return rows
+		.filter(({ note }) => note && containsAll(note, terms))
+		.slice(0, MAX_HITS.checkIn)
+		.map(({ id, moodLabel, note, createdAt }) => ({
+			kind: 'checkIn',
+			id,
+			title: moodLabel,
+			...excerptOf(note!, terms),
+			at: createdAt.toISOString()
 		}));
 }
 
@@ -157,7 +181,8 @@ export async function searchEverything(
 		: [
 				...(await inConversationTitles(userId, terms)),
 				...(await inMemories(userId, terms)),
-				...(await inJournal(userId, terms))
+				...(await inJournal(userId, terms)),
+				...(await inCheckIns(userId, terms))
 			];
 	const { hits, next } = await inMessages(userId, terms, after, signal);
 	return { hits: [...others, ...hits], next };

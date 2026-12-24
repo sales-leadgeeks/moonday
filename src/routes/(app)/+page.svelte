@@ -12,7 +12,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import { emotionDisplay } from '$lib/emotion/palette';
-	import { MessageCircle, NotebookTabs, Wind } from 'lucide-svelte';
+	import { MessageCircle, NotebookPen, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
 
 	onMount(() => void moodStore.load());
@@ -164,7 +164,7 @@
 				{t.home.revisit}
 			</p>
 
-			<div class="flex justify-center">
+			<div class="flex flex-wrap justify-center gap-2">
 				<a
 					href={resolveRoute('/journal')}
 					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-gray/10 bg-soft-dark-blue px-4 text-sm font-semibold text-soft-white transition-all duration-300 hover:bg-slate-gray/10"
@@ -172,6 +172,15 @@
 					<NotebookTabs size={17} aria-hidden="true" />
 					<span>{t.home.viewJournal}</span>
 				</a>
+				{#if todayLog}
+					<a
+						href={resolveRoute(`/journal/write?mood=${todayLog.id}`)}
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-cyan-glow underline-offset-4 hover:underline"
+					>
+						<NotebookPen size={17} aria-hidden="true" />
+						<span>{t.journal.writeAboutMood}</span>
+					</a>
+				{/if}
 			</div>
 		</section>
 	{/if}

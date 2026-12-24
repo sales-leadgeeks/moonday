@@ -22,6 +22,52 @@ export type JournalEntry = {
 	conversationId: string | null;
 	createdAt: string;
 	updatedAt: string;
+	/** What it points at, as far as that still exists. */
+	mood: { label: string; score: number; at: string } | null;
+	conversation: { id: string; title: string | null } | null;
+};
+
+/** A check-in as the server has it. */
+export type CheckIn = {
+	id: string;
+	moodLabel: string;
+	/** From -5 to 5. */
+	moodScore: number;
+	energyLevel: number | null;
+	stressLevel: number | null;
+	note: string | null;
+	createdAt: string;
+};
+
+export type DailyReflection = {
+	id: string;
+	date: string;
+	moodSummary: string | null;
+	emotionalSummary: string | null;
+	importantEvents: string | null;
+	suggestedFocus: string | null;
+};
+
+/** Everything that belongs to one day. */
+export type JournalDay = {
+	day: string;
+	checkIns: CheckIn[];
+	entries: JournalEntry[];
+	/** Conversations the user wrote in on that day, and the first message they wrote. */
+	conversations: Array<{ id: string; title: string | null; messageId: string; count: number }>;
+	reflection: DailyReflection | null;
+};
+
+/** One day of the calendar. Days without anything are left out. */
+export type CalendarDay = {
+	day: string;
+	/** The average of the check-ins, and the feeling named most. */
+	mood: number | null;
+	feeling: string | null;
+	checkIns: number;
+	entries: number;
+	talked: boolean;
+	reflected: boolean;
 };
 
 export const MAX_ENTRY_LENGTH = 50_000;

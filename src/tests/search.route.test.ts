@@ -3,7 +3,14 @@ import { apiEvent } from './helpers/api-event';
 import { databaseAvailable } from './helpers/database';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createUser, getOrCreateLocalUser } from '../lib/server/db/queries/users';
-import { conversations, journalEntries, memories, messages, users } from '../lib/server/db/schema';
+import {
+	conversations,
+	journalEntries,
+	memories,
+	messages,
+	users,
+	moodLogs
+} from '../lib/server/db/schema';
 import type { SearchResults } from '../lib/types/search';
 import { GET as conversation } from '../routes/api/conversations/+server';
 import { POST } from '../routes/api/search/+server';
@@ -46,6 +53,10 @@ describe.skipIf(!databaseAvailable)('/api/search', () => {
 				title: `The ${word}`,
 				content: 'It was quiet.'
 			});
+			await db.insert(moodLogs).values([
+				{ userId: owner, moodLabel: 'calm', moodScore: 2, note: `Sat by the ${word}.` },
+				{ userId: owner, moodLabel: 'calm', moodScore: 2 }
+			]);
 			await db
 				.insert(messages)
 				.values({ conversationId: own.id, role: 'user', content: `I lit the ${word} again.` });
@@ -69,7 +80,13 @@ describe.skipIf(!databaseAvailable)('/api/search', () => {
 
 	it('finds the words in every kind of text, and only in one’s own', async () => {
 		const results = await search('LANTERN');
-		expect(kinds(results).sort()).toEqual(['conversation', 'entry', 'memory', 'message']);
+		expect(kinds(results).sort()).toEqual([
+			'checkIn',
+			'conversation',
+			'entry',
+			'memory',
+			'message'
+		]);
 		expect(JSON.stringify(results)).not.toContain('stranger');
 		const memory = results.hits.find(({ kind }) => kind === 'memory')!;
 		expect(memory).toMatchObject({

@@ -44,14 +44,24 @@ async function ownLinks<T extends Pick<Partial<EntryInput>, 'moodLogId' | 'conve
 	return links;
 }
 
+/** An entry with what it points at. A check-in or conversation that is gone is simply not there. */
+const withLinks = () =>
+	db
+		.select({
+			entry: journalEntries,
+			mood: { label: moodLogs.moodLabel, score: moodLogs.moodScore, at: moodLogs.createdAt },
+			conversation: { id: conversations.id, title: conversations.title }
+		})
+		.from(journalEntries)
+		.leftJoin(moodLogs, eq(journalEntries.moodLogId, moodLogs.id))
+		.leftJoin(conversations, eq(journalEntries.conversationId, conversations.id));
+
 /** Entries of a range of days, newest first. */
 export async function listEntries(
 	userId: string,
 	{ from, to, limit = 100 }: { from?: string; to?: string; limit?: number } = {}
 ) {
-	return db
-		.select()
-		.from(journalEntries)
+	const rows = await withLinks()
 		.where(
 			and(
 				eq(journalEntries.userId, userId),
@@ -61,6 +71,12 @@ export async function listEntries(
 		)
 		.orderBy(desc(journalEntries.day), desc(journalEntries.createdAt), desc(journalEntries.id))
 		.limit(limit);
+	return rows.map(({ entry, mood, conversation }) => ({ ...entry, mood, conversation }));
+}
+
+export async function getEntry(userId: string, id: string) {
+	const [row] = await withLinks().where(owned(userId, id)).limit(1);
+	return row ? { ...row.entry, mood: row.mood, conversation: row.conversation } : null;
 }
 
 export async function createEntry(userId: string, input: EntryInput) {

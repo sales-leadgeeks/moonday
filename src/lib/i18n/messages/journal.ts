@@ -5,8 +5,8 @@ export const journal = messages({
 	yourEntries: { en: 'Your entries', id: 'Entrimu' },
 	entriesNotLoaded: { en: 'Your entries could not be loaded.', id: 'Entrimu tidak bisa dimuat.' },
 	noEntries: {
-		en: 'Nothing here yet. What you save from a reflection comes here, and only here.',
-		id: 'Belum ada apa-apa di sini. Yang kamu simpan dari sebuah renungan masuk ke sini, dan hanya ke sini.'
+		en: 'Nothing here yet. What you write or save from a reflection comes here, and only here.',
+		id: 'Belum ada apa-apa di sini. Yang kamu tulis atau simpan dari sebuah renungan masuk ke sini, dan hanya ke sini.'
 	},
 	deleteEntryNamed: {
 		en: (name: string) => `Delete entry: ${name}`,
@@ -92,9 +92,9 @@ export const journal = messages({
 	noticeableShifts: { en: 'Noticeable shifts', id: 'Perubahan yang terasa' },
 	shift: {
 		en: (day: string, from: string, to: string, isLighter: boolean) =>
-			`Around ${day}: ${from} to ${to}, ${isLighter ? 'lighter' : 'heavier'} than the day before`,
+			`Around ${day}: ${from} to ${to}, ${isLighter ? 'lighter' : 'heavier'} than the last day you noted`,
 		id: (day, from, to, isLighter) =>
-			`Sekitar ${day}: ${from} ke ${to}, ${isLighter ? 'lebih ringan' : 'lebih berat'} dari hari sebelumnya`
+			`Sekitar ${day}: ${from} ke ${to}, ${isLighter ? 'lebih ringan' : 'lebih berat'} dari hari terakhir yang kamu catat`
 	},
 	writtenFromNumbers: {
 		en: 'Written by MOONDAY from this week’s numbers only.',
@@ -144,12 +144,121 @@ export const journal = messages({
 	emotionalSummary: { en: 'Emotional summary', id: 'Ringkasan perasaan' },
 	highlights: { en: 'Highlights and events', id: 'Hal yang menonjol' },
 	noDaily: {
-		en: 'No daily reflections yet. Generate one after a mood check-in or a meaningful conversation.',
-		id: 'Belum ada renungan harian. Buat satu setelah catatan suasana hati atau percakapan yang bermakna.'
+		en: 'No daily reflections yet. You can ask for one on the page of a day with a check-in or a conversation.',
+		id: 'Belum ada renungan harian. Kamu bisa memintanya di halaman sebuah hari yang ada catatan suasana hati atau percakapannya.'
 	},
 	todaysCheckIns: {
 		en: (count: number) => `${count} individual check-in${count === 1 ? '' : 's'} today`,
 		id: (count) => `${count} catatan hari ini`
 	},
-	entryGone: { en: 'That entry is not there any more.', id: 'Entri itu sudah tidak ada.' }
+	somethingGone: {
+		en: 'What you were looking for is no longer there.',
+		id: 'Yang kamu cari sudah tidak ada.'
+	},
+	entryGone: { en: 'That entry is not there any more.', id: 'Entri itu sudah tidak ada.' },
+	sameAsLast: { en: 'about the same as last week', id: 'kurang lebih sama dengan minggu lalu' },
+	lighterThanLast: {
+		en: 'a little lighter than last week',
+		id: 'sedikit lebih ringan dari minggu lalu'
+	},
+	heavierThanLast: {
+		en: 'a little heavier than last week',
+		id: 'sedikit lebih berat dari minggu lalu'
+	},
+	weekNotLoaded: { en: 'This week could not be loaded.', id: 'Minggu ini tidak bisa dimuat.' },
+	trendNotLoaded: {
+		en: 'Your check-ins could not be loaded.',
+		id: 'Catatan suasana hatimu tidak bisa dimuat.'
+	},
+	reflectionsNotLoaded: {
+		en: 'The daily reflections could not be loaded.',
+		id: 'Renungan harian tidak bisa dimuat.'
+	},
+	monthNotLoaded: { en: 'This month could not be loaded.', id: 'Bulan ini tidak bisa dimuat.' },
+	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari ini tidak bisa dimuat.' },
+	entryNotLoaded: { en: 'Your entry could not be loaded.', id: 'Entrimu tidak bisa dimuat.' },
+	write: { en: 'Write', id: 'Menulis' },
+	today: { en: 'Today', id: 'Hari ini' },
+	notFinished: { en: 'Not finished yet', id: 'Belum selesai' },
+	moreEntries: { en: 'Show more', id: 'Tampilkan lagi' },
+	editEntryNamed: {
+		en: (name: string) => `Edit entry: ${name}`,
+		id: (name) => `Ubah entri: ${name}`
+	},
+	feltThen: { en: (feeling: string) => `Felt ${feeling}`, id: (feeling) => `Merasa ${feeling}` },
+	previousMonth: { en: 'Previous month', id: 'Bulan sebelumnya' },
+	nextMonth: { en: 'Next month', id: 'Bulan berikutnya' },
+	legendWritten: { en: 'Journal entry', id: 'Entri jurnal' },
+	talked: { en: 'talked with MOONDAY', id: 'mengobrol dengan MOONDAY' },
+	noSuchDay: { en: 'There is no such day.', id: 'Hari itu tidak ada.' },
+	notYet: { en: 'That day has not come yet.', id: 'Hari itu belum tiba.' },
+	otherDays: { en: 'Other days', id: 'Hari lain' },
+	dayBefore: { en: 'The day before', id: 'Hari sebelumnya' },
+	dayAfter: { en: 'The day after', id: 'Hari sesudahnya' },
+	writeAboutDay: { en: 'Write about this day', id: 'Menulis tentang hari ini' },
+	writeAboutMood: { en: 'Write about it', id: 'Menulis tentang ini' },
+	writeAboutConversation: {
+		en: 'Write about this in the journal',
+		id: 'Menulis tentang ini di jurnal'
+	},
+	emptyToday: {
+		en: 'Nothing here yet today. A check-in, a few lines or a conversation will show up here.',
+		id: 'Belum ada apa-apa hari ini. Catatan suasana hati, beberapa baris tulisan, atau percakapan akan muncul di sini.'
+	},
+	emptyDay: {
+		en: 'Nothing was noted on this day. If you remember something, you can still write it down.',
+		id: 'Tidak ada yang dicatat pada hari ini. Kalau kamu ingat sesuatu, kamu masih bisa menuliskannya.'
+	},
+	howItFelt: { en: 'How it felt', id: 'Bagaimana rasanya' },
+	talkedAbout: { en: 'Conversations', id: 'Percakapan' },
+	moondayReflects: { en: 'A reflection by MOONDAY', id: 'Renungan dari MOONDAY' },
+	reflectOnDay: { en: 'Let MOONDAY reflect on this day', id: 'Minta MOONDAY merenungkan hari ini' },
+	reflectAgain: { en: 'Write it again', id: 'Tulis ulang' },
+	reflectionGoesTo: {
+		en: (service: string) =>
+			`Your check-ins with their notes and the messages of this day go to ${service} for it. Journal entries never do.`,
+		id: (service) =>
+			`Catatan suasana hati beserta keterangannya dan pesan hari ini dikirim ke ${service}. Entri jurnal tidak pernah.`
+	},
+	dayNotReflected: {
+		en: 'This day could not be reflected on. Please try again.',
+		id: 'Hari ini belum bisa direnungkan. Silakan coba lagi.'
+	},
+	deleteCheckIn: {
+		en: (feeling: string, time: string) => `Delete check-in: ${feeling}, ${time}`,
+		id: (feeling, time) => `Hapus catatan: ${feeling}, ${time}`
+	},
+	deleteCheckInTitle: { en: 'Delete this check-in?', id: 'Hapus catatan ini?' },
+	deleteReflectionTitle: { en: 'Delete this reflection?', id: 'Hapus renungan ini?' },
+	titleOptional: { en: 'Title, if you like', id: 'Judul, kalau mau' },
+	yourWords: { en: 'Your words', id: 'Kata-katamu' },
+	writePlaceholder: {
+		en: 'Whatever is there. It does not have to be good.',
+		id: 'Apa pun yang ada. Tidak harus bagus.'
+	},
+	dayOfEntry: { en: 'Day', id: 'Hari' },
+	aboutMood: { en: 'Goes with a check-in', id: 'Terkait catatan suasana hati' },
+	aboutConversation: { en: 'Goes with a conversation', id: 'Terkait percakapan' },
+	aboutNothing: { en: 'None', id: 'Tidak ada' },
+	done: { en: 'Done', id: 'Selesai' },
+	savesByItself: {
+		en: 'Saves by itself while you write.',
+		id: 'Tersimpan sendiri selama kamu menulis.'
+	},
+	savedByItself: { en: 'Saved.', id: 'Tersimpan.' },
+	notSavedYet: {
+		en: 'MOONDAY cannot be reached, so your latest words are only on this page. It keeps trying.',
+		id: 'MOONDAY tidak bisa dihubungi, jadi kata-kata terakhirmu hanya ada di halaman ini. Ia terus mencoba.'
+	},
+	nobodyReads: {
+		en: 'Only for you. No AI service sees journal entries.',
+		id: 'Hanya untukmu. Tidak ada layanan AI yang melihat entri jurnal.'
+	},
+	leaveTitle: { en: 'Leave without the latest words?', id: 'Pergi tanpa kata-kata terakhir?' },
+	leaveNote: {
+		en: 'They could not be saved. If you leave now, they are gone.',
+		id: 'Kata-kata itu tidak bisa disimpan. Kalau kamu pergi sekarang, semuanya hilang.'
+	},
+	leaveAnyway: { en: 'Leave', id: 'Pergi' },
+	stayHere: { en: 'Stay here', id: 'Tetap di sini' }
 });

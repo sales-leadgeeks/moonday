@@ -12,6 +12,7 @@ export const palette = messages({
 	conversation: { en: 'Conversation', id: 'Percakapan' },
 	memory: { en: 'Memory', id: 'Ingatan' },
 	entry: { en: 'Journal', id: 'Jurnal' },
+	checkIn: { en: 'Check-in', id: 'Catatan suasana hati' },
 	searching: { en: 'Looking…', id: 'Mencari…' },
 	found: {
 		en: (count: number) =>

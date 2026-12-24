@@ -1,693 +1,111 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
-	import { apiJson, describeError } from '$lib/api/client';
-	import { uiStore } from '$lib/stores/ui.svelte';
-	import { buildTrendSeries, type TrendRange } from '$lib/journal/trends';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { ArrowDown, ArrowRight, ArrowUp, Lightbulb } from 'lucide-svelte';
-	import { emotionHex, emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
-	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
+	import { PenLine } from 'lucide-svelte';
+	import { apiJson } from '$lib/api/client';
+	import Calendar from '$lib/components/journal/Calendar.svelte';
 	import JournalEntries from '$lib/components/journal/JournalEntries.svelte';
+	import MoodTrend from '$lib/components/journal/MoodTrend.svelte';
 	import PatternInsights from '$lib/components/journal/PatternInsights.svelte';
+	import ReflectionCard from '$lib/components/journal/ReflectionCard.svelte';
+	import WeeklyCard from '$lib/components/journal/WeeklyCard.svelte';
 	import GuideList from '$lib/components/reflections/GuideList.svelte';
+	import { formatDate, t } from '$lib/i18n';
+	import { dayIn, localTimeZone } from '$lib/time/day';
+	import type { DailyReflection } from '$lib/types/journal';
 
-	const POSITIVE_HEX = emotionHex('happy');
-	const NEUTRAL_HEX = emotionHex('neutral');
-	const NEGATIVE_HEX = emotionHex('sad');
+	/** Only the browser knows which day it is where the user is. */
+	let today = $state('');
+	const SHOWN_REFLECTIONS = 3;
 
-	interface TrendData {
-		date: string;
-		moodScore: number;
-		label?: string;
-		moodLabel?: string;
-		createdAt?: string;
-	}
-	interface ReflectionData {
-		id: string;
-		date: string;
-		moodSummary?: string;
-		emotionalSummary?: string;
-		importantEvents?: string;
-		suggestedFocus?: string;
-	}
-	interface WeeklyReflectionData {
-		id?: string;
-		weekStart?: string;
-		summary?: string;
-		insights?: string[];
-		suggestions?: string[];
-		reflection?: string;
-		status?: string;
-		whatHelped?: string;
-		whatFeltHeavy?: string;
-		suggestedFocus?: string;
-		correction?: string;
-	}
-	interface EmotionSummaryData {
-		weekStart: string;
-		sampleSize: { moods: number; messages: number };
-		averageMood: number | null;
-		previousAverageMood: number | null;
-		delta: number | null;
-		dailyAverages: { date: string; average: number | null }[];
-		topEmotions: { label: string; count: number; share: number }[];
-		notableShifts: { date: string; from: number; to: number; change: number }[];
-		narrative: string;
-	}
+	/** The newest daily reflections; all of them are in the calendar. `null` until they are here. */
+	let reflections = $state.raw<DailyReflection[] | null>(null);
+	let reflectionsFailed = $state(false);
 
-	let trendsData = $state<TrendData[]>([]);
-	let reflections = $state<ReflectionData[]>([]);
-	let weekly = $state<WeeklyReflectionData | null>(null);
-	let weeklyDraft = $state<WeeklyReflectionData | null>(null);
-	let weekStart = $state('');
-	let weeklyLoading = $state(false);
-	let correction = $state('');
-	let showCorrection = $state(false);
-	let trendRange = $state<TrendRange>('week');
-	let emotionSummary = $state<EmotionSummaryData | null>(null);
-	let deeperNarrative = $state<{ text: string; source: 'ai' | 'deterministic' } | null>(null);
-	let narrativeLoading = $state(false);
-
-	const trendRanges: Array<{ value: TrendRange; label: string }> = [
-		{ value: 'day', label: t.journal.day },
-		{ value: 'week', label: t.journal.week },
-		{ value: 'month', label: t.journal.month }
-	];
-
-	onMount(async () => {
-		const [trends, saved, week] = await Promise.allSettled([
-			apiJson<typeof trendsData>('/api/journal/trends'),
-			apiJson<typeof reflections>('/api/reflections'),
-			apiJson<{
-				weekStart: string;
-				reflection: typeof weekly;
-				draft: typeof weeklyDraft;
-				emotionSummary?: EmotionSummaryData | null;
-			}>('/api/journal/weekly')
-		]);
-		if (trends.status === 'fulfilled') trendsData = trends.value;
-		if (saved.status === 'fulfilled') reflections = saved.value;
-		if (week.status === 'fulfilled') {
-			weekly = week.value.reflection;
-			weeklyDraft = week.value.draft;
-			weekStart = week.value.weekStart;
-			emotionSummary = week.value.emotionSummary ?? null;
-		}
-
-		// Without a word, a part that did not load reads as "you have no entries".
-		const failures = [trends, saved, week].filter(({ status }) => status === 'rejected').length;
-		if (failures === 3) {
-			uiStore.setNotice(t.journal.notLoaded, 'error');
-		} else if (failures > 0) {
-			uiStore.setNotice(t.journal.partNotLoaded, 'error');
-		}
+	onMount(() => {
+		today = dayIn(localTimeZone());
+		void loadReflections();
 	});
-
-	async function generateWeeklyReflection() {
-		weeklyLoading = true;
+	async function loadReflections() {
+		reflectionsFailed = false;
 		try {
-			const data = await apiJson<{ reflection: typeof weekly }>('/api/journal/weekly', {
-				method: 'POST'
-			});
-			weekly = data.reflection;
-			showCorrection = false;
-			correction = '';
-		} catch (error) {
-			// Without this the button just reverts from "Generating…" and nothing
-			// appears, which is indistinguishable from the click not registering.
-			uiStore.setNotice(describeError(error, t.journal.weeklyFailed), 'error');
-		} finally {
-			weeklyLoading = false;
+			reflections = await apiJson<DailyReflection[]>('/api/reflections');
+		} catch {
+			reflectionsFailed = true;
 		}
 	}
-
-	async function reflectDeeper() {
-		narrativeLoading = true;
-		try {
-			const data = await apiJson<{ narrative: string; source: 'ai' | 'deterministic' }>(
-				'/api/journal/weekly/narrative',
-				{ method: 'POST' }
-			);
-			deeperNarrative = { text: data.narrative, source: data.source };
-		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.deeperFailed), 'error');
-		} finally {
-			narrativeLoading = false;
-		}
-	}
-
-	function emotionName(label: string) {
-		return isEmotionLabel(label)
-			? emotionDisplay(label)
-			: label.charAt(0).toUpperCase() + label.slice(1);
-	}
-
-	let moodTrend = $derived.by(() => {
-		const delta = emotionSummary?.delta;
-		if (delta === null || delta === undefined) return null;
-		if (Math.abs(delta) < 0.5) return { icon: ArrowRight, text: 'about the same as last week' };
-		return delta > 0
-			? { icon: ArrowUp, text: 'a little lighter than last week' }
-			: { icon: ArrowDown, text: 'a little heavier than last week' };
-	});
-
-	async function giveWeeklyFeedback(action: 'dismiss' | 'correct') {
-		if (!weekly || (action === 'correct' && !correction.trim())) return;
-		try {
-			const data = await apiJson<{ reflection: typeof weekly }>('/api/journal/weekly', {
-				method: 'PATCH',
-				body: { id: weekly.id, action, ...(action === 'correct' ? { correction } : {}) }
-			});
-			weekly = data.reflection;
-		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.responseFailed), 'error');
-		}
-	}
-
-	function formatDate(value: string) {
-		return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
-			weekday: 'long',
-			month: 'short',
-			day: 'numeric'
-		});
-	}
-
-	let trendSeries = $derived.by(() => buildTrendSeries(trendsData, trendRange));
-	let trendDescription = $derived.by(() => {
-		if (trendRange === 'day') {
-			return t.journal.todaysCheckIns(trendSeries.length);
-		}
-		if (trendRange === 'week') {
-			return t.journal.loggedDays(trendSeries.length);
-		}
-		return t.journal.loggedWeeks(trendSeries.length);
-	});
-
-	// SVG Chart sizing parameters
-	const width = 500;
-	const height = 150;
-	const padding = 25;
-
-	// Scale points helper
-	let chartPoints = $derived.by(() => {
-		if (trendSeries.length === 0) return [];
-
-		const xStep = (width - padding * 2) / Math.max(1, trendSeries.length - 1);
-
-		return trendSeries.map((point, index) => {
-			const x = trendSeries.length === 1 ? width / 2 : padding + index * xStep;
-			// Map moodScore (-5 to 5) to Y height: -5 is bottom (height - padding), 5 is top (padding)
-			const normalizedScore = (point.score + 5) / 10; // 0 to 1
-			const y = height - padding - normalizedScore * (height - padding * 2);
-
-			return {
-				x,
-				y,
-				timestamp: point.timestamp,
-				score: point.score,
-				label: point.moodLabel,
-				axisLabel: point.label,
-				count: point.count
-			};
-		});
-	});
-
-	// One still moon per logged bucket (max 31), tinted by the bucket's dominant feeling.
-	let moonPoints = $derived(
-		chartPoints
-			.filter((pt) => pt.count > 0)
-			.slice(-31)
-			.map((pt) => {
-				const label = isEmotionLabel(pt.label) ? pt.label : 'neutral';
-				return { ...pt, emotion: label, display: emotionDisplay(label), hex: emotionHex(label) };
-			})
-	);
-
-	function formatScore(score: number) {
-		const rounded = Number.isInteger(score) ? String(score) : score.toFixed(1);
-		return score > 0 ? `+${rounded}` : rounded;
-	}
-
-	// SVG Path command generator
-	let linePath = $derived.by(() => {
-		if (chartPoints.length < 2) return '';
-		return chartPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
-	});
 </script>
 
-<div class="space-y-8 select-none">
-	<!-- Page Header -->
-	<div class="space-y-2 select-none">
-		<p class="eyebrow">{t.app.navJournal}</p>
-		<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
-			{t.journal.heading}
-		</h1>
-		<p class="text-sm text-slate-gray">
-			{t.journal.intro}
-		</p>
+<svelte:head>
+	<title>{t.app.navJournal} · MOONDAY</title>
+</svelte:head>
+
+<div class="space-y-8">
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<div class="space-y-2">
+			<p class="eyebrow">{t.app.navJournal}</p>
+			<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
+				{t.journal.heading}
+			</h1>
+			<p class="text-sm text-slate-gray">{t.journal.intro}</p>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<a
+				href={resolve('/journal/write')}
+				class="flex min-h-11 items-center gap-2 rounded-xl bg-cyan-glow px-4 text-sm font-bold text-deep-navy transition-colors hover:bg-cyan-glow/90"
+			>
+				<PenLine size={16} aria-hidden="true" />
+				{t.journal.write}
+			</a>
+			{#if today}<a
+					href={resolve(`/journal/day/${today}`)}
+					class="flex min-h-11 items-center rounded-xl border border-slate-gray/20 px-4 text-sm font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
+					>{t.journal.today}</a
+				>{/if}
+		</div>
 	</div>
 
-	<div class="bg-soft-dark-blue border border-violet-glow/20 rounded-3xl p-5 md:p-6 shadow-xl">
-		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div>
-				<h2 class="text-sm font-bold text-soft-white">{t.journal.weeklyEyebrow}</h2>
-				<p class="mt-1 text-sm text-slate-gray">
-					{t.journal.weeklyNote}
-				</p>
-			</div>
-			<button
-				type="button"
-				onclick={generateWeeklyReflection}
-				disabled={weeklyLoading}
-				class="min-h-11 rounded-xl bg-violet-glow px-4 text-sm font-semibold text-deep-navy disabled:opacity-50 md:min-h-9"
-				>{weeklyLoading
-					? t.journal.generating
-					: weekly
-						? t.journal.refreshWeekly
-						: t.journal.generateWeekly}</button
-			>
-		</div>
-		{#if weekly && weekly.status !== 'dismissed'}
-			<div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-				<div class="rounded-2xl bg-deep-navy/45 p-3 sm:col-span-2">
-					<p class="font-semibold text-pale-silver">{weekly.summary}</p>
-				</div>
-				<div class="rounded-2xl border border-slate-gray/10 p-3">
-					<p class="text-xs font-bold uppercase tracking-wide text-cyan-glow">
-						{t.journal.helped}
-					</p>
-					<p class="mt-1.5 text-pale-silver">{weekly.whatHelped}</p>
-				</div>
-				<div class="rounded-2xl border border-slate-gray/10 p-3">
-					<p class="text-xs font-bold uppercase tracking-wide text-moon-yellow">
-						{t.journal.heavy}
-					</p>
-					<p class="mt-1.5 text-pale-silver">{weekly.whatFeltHeavy}</p>
-				</div>
-				<div class="rounded-2xl border border-violet-glow/20 bg-violet-glow/5 p-3 sm:col-span-2">
-					<p class="text-xs font-bold uppercase tracking-wide text-violet-glow">
-						{t.journal.suggestedFocus}
-					</p>
-					<p class="mt-1.5 text-pale-silver">{weekly.suggestedFocus}</p>
-				</div>
-			</div>
-			{#if weekly.correction}<p class="mt-3 text-sm text-cyan-glow">
-					{t.journal.yourCorrectionIs(weekly.correction)}
-				</p>{/if}
-			<div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-				<button
-					type="button"
-					onclick={() => (showCorrection = !showCorrection)}
-					class="min-h-11 rounded-lg border border-slate-gray/15 px-3 text-slate-gray hover:text-pale-silver md:min-h-9"
-					>{t.journal.correctThis}</button
-				>
-				<button
-					type="button"
-					onclick={() => giveWeeklyFeedback('dismiss')}
-					class="min-h-11 rounded-lg px-3 text-slate-gray hover:text-soft-red md:min-h-9"
-					>{t.journal.dismissInsight}</button
-				>
-				<span class="ml-auto text-xs text-slate-gray"
-					>{t.journal.weekOf(formatDate(weekStart))}</span
-				>
-			</div>
-			{#if showCorrection}
-				<div class="mt-3 flex gap-2">
-					<input
-						bind:value={correction}
-						maxlength="1000"
-						placeholder={t.journal.correctionPlaceholder}
-						aria-label={t.journal.yourCorrection}
-						class="min-w-0 flex-1 rounded-xl border border-slate-gray/15 bg-deep-navy px-3 py-2 text-sm text-soft-white"
-					/><button
-						type="button"
-						onclick={() => giveWeeklyFeedback('correct')}
-						class="min-h-11 rounded-xl bg-cyan-glow px-3 text-sm font-semibold text-deep-navy md:min-h-9"
-						>{t.journal.saveCorrection}</button
-					>
-				</div>
-			{/if}
-		{:else if weekly?.status === 'dismissed'}
-			<p class="mt-4 text-sm text-slate-gray">
-				{t.journal.weeklyDismissed}
-			</p>
-		{:else if weeklyDraft}
-			<p class="mt-4 text-sm text-slate-gray">{weeklyDraft.summary}</p>
-		{:else}
-			<p class="mt-4 text-sm text-slate-gray">
-				{t.journal.noWeekly}
-			</p>
-		{/if}
-
-		{#if emotionSummary}
-			<section
-				aria-labelledby="emotional-weather-heading"
-				aria-busy={narrativeLoading}
-				class="mt-5 rounded-2xl border border-slate-gray/10 bg-deep-navy/45 p-4"
-			>
-				<div class="flex flex-wrap items-start justify-between gap-3">
-					<h3 id="emotional-weather-heading" class="text-sm font-bold text-soft-white">
-						{t.journal.weatherThisWeek}
-					</h3>
-					{#if emotionSummary.averageMood !== null}
-						<p class="flex items-center gap-1.5 text-sm text-pale-silver">
-							<span
-								>{t.journal.averageMood}
-								<span class="tabular-nums font-semibold"
-									>{formatScore(emotionSummary.averageMood)}</span
-								></span
-							>
-							{#if moodTrend}
-								{@const TrendIcon = moodTrend.icon}
-								<span class="flex items-center gap-1 text-slate-gray">
-									<span aria-hidden="true">·</span>
-									<TrendIcon size={14} aria-hidden="true" />
-									{moodTrend.text}
-								</span>
-							{/if}
-						</p>
-					{/if}
-				</div>
-
-				{#if emotionSummary.topEmotions.length > 0}
-					<ul aria-label={t.journal.frequentFeelings} class="mt-3 flex flex-wrap gap-2">
-						{#each emotionSummary.topEmotions as emotion (emotion.label)}
-							<li
-								class="flex items-center gap-1.5 rounded-full border border-slate-gray/15 px-2.5 py-1 text-xs font-semibold text-pale-silver"
-							>
-								{#if isEmotionLabel(emotion.label)}
-									<span
-										class="h-2 w-2 rounded-full"
-										style:background-color={emotionHex(emotion.label)}
-										aria-hidden="true"
-									></span>
-								{/if}
-								{emotionName(emotion.label)}
-								<span class="text-slate-gray tabular-nums">{Math.round(emotion.share * 100)}%</span>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				{#if emotionSummary.notableShifts.length > 0}
-					<ul
-						aria-label={t.journal.noticeableShifts}
-						class="mt-3 space-y-1 text-sm text-slate-gray"
-					>
-						{#each emotionSummary.notableShifts as shift (shift.date)}
-							<li>
-								{t.journal.shift(
-									formatDate(shift.date),
-									formatScore(shift.from),
-									formatScore(shift.to),
-									shift.change > 0
-								)}
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				<p class="mt-3 text-sm leading-relaxed text-pale-silver" aria-live="polite">
-					{deeperNarrative?.text ?? emotionSummary.narrative}
-				</p>
-				{#if deeperNarrative}
-					<p class="mt-1 text-xs text-slate-gray">
-						{deeperNarrative.source === 'ai' ? t.journal.writtenFromNumbers : t.journal.keptSimple}
-					</p>
-				{/if}
-
-				<div class="mt-3 flex flex-wrap items-center gap-2">
-					<button
-						type="button"
-						onclick={reflectDeeper}
-						disabled={narrativeLoading}
-						class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
-						>{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}</button
-					>
-				</div>
-				<p class="mt-3 text-xs text-slate-gray">
-					{t.journal.basedOn}
-				</p>
-			</section>
-		{/if}
-	</div>
-
-	<!-- Mood Trend Visual Chart Section -->
-	<div
-		class="bg-soft-dark-blue border border-slate-gray/10 rounded-3xl p-5 md:p-6 space-y-4 shadow-xl"
-	>
-		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div>
-				<h2 class="text-sm font-bold text-soft-white">{t.journal.moodTrend}</h2>
-				<p class="text-xs text-slate-gray">{t.journal.trendScale(trendDescription)}</p>
-			</div>
-
-			<div
-				class="flex rounded-xl border border-cyan-glow/10 bg-deep-navy/55 p-1"
-				aria-label={t.journal.trendRange}
-			>
-				{#each trendRanges as range (range.value)}
-					<button
-						type="button"
-						onclick={() => (trendRange = range.value)}
-						aria-pressed={trendRange === range.value}
-						class="min-h-11 rounded-lg px-3 text-sm font-semibold md:min-h-8 transition-colors {trendRange ===
-						range.value
-							? 'bg-cyan-glow/15 text-cyan-glow'
-							: 'text-slate-gray hover:text-pale-silver'}"
-					>
-						{range.label}
-					</button>
-				{/each}
-			</div>
-		</div>
-
-		<div class="flex justify-end gap-4 text-xs text-slate-gray">
-			<div class="flex items-center gap-1.5">
-				<span class="h-2 w-2 rounded-full" style:background-color={POSITIVE_HEX}></span>
-				<span>{t.journal.lighter}</span>
-			</div>
-			<div class="flex items-center gap-1.5">
-				<span class="h-2 w-2 rounded-full" style:background-color={NEGATIVE_HEX}></span>
-				<span>{t.journal.heavier}</span>
-			</div>
-		</div>
-
-		<!-- SVG Line Graph -->
-		<div
-			class="relative w-full overflow-hidden bg-deep-navy/30 rounded-2xl border border-slate-gray/5 p-2"
-		>
-			{#if chartPoints.length > 0}
-				<svg viewBox="0 0 {width} {height}" class="w-full h-auto">
-					<!-- Helper Grid Lines -->
-					<line
-						x1={padding}
-						y1={height / 2}
-						x2={width - padding}
-						y2={height / 2}
-						style="stroke: var(--color-border-subtle, var(--color-slate-gray))"
-						stroke-width="1"
-						stroke-dasharray="3,3"
-					/>
-					<line
-						x1={padding}
-						y1={padding}
-						x2={width - padding}
-						y2={padding}
-						style="stroke: var(--color-border-subtle, var(--color-slate-gray))"
-						stroke-width="1"
-					/>
-					<line
-						x1={padding}
-						y1={height - padding}
-						x2={width - padding}
-						y2={height - padding}
-						style="stroke: var(--color-border-subtle, var(--color-slate-gray))"
-						stroke-width="1"
-					/>
-
-					<!-- Glow effect definition -->
-					<defs>
-						<filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-							<feGaussianBlur stdDeviation="4" result="blur" />
-							<feComposite in="SourceGraphic" in2="blur" operator="over" />
-						</filter>
-					</defs>
-
-					<!-- Connection Path Line -->
-					{#if linePath}
-						<path
-							d={linePath}
-							fill="none"
-							stroke="url(#lineGradient)"
-							stroke-width="3"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							filter="url(#glow)"
-						/>
-
-						<!-- Gradient for the line -->
-						<linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-							<stop offset="0%" stop-color={POSITIVE_HEX} />
-							<stop offset="50%" stop-color={NEUTRAL_HEX} />
-							<stop offset="100%" stop-color={NEGATIVE_HEX} />
-						</linearGradient>
-					{/if}
-
-					<!-- Point Markers & Text Labels -->
-					{#each chartPoints as pt (pt.timestamp)}
-						<g class="group/point">
-							<title>{t.journal.trendPoint(pt.axisLabel, formatScore(pt.score), pt.count)}</title>
-							<!-- Hover expanding circle -->
-							<circle
-								cx={pt.x}
-								cy={pt.y}
-								r="8"
-								style="fill: var(--color-cyan-glow)"
-								fill-opacity="0.2"
-								class="scale-0 group-hover/point:scale-100 transition-transform duration-200 origin-center"
-							/>
-							<!-- Inner marker -->
-							<circle
-								cx={pt.x}
-								cy={pt.y}
-								r="4"
-								fill={pt.score >= 0 ? POSITIVE_HEX : NEGATIVE_HEX}
-								style="stroke: var(--color-deep-navy)"
-								stroke-width="1.5"
-							/>
-
-							<!-- Value/Emoji Popup on Hover -->
-							<text
-								x={pt.x}
-								y={pt.y - 10}
-								text-anchor="middle"
-								font-size="8"
-								style="fill: var(--color-pale-silver)"
-								class="font-bold opacity-0 group-hover/point:opacity-100 transition-opacity duration-200"
-							>
-								{formatScore(pt.score)}
-							</text>
-
-							<!-- Date Label below point -->
-							<text
-								x={pt.x}
-								y={height - 8}
-								text-anchor="middle"
-								font-size="7"
-								style="fill: var(--color-slate-gray)"
-								class="tabular-nums"
-							>
-								{pt.axisLabel}
-							</text>
-						</g>
-					{/each}
-				</svg>
-			{:else}
-				<div class="flex h-28 flex-col items-center justify-center text-center text-slate-gray">
-					<p class="text-sm font-semibold text-pale-silver">
-						{t.journal[`noTrend_${trendRange}`]}
-					</p>
-					<p class="mt-0.5 text-xs">{t.journal.noTrendNote}</p>
-				</div>
-			{/if}
-		</div>
-
-		{#if moonPoints.length > 0}
-			<div class="space-y-2">
-				<ol aria-label={t.journal.moodMoons} class="flex flex-wrap gap-2">
-					{#each moonPoints as pt (pt.timestamp)}
-						<li
-							class="h-6 w-6 rounded-full sm:h-7 sm:w-7"
-							style:box-shadow="0 0 0 2px {pt.hex}"
-							title="{pt.axisLabel}: {pt.display}"
-						>
-							<AvatarMoonStatic
-								affect={{ label: pt.emotion, confidence: 1 }}
-								class="h-full w-full"
-							/>
-							<span class="sr-only"
-								>{t.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}</span
-							>
-						</li>
-					{/each}
-				</ol>
-				<p class="text-xs text-slate-gray">{t.journal.moonNote}</p>
-			</div>
-		{/if}
-	</div>
-
-	<GuideList />
-
+	{#if today}<Calendar {today} />{:else}<div
+			class="h-96 rounded-3xl bg-soft-dark-blue"
+			aria-hidden="true"
+		></div>{/if}
 	<JournalEntries />
-
+	<GuideList />
+	<WeeklyCard />
+	<MoodTrend />
 	<PatternInsights />
 
-	<!-- Timeline of reflections -->
-	<div class="space-y-4">
-		<h2 class="text-sm font-bold text-soft-white select-none">{t.journal.dailyReflections}</h2>
-
-		<div class="space-y-4">
-			{#each reflections as reflection (reflection.id)}
-				<div
-					class="bg-soft-dark-blue/70 border border-slate-gray/10 rounded-3xl p-5 md:p-6 space-y-3 relative hover:border-slate-gray/25 transition-colors duration-300"
-				>
-					<!-- Date Badge -->
-					<div class="flex justify-between items-center">
-						<span class="text-xs font-bold text-violet-glow tabular-nums"
-							>{formatDate(reflection.date)}</span
-						>
-						<span
-							class="text-xs bg-violet-glow/10 text-violet-glow border border-violet-glow/15 px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider"
-						>
-							{t.journal.reflection}
-						</span>
-					</div>
-
-					<!-- Reflection Title / Mood Summary -->
-					<h3 class="text-base font-bold text-soft-white">{reflection.moodSummary}</h3>
-
-					<!-- Companion Focus Card -->
-					<div
-						class="p-4 bg-violet-glow/10 border border-violet-glow/25 rounded-2xl flex gap-3 text-sm shadow-[0_0_24px_color-mix(in_srgb,var(--color-violet-glow)_8%,transparent)]"
+	<section aria-labelledby="reflections-heading" class="space-y-4">
+		<h2 id="reflections-heading" class="text-sm font-bold text-soft-white">
+			{t.journal.dailyReflections}
+		</h2>
+		{#each (reflections ?? []).slice(0, SHOWN_REFLECTIONS) as reflection (reflection.id)}
+			<ReflectionCard {reflection}>
+				{#snippet header()}
+					<a
+						href={resolve(`/journal/day/${reflection.date}`)}
+						class="text-xs font-bold text-violet-glow tabular-nums underline-offset-4 hover:underline"
+						>{formatDate(`${reflection.date}T00:00:00`, {
+							weekday: 'long',
+							month: 'short',
+							day: 'numeric'
+						})}</a
 					>
-						<Lightbulb size={18} class="mt-0.5 shrink-0 text-moon-yellow" aria-hidden="true" />
-						<div>
-							<span class="font-bold text-moon-yellow block text-xs uppercase tracking-wider mb-1"
-								>{t.journal.suggestedFocus}</span
-							>
-							<p class="text-soft-white leading-relaxed">{reflection.suggestedFocus}</p>
-						</div>
-					</div>
-
-					<!-- Core text grids -->
-					<div
-						class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm pt-2 border-t border-slate-gray/10"
-					>
-						<!-- Content -->
-						<div class="space-y-1">
-							<span class="font-bold text-slate-gray uppercase text-xs tracking-wider block"
-								>{t.journal.emotionalSummary}</span
-							>
-							<p class="text-pale-silver leading-relaxed">{reflection.emotionalSummary}</p>
-						</div>
-
-						<!-- Content -->
-						<div class="space-y-1">
-							<span class="font-bold text-slate-gray uppercase text-xs tracking-wider block"
-								>{t.journal.highlights}</span
-							>
-							<p class="text-pale-silver leading-relaxed">{reflection.importantEvents}</p>
-						</div>
-					</div>
-				</div>
-			{:else}
-				<div
-					class="rounded-3xl border border-dashed border-slate-gray/15 p-6 text-center text-sm text-slate-gray"
+				{/snippet}
+			</ReflectionCard>
+		{/each}
+		{#if reflectionsFailed}
+			<p role="alert" class="text-sm text-pale-silver">
+				{t.journal.reflectionsNotLoaded}
+				<button
+					type="button"
+					onclick={loadReflections}
+					class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
+					>{t.common.tryAgain}</button
 				>
-					{t.journal.noDaily}
-				</div>
-			{/each}
-		</div>
-	</div>
+			</p>
+		{:else if reflections?.length === 0}
+			<p class="text-sm text-slate-gray">{t.journal.noDaily}</p>
+		{/if}
+	</section>
 </div>

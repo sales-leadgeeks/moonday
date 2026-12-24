@@ -2,6 +2,8 @@ import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { aiRouter } from '../ai/router';
+import type { AIProviderName } from '../ai/types';
+import { addDays, startOfDay } from '../../time/day';
 import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getUserMessagesInRange } from '../db/queries/messages';
 import { saveDailyReflection } from '../db/queries/reflections';
@@ -82,9 +84,15 @@ function parseReflection(content: string): ReflectionText {
 }
 
 /** Writes the reflection for one day from its check-ins and conversations. */
-export async function reflectOnDay(userId: string, date: string) {
-	const start = new Date(`${date}T00:00:00.000Z`);
-	const end = new Date(`${date}T23:59:59.999Z`);
+export async function reflectOnDay(
+	userId: string,
+	date: string,
+	timeZone: string,
+	/** Set when the words must stay with one of them; see `sideTaskProvider`. */
+	provider?: AIProviderName
+) {
+	const start = startOfDay(date, timeZone);
+	const end = new Date(startOfDay(addDays(date, 1), timeZone).getTime() - 1);
 	const [moods, messages] = await Promise.all([
 		getMoodLogsInDateRange(userId, start, end),
 		getUserMessagesInRange(userId, start, end)
@@ -94,6 +102,7 @@ export async function reflectOnDay(userId: string, date: string) {
 	}
 
 	const result = await aiRouter.generateChat('reflection_deep', {
+		provider,
 		messages: [
 			{ role: 'system', content: systemPrompt(date) },
 			{

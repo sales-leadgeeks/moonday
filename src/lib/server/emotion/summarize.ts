@@ -3,8 +3,9 @@
  * user's own chat messages, compared with the previous week.
  *
  * Recomputed on request and never persisted (unlike `buildWeeklyDraft`).
- * Week boundaries are UTC Monday-to-Sunday, matching `startOfWeek`.
+ * A week goes from Monday to Sunday where the user is, matching `startOfWeek`.
  */
+import { addDays, startOfDay } from '../../time/day';
 import { buildEmotionNarrative } from './narrative';
 
 export type SummaryMoodLog = { createdAt: Date; moodScore: number; moodLabel?: string | null };
@@ -20,6 +21,8 @@ export type EmotionWeekSource = {
 
 export type SummarizeEmotionWeekInput = EmotionWeekSource & {
 	weekStart: string;
+	/** Where the days begin and end. */
+	timeZone?: string;
 	previous?: EmotionWeekSource;
 };
 
@@ -35,7 +38,6 @@ export type EmotionWeekSummary = {
 	narrative: string;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** A day-to-day change of at least this much (on the -5..5 scale) is "notable". */
 export const NOTABLE_SHIFT = 2;
 const MAX_TOP_EMOTIONS = 3;
@@ -48,10 +50,11 @@ function average(values: number[]) {
 	return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;
 }
 
-function weekRange(weekStart: string) {
-	const start = new Date(`${weekStart}T00:00:00.000Z`).getTime();
-	return { start, end: start + 7 * DAY_MS };
-}
+/** Some days have 23 or 25 hours, so both ends are looked up. */
+const rangeOf = (day: string, days: number, timeZone: string) => ({
+	start: startOfDay(day, timeZone).getTime(),
+	end: startOfDay(addDays(day, days), timeZone).getTime()
+});
 
 function inRange(date: Date, range: { start: number; end: number }) {
 	const time = date.getTime();
@@ -70,17 +73,16 @@ function scoredPoints(source: EmotionWeekSource, range: { start: number; end: nu
 	return { moods, messages, scores };
 }
 
-/** The Monday a week before `weekStart` (UTC, `YYYY-MM-DD`). */
-export function previousWeekStart(weekStart: string) {
-	return new Date(weekRange(weekStart).start - 7 * DAY_MS).toISOString().slice(0, 10);
-}
+/** The Monday a week before `weekStart`. */
+export const previousWeekStart = (weekStart: string) => addDays(weekStart, -7);
 
 export function summarizeEmotionWeek(input: SummarizeEmotionWeekInput): EmotionWeekSummary {
-	const range = weekRange(input.weekStart);
+	const { timeZone = 'UTC' } = input;
+	const range = rangeOf(input.weekStart, 7, timeZone);
 	const current = scoredPoints(input, range);
 
 	const rawAverage = average(current.scores.map((point) => point.score));
-	const previousRange = weekRange(previousWeekStart(input.weekStart));
+	const previousRange = rangeOf(previousWeekStart(input.weekStart), 7, timeZone);
 	const rawPrevious = input.previous
 		? average(scoredPoints(input.previous, previousRange).scores.map((point) => point.score))
 		: null;
@@ -91,13 +93,13 @@ export function summarizeEmotionWeek(input: SummarizeEmotionWeekInput): EmotionW
 		rawAverage === null || rawPrevious === null ? null : round1(rawAverage - rawPrevious);
 
 	const dailyAverages = Array.from({ length: 7 }, (_, index) => {
-		const dayStart = range.start + index * DAY_MS;
-		const day = { start: dayStart, end: dayStart + DAY_MS };
+		const date = addDays(input.weekStart, index);
+		const day = rangeOf(date, 1, timeZone);
 		const dayAverage = average(
 			current.scores.filter((point) => inRange(point.createdAt, day)).map((point) => point.score)
 		);
 		return {
-			date: new Date(dayStart).toISOString().slice(0, 10),
+			date,
 			average: dayAverage === null ? null : round1(dayAverage)
 		};
 	});

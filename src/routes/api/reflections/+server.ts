@@ -1,7 +1,10 @@
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
+import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
+import { sideTaskProvider } from '$lib/server/ai/side-tasks';
 import { notFound, userRoute } from '$lib/server/http';
+import { timeZoneSchema } from '$lib/server/http/schemas';
 import {
 	deleteDailyReflection,
 	getDailyReflectionsByUserId
@@ -20,10 +23,15 @@ export const POST = userRoute(
 	{
 		operation: 'reflections.create',
 		rateLimit: 'reflection',
-		body: z.object({ date: z.iso.date({ error: () => say.refusals.wrongDate }) }),
+		body: z.object({
+			date: z.iso.date({ error: () => say.refusals.wrongDate }),
+			timeZone: timeZoneSchema,
+			provider: z.enum(PROVIDER_NAMES).optional()
+		}),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.dailyNotSaved }
 	},
-	async ({ user, body }) => json(await reflectOnDay(user.id, body.date), { status: 201 })
+	async ({ user, body: { date, timeZone, provider } }) =>
+		json(await reflectOnDay(user.id, date, timeZone, sideTaskProvider(provider)), { status: 201 })
 );
 
 export const DELETE = userRoute(

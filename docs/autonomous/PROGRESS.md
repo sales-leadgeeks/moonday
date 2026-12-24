@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.3 Journal.
+5.4 WCAG 2.2 AA.
 
 ## Environment notes
 
@@ -287,7 +287,15 @@ first and resumes at **Next**.
     look further back. "Cafe" finds "café"; order does not matter.
   - Ctrl/Cmd+K, a button in the sidebar and in the header on phones. A hit in a conversation opens at that
     message, however old it is, and gives it the focus.
-- [ ] 5.3 Journal: free writing, drafts, calendar, timeline, links
+- [x] 5.3 Journal
+  - Free writing at `/journal/write`: saved by itself as a draft until the user says it is done, one request at a
+    time and always the newest words. When it cannot be saved, it says so, keeps trying, and asks before leaving.
+  - A calendar of the month, and one page per day (`/journal/day/<day>`) with its check-ins, entries,
+    conversations and MOONDAY's reflection. Entries can point at a check-in and a conversation.
+  - Consent: the reflection on a day is written only when asked, and the page names who gets the words. No AI
+    service sees journal entries. Deletion: every part of a day can be deleted where it is shown.
+  - Days and weeks end at the user's midnight, also when the clocks change. The weekly summary had used UTC.
+  - Check-in notes are found by the search, and what is found opens on its day.
   - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
   - Known gap: days are cut at midnight UTC, not at the user's midnight.
 - [ ] 5.4 WCAG 2.2 AA with axe checks

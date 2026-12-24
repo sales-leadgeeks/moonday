@@ -1,0 +1,323 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { ChevronLeft, ChevronRight, MessageCircle, PenLine, Trash2 } from 'lucide-svelte';
+	import { apiJson, apiSend, describeError } from '$lib/api/client';
+	import Dialog from '$lib/components/Dialog.svelte';
+	import MoodIcon from '$lib/components/MoodIcon.svelte';
+	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
+	import { formatDate, t } from '$lib/i18n';
+	import { formatScore } from '$lib/journal/score';
+	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { uiStore } from '$lib/stores/ui.svelte';
+	import { addDays, dayIn, localTimeZone } from '$lib/time/day';
+	import type { CheckIn, DailyReflection, JournalDay } from '$lib/types/journal';
+	import EntryList from './EntryList.svelte';
+	import ReflectionCard from './ReflectionCard.svelte';
+
+	/** Everything from one day in one place: how it felt, what was written, what was talked about. */
+	let { day }: { day: string } = $props();
+
+	const timeZone = localTimeZone();
+	let about = $state<JournalDay | null>(null);
+	let failed = $state(false);
+	let isReflecting = $state(false);
+	let toDelete = $state.raw<CheckIn | 'reflection' | null>(null);
+	let confirmOpen = $state(false);
+
+	const isToday = $derived(day === dayIn(timeZone));
+	const isEmpty = $derived(
+		about !== null &&
+			about.checkIns.length + about.entries.length + about.conversations.length === 0 &&
+			!about.reflection
+	);
+	/** Without either there is nothing to reflect on. */
+	const canReflect = $derived(
+		about !== null && about.checkIns.length + about.conversations.length > 0
+	);
+
+	onMount(load);
+	async function load() {
+		failed = false;
+		try {
+			about = await apiJson<JournalDay>(
+				`/api/journal/days/${day}?timeZone=${encodeURIComponent(timeZone)}`
+			);
+		} catch {
+			failed = true;
+		}
+	}
+
+	/** `?focus=<id>` comes from the search, also while this day is open already. */
+	const wanted = $derived(page.url.searchParams.get('focus'));
+	const isLoaded = $derived(about !== null);
+	$effect(() => {
+		if (isLoaded && wanted) void show(wanted);
+	});
+	async function show(wanted: string) {
+		await tick();
+		const found = document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(wanted)}"]`);
+		if (!found) return uiStore.setNotice(t.journal.somethingGone, 'error');
+		found.scrollIntoView({ block: 'center' });
+		found.focus({ preventScroll: true });
+	}
+
+	async function reflect() {
+		if (!about || isReflecting) return;
+		isReflecting = true;
+		try {
+			about.reflection = await apiJson<DailyReflection>('/api/reflections', {
+				method: 'POST',
+				body: { date: day, timeZone, provider: settingsStore.provider }
+			});
+		} catch (error) {
+			uiStore.setNotice(describeError(error, t.journal.dayNotReflected), 'error');
+		} finally {
+			isReflecting = false;
+		}
+	}
+
+	async function remove() {
+		if (!about || !toDelete) return;
+		try {
+			if (toDelete === 'reflection') {
+				await apiSend('/api/reflections', {
+					method: 'DELETE',
+					body: { id: about.reflection!.id }
+				});
+				about.reflection = null;
+			} else {
+				const { id } = toDelete;
+				await apiSend('/api/mood', { method: 'DELETE', body: { id } });
+				about.checkIns = about.checkIns.filter((checkIn) => checkIn.id !== id);
+				// What was written about it stays, but no longer points at it.
+				about.entries = about.entries.map((entry) =>
+					entry.moodLogId === id ? { ...entry, moodLogId: null, mood: null } : entry
+				);
+			}
+		} catch (error) {
+			uiStore.setNotice(describeError(error, t.errors.notChanged), 'error');
+		}
+	}
+
+	const feelingOf = ({ moodLabel }: CheckIn) =>
+		isEmotionLabel(moodLabel) ? emotionDisplay(moodLabel) : moodLabel;
+	const timeOf = ({ createdAt }: CheckIn) => formatDate(createdAt, { timeStyle: 'short' });
+	const headingClass = 'text-sm font-bold text-soft-white';
+	const cardClass = 'rounded-2xl border border-slate-gray/10 bg-soft-dark-blue/70 p-4';
+</script>
+
+<div class="space-y-8">
+	<div>
+		<a
+			href={resolve('/journal')}
+			class="inline-flex min-h-11 items-center gap-1 text-sm text-slate-gray hover:text-soft-white"
+		>
+			<ChevronLeft size={16} aria-hidden="true" />
+			{t.app.navJournal}
+		</a>
+		<div class="flex items-center justify-between gap-3">
+			<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
+				{formatDate(`${day}T00:00:00`, {
+					weekday: 'long',
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric'
+				})}
+			</h1>
+			<nav class="flex shrink-0" aria-label={t.journal.otherDays}>
+				<a
+					href={resolve(`/journal/day/${addDays(day, -1)}`)}
+					aria-label={t.journal.dayBefore}
+					class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
+				>
+					<ChevronLeft size={18} aria-hidden="true" />
+				</a>
+				{#if !isToday}
+					<a
+						href={resolve(`/journal/day/${addDays(day, 1)}`)}
+						aria-label={t.journal.dayAfter}
+						class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
+					>
+						<ChevronRight size={18} aria-hidden="true" />
+					</a>
+				{/if}
+			</nav>
+		</div>
+		<a
+			href={resolve(`/journal/write?day=${day}`)}
+			class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-glow px-4 text-sm font-bold text-deep-navy transition-colors hover:bg-cyan-glow/90"
+		>
+			<PenLine size={16} aria-hidden="true" />
+			{t.journal.writeAboutDay}
+		</a>
+	</div>
+
+	{#if failed}
+		<p role="alert" class="text-sm text-pale-silver">
+			{t.journal.dayNotLoaded}
+			<button
+				type="button"
+				onclick={load}
+				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
+				>{t.common.tryAgain}</button
+			>
+		</p>
+	{:else if !about}
+		<p class="text-sm text-slate-gray" role="status">{t.common.looking}</p>
+	{:else}
+		{#if isEmpty}
+			<p class="rounded-3xl border border-dashed border-slate-gray/15 p-6 text-sm text-slate-gray">
+				{isToday ? t.journal.emptyToday : t.journal.emptyDay}
+			</p>
+		{/if}
+
+		{#if about.checkIns.length > 0}
+			<section aria-labelledby="day-moods" class="space-y-3">
+				<h2 id="day-moods" class={headingClass}>{t.journal.howItFelt}</h2>
+				<ul class="space-y-2">
+					{#each about.checkIns as checkIn (checkIn.id)}
+						<li
+							data-focus-id={checkIn.id}
+							tabindex="-1"
+							class="{cardClass} flex items-start gap-3 focus:outline-2 focus:outline-cyan-glow/60"
+						>
+							<span class="mt-0.5 text-cyan-glow" aria-hidden="true">
+								<MoodIcon
+									name={isEmotionLabel(checkIn.moodLabel) ? checkIn.moodLabel : 'neutral'}
+									size={18}
+								/>
+							</span>
+							<div class="min-w-0 flex-1 text-sm">
+								<p class="text-soft-white">
+									<span class="font-semibold">{feelingOf(checkIn)}</span>
+									<span class="text-slate-gray tabular-nums"
+										>{formatScore(checkIn.moodScore)} · {timeOf(checkIn)}</span
+									>
+								</p>
+								{#if checkIn.energyLevel !== null || checkIn.stressLevel !== null}
+									<p class="text-xs text-slate-gray">
+										{[
+											checkIn.energyLevel !== null && `${t.mood.energy} ${checkIn.energyLevel}/5`,
+											checkIn.stressLevel !== null && `${t.mood.stress} ${checkIn.stressLevel}/5`
+										]
+											.filter(Boolean)
+											.join(' · ')}
+									</p>
+								{/if}
+								{#if checkIn.note}
+									<p class="mt-1 break-words whitespace-pre-wrap text-pale-silver">
+										{checkIn.note}
+									</p>
+								{/if}
+								<a
+									href={resolve(`/journal/write?day=${day}&mood=${checkIn.id}`)}
+									class="inline-flex min-h-11 items-center text-xs font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-8"
+									>{t.journal.writeAboutMood}</a
+								>
+							</div>
+							<button
+								type="button"
+								onclick={() => {
+									toDelete = checkIn;
+									confirmOpen = true;
+								}}
+								aria-label={t.journal.deleteCheckIn(feelingOf(checkIn), timeOf(checkIn))}
+								class="icon-button inline-flex h-11 w-11 items-center justify-center shrink-0 text-slate-gray hover:text-soft-red"
+							>
+								<Trash2 size={16} aria-hidden="true" />
+							</button>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if about.entries.length > 0}
+			<section aria-labelledby="day-entries" class="space-y-3">
+				<h2 id="day-entries" class={headingClass}>{t.journal.yourEntries}</h2>
+				<EntryList
+					entries={about.entries}
+					showDay={false}
+					onDeleted={(id) => {
+						if (about) about.entries = about.entries.filter((entry) => entry.id !== id);
+					}}
+				/>
+			</section>
+		{/if}
+
+		{#if about.conversations.length > 0}
+			<section aria-labelledby="day-talks" class="space-y-3">
+				<h2 id="day-talks" class={headingClass}>{t.journal.talkedAbout}</h2>
+				<ul class="space-y-2">
+					{#each about.conversations as talk (talk.id)}
+						<li>
+							<a
+								href={resolve(`/chat?conversation=${talk.id}&message=${talk.messageId}`)}
+								class="{cardClass} flex min-h-11 items-center gap-3 text-sm text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
+							>
+								<MessageCircle size={16} class="shrink-0 text-cyan-glow" aria-hidden="true" />
+								<span class="min-w-0 flex-1 truncate">{talk.title ?? t.palette.conversation}</span>
+								<span class="shrink-0 text-xs text-slate-gray"
+									>{t.sections.messages_count(talk.count)}</span
+								>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if about.reflection || canReflect}
+			<section aria-labelledby="day-reflection" class="space-y-3" aria-busy={isReflecting}>
+				<h2 id="day-reflection" class={headingClass}>{t.journal.moondayReflects}</h2>
+				{#if about.reflection}
+					<ReflectionCard reflection={about.reflection} />
+				{/if}
+				<div class="flex flex-wrap items-center gap-3">
+					{#if canReflect}
+						<button
+							type="button"
+							onclick={reflect}
+							disabled={isReflecting || !settingsStore.answering}
+							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
+							>{isReflecting
+								? t.journal.reflecting
+								: about.reflection
+									? t.journal.reflectAgain
+									: t.journal.reflectOnDay}</button
+						>
+					{/if}
+					{#if about.reflection}
+						<button
+							type="button"
+							onclick={() => {
+								toDelete = 'reflection';
+								confirmOpen = true;
+							}}
+							class="min-h-11 cursor-pointer px-2 text-sm text-slate-gray hover:text-soft-red"
+							>{t.common.delete}</button
+						>
+					{/if}
+				</div>
+				{#if canReflect}
+					<p class="text-xs text-slate-gray">
+						{settingsStore.answering
+							? t.journal.reflectionGoesTo(settingsStore.answering.label)
+							: t.privacy.nobodyAi}
+					</p>
+				{/if}
+			</section>
+		{/if}
+	{/if}
+</div>
+
+<Dialog
+	bind:open={confirmOpen}
+	title={toDelete === 'reflection' ? t.journal.deleteReflectionTitle : t.journal.deleteCheckInTitle}
+	description={t.journal.deleteEntryNote}
+	variant="destructive"
+	confirmLabel={t.common.delete}
+	onconfirm={remove}
+/>

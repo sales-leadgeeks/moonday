@@ -9,6 +9,7 @@ import {
 	MessageCirclePlus,
 	Moon,
 	NotebookTabs,
+	PenLine,
 	Settings,
 	ShieldCheck,
 	Sun,
@@ -48,6 +49,13 @@ export function commands(): Command[] {
 				await goto(resolve('/chat'));
 				await chatStore.createNewConversation();
 			}
+		},
+		{
+			id: 'write',
+			label: t.journal.write,
+			also: t.app.navJournal,
+			Icon: PenLine,
+			run: () => goto(resolve('/journal/write'))
 		},
 		{
 			id: 'home',

@@ -1,4 +1,6 @@
 import { say } from '$lib/server/messages';
+import { addDays, dayIn } from '../../time/day';
+
 export type WeeklyMood = { moodScore: number; stressLevel: number | null; createdAt: Date };
 export type WeeklySource = {
 	moods: WeeklyMood[];
@@ -6,11 +8,11 @@ export type WeeklySource = {
 	reflections: Array<{ moodSummary: string | null; suggestedFocus: string | null }>;
 };
 
-export function startOfWeek(date = new Date()) {
-	const value = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-	const weekday = value.getUTCDay() || 7;
-	value.setUTCDate(value.getUTCDate() - weekday + 1);
-	return value.toISOString().slice(0, 10);
+/** The Monday of the week that a moment falls in, where the user is. */
+export function startOfWeek(date = new Date(), timeZone = 'UTC'): string {
+	const day = dayIn(timeZone, date);
+	const weekday = new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
+	return addDays(day, 1 - weekday);
 }
 
 export function buildWeeklyDraft(source: WeeklySource) {

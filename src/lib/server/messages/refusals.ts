@@ -481,7 +481,8 @@ export const refusals = messages({
 	searchFailed: {
 		en: 'The search did not work. Please try again.',
 		id: 'Pencarian gagal. Silakan coba lagi.'
-	}
+	},
+	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari ini tidak bisa dimuat.' }
 });
 
 /** What was asked for is not there, or belongs to somebody else. */

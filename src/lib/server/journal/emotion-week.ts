@@ -5,8 +5,7 @@ import {
 	summarizeEmotionWeek,
 	type EmotionWeekSummary
 } from '$lib/server/emotion/summarize';
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+import { addDays, startOfDay } from '$lib/time/day';
 
 /**
  * Loads two weeks of mood check-ins and user-message emotions (bounded to the
@@ -15,12 +14,12 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export async function loadEmotionWeekSummary(
 	userId: string,
-	weekStart: string
+	weekStart: string,
+	timeZone: string
 ): Promise<EmotionWeekSummary> {
-	const previous = previousWeekStart(weekStart);
-	const rangeStart = new Date(`${previous}T00:00:00.000Z`);
-	const currentStart = new Date(`${weekStart}T00:00:00.000Z`);
-	const rangeEnd = new Date(currentStart.getTime() + WEEK_MS);
+	const rangeStart = startOfDay(previousWeekStart(weekStart), timeZone);
+	const currentStart = startOfDay(weekStart, timeZone);
+	const rangeEnd = startOfDay(addDays(weekStart, 7), timeZone);
 
 	const [moodRows, messageEmotions] = await Promise.all([
 		// getMoodLogsInDateRange is inclusive of its end; stop 1 ms before next Monday.
@@ -36,6 +35,7 @@ export async function loadEmotionWeekSummary(
 
 	return summarizeEmotionWeek({
 		weekStart,
+		timeZone,
 		moodLogs: moodLogs.filter(isCurrent),
 		messageEmotions: messageEmotions.filter(isCurrent),
 		previous: {

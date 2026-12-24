@@ -34,9 +34,9 @@ export const week = messages({
 	},
 	shift: {
 		en: (day: string, isLighter: boolean) =>
-			`A noticeable shift around ${day}, when the day felt ${isLighter ? 'lighter' : 'heavier'} than the one before.`,
+			`A noticeable shift around ${day}, when the day felt ${isLighter ? 'lighter' : 'heavier'} than the last one you noted.`,
 		id: (day, isLighter) =>
-			`Ada perubahan yang terasa sekitar hari ${day}, saat harinya terasa ${isLighter ? 'lebih ringan' : 'lebih berat'} daripada hari sebelumnya.`
+			`Ada perubahan yang terasa sekitar hari ${day}, saat harinya terasa ${isLighter ? 'lebih ringan' : 'lebih berat'} daripada hari terakhir yang kamu catat.`
 	},
 	notADiagnosis: {
 		en: 'This is a pattern in what you logged, not a diagnosis.',

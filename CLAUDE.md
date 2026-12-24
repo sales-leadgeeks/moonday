@@ -162,6 +162,8 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `tools/browser.ts` — web search via SearXNG, Tavily, or Brave
 - `search/` — words in conversations, memories and journal. `match.ts` compares texts after they were decrypted,
   because SQL cannot; nothing about a search is stored or logged. The palette is `components/palette/`
+- `journal/` — `days.ts` puts together a day and a month. Days and weeks are the user's: a route that counts them
+  takes `timeZone` (`timeZoneSchema`) and uses `src/lib/time/day.ts`, never UTC
 - `rateLimiter.ts`
 - `db/encryption.ts` — versioned AES-256-GCM values with a key ID; `ENCRYPTION_KEY_PREVIOUS` is read during
   a rotation. Personal free text uses the `encryptedText` column type, so it cannot be compared, sorted or
@@ -184,7 +186,8 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 `mood`, `settings`, `ui`, `voice`. Also `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
-Routes: `/`, `/chat`, `/journal`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
+Routes: `/`, `/chat`, `/journal`, `/journal/write/[[id]]`,
+`/journal/day/[day]`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
 Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for the `(app)` layout (who is
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 

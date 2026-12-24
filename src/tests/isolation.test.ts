@@ -48,7 +48,7 @@ type Ids = {
 type Case = {
 	body?: unknown;
 	query?: string;
-	id?: string;
+	params?: Record<string, string>;
 	/** What the answer has to be; without it, only that it says nothing about the other person. */
 	status?: number;
 };
@@ -100,10 +100,14 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		}
 	],
 	'PATCH /api/conversations/[id]': (theirs) => [
-		{ id: theirs.conversation, body: { title: 'Mine now' }, status: 404 }
+		{ params: { id: theirs.conversation }, body: { title: 'Mine now' }, status: 404 }
 	],
-	'DELETE /api/conversations/[id]': (theirs) => [{ id: theirs.conversation, status: 404 }],
-	'POST /api/conversations/[id]/artifacts': (theirs) => [{ id: theirs.conversation, status: 404 }],
+	'DELETE /api/conversations/[id]': (theirs) => [
+		{ params: { id: theirs.conversation }, status: 404 }
+	],
+	'POST /api/conversations/[id]/artifacts': (theirs) => [
+		{ params: { id: theirs.conversation }, status: 404 }
+	],
 	'GET /api/daily-continuity': () => [{ status: 200 }],
 	'GET /api/data': () => [{ status: 200 }],
 	'DELETE /api/data': () => [
@@ -132,6 +136,16 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 	'DELETE /api/characters': (theirs) => [{ body: { id: theirs.character }, status: 404 }],
 	'POST /api/characters/preview': () => [{ body: { ...sailor, message: 'Hello' }, status: 200 }],
 	'GET /api/journal/entries': () => [{ status: 200 }],
+	'GET /api/journal/entries/[id]': (theirs, mine) => [
+		{ params: { id: theirs.entry }, status: 404 },
+		{ params: { id: mine.entry }, status: 200 }
+	],
+	// Both have something on the same days.
+	'GET /api/journal/calendar': () => [{ query: '?month=2026-10', status: 200 }],
+	'GET /api/journal/days/[day]': () => [
+		{ params: { day: '2026-10-01' }, status: 200 },
+		{ params: { day: '2026-10-02' }, status: 200 }
+	],
 	'POST /api/journal/entries': (theirs) => [
 		{
 			body: {
@@ -287,15 +301,20 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 	it.each(Object.keys(CASES))('%s keeps them apart', async (endpoint) => {
 		const [method, path] = endpoint.split(' ');
 		const requests = CASES[endpoint](theirs, mine);
-		for (const { body, query = '', id, status } of requests) {
+		for (const { body, query = '', params = {}, status } of requests) {
 			const response = await handlers.get(endpoint)!(
-				apiEvent(method, path.replace('[id]', id ?? '') + query, body, {
-					params: id ? { id } : {},
-					locals: await signedIn()
-				})
+				apiEvent(
+					method,
+					path.replace(/\[(\w+)\]/, (_, name: string) => params[name]) + query,
+					body,
+					{
+						params,
+						locals: await signedIn()
+					}
+				)
 			);
 			const text = await response.text();
-			const sent = JSON.stringify({ body, query, id });
+			const sent = JSON.stringify({ body, query, params });
 			expect([sent, response.status, status === undefined || response.status === status]).toEqual([
 				sent,
 				status ?? response.status,

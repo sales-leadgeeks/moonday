@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { t } from '$lib/i18n';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -9,6 +10,7 @@
 		BookOpenText,
 		History,
 		MoreHorizontal,
+		NotebookPen,
 		PanelLeftClose,
 		Settings2,
 		Volume2,
@@ -96,6 +98,16 @@
 			<BookOpenText size={16} aria-hidden="true" />
 			<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
 		</button>
+		{#if activeConv}
+			<a
+				href={resolve(`/journal/write?conversation=${activeConv.id}`)}
+				class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
+				title={t.journal.writeAboutConversation}
+				aria-label={t.journal.writeAboutConversation}
+			>
+				<NotebookPen size={18} aria-hidden="true" />
+			</a>
+		{/if}
 		<button
 			type="button"
 			onclick={() => settingsStore.toggleVoiceOutput()}
@@ -166,6 +178,16 @@
 						<BookOpenText size={16} aria-hidden="true" />
 						<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
 					</button>
+					{#if activeConv}
+						<a
+							role="menuitem"
+							href={resolve(`/journal/write?conversation=${activeConv.id}`)}
+							class={menuItemClass}
+						>
+							<NotebookPen size={16} aria-hidden="true" />
+							<span>{t.journal.writeAboutConversation}</span>
+						</a>
+					{/if}
 					<button
 						type="button"
 						role="menuitem"

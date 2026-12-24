@@ -117,6 +117,32 @@ describe('summarizeEmotionWeek', () => {
 		expect(empty.narrative).toBe(say.week.sparse);
 	});
 
+	it('counts days and weeks where the user is, also when the clocks change', () => {
+		// In Berlin the clocks went back on Sunday, 25 October 2026: that day had 25 hours.
+		const week = '2026-10-19';
+		const logs = [
+			{ createdAt: new Date('2026-10-18T22:00:00Z'), moodScore: 1, moodLabel: 'calm' }, // Mon 00:00
+			{ createdAt: new Date('2026-10-25T22:59:00Z'), moodScore: 5, moodLabel: 'happy' }, // Sun 23:59
+			{ createdAt: new Date('2026-10-18T21:59:00Z'), moodScore: -5, moodLabel: 'sad' }, // Sunday before
+			{ createdAt: new Date('2026-10-25T23:00:00Z'), moodScore: -5, moodLabel: 'sad' } // Monday after
+		];
+		const summary = summarizeEmotionWeek({
+			weekStart: week,
+			timeZone: 'Europe/Berlin',
+			moodLogs: logs,
+			messageEmotions: []
+		});
+		expect(summary.sampleSize.moods).toBe(2);
+		expect(summary.dailyAverages[0]).toEqual({ date: '2026-10-19', average: 1 });
+		expect(summary.dailyAverages[6]).toEqual({ date: '2026-10-25', average: 5 });
+		expect(logs.map(({ createdAt }) => startOfWeek(createdAt, 'Europe/Berlin'))).toEqual([
+			week,
+			week,
+			'2026-10-12',
+			'2026-10-26'
+		]);
+	});
+
 	it('uses UTC week boundaries consistent with startOfWeek', () => {
 		// Sunday 23:59 UTC still belongs to the week; Monday 00:00 UTC starts the next one.
 		const sundayLate = at('2026-07-26', '23:59:59');

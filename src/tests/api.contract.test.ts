@@ -53,12 +53,20 @@ async function expectApiError(response: Response) {
 	return body.error;
 }
 
-const event = (route: (typeof routes)[number], body?: unknown, query = '') =>
+/** One valid value for everything a path may ask for, and for the queries that are not optional. */
+const PARAMS: Record<string, string> = {
+	id: '00000000-0000-4000-8000-000000000001',
+	day: '2026-10-02'
+};
+const QUERIES: Record<string, string> = { '/api/journal/calendar': '?month=2026-10' };
+
+const event = (route: (typeof routes)[number], body?: unknown, query?: string) =>
 	apiEvent(
 		route.method,
-		route.path.replace('[id]', '00000000-0000-4000-8000-000000000001') + query,
+		route.path.replace(/\[(\w+)\]/g, (_, name: string) => PARAMS[name]) +
+			(query ?? QUERIES[route.path] ?? ''),
 		route.method === 'GET' ? undefined : body,
-		{ params: { id: '00000000-0000-4000-8000-000000000001' } }
+		{ params: PARAMS }
 	);
 
 describe('API contract', () => {
@@ -130,7 +138,10 @@ describe('API contract', () => {
 	it.each([
 		['/api/conversations', '?conversationId=not-a-uuid'],
 		['/api/conversations', '?conversationId=00000000-0000-4000-8000-000000000001&limit=100000'],
-		['/api/export', '?format=csv']
+		['/api/export', '?format=csv'],
+		['/api/journal/calendar', ''],
+		['/api/journal/calendar', '?month=2026-13'],
+		['/api/journal/calendar', '?month=2026-10&timeZone=Mars/Olympus']
 	])('rejects the query of GET %s%s', async (path, query) => {
 		const route = routes.find(
 			(candidate) => candidate.method === 'GET' && candidate.path === path
@@ -140,10 +151,13 @@ describe('API contract', () => {
 		expect((await expectApiError(response)).code).toBe('VALIDATION_ERROR');
 	});
 
-	it('rejects a path parameter that is not an ID', async () => {
-		for (const route of routes.filter(({ path }) => path.includes('[id]'))) {
+	it('rejects a path parameter that is not what it should be', async () => {
+		for (const route of routes.filter(({ path }) => path.includes('['))) {
+			const body = route.method === 'GET' ? undefined : { title: 'x' };
 			const response = await route.handler(
-				apiEvent(route.method, route.path, { title: 'x' }, { params: { id: "1' or 1=1" } })
+				apiEvent(route.method, route.path, body, {
+					params: { id: "1' or 1=1", day: '2026-02-30' }
+				})
 			);
 			expect(response.status).toBe(400);
 			expect((await expectApiError(response)).code).toBe('VALIDATION_ERROR');

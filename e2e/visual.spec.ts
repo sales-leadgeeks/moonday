@@ -179,7 +179,7 @@ const fixedWeekly = {
 		],
 		notableShifts: [{ date: '2026-07-22', from: 3, to: -1, change: -4 }],
 		narrative:
-			'Your check-ins leaned toward calm, tired and hopeful, with the overall tone somewhere around the middle. Compared with last week, things seemed a little lighter. A noticeable shift around Wednesday, when the day felt heavier than the one before. This is a pattern in what you logged, not a diagnosis.'
+			'Your check-ins leaned toward calm, tired and hopeful, with the overall tone somewhere around the middle. Compared with last week, things seemed a little lighter. A noticeable shift around Wednesday, when the day felt heavier than the last one you noted. This is a pattern in what you logged, not a diagnosis.'
 	},
 	weekStart: '2026-07-20'
 };
@@ -225,6 +225,72 @@ const fixedSettings = {
  * webfont metrics change layout, and the chat list auto-scrolls on mount, so a
  * late reflow leaves the scroll container a few pixels off its resting position.
  */
+const nothingThatDay = {
+	mood: null,
+	feeling: null,
+	checkIns: 0,
+	entries: 0,
+	talked: false,
+	reflected: false
+};
+const fixedCalendar = [
+	{ ...nothingThatDay, day: '2026-07-02', talked: true },
+	{ ...nothingThatDay, day: '2026-07-06', mood: -2, feeling: 'anxious', checkIns: 1, talked: true },
+	{ ...nothingThatDay, day: '2026-07-14', entries: 1 },
+	{ ...nothingThatDay, day: '2026-07-21', mood: 3, feeling: 'happy', checkIns: 2, reflected: true },
+	{
+		...nothingThatDay,
+		day: '2026-07-23',
+		mood: 1,
+		feeling: 'calm',
+		checkIns: 1,
+		entries: 1,
+		talked: true,
+		reflected: true
+	}
+];
+const fixedDay = {
+	day: '2026-07-23',
+	checkIns: [
+		{
+			id: 'mood-1',
+			moodLabel: 'calm',
+			moodScore: 1,
+			energyLevel: 3,
+			stressLevel: 2,
+			note: 'Tea by the window.',
+			createdAt: '2026-07-23T08:30:00Z'
+		}
+	],
+	entries: [
+		{
+			id: 'entry-1',
+			kind: 'free',
+			day: '2026-07-23',
+			title: 'A slow morning',
+			content: 'The rain stopped before I went out.\nI took the long way.',
+			isDraft: false,
+			moodLogId: 'mood-1',
+			conversationId: 'conversation-1',
+			createdAt: '2026-07-23T09:00:00Z',
+			updatedAt: '2026-07-23T09:00:00Z',
+			mood: { label: 'calm', score: 1, at: '2026-07-23T08:30:00Z' },
+			conversation: { id: 'conversation-1', title: 'The long way' }
+		}
+	],
+	conversations: [
+		{ id: 'conversation-1', title: 'The long way', messageId: 'message-1', count: 4 }
+	],
+	reflection: {
+		id: 'reflection-1',
+		date: '2026-07-23',
+		moodSummary: 'A quiet start',
+		emotionalSummary: 'You sounded rested.',
+		importantEvents: 'The walk after the rain.',
+		suggestedFocus: 'Take the long way once more.'
+	}
+};
+
 async function gotoStable(page: Page, path: string) {
 	await page.goto(path);
 	await page.waitForLoadState('networkidle');
@@ -312,7 +378,7 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 			})
 		);
 
-		await page.route('**/api/journal/weekly', (route) =>
+		await page.route('**/api/journal/weekly?**', (route) =>
 			route.fulfill({
 				status: 200,
 				contentType: 'application/json',
@@ -321,6 +387,10 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 		);
 
 		await page.route('**/api/journal/entries**', (route) => route.fulfill({ json: [] }));
+		await page.route('**/api/journal/calendar**', (route) =>
+			route.fulfill({ json: { days: fixedCalendar } })
+		);
+		await page.route('**/api/journal/days/**', (route) => route.fulfill({ json: fixedDay }));
 
 		await page.route('**/api/insights**', (route) =>
 			route.fulfill({ json: { insights: [], daysSeen: 3, daysNeeded: 14 } })
@@ -354,6 +424,11 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 	test('Journal page matches visual snapshot', async ({ page }) => {
 		await gotoStable(page, '/journal');
 		await expect(page).toHaveScreenshot('journal-page.png', { fullPage: true });
+	});
+
+	test('Page of a day matches visual snapshot', async ({ page }) => {
+		await gotoStable(page, '/journal/day/2026-07-23');
+		await expect(page).toHaveScreenshot('journal-day-page.png', { fullPage: true });
 	});
 
 	test('Memories page matches visual snapshot', async ({ page }) => {

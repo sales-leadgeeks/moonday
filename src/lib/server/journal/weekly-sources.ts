@@ -1,10 +1,15 @@
 import { and, desc, eq, gte, isNull } from 'drizzle-orm';
+import { startOfDay } from '../../time/day';
 import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
 import type { WeeklySource } from './weekly';
 
 /** What the week's draft is built from: check-ins, daily reflections and the user's goals. */
-export async function loadWeeklySources(userId: string, weekStart: string): Promise<WeeklySource> {
+export async function loadWeeklySources(
+	userId: string,
+	weekStart: string,
+	timeZone: string
+): Promise<WeeklySource> {
 	const [moods, reflections, goals] = await Promise.all([
 		db
 			.select({
@@ -14,10 +19,7 @@ export async function loadWeeklySources(userId: string, weekStart: string): Prom
 			})
 			.from(moodLogs)
 			.where(
-				and(
-					eq(moodLogs.userId, userId),
-					gte(moodLogs.createdAt, new Date(`${weekStart}T00:00:00.000Z`))
-				)
+				and(eq(moodLogs.userId, userId), gte(moodLogs.createdAt, startOfDay(weekStart, timeZone)))
 			)
 			.orderBy(desc(moodLogs.createdAt)),
 		db

@@ -40,6 +40,37 @@ test('words are found in a conversation, and the message opens in its place', as
 	await expect(message).toBeInViewport();
 });
 
+test('notes and journal entries open on their day', async ({ page }) => {
+	const word = uniqueWord();
+	await seedSettings(page);
+	const post = (path: string, data: object) => page.request.post(path, { data });
+	await post('/api/mood', { moodLabel: 'calm', moodScore: 2, note: `Tea with ${word}.` });
+	await post('/api/journal/entries', {
+		kind: 'free',
+		day: '2026-02-03',
+		content: `${word} in February.`
+	});
+	await page.goto('/memories');
+	await expect(async () => {
+		await page.keyboard.press('Control+k');
+		await expect(palette(page)).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await field(page).fill(word);
+	await palette(page)
+		.getByRole('option', { name: /^Check-in · Calm/ })
+		.click();
+	await expect(page).toHaveURL(/\/journal\/day\//);
+	await expect(page.getByRole('listitem').filter({ hasText: `Tea with ${word}` })).toBeFocused();
+
+	await page.keyboard.press('Control+k');
+	await field(page).fill(word);
+	await palette(page)
+		.getByRole('option', { name: /^Journal/ })
+		.click();
+	await expect(page).toHaveURL(/\/journal\/day\/2026-02-03/);
+	await expect(page.getByRole('article').filter({ hasText: word })).toBeFocused();
+});
+
 test('commands go places, and what is not found is said', async ({ page, isMobile }) => {
 	await seedSettings(page);
 	await mockSettingsApi(page);
