@@ -38,6 +38,7 @@ bun run test:unit      # vitest in watch mode
 bunx vitest run src/tests/<name>.test.ts   # a single test file
 bun run test:e2e       # builds, then Playwright against the built server with scripted AI replies
 bun run test:e2e:update                    # rewrite visual snapshots
+bun run eval           # measures crisis detection, memory, recall and language on invented cases
 ```
 
 Database and services:

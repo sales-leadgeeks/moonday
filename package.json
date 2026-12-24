@@ -46,6 +46,7 @@
 		"db:seed": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/seed.ts",
 		"db:reset": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/reset.ts",
 		"bench:db": "bun scripts/bench-db.ts",
+		"eval": "bun src/evals/run.ts",
 		"db:report": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/report.ts",
 		"db:encrypt": "bun src/lib/server/db/encrypt-command.ts",
 		"db:backfill-embeddings": "bun src/lib/server/db/backfill-embeddings.ts",

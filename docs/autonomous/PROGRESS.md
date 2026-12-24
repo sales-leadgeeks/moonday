@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.1 evaluation harness.
+4.2 crisis handling.
 
 ## Environment notes
 
@@ -158,7 +158,11 @@ first and resumes at **Next**.
 
 ### Phase 4: Companion intelligence
 
-- [ ] 4.1 Evaluation harness (English and Indonesian)
+- [x] 4.1 Evaluation harness, English and Indonesian (`bun run eval`, `docs/evaluation.md`)
+  - 312 invented cases, a third of them held out. The baseline shows how much there is to do: the crisis
+    check notices 14 % of indirectly worded messages, and without an embedding model recall finds nothing.
+  - `evaluation.test.ts` keeps every suite that has met its targets from getting worse.
+  - Prompt-injection cases are written; the suite comes with 4.3.
 - [ ] 4.2 Crisis handling strengthened
   - Known gap: a rate-limited or rejected request returns before the crisis check, so no support card
     appears. The check must also run in the browser.

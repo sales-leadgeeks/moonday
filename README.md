@@ -127,6 +127,7 @@ For planned work, see the [product backlog](docs/product-backlog.md) and the [Th
 - [Architecture decisions](docs/adr/README.md) — durable technical and privacy constraints.
 - [VPS staging runbook](docs/deployment/vps-staging.md) — private deployment, secrets, migration gates, smoke tests, and rollback.
 - [Encryption](docs/encryption.md) and [backups](docs/backup.md) — keys, rotation, export, and restore.
+- [Evaluation](docs/evaluation.md) — how good MOONDAY is at noticing, remembering, and answering.
 - [Design](DESIGN.md) — interface behavior, visual language, content, motion, and accessibility.
 - [Agent instructions](AGENTS.md) — how coding agents should work in this repository.
 - [Roadmap](ROADMAP.md) — forward-looking product and engineering priorities.
