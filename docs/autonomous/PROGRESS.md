@@ -155,6 +155,13 @@ first and resumes at **Next**.
     conversation's message as its anchor.
 - [x] 3.4 Runbook upgrade steps, staging configuration unchanged
   - The staging validator, unit file and deployment scripts are untouched and their tests pass.
+- [x] 3.5 Findings of the independent review of accounts, each with a test
+  - `/login?next=/.//elsewhere` led to another site; signing in with a password that was being replaced
+    still worked; one person restoring backups could stall every sign-in; a stranger's guesses could lock
+    everybody out. A browser that has signed in before now has a count of its own (signed cookie).
+  - A password chosen by the owner opens only the page where that person chooses their own (0016).
+  - The server ends when asked to: 15 to 50 ms when idle, at most 10 s when a reply is being written.
+    It used to keep running because the database stayed open.
 
 ### Phase 4: Companion intelligence
 

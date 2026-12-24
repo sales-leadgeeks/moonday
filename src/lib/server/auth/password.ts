@@ -9,7 +9,7 @@ export async function hashPassword(
 	cost: ScryptCost = SCRYPT_COST
 ): Promise<string> {
 	const salt = randomBytes(16);
-	const key = await deriveKey(password, salt, cost);
+	const key = await deriveKey(password, salt, cost, 'sign-in');
 	const { N, r, p } = cost;
 	return ['scrypt', N, r, p, salt.toString('base64url'), key.toString('base64url')].join('$');
 }
@@ -20,7 +20,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
 	if (!match) return false;
 	const [N, r, p] = match.slice(1, 4).map(Number);
 	const expected = Buffer.from(match[5], 'base64url');
-	const actual = await deriveKey(password, Buffer.from(match[4], 'base64url'), { N, r, p });
+	const actual = await deriveKey(
+		password,
+		Buffer.from(match[4], 'base64url'),
+		{ N, r, p },
+		'sign-in'
+	);
 	return expected.byteLength === actual.byteLength && timingSafeEqual(expected, actual);
 }
 
@@ -37,7 +42,11 @@ let decoy: Promise<string> | undefined;
  * names have an account.
  */
 export async function pretendToVerify(password: string): Promise<false> {
-	decoy ??= hashPassword(randomBytes(16).toString('hex'));
-	await verifyPassword(password, await decoy);
+	await verifyPassword(password, await prepareDecoy());
 	return false;
+}
+
+/** Called when the server starts, so that the first unknown name does not take twice as long. */
+export function prepareDecoy(): Promise<string> {
+	return (decoy ??= hashPassword(randomBytes(16).toString('hex')));
 }

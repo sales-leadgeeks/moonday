@@ -163,6 +163,17 @@ describe('when people have to sign in', () => {
 		expect((await request(path)).status).toBe(200);
 	});
 
+	it('opens nothing but the sign-in page until somebody has chosen their own password', async () => {
+		sessions.resolveSession.mockResolvedValue({ ...session, mustChangePassword: true });
+		for (const { path, isApi } of routes) {
+			const { status, response } = await request(path);
+			if (PUBLIC.includes(path) || path === '/api/account/password')
+				expect([path, status]).toEqual([path, 200]);
+			else expect([path, status]).toEqual([path, isApi ? 403 : 303]);
+			if (status === 403) expect((await response!.json()).error.code).toBe('NEW_PASSWORD_REQUIRED');
+		}
+	});
+
 	it('protects the data behind a page and an address nobody made', async () => {
 		expect((await request('/settings/__data.json')).status).toBe(303);
 		expect((await request('/no-such-page')).status).toBe(303);

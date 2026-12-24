@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { knownDevice } from '../auth/device';
 import { getConfig } from '../config';
 import { checkRateLimit } from '../rateLimiter';
 import { ApiError } from './errors';
@@ -33,6 +34,9 @@ export type RateLimitName = keyof typeof RATE_LIMITS;
 function clientKey(event: RequestEvent): string {
 	const person = event.locals?.session?.user.id;
 	if (person) return person;
+	// A browser that has signed in here before; strangers cannot use up its budget.
+	const device = knownDevice(event);
+	if (device) return `device:${device}`;
 	try {
 		return event.getClientAddress();
 	} catch {

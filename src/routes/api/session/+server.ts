@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isLoginRequired } from '$lib/server/auth/current-user';
+import { rememberDevice } from '$lib/server/auth/device';
 import { givenPasswordSchema } from '$lib/server/auth/schemas';
 import { endSession, startSession } from '$lib/server/auth/sessions';
 import { checkCredentials } from '$lib/server/auth/sign-in';
@@ -19,9 +20,11 @@ export const POST = apiRoute(
 		if (!isLoginRequired()) {
 			throw new ApiError(409, 'SIGN_IN_NOT_NEEDED', 'This MOONDAY does not ask anyone to sign in.');
 		}
-		const { userId, username, role } = await checkCredentials(body.username, body.password);
-		await startSession(event, userId);
-		return json({ account: { userId, username, role } });
+		const account = await checkCredentials(event, body.username, body.password);
+		const { userId, username, role, mustChangePassword } = account;
+		await startSession(event, userId, account.passwordHash);
+		rememberDevice(event, username);
+		return json({ account: { userId, username, role }, mustChangePassword });
 	}
 );
 

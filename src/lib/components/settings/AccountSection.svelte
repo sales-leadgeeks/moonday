@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { apiSend, describeError } from '$lib/api/client';
-	import { signOut } from '$lib/auth/session';
+	import { describeError } from '$lib/api/client';
+	import { changePassword as savePassword, signOut } from '$lib/auth/session';
 	import PasswordField from '$lib/components/PasswordField.svelte';
 	import { MIN_PASSWORD_LENGTH } from '$lib/types/account';
 	import SettingsSection from './SettingsSection.svelte';
@@ -22,7 +22,7 @@
 		busy = 'password';
 		status = null;
 		try {
-			await apiSend('/api/account/password', { method: 'PUT', body: { current, next } });
+			await savePassword(current, next);
 			current = '';
 			next = '';
 			status = { text: 'Password changed. Every other browser is signed out.', failed: false };

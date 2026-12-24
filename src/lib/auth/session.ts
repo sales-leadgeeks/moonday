@@ -30,9 +30,18 @@ export function forgetPerson(): void {
 	localStorage.setItem(SETTINGS_DIRTY_STORAGE_KEY, '[]');
 }
 
-/** Resolves once this browser is signed in; the caller then loads the next page afresh. */
-export async function signIn(username: string, password: string): Promise<void> {
-	const { account } = await apiJson<{ account: SignedInAccount }>('/api/session', {
+/**
+ * Resolves once this browser is signed in; the caller then loads the next page afresh. Somebody whose
+ * password was chosen by the owner has to choose their own first.
+ */
+export async function signIn(
+	username: string,
+	password: string
+): Promise<{ mustChangePassword: boolean }> {
+	const { account, mustChangePassword } = await apiJson<{
+		account: SignedInAccount;
+		mustChangePassword: boolean;
+	}>('/api/session', {
 		method: 'POST',
 		body: { username, password }
 	});
@@ -42,6 +51,11 @@ export async function signIn(username: string, password: string): Promise<void> 
 	if (!isSamePerson) forgetPerson();
 	localStorage.setItem(ACCOUNT_KEY, account.userId);
 	reloadOtherTabs();
+	return { mustChangePassword };
+}
+
+export function changePassword(current: string, next: string): Promise<void> {
+	return apiSend('/api/account/password', { method: 'PUT', body: { current, next } });
 }
 
 /** Signs out here, or everywhere. The page is left only once the server has confirmed. */

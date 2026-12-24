@@ -1,33 +1,58 @@
 <script lang="ts">
 	import { describeError } from '$lib/api/client';
-	import { onMount } from 'svelte';
-	import { signIn } from '$lib/auth/session';
+	import { onMount, untrack } from 'svelte';
+	import { changePassword, signIn } from '$lib/auth/session';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
+	import PasswordField from '$lib/components/PasswordField.svelte';
 	import { followOtherTabs } from '$lib/tabs';
+	import { MIN_PASSWORD_LENGTH } from '$lib/types/account';
 
 	let { data } = $props();
 	onMount(followOtherTabs);
 
 	let username = $state('');
 	let password = $state('');
-	let isSigningIn = $state(false);
+	let newPassword = $state('');
+	let isWorking = $state(false);
 	let error = $state<string | null>(null);
+	/** The owner chose the password; nothing else opens until the person has one of their own. */
+	let mustChoose = $state(untrack(() => data.mustChangePassword));
 
-	async function submit(event: SubmitEvent) {
+	/** Runs one step; on failure the reason is shown and the form stays. */
+	async function step(event: SubmitEvent, work: () => Promise<void>) {
 		event.preventDefault();
-		if (isSigningIn) return;
-		isSigningIn = true;
+		if (isWorking) return;
+		isWorking = true;
 		error = null;
 		try {
-			await signIn(username, password);
-			// A full load, so nothing from before signing in stays in memory.
-			window.location.assign(data.next);
+			await work();
 		} catch (reason) {
 			error = describeError(reason, 'MOONDAY could not be reached. Is it running?');
-			password = '';
-			isSigningIn = false;
+			if (!mustChoose) password = '';
+		} finally {
+			isWorking = false;
 		}
 	}
+
+	// A full load, so nothing from before signing in stays in memory.
+	const goOn = () => window.location.assign(data.next);
+
+	const submit = (event: SubmitEvent) =>
+		step(event, async () => {
+			const { mustChangePassword } = await signIn(username, password);
+			if (mustChangePassword) mustChoose = true;
+			else goOn();
+		});
+
+	const choose = (event: SubmitEvent) =>
+		step(event, async () => {
+			if (newPassword.length < MIN_PASSWORD_LENGTH) {
+				error = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+				return;
+			}
+			await changePassword(password, newPassword);
+			goOn();
+		});
 </script>
 
 <svelte:head>
@@ -41,9 +66,40 @@
 		<div class="mx-auto mb-5 h-20 w-20">
 			<AvatarMoonStatic />
 		</div>
-		<h1 class="font-display text-center text-2xl font-bold">Welcome back</h1>
+		<h1 class="font-display text-center text-2xl font-bold">
+			{mustChoose ? 'One more step' : 'Welcome back'}
+		</h1>
 
-		{#if data.hasOwner}
+		{#if mustChoose}
+			<p class="mt-3 text-center text-sm text-pale-silver">
+				Somebody else chose your password. Choose one that only you know, then everything here is
+				yours.
+			</p>
+			<form onsubmit={choose} class="mt-6 space-y-4">
+				<PasswordField
+					bind:value={password}
+					label="The password you were given"
+					autocomplete="current-password"
+					disabled={isWorking}
+				/>
+				<PasswordField
+					bind:value={newPassword}
+					label="Your own password"
+					hint="At least {MIN_PASSWORD_LENGTH} characters. A few unrelated words work well."
+					autocomplete="new-password"
+					disabled={isWorking}
+				/>
+				{#if error}
+					<p role="alert" class="text-sm text-soft-red">{error}</p>
+				{/if}
+				<button
+					type="submit"
+					disabled={isWorking || !password || !newPassword}
+					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
+					>{isWorking ? 'Saving…' : 'Save and continue'}</button
+				>
+			</form>
+		{:else if data.hasOwner}
 			<form onsubmit={submit} class="mt-6 space-y-4">
 				<label class="block text-xs font-semibold text-pale-silver">
 					Name
@@ -75,9 +131,9 @@
 				{/if}
 				<button
 					type="submit"
-					disabled={isSigningIn}
+					disabled={isWorking}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
-					>{isSigningIn ? 'Signing in…' : 'Sign in'}</button
+					>{isWorking ? 'Signing in…' : 'Sign in'}</button
 				>
 			</form>
 			<p class="mt-5 text-center text-xs text-slate-gray">

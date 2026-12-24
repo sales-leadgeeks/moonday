@@ -20,7 +20,7 @@ export const PATCH = userRoute(
 		requireOwner(event);
 		// The owner's own password needs the current one, which this route does not ask for.
 		if ((await getAccount(id))?.role !== 'member') throw notFound('Account');
-		await setPassword(id, await hashPassword(body.password));
+		await setPassword(id, await hashPassword(body.password), { mustChange: true });
 		return new Response(null, { status: 204 });
 	}
 );

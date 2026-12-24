@@ -156,7 +156,8 @@ describe('passphrase protection', () => {
 			{ data: Buffer.from('[]').toString('base64') },
 			{ cipher: { ...file.cipher, tag: file.cipher.tag.slice(0, 8) } },
 			{ kdf: { ...file.kdf, salt: Buffer.alloc(16).toString('base64') } },
-			{ kdf: { ...file.kdf, N: 2 ** 30 } },
+			{ kdf: { ...file.kdf, N: 2 ** 18 } },
+			{ kdf: { ...file.kdf, p: 4 } },
 			{ kdf: { ...file.kdf, N: 2 } },
 			{ kdf: { ...file.kdf, N: 100_000 } }
 		];

@@ -73,7 +73,7 @@
 			});
 			resetting = null;
 			resetPassword = '';
-			return `${member.username} has a new password and is signed out everywhere.`;
+			return `${member.username} can sign in with the new password and then chooses their own.`;
 		}, 'The password was not changed.');
 	}
 
@@ -90,8 +90,8 @@
 
 <SettingsSection bind:open title="People">
 	<p class="text-xs text-slate-gray">
-		Everyone has their own MOONDAY. You look after who can sign in; you cannot see what anyone
-		writes.
+		Everyone has their own MOONDAY, and nothing here shows you what anyone writes. A password you
+		give out only opens the page where they choose their own.
 	</p>
 
 	{#if accounts}
@@ -138,7 +138,7 @@
 							<PasswordField
 								bind:value={resetPassword}
 								label="New password for {account.username}"
-								hint="They are signed out everywhere and use this one from now on."
+								hint="They are signed out everywhere and choose their own the next time they sign in."
 								autocomplete="new-password"
 								disabled={busy}
 							/>
@@ -174,7 +174,7 @@
 		<PasswordField
 			bind:value={password}
 			label="First password"
-			hint="They can change it after signing in."
+			hint="They choose their own when they first sign in."
 			autocomplete="new-password"
 			disabled={busy}
 		/>

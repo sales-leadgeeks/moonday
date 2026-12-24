@@ -95,7 +95,8 @@ export async function deleteUser(userId: string): Promise<User | null> {
 			.select()
 			.from(accounts)
 			.where(and(eq(accounts.userId, userId), eq(accounts.role, 'owner')))
-			.limit(1);
+			// A password that is being changed right now must not be lost.
+			.for('update');
 		await tx.delete(users).where(eq(users.id, userId));
 		const [anyone] = await tx.select({ id: users.id }).from(users).limit(1);
 		if (!anyone) await tx.delete(aiProviderLogs);

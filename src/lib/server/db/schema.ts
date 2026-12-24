@@ -58,6 +58,8 @@ export const accounts = pgTable(
 		username: text('username').notNull().unique(),
 		role: text('role').$type<AccountRole>().notNull(),
 		passwordHash: text('password_hash').notNull(),
+		/** The owner chose this password for somebody else, who has to replace it first. */
+		mustChangePassword: boolean('must_change_password').default(false).notNull(),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},

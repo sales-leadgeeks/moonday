@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
-import { getRuntimeVariable } from '../config/runtime';
 import {
 	deleteSessionByToken,
 	extendSession,
@@ -8,6 +7,8 @@ import {
 	insertSession,
 	type ActiveSession
 } from '../db/queries/sessions';
+import { ApiError } from '../http/errors';
+import { isHttps } from './cookies';
 
 /**
  * Signed-in browsers. The cookie holds a random token and the database only its hash, so neither a
@@ -23,13 +24,6 @@ const RENEW_AFTER_MS = 60 * 60 * 1000;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url');
 
-/**
- * Whether browsers reach MOONDAY over https. Taken from the configured origin, because behind the
- * production adapter the request itself does not know.
- */
-function isHttps(): boolean {
-	return /^https:/i.test(getRuntimeVariable('ORIGIN') ?? '');
-}
 /** The `__Host-` prefix makes browsers insist on https, this exact host and the whole site. */
 const cookieName = () => (isHttps() ? '__Host-moonday_session' : 'moonday_session');
 const cookieOptions = () =>
@@ -39,12 +33,25 @@ function setCookie(event: RequestEvent, token: string, expires: Date) {
 	event.cookies.set(cookieName(), token, { ...cookieOptions(), expires });
 }
 
-/** Signs this browser in under a fresh token. A session it already had ends. */
-export async function startSession(event: RequestEvent, userId: string): Promise<void> {
+/**
+ * Signs this browser in under a fresh token. A session it already had ends. `verifiedHash` is the password
+ * hash that was just checked: if it has been replaced in the meantime, nobody is signed in.
+ */
+export async function startSession(
+	event: RequestEvent,
+	userId: string,
+	verifiedHash?: string
+): Promise<void> {
 	const previous = event.cookies.get(cookieName());
 	const token = randomBytes(32).toString('base64url');
 	const expiresAt = new Date(Date.now() + IDLE_LIFETIME_MS);
-	await insertSession({ userId, tokenHash: hashToken(token), expiresAt });
+	const session = await insertSession(
+		{ userId, tokenHash: hashToken(token), expiresAt },
+		verifiedHash
+	);
+	if (!session) {
+		throw new ApiError(401, 'WRONG_CREDENTIALS', 'That name and password do not match.');
+	}
 	if (previous) await deleteSessionByToken(hashToken(previous));
 	setCookie(event, token, expiresAt);
 }

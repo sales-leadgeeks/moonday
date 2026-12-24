@@ -14,14 +14,14 @@ const envelopeSchema = z.object({
 	app: z.object({ name: z.literal('MOONDAY'), kind: z.literal(KIND), version: z.literal(1) }),
 	kdf: z.object({
 		name: z.literal('scrypt'),
-		// Bounded: the numbers come from the file, and decide how much work it can cause.
+		// The numbers come from the file and decide how much work it causes: never more than our own.
 		N: z
 			.number()
 			.int()
 			.min(2 ** 14)
-			.max(2 ** 18),
-		r: z.number().int().min(1).max(8),
-		p: z.number().int().min(1).max(4),
+			.max(SCRYPT_COST.N),
+		r: z.number().int().min(1).max(SCRYPT_COST.r),
+		p: z.number().int().min(1).max(SCRYPT_COST.p),
 		salt: base64
 	}),
 	cipher: z.object({ name: z.literal('aes-256-gcm'), iv: base64, tag: base64 }),
@@ -43,7 +43,11 @@ export function isEncryptedBackup(file: unknown): boolean {
 
 export async function encryptBackup(content: string, passphrase: string): Promise<EncryptedBackup> {
 	const [salt, iv] = [randomBytes(16), randomBytes(12)];
-	const cipher = createCipheriv('aes-256-gcm', await deriveKey(passphrase, salt, SCRYPT_COST), iv);
+	const cipher = createCipheriv(
+		'aes-256-gcm',
+		await deriveKey(passphrase, salt, SCRYPT_COST, 'backup'),
+		iv
+	);
 	const data = Buffer.concat([cipher.update(content, 'utf8'), cipher.final()]);
 	return {
 		app: { name: 'MOONDAY', kind: KIND, version: 1 },
@@ -63,7 +67,7 @@ export async function decryptBackup(file: unknown, passphrase: string): Promise<
 	if (!envelope.success) throw new WrongPassphraseError();
 	const { kdf, cipher, data } = envelope.data;
 	try {
-		const key = await deriveKey(passphrase, Buffer.from(kdf.salt, 'base64'), kdf);
+		const key = await deriveKey(passphrase, Buffer.from(kdf.salt, 'base64'), kdf, 'backup');
 		const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(cipher.iv, 'base64'));
 		const tag = Buffer.from(cipher.tag, 'base64');
 		// A shortened tag would be easier to forge.

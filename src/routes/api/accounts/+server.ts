@@ -31,7 +31,8 @@ export const POST = userRoute(
 		const account = await createAccount({
 			username: body.username,
 			passwordHash: await hashPassword(body.password),
-			role: 'member'
+			role: 'member',
+			mustChangePassword: true
 		});
 		if (!account) throw new ApiError(409, 'USERNAME_TAKEN', 'That name is already in use.');
 		return json({ accounts: await listAccounts() }, { status: 201 });

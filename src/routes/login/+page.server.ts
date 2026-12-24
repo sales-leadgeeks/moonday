@@ -8,9 +8,9 @@ function safeNext(url: URL): string {
 	const next = url.searchParams.get('next') ?? '/';
 	try {
 		const target = new URL(next, url.origin);
-		return target.origin === url.origin && next.startsWith('/')
-			? target.pathname + target.search
-			: '/';
+		const path = target.pathname + target.search;
+		// The result counts, not the input: `/.//elsewhere` is on this site and still yields `//elsewhere`.
+		return target.origin === url.origin && /^\/(?!\/)/.test(path) ? path : '/';
 	} catch {
 		return '/';
 	}
@@ -18,6 +18,7 @@ function safeNext(url: URL): string {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const next = safeNext(url);
-	if (!isLoginRequired() || locals.session) redirect(303, next);
-	return { next, hasOwner: (await getOwnerAccount()) !== null };
+	const mustChangePassword = locals.session?.mustChangePassword ?? false;
+	if (!isLoginRequired() || (locals.session && !mustChangePassword)) redirect(303, next);
+	return { next, mustChangePassword, hasOwner: (await getOwnerAccount()) !== null };
 };

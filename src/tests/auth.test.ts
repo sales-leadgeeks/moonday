@@ -4,7 +4,7 @@ import { databaseAvailable } from './helpers/database';
 import { apiEvent, CookieJar } from './helpers/api-event';
 import { insertFullUser } from './helpers/full-user';
 import { hashPassword, isOutdatedHash, verifyPassword } from '../lib/server/auth/password';
-import { MAX_LIFETIME_MS, resolveSession } from '../lib/server/auth/sessions';
+import { MAX_LIFETIME_MS, resolveSession, startSession } from '../lib/server/auth/sessions';
 import {
 	forgetAttempts,
 	recordAttempt,
@@ -13,7 +13,12 @@ import {
 } from '../lib/server/auth/throttle';
 import { loadConfig } from '../lib/server/config';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { createAccount, findAccount } from '../lib/server/db/queries/accounts';
+import {
+	createAccount,
+	findAccount,
+	refreshPasswordHash,
+	setPassword
+} from '../lib/server/db/queries/accounts';
 import { collectUserExport } from '../lib/server/db/queries/export';
 import { getLocalUser, getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { accounts, sessions, users } from '../lib/server/db/schema';
@@ -173,6 +178,7 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		await makeAccount('mira');
 		const browser = await signedIn('mira');
 		const [[name, token]] = [...browser.values];
+		expect([...browser.values.keys()]).toEqual(['moonday_session', 'moonday_device']);
 		expect(name).toBe('moonday_session');
 		expect(browser.options.get(name)).toMatchObject({
 			httpOnly: true,
@@ -221,6 +227,60 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		expect(Number(locked.headers.get('Retry-After'))).toBeGreaterThan(0);
 	});
 
+	it('does not let a stranger lock out a browser that has been here before', async () => {
+		const owner = await makeAccount('mira');
+		const own = await signedIn('mira');
+		await call(signOut, 'DELETE', '/api/session', { browser: own });
+		const guess = (password: string, browser?: CookieJar) =>
+			call(signIn, 'POST', '/api/session', { body: { username: 'mira', password }, browser });
+		for (let index = 0; index < 8; index++) await guess('wrong words');
+		expect((await guess(PASSWORD)).status).toBe(429);
+		expect((await guess(PASSWORD, own)).status).toBe(200);
+		// Nobody can make such a cookie up, or use one that was made for another name.
+		const forged = new CookieJar();
+		forged.set('moonday_device', own.get('moonday_device')!.replace(/^./, 'x'), {});
+		expect((await guess(PASSWORD, forged)).status).toBe(429);
+		await makeAccount('budi', 'member');
+		const other = await signedIn('budi');
+		await call(signOut, 'DELETE', '/api/session', { browser: other });
+		expect((await guess(PASSWORD, other)).status).toBe(429);
+		// A reset ends the wait for everybody.
+		await setPassword(owner.userId, await hashPassword('reset by hand', CHEAP));
+		expect((await guess('reset by hand')).status).toBe(200);
+	});
+
+	it('does not sign anybody in with a password that is being replaced', async () => {
+		const { userId, passwordHash } = await makeAccount('mira');
+		const event = apiEvent('POST', '/api/session', undefined);
+		await setPassword(userId, await hashPassword('something new', CHEAP));
+		await expect(startSession(event, userId, passwordHash)).rejects.toMatchObject({ status: 401 });
+		expect(await db.select().from(sessions)).toEqual([]);
+		// Nor does a late improvement of the hash bring the old password back.
+		expect(await refreshPasswordHash(userId, passwordHash, 'old one again')).toBe(false);
+	});
+
+	it('lets somebody whose password was chosen for them do nothing but choose another', async () => {
+		await makeAccount('mira');
+		const owner = await signedIn('mira');
+		await call(addAccount, 'POST', '/api/accounts', {
+			browser: owner,
+			body: { username: 'budi', password: PASSWORD }
+		});
+		const browser = new CookieJar();
+		const first = await call(signIn, 'POST', '/api/session', {
+			body: { username: 'budi', password: PASSWORD },
+			browser
+		});
+		expect(first.body.mustChangePassword).toBe(true);
+		const active = () => resolveSession(apiEvent('GET', '/', undefined, { cookies: browser }));
+		expect((await active())?.mustChangePassword).toBe(true);
+		await call(changePassword, 'PUT', '/api/account/password', {
+			browser,
+			body: { current: PASSWORD, next: 'nobody else knows' }
+		});
+		expect((await active())?.mustChangePassword).toBe(false);
+	});
+
 	it('starts a new session at every sign-in and ends the one from before', async () => {
 		await makeAccount('mira');
 		const browser = await signedIn('mira');
@@ -255,7 +315,7 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		];
 		expect((await call(signOut, 'DELETE', '/api/session', { browser: phone })).status).toBe(204);
 		expect([await whoIs(phone), await whoIs(laptop)]).toEqual([null, 'mira']);
-		expect(phone.values.size).toBe(0);
+		expect(phone.values.has('moonday_session')).toBe(false);
 
 		const again = await signedIn('mira');
 		await call(signOut, 'DELETE', '/api/session', { browser: again, body: { everywhere: true } });

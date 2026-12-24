@@ -17,7 +17,7 @@ export const PUT = userRoute(
 	},
 	async ({ event, user, body }) => {
 		const { username } = requireAccount(event);
-		await checkCredentials(username, body.current);
+		await checkCredentials(event, username, body.current);
 		await setPassword(user.id, await hashPassword(body.next));
 		await startSession(event, user.id);
 		return new Response(null, { status: 204 });

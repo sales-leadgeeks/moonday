@@ -54,7 +54,13 @@ test('a stranger sees the sign-in page and nothing else', async ({ page, request
 });
 
 test('signing in never leads to another site', async ({ page }) => {
-	for (const next of ['https://evil.example/', '//evil.example/', '/\\evil.example/']) {
+	for (const next of [
+		'https://evil.example/',
+		'//evil.example/',
+		'/\\evil.example/',
+		'/.//evil.example/',
+		'/x/..//evil.example/'
+	]) {
 		await page.context().clearCookies();
 		await page.goto(`/login?${new URLSearchParams({ next })}`);
 		await signIn(page, 'owner', OWNER_PASSWORD);
@@ -94,7 +100,16 @@ test('two people share an installation without seeing each other', async ({
 	const memberPage = await openBrowser(browser);
 	await memberPage.goto('/memories');
 	await signIn(memberPage, member, password);
-	await expect(memberPage).toHaveURL(/\/memories$/);
+	// The owner knows this password, so it opens nothing yet.
+	await expect(memberPage.getByRole('heading', { name: 'One more step' })).toBeVisible();
+	expect((await memberPage.request.get('/api/memories')).status()).toBe(403);
+	await memberPage.goto('/settings');
+	await expect(memberPage).toHaveURL(/\/login/);
+	await memberPage.getByLabel('The password you were given').fill(password);
+	await memberPage.getByLabel('Your own password').fill('only budi knows this');
+	await memberPage.getByRole('button', { name: 'Save and continue' }).click();
+	await expect(memberPage).toHaveURL(/\/settings$/);
+	await memberPage.goto('/memories');
 	// Somebody new in this browser: what it remembered about the last person is gone, the tour included.
 	await memberPage.getByRole('button', { name: 'Skip for now' }).click();
 	await expect(memberPage.getByText('Lighthouse walks of the owner')).toHaveCount(0);

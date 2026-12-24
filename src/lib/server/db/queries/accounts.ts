@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, TransactionRollbackError } from 'drizzle-orm';
+import { and, asc, eq, TransactionRollbackError } from 'drizzle-orm';
 import type { AccountRole, AccountSummary } from '../../../types/account';
 import { db } from '../client';
 import { accounts, sessions, users } from '../schema';
@@ -47,6 +47,7 @@ export async function createAccount(input: {
 	username: string;
 	passwordHash: string;
 	role: AccountRole;
+	mustChangePassword?: boolean;
 }): Promise<Account | null> {
 	const existing = input.role === 'owner' ? await getLocalUser() : null;
 	try {
@@ -69,33 +70,35 @@ export async function createAccount(input: {
 	}
 }
 
-/** Sets a new password and signs that person out everywhere, except in the session that asked. */
+/** Sets a new password and signs that person out everywhere. */
 export async function setPassword(
 	userId: string,
 	passwordHash: string,
-	{ keepSession }: { keepSession?: string } = {}
+	{ mustChange = false }: { mustChange?: boolean } = {}
 ): Promise<boolean> {
 	return db.transaction(async (tx) => {
 		const updated = await tx
 			.update(accounts)
-			.set({ passwordHash, updatedAt: new Date() })
+			.set({ passwordHash, mustChangePassword: mustChange, updatedAt: new Date() })
 			.where(eq(accounts.userId, userId))
 			.returning({ userId: accounts.userId });
-		await tx
-			.delete(sessions)
-			.where(
-				and(
-					eq(sessions.userId, userId),
-					keepSession === undefined ? undefined : ne(sessions.id, keepSession)
-				)
-			);
+		await tx.delete(sessions).where(eq(sessions.userId, userId));
 		return updated.length > 0;
 	});
 }
 
-/** The same password under a newer cost; nobody has to sign in again. */
-export async function refreshPasswordHash(userId: string, passwordHash: string): Promise<void> {
-	await db.update(accounts).set({ passwordHash }).where(eq(accounts.userId, userId));
+/** The same password under a newer cost, unless it was changed in the meantime. */
+export async function refreshPasswordHash(
+	userId: string,
+	verifiedHash: string,
+	passwordHash: string
+): Promise<boolean> {
+	const refreshed = await db
+		.update(accounts)
+		.set({ passwordHash })
+		.where(and(eq(accounts.userId, userId), eq(accounts.passwordHash, verifiedHash)))
+		.returning({ userId: accounts.userId });
+	return refreshed.length > 0;
 }
 
 /** Removes a member with everything that belongs to them. The owner cannot be removed this way. */

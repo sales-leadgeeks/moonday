@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building, dev } from '$app/environment';
 import { error, redirect, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
@@ -27,7 +27,33 @@ export const init: ServerInit = async () => {
 	await import('$lib/server/db/client');
 	const { assertKeyMatchesData } = await import('$lib/server/db/key-check');
 	await assertKeyMatchesData();
+	if (getConfig().auth.required) {
+		const { prepareDecoy } = await import('$lib/server/auth/password');
+		void prepareDecoy();
+	}
+	// The development server ends by itself, and at once.
+	if (!dev) stopWhenAsked();
 };
+
+/** How long open connections may take to finish once the process has been asked to stop. */
+const GRACE_MS = 10_000;
+
+/**
+ * The adapter stops accepting requests on SIGTERM and SIGINT, but leaves the database open, and that alone
+ * keeps the process running. So the database is closed when the last connection has ended, or after a grace
+ * period, and the process ends.
+ */
+function stopWhenAsked() {
+	const stop = async () => {
+		const { closeDatabase } = await import('$lib/server/db/client');
+		await closeDatabase().catch(() => {});
+		process.exit(0);
+	};
+	process.once('sveltekit:shutdown', () => void stop());
+	for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+		process.once(signal, () => setTimeout(() => void stop(), GRACE_MS));
+	}
+}
 
 function refuse(event: RequestEvent, code: string, message: string): Response {
 	if (event.route.id?.startsWith('/api/')) return errorResponse(403, code, message);
@@ -56,8 +82,15 @@ async function turnAwayStrangers(event: RequestEvent): Promise<Response | null> 
 		logError('session.resolve_failed', failure, { operation: 'resolve' });
 		throw error(503, 'MOONDAY cannot reach its database right now. Please try again in a moment.');
 	}
-	if (event.locals.session || PUBLIC_ROUTES.has(event.route.id ?? '')) return null;
-	if (isApi) return errorResponse(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+	const { session } = event.locals;
+	if (PUBLIC_ROUTES.has(event.route.id ?? '')) return null;
+	if (session && !session.mustChangePassword) return null;
+	if (session && event.route.id === '/api/account/password') return null;
+	if (isApi) {
+		return session
+			? errorResponse(403, 'NEW_PASSWORD_REQUIRED', 'Choose your own password first.')
+			: errorResponse(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+	}
 	const { pathname, search } = event.url;
 	throw redirect(303, `/login?${new URLSearchParams({ next: pathname + search })}`);
 }
