@@ -123,11 +123,13 @@
 						<button
 							type="button"
 							onclick={() => onSavePendingMemory(index)}
+							aria-label={`Save memory: ${memory.title}`}
 							class="font-semibold text-cyan-glow hover:text-soft-white">Save</button
 						>
 						<button
 							type="button"
 							onclick={() => chatStore.dismissPendingMemory(index)}
+							aria-label={`Not now: ${memory.title}`}
 							class="hover:text-pale-silver">Not now</button
 						>
 					</div>

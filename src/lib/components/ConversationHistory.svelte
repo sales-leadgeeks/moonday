@@ -1,17 +1,17 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
-	import { Edit3, MessageCircle, Plus, Trash2, X } from 'lucide-svelte';
+	import { Edit3, MessageCircle, Plus, Trash2 } from 'lucide-svelte';
 	import { conversationPreview, formatConversationDate } from '$lib/conversationPresentation';
 
 	let {
 		onSelect,
-		onClose,
-		showClose = false
-	} = $props<{
+		closeControl
+	}: {
 		onSelect?: (id: string) => void;
-		onClose?: () => void;
-		showClose?: boolean;
-	}>();
+		/** Placed next to "new conversation", so the two never overlap. */
+		closeControl?: Snippet;
+	} = $props();
 
 	let renameId = $state<string | null>(null);
 	let renameValue = $state('');
@@ -67,17 +67,7 @@
 			>
 				<Plus size={18} aria-hidden="true" />
 			</button>
-			{#if showClose}
-				<button
-					type="button"
-					onclick={onClose}
-					class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9"
-					title="Close conversation history"
-					aria-label="Close conversation history"
-				>
-					<X size={18} aria-hidden="true" />
-				</button>
-			{/if}
+			{@render closeControl?.()}
 		</div>
 	</div>
 

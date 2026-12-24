@@ -24,22 +24,26 @@
 	class="absolute inset-y-0 left-0 z-40 hidden w-[min(320px,88vw)] overflow-hidden rounded-r-3xl border-r border-border-subtle shadow-2xl peer-checked:block xl:hidden"
 	aria-label="Conversation history"
 >
-	<ConversationHistory {onSelect} />
-	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-	<label
-		for="conversation-history-toggle"
-		role="button"
-		tabindex="0"
-		onkeydown={(event) => {
-			if (event.key === 'Enter' || event.key === ' ') {
-				event.preventDefault();
-				setHistoryDrawer(false);
-			}
-		}}
-		class="absolute top-3 right-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-gray hover:bg-soft-white/6 md:h-9 md:w-9"
-		title="Close conversation history"
-		aria-label="Close conversation history"
-	>
-		<X size={18} aria-hidden="true" />
-	</label>
+	<ConversationHistory {onSelect}>
+		{#snippet closeControl()}
+			<!-- A label for the checkbox: it closes the drawer even before hydration. -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
+			<label
+				for="conversation-history-toggle"
+				role="button"
+				tabindex="0"
+				onkeydown={(event) => {
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						setHistoryDrawer(false);
+					}
+				}}
+				class="icon-button h-11 w-11 cursor-pointer text-slate-gray md:h-9 md:w-9"
+				title="Close conversation history"
+				aria-label="Close conversation history"
+			>
+				<X size={18} aria-hidden="true" />
+			</label>
+		{/snippet}
+	</ConversationHistory>
 </aside>
