@@ -1,4 +1,8 @@
 import { z } from 'zod';
+
+// Zod probes for `eval` to compile its validators. The content security policy forbids that in the
+// browser, where the probe would only leave a violation report behind.
+if (typeof window !== 'undefined') z.config({ jitless: true });
 import {
 	DEFAULT_SETTINGS,
 	EMERGENCY_NUMBER_MAX_LENGTH,

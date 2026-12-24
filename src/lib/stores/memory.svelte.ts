@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
-import { apiJson, apiRequest, describeError } from '$lib/api/client';
+import { apiJson, apiSend, describeError } from '$lib/api/client';
 import type { MemoryType } from '$lib/types/memory';
 import { uiStore } from './ui.svelte';
 
@@ -91,7 +91,7 @@ export class MemoryStore {
 
 		replace({ ...previous, ...updatedFields });
 		try {
-			await apiRequest('/api/memories', { method: 'PUT', body: { id, ...updatedFields } });
+			await apiSend('/api/memories', { method: 'PUT', body: { id, ...updatedFields } });
 			return true;
 		} catch (error) {
 			replace(previous);
@@ -104,7 +104,7 @@ export class MemoryStore {
 		const previous = this.list;
 		this.list = this.list.filter((m) => m.id !== id);
 		try {
-			await apiRequest('/api/memories', { method: 'DELETE', body: { id } });
+			await apiSend('/api/memories', { method: 'DELETE', body: { id } });
 			return true;
 		} catch (error) {
 			// Put it back rather than leaving the list disagreeing with the database,
@@ -117,7 +117,7 @@ export class MemoryStore {
 
 	async clearAllMemories() {
 		try {
-			await apiRequest('/api/memories', { method: 'DELETE', body: { clearMemories: true } });
+			await apiSend('/api/memories', { method: 'DELETE', body: { clearMemories: true } });
 			this.list = [];
 			return true;
 		} catch (error) {

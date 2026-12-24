@@ -26,4 +26,11 @@ describe('safe assistant markdown', () => {
 		expect(html).toContain('href="https://example.com"');
 		expect(html).toContain('rel="noreferrer noopener"');
 	});
+
+	it('turns a remote image into a link instead of loading it', () => {
+		const html = renderSafeMarkdown('![a "pixel"](https://tracker.example/p.png?id=1&u=2)');
+		expect(html).not.toContain('<img');
+		expect(html).toContain('<a href="https://tracker.example/p.png?id=1&amp;u=2"');
+		expect(html).toContain('a &quot;pixel&quot;</a>');
+	});
 });

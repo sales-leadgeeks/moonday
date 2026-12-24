@@ -1,6 +1,6 @@
 import { SvelteDate } from 'svelte/reactivity';
 import { emotionHex, isEmotionLabel } from '$lib/emotion/palette';
-import { ApiRequestError, apiJson, apiRequest, describeError } from '$lib/api/client';
+import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
 import { uiStore } from './ui.svelte';
 
 export interface MoodLog {
@@ -212,7 +212,7 @@ export class MoodStore {
 		}
 
 		try {
-			await apiRequest('/api/mood', { method: 'POST', body: log });
+			await apiSend('/api/mood', { method: 'POST', body: log });
 		} catch (error) {
 			uiStore.setNotice(
 				`Check-in not saved. ${describeError(error, 'MOONDAY could not reach the server.')}`,

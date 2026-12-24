@@ -1,8 +1,11 @@
 import { building } from '$app/environment';
-import { error, type Handle, type ServerInit } from '@sveltejs/kit';
+import { error, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
+import { errorResponse } from '$lib/server/http/errors';
+import { applySecurityHeaders } from '$lib/server/security/headers';
+import { isTrustedRequest } from '$lib/server/security/same-origin';
 import {
 	isAllowedHost,
 	isLoopbackAddress,
@@ -25,8 +28,13 @@ export const init: ServerInit = async () => {
 	await assertKeyMatchesData();
 };
 
-/** Keep the private MVP inaccessible from non-loopback clients. */
-export const handle: Handle = ({ event, resolve }) => {
+function refuse(event: RequestEvent, code: string, message: string): Response {
+	if (event.url?.pathname.startsWith('/api/')) return errorResponse(403, code, message);
+	throw error(403, message);
+}
+
+/** Who may talk to this server at all, before any route sees the request. */
+export const handle: Handle = async ({ event, resolve }) => {
 	if (building) return resolve(event);
 
 	// SvelteKit's dev/preview servers throw when the socket is already gone;
@@ -37,17 +45,24 @@ export const handle: Handle = ({ event, resolve }) => {
 	} catch {
 		address = undefined;
 	}
-	if (!isLoopbackAddress(address)) {
-		throw error(403, LOCAL_ONLY_MESSAGE);
-	}
+	if (!isLoopbackAddress(address)) return refuse(event, 'LOCAL_ONLY', LOCAL_ONLY_MESSAGE);
 
 	// A server-side `event.fetch` to our own routes runs this hook again with a Host-less
-	// Request; the parent request has already passed the Host check.
-	if (
-		!event.isSubRequest &&
-		!isAllowedHost(event.request.headers.get('host'), getRuntimeEnvironment().ORIGIN)
-	) {
-		throw error(403, LOCAL_ONLY_MESSAGE);
+	// Request; the parent request has already passed these checks.
+	const { ORIGIN } = getRuntimeEnvironment();
+	if (!event.isSubRequest) {
+		if (!isAllowedHost(event.request.headers.get('host'), ORIGIN)) {
+			return refuse(event, 'LOCAL_ONLY', LOCAL_ONLY_MESSAGE);
+		}
+		// Page links may come from anywhere; the API answers only MOONDAY itself. Form actions are
+		// covered by SvelteKit's own origin check and by this one.
+		const isPageView = event.request.method === 'GET' && !event.url?.pathname.startsWith('/api/');
+		if (!isPageView && !isTrustedRequest(event.request, ORIGIN)) {
+			return refuse(event, 'CROSS_SITE_REQUEST', 'Cross-site requests are not allowed.');
+		}
 	}
-	return resolve(event);
+
+	const response = await resolve(event);
+	applySecurityHeaders(response, ORIGIN);
+	return response;
 };

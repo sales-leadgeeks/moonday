@@ -28,6 +28,36 @@ export default defineConfig({
 			// builds only, so `vite dev` (and e2e) never runs a worker.
 			serviceWorker: { register: false },
 
+			// Only our own files, with a nonce for the few inline scripts. No `eval`, no other hosts: text
+			// from a model or a web page that ended up as markup could neither run nor report home.
+			csp: {
+				mode: 'nonce',
+				directives: {
+					'default-src': ['none'],
+					'script-src': ['self'],
+					'style-src': ['self'],
+					// Server-rendered `style` attributes, such as staggered animation delays.
+					'style-src-attr': ['unsafe-inline'],
+					'font-src': ['self'],
+					// `data:` for the bundled icon; `blob:` and `data:` for previews of chosen images.
+					'img-src': ['self', 'data:', 'blob:'],
+					// Speech arrives as a blob; `data:` previews a chosen video.
+					'media-src': ['self', 'data:', 'blob:'],
+					'connect-src': ['self'],
+					'worker-src': ['self'],
+					'manifest-src': ['self'],
+					'object-src': ['none'],
+					'base-uri': ['none'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none']
+				}
+			},
+
+			// SvelteKit compares a form's origin with a URL that adapter-node assumes to be `https`, so on
+			// `http://localhost` it rejected every form. `hooks.server.ts` checks the origin of every
+			// request that is not a page view, against the host it was really sent to.
+			csrf: { trustedOrigins: ['*'] },
+
 			typescript: {
 				config: (config) => ({
 					...config,

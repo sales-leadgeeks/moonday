@@ -77,6 +77,15 @@ export async function apiJson<T>(path: string, options?: ApiRequestOptions): Pro
 }
 
 /**
+ * For changes whose answer does not matter. It still reads the answer: an unread body keeps its
+ * connection busy, and a browser opens only a handful per host.
+ */
+export async function apiSend(path: string, options: ApiRequestOptions): Promise<void> {
+	const response = await apiRequest(path, options);
+	await response.arrayBuffer?.();
+}
+
+/**
  * What to tell the user: the server's reason when it gave one, otherwise the caller's description of
  * what did not happen.
  */

@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { apiJson, apiRequest } from '$lib/api/client';
+import { apiJson, apiSend } from '$lib/api/client';
 import {
 	DEFAULT_AI_MODEL,
 	DEFAULT_AI_PROVIDER,
@@ -180,7 +180,7 @@ export class SettingsStore {
 
 	private async pushPreferences(patch: UserPreferences) {
 		try {
-			await apiRequest(SETTINGS_ENDPOINT, { method: 'PATCH', body: patch });
+			await apiSend(SETTINGS_ENDPOINT, { method: 'PATCH', body: patch });
 			const pending: Record<string, unknown> = { ...this.pending };
 			for (const [key, value] of Object.entries(patch)) {
 				// A newer local edit queued meanwhile stays pending.
@@ -301,8 +301,8 @@ export class SettingsStore {
 		// A late debounced PATCH must not re-create preferences after the reset.
 		this.cancelScheduledPatch();
 		try {
-			await apiRequest(SETTINGS_ENDPOINT, { method: 'DELETE' });
-			await apiRequest('/api/memories', { method: 'DELETE', body: { clearAll: true } });
+			await apiSend(SETTINGS_ENDPOINT, { method: 'DELETE' });
+			await apiSend('/api/memories', { method: 'DELETE', body: { clearAll: true } });
 		} catch (error) {
 			console.error('Failed to clear the data:', error);
 			return false;

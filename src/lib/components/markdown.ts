@@ -27,11 +27,12 @@ renderer.link = function ({ href, title, tokens }) {
 	const titleAttribute = title ? ` title="${escapeHtml(title)}"` : '';
 	return `<a href="${escapeHtml(url)}"${titleAttribute} rel="noreferrer noopener">${label}</a>`;
 };
-renderer.image = ({ href, title, text }) => {
+// Loading a remote image would tell its server that, and when, a private reply was read. The policy in
+// `vite.config.ts` blocks it as well; a link leaves the choice to the user.
+renderer.image = ({ href, text }) => {
 	const url = safeUrl(href);
-	if (!url) return escapeHtml(text);
-	const titleAttribute = title ? ` title="${escapeHtml(title)}"` : '';
-	return `<img src="${escapeHtml(url)}" alt="${escapeHtml(text)}"${titleAttribute} loading="lazy" referrerpolicy="no-referrer">`;
+	const label = escapeHtml(text || 'image');
+	return url ? `<a href="${escapeHtml(url)}" rel="noreferrer noopener">${label}</a>` : label;
 };
 
 export function renderSafeMarkdown(content: string) {

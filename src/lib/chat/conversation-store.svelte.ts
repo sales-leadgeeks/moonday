@@ -302,7 +302,7 @@ export class ConversationStore {
 			`/api/conversations/${id}`,
 			{ method: 'DELETE' },
 			'Unable to delete this conversation.',
-			() => true
+			drain
 		);
 		if (!deleted) return false;
 		this.forgetConversation(id);
@@ -346,7 +346,7 @@ export class ConversationStore {
 			'/api/feedback',
 			{ method: 'POST', body: { messageId, feedbackType } },
 			'Unable to save feedback.',
-			() => true
+			drain
 		);
 		if (!saved) return false;
 		this.patchMessage(messageId, (message) => ({ ...message, feedbackType }));
@@ -362,7 +362,7 @@ export class ConversationStore {
 			'/api/feedback',
 			{ method: 'DELETE', body: { messageId } },
 			'Unable to clear feedback.',
-			() => true
+			drain
 		);
 		if (!cleared) return false;
 		this.patchMessage(messageId, (message) => {
@@ -393,6 +393,12 @@ export class ConversationStore {
 			return next;
 		});
 	}
+}
+
+/** Reads an answer nobody needs, which frees its connection. */
+async function drain(response: Response): Promise<true> {
+	await response.arrayBuffer();
+	return true;
 }
 
 const SESSION_FIELDS = ['safety', 'sharedContext', 'doNotRemember'] as const;
