@@ -43,8 +43,9 @@
 		{
 			kind: 'reflections',
 			label: 'Reflections',
-			sections: ['dailyReflections', 'weeklyReflections'],
-			detail: 'Daily and weekly summaries, with your corrections.',
+			sections: ['dailyReflections', 'weeklyReflections', 'dismissedPatterns'],
+			detail:
+				'Daily and weekly summaries, with your corrections, and which patterns you said were not you.',
 			consequence: 'The conversations and check-ins behind them stay.'
 		},
 		{

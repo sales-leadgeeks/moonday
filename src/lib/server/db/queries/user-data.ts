@@ -7,6 +7,7 @@ import {
 	aiProviderLogs,
 	conversations,
 	dailyReflections,
+	dismissedPatterns,
 	memories,
 	messages,
 	moodLogs,
@@ -25,7 +26,8 @@ export const OWNED_TABLES = {
 	memories,
 	moodLogs,
 	dailyReflections,
-	weeklyReflections
+	weeklyReflections,
+	dismissedPatterns
 } as const;
 export type OwnedSection = keyof typeof OWNED_TABLES;
 const OWNED_SECTIONS = Object.keys(OWNED_TABLES) as OwnedSection[];
@@ -76,7 +78,9 @@ export async function deleteUserData(
 		}
 		const sections = chosen.flatMap((item): OwnedSection[] => {
 			if (item === 'profile') return [];
-			return item === 'reflections' ? ['dailyReflections', 'weeklyReflections'] : [item];
+			return item === 'reflections'
+				? ['dailyReflections', 'weeklyReflections', 'dismissedPatterns']
+				: [item];
 		});
 		return deleteSections(tx, userId, sections);
 	});

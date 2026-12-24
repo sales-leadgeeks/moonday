@@ -112,6 +112,10 @@ class Restore {
 		});
 		await this.owned('dailyReflections', backup.dailyReflections, withDates);
 		await this.owned('weeklyReflections', backup.weeklyReflections, withDates);
+		await this.owned('dismissedPatterns', backup.dismissedPatterns, (pattern) => ({
+			...pattern,
+			createdAt: date(pattern.createdAt)
+		}));
 		await this.profile();
 
 		const sections = Object.fromEntries(

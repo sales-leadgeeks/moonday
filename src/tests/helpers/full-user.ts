@@ -6,6 +6,7 @@ import {
 	accounts,
 	conversations,
 	dailyReflections,
+	dismissedPatterns,
 	memories,
 	memoryEmbeddings,
 	messages,
@@ -137,6 +138,7 @@ export async function insertFullUser({
 		importantEvents: say('First harvest'),
 		suggestedFocus: say('Rest')
 	});
+	await db.insert(dismissedPatterns).values({ userId, pattern: say('topic:rain:heavier') });
 	await db.insert(weeklyReflections).values({
 		userId,
 		weekStart: '2026-09-28',

@@ -6,6 +6,7 @@
 	import { ArrowDown, ArrowRight, ArrowUp, Lightbulb } from 'lucide-svelte';
 	import { emotionHex, emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
+	import PatternInsights from '$lib/components/journal/PatternInsights.svelte';
 
 	const POSITIVE_HEX = emotionHex('happy');
 	const NEUTRAL_HEX = emotionHex('neutral');
@@ -621,6 +622,8 @@
 			</div>
 		{/if}
 	</div>
+
+	<PatternInsights />
 
 	<!-- Timeline of reflections -->
 	<div class="space-y-4">

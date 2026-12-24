@@ -71,6 +71,13 @@ function fixture(): UserBackup {
 				updatedAt: '2026-10-01T22:00:00.000Z'
 			}
 		],
+		dismissedPatterns: [
+			{
+				id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9',
+				pattern: 'topic:rain:heavier',
+				createdAt: '2026-10-02T08:00:00.000Z'
+			}
+		],
 		weeklyReflections: [
 			{
 				id: 'w1',
@@ -218,6 +225,7 @@ describe('renderExportMarkdown', () => {
 			'### 2026-10-01',
 			'## Weekly reflections (1)',
 			'### Week of 2026-09-28',
+			'## Dismissed patterns (1)',
 			'## Conversations (1)',
 			'### Chat # Title (2026-10-03)'
 		]);

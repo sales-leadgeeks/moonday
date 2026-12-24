@@ -79,7 +79,8 @@ describe('stored value formats', () => {
 			'weekly_reflections.what_helped',
 			'weekly_reflections.what_felt_heavy',
 			'weekly_reflections.suggested_focus',
-			'weekly_reflections.correction'
+			'weekly_reflections.correction',
+			'dismissed_patterns.pattern'
 		]);
 	});
 });

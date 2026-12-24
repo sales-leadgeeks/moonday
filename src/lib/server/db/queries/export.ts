@@ -5,6 +5,7 @@ import {
 	characterProfiles,
 	conversations,
 	dailyReflections,
+	dismissedPatterns,
 	memories,
 	messages,
 	moodLogs,
@@ -149,6 +150,16 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 		.where(eq(weeklyReflections.userId, userId))
 		.orderBy(asc(weeklyReflections.weekStart));
 
+	const patternRows = await tx
+		.select({
+			id: dismissedPatterns.id,
+			pattern: raw(dismissedPatterns.pattern),
+			createdAt: dismissedPatterns.createdAt
+		})
+		.from(dismissedPatterns)
+		.where(eq(dismissedPatterns.userId, userId))
+		.orderBy(asc(dismissedPatterns.createdAt), asc(dismissedPatterns.id));
+
 	const conversationRows = await tx
 		.select({
 			id: conversations.id,
@@ -255,6 +266,11 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			correction: openOrNull(row.correction),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
+		})),
+		dismissedPatterns: patternRows.map((row) => ({
+			...row,
+			pattern: open(row.pattern),
+			createdAt: iso(row.createdAt)
 		})),
 		conversations: conversationRows.map((row) => ({
 			...row,

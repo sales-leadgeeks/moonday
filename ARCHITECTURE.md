@@ -126,7 +126,7 @@ The Drizzle schema in `src/lib/server/db/schema.ts` is authoritative. Its main a
 
 - **Identity and preferences:** `users`, `user_profiles`, `character_profiles`.
 - **Conversation:** `conversations`, `messages`.
-- **Reflection:** `mood_logs`, `daily_reflections`, `weekly_reflections`.
+- **Reflection:** `mood_logs`, `daily_reflections`, `weekly_reflections`, `dismissed_patterns`.
 - **Memory:** `memories`, `memory_embeddings`.
 - **Operations and quality:** `ai_provider_logs`, `response_feedback`.
 

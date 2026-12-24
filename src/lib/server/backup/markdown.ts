@@ -178,6 +178,12 @@ export function renderExportMarkdown(data: UserBackup): string {
 		lines.push('');
 	}
 
+	section('Dismissed patterns', data.dismissedPatterns.length);
+	for (const { pattern, createdAt } of sortBy(data.dismissedPatterns, (p) => p.createdAt)) {
+		lines.push(`- ${createdAt}: ${text(pattern)}`);
+	}
+	if (data.dismissedPatterns.length > 0) lines.push('');
+
 	section('Conversations', data.conversations.length);
 	for (const conversation of sortBy(data.conversations, (c) => c.createdAt)) {
 		lines.push(`### ${text(conversation.title)} (${day(conversation.createdAt)})`, '');

@@ -276,6 +276,21 @@ export const weeklyReflections = pgTable(
 	(table) => [unique('weekly_reflections_user_week_idx').on(table.userId, table.weekStart)]
 );
 
+/** Patterns the user did not recognize themselves in, so that they are not shown again. */
+export const dismissedPatterns = pgTable(
+	'dismissed_patterns',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.references(() => users.id, { onDelete: 'cascade' })
+			.notNull(),
+		/** For example `topic:work:heavier`. It may name what somebody wrote about, so it is encrypted. */
+		pattern: encryptedText('pattern').notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [index('dismissed_patterns_user_idx').on(table.userId)]
+);
+
 export const responseFeedback = pgTable(
 	'response_feedback',
 	{

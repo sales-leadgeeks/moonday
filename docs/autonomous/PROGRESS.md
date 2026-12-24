@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.7 gentle pattern insights.
+4.8 guided reflections.
 
 ## Environment notes
 
@@ -206,7 +206,15 @@ first and resumes at **Next**.
   - "Still open" on the home page, a filter and a form on the memories page, "That's done" on the daily opening.
   - The daily opening takes turns between goals, names what it is about, and ends the day at the user's
     midnight instead of the server's.
-- [ ] 4.7 Gentle pattern insights
+- [x] 4.7 Gentle pattern insights (migration 0020)
+  - Consent: only from check-ins and messages the user already stored, worked out on their own server, no AI
+    service. Retention: nothing is stored but which patterns were dismissed, encrypted. Deletion: with the
+    reflections. Failure: the panel stays away, the journal is complete without it.
+  - Weekdays, times of day and words the user keeps writing about, over three months, from 14 days on.
+  - The first version showed two out of three people a "pattern" made of pure luck. It now corrects for how
+    much is compared: about 1 %, and a test keeps it under 5 %. Messages about danger are never a topic.
+  - Each shows its days; "Keep in my words" turns it into a memory the user rewrites, "That is not me" keeps
+    it away for good, with an undo.
 - [ ] 4.8 Guided reflections
 - [ ] 4.9 Custom characters
 - [ ] 4.10 Ollama provider and local-only mode

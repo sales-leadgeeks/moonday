@@ -12,6 +12,7 @@ import {
 	characterProfiles,
 	conversations,
 	dailyReflections,
+	dismissedPatterns,
 	memories,
 	messages,
 	moodLogs,
@@ -191,7 +192,8 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		memories: 2,
 		moodLogs: 1,
 		dailyReflections: 1,
-		weeklyReflections: 1
+		weeklyReflections: 1,
+		dismissedPatterns: 1
 	};
 	const NONE = Object.fromEntries(Object.keys(FULL).map((name) => [name, 0]));
 
@@ -243,7 +245,8 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 			['memories', memories, backup.memories[0], ['userId']],
 			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],
 			['dailyReflections', dailyReflections, backup.dailyReflections[0], ['userId']],
-			['weeklyReflections', weeklyReflections, backup.weeklyReflections[0], ['userId']]
+			['weeklyReflections', weeklyReflections, backup.weeklyReflections[0], ['userId']],
+			['dismissedPatterns', dismissedPatterns, backup.dismissedPatterns[0], ['userId']]
 		];
 		for (const [name, table, row, internal] of exported) {
 			const missing = Object.keys(getTableColumns(table)).filter(

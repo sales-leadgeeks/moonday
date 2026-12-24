@@ -34,6 +34,7 @@ type Ids = {
 	mood: string;
 	day: string;
 	week: string;
+	pattern: string;
 };
 type Case = {
 	body?: unknown;
@@ -113,6 +114,9 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { id: theirs.week, action: 'correct', correction: 'Mine now' }, status: 404 }
 	],
 	'POST /api/journal/weekly/narrative': () => [{ status: 200 }],
+	'GET /api/insights': () => [{ status: 200 }],
+	'POST /api/insights': () => [{ body: { pattern: 'topic:rain:heavier' }, status: 201 }],
+	'DELETE /api/insights': (theirs) => [{ body: { id: theirs.pattern }, status: 404 }],
 	'GET /api/memories': () => [{ status: 200 }],
 	'POST /api/memories': (theirs) => {
 		const memory = {
@@ -201,7 +205,8 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 			memory: data.memories[0].id,
 			mood: data.moodLogs[0].id,
 			day: data.dailyReflections[0].id,
-			week: data.weeklyReflections[0].id
+			week: data.weeklyReflections[0].id,
+			pattern: data.dismissedPatterns[0].id
 		};
 	}
 	const snapshot = async (userId: string) =>

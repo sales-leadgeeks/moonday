@@ -321,7 +321,11 @@ test.describe('MOONDAY Visual Regression Tests', () => {
 			})
 		);
 
-		await page.route('**/api/daily-continuity', (route) =>
+		await page.route('**/api/insights**', (route) =>
+			route.fulfill({ json: { insights: [], daysSeen: 3, daysNeeded: 14 } })
+		);
+
+		await page.route('**/api/daily-continuity**', (route) =>
 			route.fulfill({
 				status: 200,
 				contentType: 'application/json',

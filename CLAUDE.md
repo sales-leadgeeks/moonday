@@ -98,7 +98,8 @@ because the instance is a per-developer local file or memory with no deployment 
 `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out.
 
 Tables in `schema.ts`: `users`, `accounts`, `sessions`, `user_profiles`, `character_profiles`, `conversations`, `messages`,
-`mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `ai_provider_logs`.
+`mood_logs`, `memories`, `memory_embeddings`, `daily_reflections`, `weekly_reflections`, `dismissed_patterns`,
+`response_feedback`, `ai_provider_logs`.
 
 Migrations live in `src/lib/server/db/migrations/` (the `out` path in `drizzle.config.ts`). Change
 `schema.ts`, then run `bun run db:generate -- --name <short_name>` and commit the SQL, the journal and the
@@ -144,6 +145,8 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `conversations/summary.ts` (incremental recap) with `window.ts` (token budget): every message is in the recap
   or goes along word for word, never neither. `continuity/daily.ts`, `journal/weekly.ts`
 - `background.ts` — work after the answer; `closeDatabase()` waits for it
+- `insights/` — `patterns.ts` compares days without an AI service and says nothing that luck could explain;
+  `load.ts`. The wording is in the client (`src/lib/journal/pattern-words.ts`)
 - `emotion/classify.ts` — emotion label and mood score for a message
 - `emotion/summarize.ts` / `narrative.ts` — deterministic weekly emotion summary and narrative (`/api/journal/weekly`)
 - `context/url-preview.ts` — link previews
