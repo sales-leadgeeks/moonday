@@ -1,0 +1,65 @@
+import { browser } from '$app/environment';
+import { isStillTheSamePerson } from '$lib/auth/person';
+
+/**
+ * Words that have not reached the server yet: what is being typed, and what could not be sent. They are kept
+ * in this browser, in plain text, so that a closed page or a missing server loses nothing. That is all this is
+ * for. Everything is removed once it is sent or thrown away, and after a week in any case; signing out and
+ * deleting everything clear it too. See `docs/adr/0016-words-kept-in-the-browser.md`.
+ */
+export const KEPT_KEY = 'moonday_kept';
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+type Kept = Record<string, { value: unknown; at: number }>;
+
+function read(): Kept {
+	if (!browser) return {};
+	try {
+		const kept: unknown = JSON.parse(localStorage.getItem(KEPT_KEY) ?? '{}');
+		if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return {};
+		const oldest = Date.now() - MAX_AGE_MS;
+		return Object.fromEntries(
+			Object.entries(kept as Kept).filter(([, entry]) => entry && entry.at > oldest)
+		);
+	} catch {
+		return {};
+	}
+}
+
+function write(kept: Kept): void {
+	if (!browser || !isStillTheSamePerson()) return;
+	try {
+		if (Object.keys(kept).length === 0) localStorage.removeItem(KEPT_KEY);
+		else localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+	} catch {
+		// No room, or storage is switched off: the words are still on the page.
+	}
+}
+
+/** What is being written to a conversation; without one, to whichever is open next. */
+export const composerDraft = (conversationId: string | null) => `draft/${conversationId ?? 'next'}`;
+
+export function keep(name: string, value: unknown): void {
+	write({ ...read(), [name]: { value, at: Date.now() } });
+}
+
+export const recall = <T>(name: string): T | null => (read()[name]?.value as T | undefined) ?? null;
+
+/** Everything whose name begins like this, oldest first. */
+export const recallAll = <T>(prefix: string): T[] =>
+	Object.entries(read())
+		.filter(([name]) => name.startsWith(prefix))
+		.sort(([, a], [, b]) => a.at - b.at)
+		.map(([, { value }]) => value as T);
+
+/** One of them, or with `/` at the end all that begin like this. */
+export function forget(name: string): void {
+	const kept = read();
+	const rest = Object.entries(kept).filter(([known]) =>
+		name.endsWith('/') ? !known.startsWith(name) : known !== name
+	);
+	write(Object.fromEntries(rest));
+}
+
+/** Drops what is too old. Reading does it too, but nobody may ever read it. */
+export const tidyKept = (): void => write(read());

@@ -9,6 +9,7 @@ import {
 	isAbortError,
 	isNetworkError
 } from '$lib/api/client';
+import { arrived, forgetUnsent, keepUnsent } from '$lib/chat/unsent';
 import { ConversationStore, pickSessionFields } from '$lib/chat/conversation-store.svelte';
 import {
 	consumeChatStream,
@@ -299,12 +300,42 @@ export class ChatStore extends ConversationStore {
 		await this.retryLastMessage();
 	}
 
+	/** Sends one that never arrived again. What was said since stays; it comes after that. */
+	async sendUnsent(messageId: string) {
+		if (this.isBusy) return;
+		const message = this.activeMessages.find(({ id, unsent }) => id === messageId && unsent);
+		if (message) await this.sendAgain(message);
+	}
+
 	/** Sends an unsent message again with its original options when they are still known. */
 	private async sendAgain(message: ChatMessage) {
 		const conversationId = this.activeId;
 		if (!conversationId) return;
-		const messages = this.messages[conversationId] || [];
-		this.messages[conversationId] = messages.slice(0, messages.indexOf(message));
+		const before = this.activeMessages.slice(0, this.activeMessages.indexOf(message));
+		if (message.mayHaveArrived) {
+			if (!(await this.refreshConversation(conversationId))) {
+				return this.fail('connection', t.errors.messageKept);
+			}
+			const last = before.findLast(({ persisted }) => persisted)?.id ?? null;
+			const saved = this.activeMessages.filter(({ persisted }) => persisted);
+			if (arrived(saved, message.content, last)) {
+				// Only its answer got lost.
+				this.messages[conversationId] = this.activeMessages.filter(({ id }) => id !== message.id);
+				forgetUnsent(conversationId, message.id);
+				this.error = null;
+				if (saved.at(-1)?.role === 'user') await this.rerollLastMessage();
+				return;
+			}
+		}
+		forgetUnsent(conversationId, message.id);
+		// It goes, and with it the beginning of an answer it may have had, but not what was said since.
+		const now = this.activeMessages;
+		const start = now.findIndex(({ id }) => id === message.id);
+		const next = now.findIndex(({ role }, index) => index > start && role === 'user');
+		this.messages[conversationId] = [
+			...now.slice(0, start),
+			...(next === -1 ? [] : now.slice(next))
+		];
 		const options: SendMessageOptions =
 			this.lastSent?.userMessageId === message.id
 				? // The composer that sent it has closed; don't re-run its callback.
@@ -316,6 +347,7 @@ export class ChatStore extends ConversationStore {
 	/** Takes an unsent message off the screen. */
 	discardUnsent(messageId: string) {
 		if (!this.activeId || this.isBusy) return;
+		forgetUnsent(this.activeId, messageId);
 		this.messages[this.activeId] = this.activeMessages.filter(
 			(message) => message.id !== messageId || !message.unsent
 		);
@@ -358,6 +390,7 @@ export class ChatStore extends ConversationStore {
 		if (detectCrisisSignals(String(flow.body.message ?? ''))) uiStore.setGentle(SAFETY_GENTLE_MS);
 
 		let accepted = false;
+		let refused = false;
 		let finished = false;
 		try {
 			const response = await apiRequest('/api/chat', {
@@ -370,7 +403,10 @@ export class ChatStore extends ConversationStore {
 			finished = await this.streamAssistantReply({ ...flow, response });
 		} catch (error) {
 			uiStore.setActivity('idle');
-			if (error instanceof ApiRequestError && error.status > 0) await flow.onRefused?.(error);
+			if (error instanceof ApiRequestError && error.status > 0) {
+				refused = true;
+				await flow.onRefused?.(error);
+			}
 			if (!isAbortError(error)) {
 				console.error('The reply failed:', error);
 				if (isNetworkError(error)) {
@@ -384,7 +420,9 @@ export class ChatStore extends ConversationStore {
 			this.replyController = null;
 			const settledId = this.replyConversationId ?? conversationId;
 			this.replyConversationId = null;
-			if (!finished) await this.settleUnfinished(settledId, flow.resolveUserMessageId, accepted);
+			if (!finished) {
+				await this.settleUnfinished(settledId, flow.resolveUserMessageId, { accepted, refused });
+			}
 			this.sync?.announceChange(settledId);
 		}
 	}
@@ -397,7 +435,7 @@ export class ChatStore extends ConversationStore {
 	private async settleUnfinished(
 		conversationId: string,
 		resolveUserMessageId: () => string | undefined,
-		accepted: boolean
+		{ accepted, refused }: { accepted: boolean; refused: boolean }
 	) {
 		const find = () =>
 			(this.messages[conversationId] ?? []).find(({ id }) => id === resolveUserMessageId());
@@ -417,7 +455,14 @@ export class ChatStore extends ConversationStore {
 				this.messages[conversationId] = [...(this.messages[conversationId] ?? []), message];
 			}
 		}
-		this.updateUserMessageIn(conversationId, message.id, { unsent: true });
+		const now = this.messages[conversationId] ?? [];
+		const before = now.slice(
+			0,
+			now.findIndex(({ id }) => id === message.id)
+		);
+		const unsent = { ...message, unsent: true, mayHaveArrived: !accepted && !refused };
+		keepUnsent(conversationId, unsent, before.findLast(({ persisted }) => persisted)?.id ?? null);
+		this.updateUserMessageIn(conversationId, message.id, unsent);
 	}
 
 	/**

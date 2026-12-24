@@ -4,7 +4,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#061716" />
-		<title>MOONDAY - Offline</title>
+		<title>MOONDAY</title>
 		<script>
 			// Same resolution as app.html: honour a saved light/system preference, default dark.
 			(function () {
@@ -74,6 +74,42 @@
 				background: var(--surface);
 				text-align: center;
 			}
+			section {
+				margin: 24px 0 0;
+				padding: 20px 0 0;
+				border-top: 1px solid var(--border);
+				text-align: left;
+			}
+			section p {
+				margin: 0 0 8px;
+				font-size: 0.875rem;
+			}
+			label {
+				display: block;
+				margin: 0 0 8px;
+				font-size: 0.875rem;
+				font-weight: 600;
+			}
+			textarea {
+				width: 100%;
+				min-height: 120px;
+				padding: 12px;
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				background: var(--bg);
+				color: var(--text);
+				font: inherit;
+				resize: vertical;
+			}
+			a {
+				color: var(--accent);
+				font-weight: 600;
+			}
+			h2 {
+				margin: 0 0 8px;
+				font-size: 0.875rem;
+				font-weight: 600;
+			}
 			svg {
 				width: 112px;
 				height: 112px;
@@ -93,6 +129,7 @@
 				appearance: none;
 				border: 0;
 				border-radius: 999px;
+				min-height: 44px;
 				padding: 10px 24px;
 				background: var(--accent);
 				color: var(--on-accent);
@@ -100,7 +137,9 @@
 				font-weight: 600;
 				cursor: pointer;
 			}
-			button:focus-visible {
+			button:focus-visible,
+			textarea:focus-visible,
+			a:focus-visible {
 				outline: 2px solid var(--text);
 				outline-offset: 3px;
 			}
@@ -135,20 +174,133 @@
 					fill="none"
 				/>
 			</svg>
-			<h1>You're offline</h1>
-			<p>MOONDAY needs the local server running. Your data stays on this machine.</p>
-			<button type="button" onclick="location.reload()">Retry</button>
+			<h1 id="title"></h1>
+			<p id="lead" role="status"></p>
+			<button type="button" id="open"></button>
+			<section>
+				<label for="words" id="words-label"></label>
+				<textarea id="words" maxlength="8000"></textarea>
+				<p id="words-note"></p>
+			</section>
+			<section>
+				<h2 id="help-title"></h2>
+				<p id="help"></p>
+				<p id="number"></p>
+				<p id="helpline-line">
+					<a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" id="helpline"></a>
+				</p>
+			</section>
 			<script>
-				// The language the user chose, or else that of the browser; see src/lib/i18n/locale.ts.
+				// Works without anything else of MOONDAY. What is written here waits in the message field; see
+				// src/lib/kept.ts for how it is stored, and docs/adr/0016 for why.
 				(function () {
+					var TEXT = {
+						en: {
+							page: 'MOONDAY cannot be reached',
+							title: 'MOONDAY cannot be reached',
+							lead: 'The computer it runs on may be off, or you are not connected. This page looks for it and opens it when it is back.',
+							open: 'Try now',
+							words: 'If you want to write something down already',
+							note: 'It stays in this browser and waits in the message field. Nothing is sent by itself.',
+							helpTitle: 'If it cannot wait',
+							help: 'If someone might be in danger right now, contact your local emergency services, and call someone you trust.',
+							helpline: 'Find a helpline in your country (findahelpline.com)',
+							call: 'Call ',
+							back: 'MOONDAY is back. What you wrote is waiting in the message field.',
+							openBack: 'Open MOONDAY'
+						},
+						id: {
+							page: 'MOONDAY tidak bisa dihubungi',
+							title: 'MOONDAY tidak bisa dihubungi',
+							lead: 'Mungkin komputer tempatnya berjalan sedang mati, atau kamu sedang tidak terhubung. Halaman ini mencarinya dan membukanya begitu ia kembali.',
+							open: 'Coba sekarang',
+							words: 'Kalau kamu sudah ingin menuliskan sesuatu',
+							note: 'Tulisanmu tetap di browser ini dan menunggu di kolom pesan. Tidak ada yang terkirim sendiri.',
+							helpTitle: 'Kalau ini tidak bisa menunggu',
+							help: 'Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat, dan telepon seseorang yang kamu percaya.',
+							helpline: 'Cari layanan bantuan di negaramu (findahelpline.com)',
+							call: 'Telepon ',
+							back: 'MOONDAY sudah kembali. Tulisanmu menunggu di kolom pesan.',
+							openBack: 'Buka MOONDAY'
+						}
+					};
+					var KEY = 'moonday_kept';
+					var DRAFT = 'draft/next';
+					// The language the user chose, or else that of the browser; see src/lib/i18n/locale.ts.
 					var chosen = /(?:^|; )moonday_language=(\w+)/.exec(document.cookie);
-					if ((chosen ? chosen[1] : navigator.language.slice(0, 2)) !== 'id') return;
-					document.documentElement.lang = 'id';
-					document.title = 'MOONDAY - Luring';
-					document.querySelector('h1').textContent = 'Kamu sedang luring';
-					document.querySelector('p').textContent =
-						'MOONDAY membutuhkan server lokalnya berjalan. Datamu tetap di mesin ini.';
-					document.querySelector('button').textContent = 'Coba lagi';
+					var language = (chosen ? chosen[1] : navigator.language.slice(0, 2)) === 'id' ? 'id' : 'en';
+					var text = TEXT[language];
+					var by = function (id) {
+						return document.getElementById(id);
+					};
+					document.documentElement.lang = language;
+					document.title = text.page + ' · MOONDAY';
+					by('title').textContent = text.title;
+					by('lead').textContent = text.lead;
+					by('open').textContent = text.open;
+					by('words-label').textContent = text.words;
+					by('words-note').textContent = text.note;
+					by('help-title').textContent = text.helpTitle;
+					by('help').textContent = text.help;
+					by('helpline').textContent = text.helpline;
+
+					var read = function (key) {
+						try {
+							return JSON.parse(localStorage.getItem(key) || '{}') || {};
+						} catch (e) {
+							return {};
+						}
+					};
+					var number = String(read('moonday_settings').localEmergencyNumber || '').trim();
+					if (number) {
+						var call = document.createElement('a');
+						call.href = 'tel:' + number.replace(/[^\d+*#]/g, '');
+						call.textContent = text.call + number;
+						by('number').appendChild(call);
+					}
+
+					var words = by('words');
+					var kept = read(KEY)[DRAFT];
+					if (kept && typeof kept.value === 'string') words.value = kept.value;
+					words.addEventListener('input', function () {
+						try {
+							var all = read(KEY);
+							if (words.value.trim()) all[DRAFT] = { value: words.value, at: Date.now() };
+							else delete all[DRAFT];
+							localStorage.setItem(KEY, JSON.stringify(all));
+						} catch (e) {
+							// No room: the words are still on the page.
+						}
+					});
+
+					var isBack = false;
+					var go = function () {
+						if (words.value.trim()) location.assign('/chat');
+						else location.reload();
+					};
+					var look = function () {
+						return fetch('/api/health/live', { cache: 'no-store' }).then(
+							function (response) {
+								if (!response.ok || isBack) return;
+								isBack = true;
+								// Nobody is pulled out of a sentence.
+								if (!words.value.trim() && document.activeElement !== words) return go();
+								by('lead').textContent = text.back;
+								by('open').textContent = text.openBack;
+							},
+							function () {}
+						);
+					};
+					by('open').addEventListener('click', function () {
+						if (isBack) go();
+						else look().then(function () {
+							if (isBack) go();
+						});
+					});
+					setInterval(function () {
+						if (!isBack) look();
+					}, 5000);
+					window.addEventListener('online', look);
 				})();
 			</script>
 		</main>

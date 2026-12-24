@@ -8,6 +8,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { shouldSubmitOnEnter } from '$lib/chat/composer';
+	import { composerDraft, forget, keep, recall } from '$lib/kept';
 	import { dictation } from '$lib/voice/dictation.svelte';
 	import { BrainCircuit, Globe2, Square, Paperclip, Send } from 'lucide-svelte';
 
@@ -29,9 +30,41 @@
 
 	const canResearch = $derived(Boolean(settingsStore.answering?.searchesWeb));
 
-	// Taken over once; from then on it is an ordinary message being written.
-	let textValue = $state(untrack(() => chatStore.composerDraft));
-	chatStore.composerDraft = '';
+	const join = (...parts: Array<string | null>) => parts.filter(Boolean).join('\n\n');
+	let textValue = $state('');
+	/** The conversation this text is meant for; `undefined` until the first one is open. */
+	let writtenFor: string | null | undefined;
+
+	// What was being written comes back with its conversation. What was written before any was open, or while
+	// MOONDAY was not there, goes to the first one.
+	$effect(() => {
+		const id = chatStore.activeId;
+		untrack(() => {
+			if (id === writtenFor) return;
+			const isFirst = !writtenFor;
+			writtenFor = id;
+			const typed = isFirst ? textValue : '';
+			if (!id) return;
+			const next = composerDraft(null);
+			textValue = join(recall<string>(composerDraft(id)), recall<string>(next), typed);
+			forget(next);
+		});
+	});
+	// From another page, such as a reflection. Taken over once.
+	$effect(() => {
+		const words = chatStore.composerDraft;
+		if (!words || !chatStore.activeId) return;
+		untrack(() => {
+			chatStore.composerDraft = '';
+			textValue = join(textValue, words);
+		});
+	});
+	$effect(() => {
+		const text = textValue;
+		if (!writtenFor) return;
+		if (text.trim()) keep(composerDraft(writtenFor), text);
+		else forget(composerDraft(writtenFor));
+	});
 	let contextMenuOpen = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 

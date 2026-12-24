@@ -250,3 +250,23 @@ test('a worrying check-in note is answered with support, also after a reload', a
 	await expect(page.getByRole('heading', { name: 'You checked in. Nice.' })).toBeVisible();
 	await expect(page.getByRole('note', { name: 'Support options' })).toHaveCount(0);
 });
+
+test('a half-written message stays with its conversation and survives a reload', async ({
+	page
+}) => {
+	const first = await openNewConversation(page);
+	await composer(page).fill('For the first one');
+	const second = await openNewConversation(page);
+	await expect(composer(page)).toHaveValue('');
+	await composer(page).fill('For the second one');
+	await page.goto(`/chat?conversation=${first}`);
+	await expect(composer(page)).toHaveValue('For the first one');
+	await page.goto(`/chat?conversation=${second}`);
+	await expect(composer(page)).toHaveValue('For the second one');
+
+	await page.getByRole('button', { name: 'Send message' }).click();
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await page.reload();
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect(composer(page)).toHaveValue('');
+});

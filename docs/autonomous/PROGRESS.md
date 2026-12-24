@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.7 Offline.
+5.8 Empty, loading, error and first-use states.
 
 ## Environment notes
 
@@ -324,7 +324,17 @@ first and resumes at **Next**.
     feeling and activity to see that nothing ever jumps. The light changes over about a second.
   - It rests while the tab is hidden, while it is out of view, and while a dialog lies over it, and goes on where it
     was. With reduced motion it is a still picture.
-- [ ] 5.7 Offline and drafts
+- [x] 5.7 Offline and drafts (ADR 0016)
+  - A line at the top says when the server cannot be reached, and MOONDAY looks for it until it is back. The badge
+    that always said "online" is gone.
+  - Half-written messages stay with their conversation. They, messages that could not be sent and journal entries
+    that could not be saved stay in this browser until they are sent, for seven days at most.
+  - Retention and deletion: plain text in this browser, named on the privacy page; removed when sent, cleared,
+    signed out, or when the conversations, the journal or everything is deleted.
+  - The offline page says whom to call, takes down a thought, and opens MOONDAY when it is back. The service worker
+    caches the program only; a test reads every cache and looks for a person's words.
+  - Fixed on the way: "Send again" had always sent the last message, whichever was clicked, and had taken what was
+    said since off the screen. A message whose answer got lost is no longer stored twice.
 - [ ] 5.8 Empty, loading, error and first-use states
   - "Use for next response" sends at once with a canned English sentence, so nobody can ask their own
     question about a photo or link; a failed send loses the attachment.

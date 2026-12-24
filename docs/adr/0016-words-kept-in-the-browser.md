@@ -1,0 +1,36 @@
+# 0016: Words that have not been sent are kept in the browser
+
+- Status: Accepted
+- Date: 2026-12-24
+
+## Context
+
+MOONDAY keeps nothing a person wrote in the browser. Conversations, memories, the journal and check-ins are on the
+server, encrypted, and are fetched each time. The price was that whatever had not reached the server was gone with
+the page: a half-written message, one that could not be sent, a journal entry written while the server was away.
+Losing such words hurts more than most data loss, because nobody writes them the same way twice.
+
+## Decision
+
+- **Only what has not reached the server is kept, and only for that.** What is being typed to a conversation, a
+  message that could not be sent, and a journal entry that could not be saved. The moment it is sent, saved,
+  cleared or thrown away, it is removed from the browser.
+- **It ends in any case.** After seven days it is dropped. Signing out, a different person signing in, deleting
+  the conversations or the journal, and deleting everything remove it as well.
+- **It is plain text in this browser's storage, and MOONDAY says so.** Encrypting it with a key that lies next to
+  it would only look safer. Who can open this browser profile can read it, as they could read the open page.
+  The privacy page names it.
+- **Pictures, videos and recordings are not kept.** They were promised to be used for one reply and never saved.
+- **The service worker still caches no answer of the server.** It holds the program, the icons and the offline
+  page. What is shown without a server comes from the open page or from the words above.
+- **A message is never sent by itself.** When the server is back, MOONDAY says so, and the person decides. Before
+  sending again it asks the server whether the message had arrived after all.
+
+## Consequences
+
+- A shared computer without separate accounts shows unfinished words to whoever opens MOONDAY next. That was
+  already true for the conversations themselves.
+- Two tabs that write to the same conversation keep the text of the one that wrote last. Neither page loses
+  what it shows.
+- `src/lib/kept.ts` is the only place that does this. Anything new that wants to keep words in the browser needs
+  a reason as strong as this one.

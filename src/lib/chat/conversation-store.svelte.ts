@@ -1,3 +1,4 @@
+import { connection } from '$lib/connection.svelte';
 import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
@@ -12,6 +13,8 @@ import {
 	type ConversationArtifacts,
 	type ServerMessage
 } from './types';
+import { forgetUnsent, withUnsent } from './unsent';
+import { composerDraft, forget } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
@@ -57,6 +60,9 @@ export class ConversationStore {
 			deleted: (id) => this.forgetConversation(id)
 		});
 		this.firstLoad = this.reload();
+		connection.onReturn(() => {
+			if (this.loadFailed) void this.reload();
+		});
 	}
 
 	/** True while the messages of a conversation belong to a reply in progress. */
@@ -109,7 +115,10 @@ export class ConversationStore {
 			this.conversations = data.conversations;
 			this.hasOlderMessages = data.hasOlderMessages || {};
 			this.messages = Object.fromEntries(
-				Object.entries(data.messages).map(([id, messages]) => [id, messages.map(toClientMessage)])
+				Object.entries(data.messages).map(([id, messages]) => [
+					id,
+					withUnsent(id, messages.map(toClientMessage))
+				])
 			);
 			// Keep the selected conversation when refreshing; otherwise open the most recent one.
 			if (!data.conversations.some(({ id }) => id === this.activeId)) {
@@ -326,6 +335,8 @@ export class ConversationStore {
 	/** Removes a conversation from the screen and opens the next one. */
 	private forgetConversation(id: string) {
 		this.conversations = this.conversations.filter((conversation) => conversation.id !== id);
+		forgetUnsent(id);
+		forget(composerDraft(id));
 		delete this.messages[id];
 		const pagination = { ...this.hasOlderMessages };
 		delete pagination[id];

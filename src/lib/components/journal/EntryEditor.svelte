@@ -9,6 +9,7 @@
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate, t } from '$lib/i18n';
 	import { Autosave } from '$lib/journal/autosave.svelte';
+	import { forget, keep, recall } from '$lib/kept';
 	import { supportFor } from '$lib/safety/support';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -68,11 +69,13 @@
 				method: 'PUT',
 				body: { id: entryId, ...body, isDraft: version.isDraft || !content.trim() }
 			});
+			forget(keptName());
 		} else if (content.trim() || title.trim()) {
 			const { id: created } = await apiJson<JournalEntry>('/api/journal/entries', {
 				method: 'POST',
 				body: { kind: 'free', ...body }
 			});
+			forget(keptName());
 			entryId = created;
 			// A reload comes back to it.
 			replaceState(resolve(`/journal/write/${created}`), {});
@@ -80,8 +83,27 @@
 	});
 	const changed = () => autosave.change($state.snapshot(fields));
 
+	/** Where the words are kept while the server cannot take them. */
+	const keptName = () => `entry/${entryId ?? 'new'}`;
+	$effect(() => {
+		if (autosave.state === 'failed') keep(keptName(), $state.snapshot(fields));
+	});
+	/** Nothing of it is wanted any more, here or anywhere. */
+	function giveUp() {
+		autosave.discard();
+		forget(keptName());
+	}
+	/** An earlier visit could not save them, so they are newer than what the server has. */
+	function takeBackKept() {
+		const kept = recall<typeof fields>(keptName());
+		if (!kept) return;
+		fields = { ...fields, ...kept };
+		changed();
+	}
+
 	onMount(async () => {
 		if (entryId) await load();
+		if (phase === 'ready') takeBackKept();
 		await loadDay();
 	});
 
@@ -142,7 +164,7 @@
 			await autosave.flush();
 			if (entryId)
 				await apiSend('/api/journal/entries', { method: 'DELETE', body: { id: entryId } });
-			autosave.discard();
+			giveUp();
 			await goto(resolve('/journal'));
 		} catch (error) {
 			uiStore.setNotice(describeError(error, t.journal.entryNotDeleted), 'error');
@@ -345,7 +367,7 @@
 	confirmLabel={t.journal.leaveAnyway}
 	cancelLabel={t.journal.stayHere}
 	onconfirm={() => {
-		autosave.discard();
+		giveUp();
 		if (leaving) void leave(leaving);
 	}}
 />

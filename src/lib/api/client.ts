@@ -1,3 +1,4 @@
+import { connection } from '$lib/connection.svelte';
 import { t } from '$lib/i18n';
 /**
  * The one way the browser talks to the API. A refused request becomes an `ApiRequestError` with the
@@ -40,10 +41,12 @@ async function errorFrom(response: Response): Promise<ApiRequestError> {
 	let message = t.errors.requestFailed(response.status);
 	try {
 		const { error } = (await response.json()) as { error?: { code?: string; message?: string } };
+		connection.found();
 		if (error?.code) code = error.code;
 		if (error?.message) message = error.message;
 	} catch {
-		// Not the API's own error, such as a proxy page: the status has to do.
+		// Not the API's own error, such as the page of a proxy: the status has to do.
+		if ([502, 503, 504].includes(response.status)) connection.lost();
 	}
 	if (code === 'SIGN_IN_REQUIRED') goToSignIn();
 	return new ApiRequestError(code, message, response.status);
@@ -77,9 +80,11 @@ export async function apiRequest(path: string, options?: ApiRequestOptions): Pro
 		}
 	} catch (error) {
 		if (isAbortError(error)) throw error;
+		connection.lost();
 		throw new ApiRequestError(NETWORK_ERROR, t.errors.noServer, 0);
 	}
 	if (!response.ok) throw await errorFrom(response);
+	connection.found();
 	return response;
 }
 

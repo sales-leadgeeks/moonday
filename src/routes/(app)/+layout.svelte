@@ -12,6 +12,7 @@
 	import { describeError } from '$lib/api/client';
 	import { signOut } from '$lib/auth/session';
 	import AppServices from '$lib/components/AppServices.svelte';
+	import ConnectionBanner from '$lib/components/ConnectionBanner.svelte';
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
@@ -127,10 +128,6 @@
 		<div class="mb-6 flex items-center gap-2">
 			<span class="font-display text-xl font-extrabold tracking-[0.08em] text-soft-white"
 				>MOONDAY</span
-			>
-			<span
-				class="rounded-full border border-cyan-glow/20 bg-cyan-glow/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-cyan-glow"
-				>{t.app.online}</span
 			>
 		</div>
 
@@ -255,6 +252,7 @@
 			? 'pb-[calc(4rem+env(safe-area-inset-bottom))]'
 			: 'scroll-pb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:scroll-pb-4'}"
 	>
+		<div class="sticky top-0 z-20"><ConnectionBanner /></div>
 		<!-- Chat fits the screen and scrolls inside itself. Every other page keeps its full height, or the
 		     space kept free for the bottom navigation would not come after its end. -->
 		<div

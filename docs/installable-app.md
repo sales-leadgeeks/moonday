@@ -30,15 +30,17 @@ The app is installed for the exact origin you used (host and port). An install
 made from the dev server on port 5180 and one from the production server on
 port 3000 are separate apps.
 
-## What works offline
+## When MOONDAY cannot be reached
 
-- **Works:** the app shell (scripts, styles, fonts and icons cached by the
-  service worker) and a small offline page. If the MOONDAY server is not
-  running, opening or reloading a page shows "You're offline" with a Retry
-  button instead of a browser error.
-- **Needs the server:** everything else. Chat, memories, the journal, settings
-  and every `/api/` request always go to the local server; the service worker
-  never caches or replays them. Start the server again and press Retry.
+- **A page that is open** says so at the top and keeps looking for the server. You can go on writing: unfinished
+  messages, messages that could not be sent, and journal entries stay in this browser until they are sent or
+  saved, for seven days at most ([ADR 0016](adr/0016-words-kept-in-the-browser.md)). Nothing is sent by itself.
+- **Opening or reloading** shows a small offline page instead of a browser error. It says whom to call when it
+  cannot wait, takes a few lines that wait in the message field afterwards, and opens MOONDAY by itself as soon
+  as the server is back.
+- **Everything else needs the server.** Conversations, memories, the journal and settings are never kept in the
+  browser. The service worker only holds the program itself, the icons and the offline page, and never an
+  answer to an `/api/` request.
 
 A new build replaces the cached shell automatically the next time the app is
 opened.

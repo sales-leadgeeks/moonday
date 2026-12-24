@@ -273,8 +273,8 @@ export const privacy = messages({
 	},
 	browserTitle: { en: 'In this browser', id: 'Di browser ini' },
 	browserNote: {
-		en: 'Your appearance, language, voice, AI and check-in settings, and which similar memories you decided to keep (as numbers, not words). Never your messages, memories, journal or check-ins.',
-		id: 'Pengaturan tampilan, bahasa, suara, AI, dan ajakan harianmu, serta ingatan mirip mana yang kamu putuskan untuk disimpan (sebagai angka, bukan kata). Pesan, ingatan, jurnal, dan catatan suasana hatimu tidak pernah.'
+		en: 'Your appearance, language, voice, AI and check-in settings, and which similar memories you decided to keep (as numbers, not words). Words that have not reached MOONDAY yet are kept here in plain text until they are sent or thrown away, for seven days at most. Never what MOONDAY already has: messages, memories, journal or check-ins.',
+		id: 'Pengaturan tampilan, bahasa, suara, AI, dan ajakan harianmu, serta ingatan mirip mana yang kamu putuskan untuk disimpan (sebagai angka, bukan kata). Kata-kata yang belum sampai ke MOONDAY disimpan di sini sebagai teks biasa sampai terkirim atau dibuang, paling lama tujuh hari. Yang sudah ada di MOONDAY tidak pernah: pesan, ingatan, jurnal, dan catatan suasana hati.'
 	},
 	mediaTitle: { en: 'Photos, videos and audio', id: 'Foto, video, dan audio' },
 	mediaNote: {

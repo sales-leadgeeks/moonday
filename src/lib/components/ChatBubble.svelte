@@ -389,7 +389,7 @@
 						</span>
 						<button
 							type="button"
-							onclick={() => chatStore.retryLastMessage()}
+							onclick={() => chatStore.sendUnsent(message.id)}
 							class="message-action min-h-11 md:min-h-8"
 							aria-label={t.chat.sendThisAgain}
 						>

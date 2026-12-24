@@ -192,7 +192,9 @@ Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for t
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never
-`fetch` directly. Conversations, messages, memories and check-ins are never cached in the browser.
+`fetch` directly. Conversations, messages, memories and check-ins are never cached in the browser. Only words
+that have not reached the server are kept there, through `src/lib/kept.ts` alone (ADR 0016). `connection` knows
+whether the server answers; `/offline.html` stands on its own and works without the rest of the program.
 
 Chat responses stream as SSE from `src/routes/api/chat/+server.ts`. `ChatStore` (`stores/chat.svelte.ts`)
 adds replies to `ConversationStore` (`chat/conversation-store.svelte.ts`). Send, edit and reroll share

@@ -102,11 +102,47 @@ describe('chat recovery', () => {
 		expect(store.errorSource).toBe('connection');
 		expect(store.awaitsReply).toBe(false);
 
-		fetchSpy.mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		// Nobody knows yet whether it arrived, so the server is asked first.
+		fetchSpy.mockResolvedValueOnce(page([])).mockResolvedValueOnce(sse({ tokens: TOKENS }));
 		await store.retryLastMessage();
 		expect(thread(store)).toEqual(['user: hello', 'assistant: I hear you.']);
 		expect(store.messages['conv-1'][0].unsent).toBeUndefined();
 		expect(requests().at(-1)?.body?.reroll).toBeUndefined();
+	});
+
+	it('does not send a message again that had arrived, and only asks for its answer', async () => {
+		const hello = saved('a0', 'assistant', 'Hello!');
+		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
+		const store = newStore([saved('u0', 'user', 'again'), hello]);
+		await store.sendMessage('again');
+
+		const inDatabase = [saved('u0', 'user', 'again'), hello, saved('u1', 'user', 'again')];
+		fetchSpy.mockResolvedValueOnce(page(inDatabase)).mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		await store.retryLastMessage();
+		expect(requests().at(-1)?.body).toMatchObject({ reroll: true, message: 'again' });
+		expect(thread(store)).toEqual([
+			'user: again',
+			'assistant: Hello!',
+			'user: again',
+			'assistant: I hear you.'
+		]);
+	});
+
+	it('sends the one that was asked for, and leaves what was said since on screen', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 429 }));
+		const store = newStore();
+		await store.sendMessage('first');
+		vi.mocked(globalThis.fetch).mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		await store.sendMessage('second');
+		vi.mocked(globalThis.fetch).mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		await store.sendUnsent(store.messages['conv-1'][0].id);
+		expect(requests().at(-1)?.body).toMatchObject({ message: 'first' });
+		expect(thread(store)).toEqual([
+			'user: second',
+			'assistant: I hear you.',
+			'user: first',
+			'assistant: I hear you.'
+		]);
 	});
 
 	it('discards an unsent message on request', async () => {

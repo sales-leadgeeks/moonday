@@ -27,6 +27,11 @@ export interface ChatMessage {
 	 */
 	unsent?: boolean;
 	/**
+	 * Set together with `unsent` when nobody knows whether the request arrived: no answer came, not even a
+	 * refusal. The server is asked before the message is sent again.
+	 */
+	mayHaveArrived?: boolean;
+	/**
 	 * Set on an assistant reply whose stream ended without `done` (an `error` event,
 	 * a read failure or an early end) after some text arrived. Session-only; cleared
 	 * when the reply is streamed again.

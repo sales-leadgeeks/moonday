@@ -5,6 +5,7 @@
 	import { dev } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { tidyKept } from '$lib/kept';
 	import { followOtherTabs } from '$lib/tabs';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -19,6 +20,7 @@
 	let notificationsSupported = $state(false);
 
 	onMount(followOtherTabs);
+	onMount(tidyKept);
 	onMount(() => void characterStore.load());
 
 	onMount(() => {

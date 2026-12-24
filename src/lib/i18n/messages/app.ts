@@ -27,7 +27,6 @@ export const app = messages({
 	navMemories: { en: 'Memories', id: 'Ingatan' },
 	navSettings: { en: 'Settings', id: 'Pengaturan' },
 	loadingPage: { en: 'Loading page', id: 'Memuat halaman' },
-	online: { en: 'online', id: 'online' },
 	privateByDesign: { en: 'Private by design', id: 'Privat sejak awal' },
 	signedInAs: {
 		en: (name: string) => `Signed in as ${name}.`,
@@ -38,5 +37,10 @@ export const app = messages({
 	dismissNotification: { en: 'Dismiss notification', id: 'Tutup pemberitahuan' },
 	title: { en: 'MOONDAY - AI Emotional Companion', id: 'MOONDAY - Pendamping Emosional AI' },
 	skipToContent: { en: 'Skip to the content', id: 'Langsung ke isi' },
-	mainNavigation: { en: 'Main', id: 'Utama' }
+	mainNavigation: { en: 'Main', id: 'Utama' },
+	serverLost: {
+		en: 'MOONDAY cannot be reached right now. Go on writing; it stays in this browser.',
+		id: 'MOONDAY sedang tidak bisa dihubungi. Teruslah menulis; tulisanmu tetap di browser ini.'
+	},
+	lookAgain: { en: 'Look again', id: 'Periksa lagi' }
 });
