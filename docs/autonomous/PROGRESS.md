@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-0.4 Fake AI provider.
+Phase 0 gate on Postgres with CI settings, then 1.1.
 
 ## Environment notes
 
@@ -31,8 +31,14 @@ first and resumes at **Next**.
   - A test fails when schema, snapshot or SQL drift apart (proved by adding a probe column).
 - [x] 0.2 Every unit test passes on `pglite:memory` and Postgres
 - [x] 0.3 Progress file and scope ADR (0008); contradicting documents updated
-- [ ] 0.4 Fake AI provider with streaming, usage, slow, error and mid-stream failure
-- [ ] 0.5 End-to-end tests of the real chat path on the fake provider
+- [x] 0.4 Fake AI provider (`MOONDAY_FAKE_AI=1`) with streaming, usage, slow, error and mid-stream failure
+  - Same input, same output; no network request and no key needed, for every task type.
+  - Failures and slowness are asked for in the message, so tests need no side channel.
+  - Configuration loading, the server `init` hook and staging validation all refuse it when deployed.
+- [x] 0.5 End-to-end tests of the real chat path on the fake provider (`e2e/live-chat.spec.ts`)
+  - Reply streams, titles the conversation, survives a reload; memory is suggested, saved, recalled.
+  - Provider failure and a cut stream store no partial reply; fallback answers; crisis card shows.
+  - Fixed on the way: on phones the history drawer's close button covered "new conversation".
 
 ### Phase 1: Reliability and code health
 
@@ -42,8 +48,11 @@ first and resumes at **Next**.
 - [ ] 1.4 Split the chat store
 - [ ] 1.5 Zod validation with size limits for every body, query and parameter
 - [ ] 1.6 Bounded rate limiting on every costly or mutating route
+  - Known bug: chat and daily reflections share one bucket (both use the bare address as the key).
 - [ ] 1.7 Foreign-key and list-query indexes; measure a vector index
 - [ ] 1.8 UI recovery: provider down, database down, cut stream, offline, two tabs, rapid sends
+  - Known bug: Retry after a provider failure stores the user's message twice.
+  - Missing: a control that stops a reply while it is being generated.
 - [ ] 1.9 Provider reliability metrics without content
 
 ### Phase 2: Privacy, security and data ownership
@@ -68,6 +77,8 @@ first and resumes at **Next**.
 
 - [ ] 4.1 Evaluation harness (English and Indonesian)
 - [ ] 4.2 Crisis handling strengthened
+  - Known gap: a rate-limited or rejected request returns before the crisis check, so no support card
+    appears. The check must also run in the browser.
 - [ ] 4.3 Untrusted data in prompts, injection tests
 - [ ] 4.4 Memory quality: merge, contradictions, decay, recall reasons, corrections
 - [ ] 4.5 Hybrid retrieval, token budget, incremental summaries
@@ -110,6 +121,9 @@ first and resumes at **Next**.
   migration, so no existing database records a migration that does nothing.
 - 2026-12-24: `schema.ts` declared two unique constraints as unique indexes. The schema now says
   `unique(...)`, matching the applied SQL; no database changes.
+- 2026-12-24: The fake provider stands behind every real provider name instead of adding a fifth name,
+  so routing and fallback are the real ones and the interface never lists it. The chat rate limit is
+  relaxed while it is on, because that limit protects a paid provider.
 - 2026-12-24: drizzle-kit's own output in `migrations/meta/` is excluded from Prettier.
 
 ## Blocked
@@ -118,4 +132,7 @@ Nothing yet.
 
 ## Needs a human
 
+- **CI does not run.** The repository is a fork, and GitHub holds Actions on forks until the owner
+  enables them in the Actions tab (Actions → "I understand my workflows, go ahead and enable them").
+  Until then every CI step is run locally against PostgreSQL 16 with the CI environment.
 - Smoke tests with real provider keys.
