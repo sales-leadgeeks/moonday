@@ -1,85 +1,103 @@
+import type { UsedMemory } from '../../types/memory';
 import { embeddingService } from '../ai/embeddings';
+import { promiseWithTimeout } from '../ai/timeout';
 import {
 	getMemoriesByUserId,
+	getMemorySimilarities,
 	markMemoriesReferenced,
-	searchMemories
+	type StoredMemory
 } from '../db/queries/memories';
-import { rankAndFilterMemories } from './rank';
-import { rankLexically } from '../ai/lexical';
-import { promiseWithTimeout } from '../ai/timeout';
 import { logError, logWarn } from '../logging';
+import { matchByWords } from './match';
+import { rankMemory } from './rank';
 
-export type RetrievedMemory = {
-	id: string;
-	title: string;
-	content: string;
-	type: string;
-};
+export type RetrievedMemory = UsedMemory & { content: string };
 
 /** A cold local embedding model must not block an otherwise usable chat turn. */
 export const DEFAULT_SEMANTIC_RETRIEVAL_TIMEOUT_MS = 1_000;
+/**
+ * A memory whose words fit far worse than the best one's is there by accident. One telling word is always
+ * enough, because a message can be about two things.
+ */
+const SHARE_OF_BEST = 0.8;
 
-export async function retrieveRelevantMemories(
-	userId: string,
-	queryText: string,
-	limit = 3,
-	similarityThreshold = 0.5
-): Promise<RetrievedMemory[]> {
-	let semanticFailure: unknown;
+/** How close each memory is in meaning, or nothing when the model is not available. */
+async function similarities(userId: string, text: string): Promise<Map<string, number>> {
 	try {
-		const queryEmbedding = await promiseWithTimeout(
-			embeddingService.getEmbedding(queryText),
+		const embedding = await promiseWithTimeout(
+			embeddingService.getEmbedding(text),
 			DEFAULT_SEMANTIC_RETRIEVAL_TIMEOUT_MS,
 			'Semantic memory retrieval timed out.'
 		);
-		const rawMemories = await searchMemories(userId, queryEmbedding, 20);
-		const ranked = rankAndFilterMemories(rawMemories, {
-			limit,
-			// Sensitive memories require an explicit memory-review flow; they are never
-			// inserted into ordinary chat context automatically.
-			includeSensitive: false
-		}).filter((memory) => memory.similarity >= similarityThreshold);
-		const selected = ranked
-			.slice(0, limit)
-			.map(({ id, title, content, type }) => ({ id, title, content, type }));
-		await markMemoriesReferenced(selected.map((memory) => memory.id));
-		if (selected.length > 0) return selected;
-	} catch (error) {
-		semanticFailure = error;
+		return await getMemorySimilarities(userId, embedding, 20);
+	} catch {
 		logWarn('memory.semantic_retrieval_unavailable', { operation: 'retrieve' });
-	}
-
-	// Metadata-only memories remain useful when local embedding inference or
-	// pgvector is unavailable. Lexical ranking is deterministic and never
-	// bypasses the sensitive-memory exclusion used by semantic ranking.
-	try {
-		const candidates = await getMemoriesByUserId(userId);
-		const ranked = rankLexically(
-			queryText,
-			candidates.filter((memory) => !memory.isSensitive),
-			Math.max(limit, 20)
-		).filter((memory) => memory.lexicalScore >= similarityThreshold);
-		const selected = ranked
-			.slice(0, limit)
-			.map(({ id, title, content, type }) => ({ id, title, content, type }));
-		await markMemoriesReferenced(selected.map((memory) => memory.id));
-		return selected;
-	} catch (fallbackError) {
-		logError('memory.retrieval_failed', fallbackError, {
-			operation: 'retrieve',
-			code: semanticFailure ? 'semantic_and_lexical_failed' : 'lexical_failed'
-		});
-		return [];
+		return new Map();
 	}
 }
 
-export async function retrieveMemories(
+/**
+ * The memories that fit a text, best first. Meaning and words are used together: the model finds a
+ * paraphrase, words find a name, and words are all there is when the model is not available. Sensitive
+ * memories are never among them; those need the user to bring them up on the memories page.
+ */
+export async function findRelevantMemories(
 	userId: string,
-	queryText: string,
-	limit = 5,
-	similarityThreshold = 0.5
-): Promise<string> {
-	const memories = await retrieveRelevantMemories(userId, queryText, limit, similarityThreshold);
-	if (memories.length === 0) return '';
-	return `Relevant memories:\n${memories.map((memory) => `- [${memory.type}] ${memory.content}`).join('\n')}`;
+	text: string,
+	{ limit = 3, threshold = 0.5 }: { limit?: number; threshold?: number } = {}
+): Promise<Array<StoredMemory & { words: string[] }>> {
+	const [all, closeness] = await Promise.all([
+		getMemoriesByUserId(userId),
+		similarities(userId, text)
+	]);
+	const candidates = all.filter((memory) => !memory.isSensitive);
+	const matches = matchByWords(text, candidates);
+	// "Not relevant here" halves how well a memory fits, each time.
+	const willingness = (memory: StoredMemory) => 0.5 ** memory.notRelevantCount;
+	const bestWeight = Math.max(
+		0,
+		...[...matches].map(([memory, { weight }]) => weight * willingness(memory))
+	);
+	const enoughWeight = Math.max(threshold, Math.min(1, bestWeight) * SHARE_OF_BEST);
+
+	const fitting = candidates.flatMap((memory) => {
+		const similarity = closeness.get(memory.id) ?? 0;
+		const { weight = 0, words = [] } = matches.get(memory) ?? {};
+		if (similarity < threshold && weight < enoughWeight) return [];
+		// Agreement of the two counts for a little more than either alone.
+		const fit = Math.max(similarity, weight) + 0.15 * Math.min(similarity, weight);
+		return [{ memory, words, fit: fit * willingness(memory) }];
+	});
+	// What the user said was not relevant comes up when nothing else fits.
+	const welcome = fitting.filter(({ fit }) => fit >= threshold);
+	const chosen = welcome.length > 0 ? welcome : fitting;
+	const best = Math.max(...chosen.map(({ fit }) => fit));
+	return chosen
+		.map((item) => ({ ...item, score: rankMemory(item.memory, item.fit / best) }))
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map(({ memory, words }) => ({ ...memory, words }));
+}
+
+/** The memories for a reply. They count as used. A failure means a reply without memories. */
+export async function retrieveRelevantMemories(
+	userId: string,
+	text: string,
+	limit = 3,
+	threshold = 0.5
+): Promise<RetrievedMemory[]> {
+	try {
+		const found = await findRelevantMemories(userId, text, { limit, threshold });
+		await markMemoriesReferenced(found.map(({ id }) => id));
+		return found.map(({ id, title, content, type, words }) => ({
+			id,
+			title,
+			content,
+			type,
+			words
+		}));
+	} catch (error) {
+		logError('memory.retrieval_failed', error, { operation: 'retrieve' });
+		return [];
+	}
 }

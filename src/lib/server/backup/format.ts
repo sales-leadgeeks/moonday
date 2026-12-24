@@ -11,8 +11,9 @@ import { userPreferencesSchema } from '../../settings/preferences';
  * - 1: first export, which could not be read back in.
  * - 2: complete enough to restore from: communication style, message ratings, memory sources, and which
  *   character and memory setting a conversation has.
+ * - 3: how often a memory did not belong.
  */
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 /** In the form the database gives them back, or a comparison would take one ID for two. */
 const id = z.uuid().toLowerCase();
@@ -66,6 +67,7 @@ const memorySchema = z.object({
 	importance: z.number().int().min(1).max(10),
 	confidence: z.number().min(0).max(1),
 	isSensitive: z.boolean(),
+	notRelevantCount: z.number().int().min(0).max(100),
 	sourceConversationId: id.nullable(),
 	sourceMessageId: id.nullable(),
 	lastReferencedAt: time.nullable(),
@@ -188,7 +190,15 @@ function fromVersion1(file: Json): Json {
 	};
 }
 
-const UPGRADES: Record<number, (file: Json) => Json> = { 1: fromVersion1 };
+function fromVersion2(file: Json): Json {
+	return {
+		...file,
+		app: { name: 'MOONDAY', schemaVersion: 3 },
+		memories: withDefaults(file.memories, { notRelevantCount: 0 })
+	};
+}
+
+const UPGRADES: Record<number, (file: Json) => Json> = { 1: fromVersion1, 2: fromVersion2 };
 
 /** Checks a parsed file and brings it to the current version. Throws `BackupFormatError`. */
 export function readBackup(file: unknown): UserBackup {

@@ -3,6 +3,8 @@ import { conversations, memories, memoryEmbeddings, messages } from '../schema';
 import { and, eq, desc, inArray, sql } from 'drizzle-orm';
 import type { MemoryType } from '../../../types/memory';
 
+export type StoredMemory = typeof memories.$inferSelect;
+
 export interface CreateMemoryInput {
 	userId: string;
 	type: MemoryType;
@@ -24,6 +26,9 @@ export interface UpdateMemoryInput {
 	lastReferencedAt?: Date | null;
 	isSensitive?: boolean;
 }
+
+/** More would change nothing: such a memory comes up only when nothing else fits. */
+export const MAX_NOT_RELEVANT = 5;
 
 const owned = (userId: string, id: string) => and(eq(memories.id, id), eq(memories.userId, userId));
 
@@ -102,6 +107,8 @@ export async function updateMemory(userId: string, id: string, input: UpdateMemo
 		.update(memories)
 		.set({
 			...input,
+			// What was wrong with it may be what has just been corrected.
+			...(input.title !== undefined || input.content !== undefined ? { notRelevantCount: 0 } : {}),
 			updatedAt: new Date()
 		})
 		.where(owned(userId, id))
@@ -114,42 +121,38 @@ export async function deleteMemory(userId: string, id: string) {
 	return result || null;
 }
 
-export async function searchMemories(userId: string, queryEmbedding: number[], limitVal = 20) {
-	const embeddingString = `[${queryEmbedding.join(',')}]`;
-	const distance = sql<number>`${memoryEmbeddings.embedding} <=> ${embeddingString}::vector`;
-
-	const results = await db
-		.select({
-			id: memories.id,
-			userId: memories.userId,
-			type: memories.type,
-			title: memories.title,
-			content: memories.content,
-			importance: memories.importance,
-			confidence: memories.confidence,
-			sourceConversationId: memories.sourceConversationId,
-			sourceMessageId: memories.sourceMessageId,
-			lastReferencedAt: memories.lastReferencedAt,
-			isSensitive: memories.isSensitive,
-			createdAt: memories.createdAt,
-			updatedAt: memories.updatedAt,
-			embedding: memoryEmbeddings.embedding,
-			similarity: sql<number>`1 - (${distance})`
-		})
+/** How close the nearest memories are to a vector, nearest first, by memory ID. */
+export async function getMemorySimilarities(
+	userId: string,
+	embedding: number[],
+	limit: number
+): Promise<Map<string, number>> {
+	const distance = sql<number>`${memoryEmbeddings.embedding} <=> ${`[${embedding.join(',')}]`}::vector`;
+	const nearest = await db
+		.select({ id: memories.id, similarity: sql<number>`1 - (${distance})` })
 		.from(memories)
 		.innerJoin(memoryEmbeddings, eq(memories.id, memoryEmbeddings.memoryId))
 		.where(eq(memories.userId, userId))
 		.orderBy(distance)
-		.limit(limitVal);
-
-	return results;
+		.limit(limit);
+	return new Map(nearest.map(({ id, similarity }) => [id, similarity]));
 }
 
-/** Record only the memories that were actually selected for model context. */
+/** Records which memories a reply was given. That is use and not a change, so `updatedAt` stays. */
 export async function markMemoriesReferenced(memoryIds: string[]) {
 	if (memoryIds.length === 0) return;
 	await db
 		.update(memories)
-		.set({ lastReferencedAt: new Date(), updatedAt: new Date() })
+		.set({ lastReferencedAt: new Date() })
 		.where(inArray(memories.id, memoryIds));
+}
+
+/** The user said that a memory did not belong in a conversation. It comes up less from now on. */
+export async function markMemoryNotRelevant(userId: string, id: string): Promise<boolean> {
+	const marked = await db
+		.update(memories)
+		.set({ notRelevantCount: sql`least(${memories.notRelevantCount} + 1, ${MAX_NOT_RELEVANT})` })
+		.where(owned(userId, id))
+		.returning({ id: memories.id });
+	return marked.length > 0;
 }

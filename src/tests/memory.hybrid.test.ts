@@ -5,8 +5,18 @@ import { users } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { saveMemory } from '../lib/server/memory/save';
 import { deleteUserData } from '../lib/server/db/queries/user-data';
-import type { CreateMemoryInput } from '../lib/server/db/queries/memories';
-import { retrieveMemories } from '../lib/server/memory/retrieve';
+import {
+	getMemory,
+	markMemoryNotRelevant,
+	MAX_NOT_RELEVANT,
+	updateMemory,
+	type CreateMemoryInput
+} from '../lib/server/db/queries/memories';
+import { retrieveRelevantMemories } from '../lib/server/memory/retrieve';
+
+const recall = async (...args: Parameters<typeof retrieveRelevantMemories>) =>
+	(await retrieveRelevantMemories(...args)).map(({ content }) => content);
+
 import { embeddingService } from '../lib/server/ai/embeddings';
 
 /** The new memory's ID, or null when it was refused. */
@@ -101,35 +111,35 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			expect(m3).not.toBeNull();
 
 			// Test Case 1: similarityThreshold = 0.5
-			const context1 = await retrieveMemories(testUserId, 'Find preferences', 5, 0.5);
-			expect(context1).toContain('Relevant memories:');
-			expect(context1).toContain('- [preference] User likes green tea.');
-			expect(context1).toContain('- [preference] User dislikes coffee.');
-			expect(context1).not.toContain('User lives in Seattle.');
+			expect(await recall(testUserId, 'Find preferences', 5, 0.5)).toEqual([
+				'User likes green tea.',
+				'User dislikes coffee.'
+			]);
 
 			// Test Case 2: similarityThreshold = 0.7
-			const context2 = await retrieveMemories(testUserId, 'Find preferences', 5, 0.7);
-			expect(context2).toContain('Relevant memories:');
-			expect(context2).toContain('- [preference] User likes green tea.');
-			expect(context2).not.toContain('User dislikes coffee.');
+			expect(await recall(testUserId, 'Find preferences', 5, 0.7)).toEqual([
+				'User likes green tea.'
+			]);
 
 			// Test Case 3: similarityThreshold = 0.9 (no memories should match)
-			const context3 = await retrieveMemories(testUserId, 'Find preferences', 5, 0.9);
-			expect(context3).toBe('');
+			expect(await recall(testUserId, 'Find preferences', 5, 0.9)).toEqual([]);
+
+			// Words find what the model places too far away, and say why.
+			const [seattle] = await retrieveRelevantMemories(testUserId, 'Is it raining in Seattle?', 5);
+			expect(seattle).toMatchObject({ content: 'User lives in Seattle.', words: ['seattle'] });
 		} finally {
 			embeddingService.getEmbedding = originalGetEmbedding;
 		}
 	});
 
-	it('should return empty string on retrieval failure', async () => {
+	it('should return nothing when neither meaning nor words fit', async () => {
 		const originalGetEmbedding = embeddingService.getEmbedding;
 		embeddingService.getEmbedding = async () => {
 			throw new Error('Database or AI provider error');
 		};
 
 		try {
-			const context = await retrieveMemories(testUserId, 'anything', 5, 0.5);
-			expect(context).toBe('');
+			expect(await recall(testUserId, 'anything', 5, 0.5)).toEqual([]);
 		} finally {
 			embeddingService.getEmbedding = originalGetEmbedding;
 		}
@@ -153,8 +163,48 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			});
 
 			expect(memoryId).not.toBeNull();
-			const context = await retrieveMemories(testUserId, 'moon companion', 5, 0.5);
-			expect(context).toContain('The user is building a private moon companion.');
+			expect(await recall(testUserId, 'moon companion', 5, 0.5)).toEqual([
+				'The user is building a private moon companion.'
+			]);
+		} finally {
+			embeddingService.getEmbedding = originalGetEmbedding;
+		}
+	});
+
+	it('recalls less of what the user said did not belong, until it is corrected', async () => {
+		const originalGetEmbedding = embeddingService.getEmbedding;
+		embeddingService.getEmbedding = async () => {
+			throw new Error('local embedding runtime unavailable');
+		};
+		const goal = (title: string, content: string) =>
+			saveId({
+				userId: testUserId,
+				type: 'personal_goal',
+				title,
+				content,
+				importance: 5,
+				confidence: 0.9
+			});
+		try {
+			await deleteUserData(testUserId, ['memories']);
+			const marathon = (await goal('Marathon', 'Trains for a marathon with friends.'))!;
+			await goal('Choir', 'Sings with friends in a choir.');
+			const first = async () =>
+				(await recall(testUserId, 'Which friends join for the marathon?'))[0];
+			expect(await first()).toContain('marathon');
+
+			const before = (await getMemory(testUserId, marathon))!;
+			expect(before.lastReferencedAt).not.toBeNull();
+			// Being recalled is use, not a change.
+			expect(before.updatedAt).toEqual(before.createdAt);
+
+			for (let index = 0; index < 8; index++) await markMemoryNotRelevant(testUserId, marathon);
+			expect((await getMemory(testUserId, marathon))?.notRelevantCount).toBe(MAX_NOT_RELEVANT);
+			expect(await first()).toContain('choir');
+
+			await updateMemory(testUserId, marathon, { content: 'Trains for a marathon in spring.' });
+			expect((await getMemory(testUserId, marathon))?.notRelevantCount).toBe(0);
+			expect(await first()).toContain('marathon');
 		} finally {
 			embeddingService.getEmbedding = originalGetEmbedding;
 		}

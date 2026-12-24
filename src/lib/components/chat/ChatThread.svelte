@@ -2,6 +2,8 @@
 	import { tick } from 'svelte';
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
+	import MemorySuggestions from './MemorySuggestions.svelte';
+	import UsedMemories from './UsedMemories.svelte';
 	import { replyAnnouncement, shouldAnnounce } from '$lib/chat/announce';
 
 	let {
@@ -43,6 +45,12 @@
 		threadContent?: HTMLDivElement | null;
 		onscroll: () => void;
 	} = $props();
+
+	const suggestions = $derived(
+		chatStore.pendingMemories.filter(
+			({ sourceConversationId }) => sourceConversationId === activeConv?.id
+		)
+	);
 
 	// Screen-reader announcement of a finished reply. Only fires when streaming
 	// falls to false (never per token); clearing first lets identical replies re-announce.
@@ -132,6 +140,16 @@
 				/>
 			{/if}
 		{/each}
+
+		<!-- After the reply they belong to, and only once it is complete, so nothing jumps while it is read. -->
+		{#if !awaitingFirstToken && !chatStore.isStreaming}
+			{#if chatStore.usedMemories.length > 0}
+				<UsedMemories />
+			{/if}
+			{#if suggestions.length > 0}
+				<MemorySuggestions {suggestions} />
+			{/if}
+		{/if}
 
 		{#if chatStore.awaitsReply && !chatStore.error}
 			<!-- The reply was stopped or failed, possibly before this page was opened. -->

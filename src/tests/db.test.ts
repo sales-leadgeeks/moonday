@@ -12,7 +12,7 @@ import { createMessage, getMessagesByConversationId } from '../lib/server/db/que
 import { createMoodLog, getMoodLogsByUserId } from '../lib/server/db/queries/mood';
 import {
 	getMemoriesByUserId,
-	searchMemories,
+	getMemorySimilarities,
 	deleteMemory
 } from '../lib/server/db/queries/memories';
 import { createMemoryWithEmbedding } from './helpers/memories';
@@ -193,12 +193,11 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 
 		// Similarity search using vector query close to mockEmbedding1
 		const queryVec = new Array(384).fill(0).map((_, i) => (i === 0 ? 0.99 : i === 1 ? 0.01 : 0.0));
-		const searchResults = await searchMemories(testUserId, queryVec, 5);
+		const [[nearestId, similarity]] = await getMemorySimilarities(testUserId, queryVec, 5);
 
-		expect(searchResults.length).toBeGreaterThan(0);
 		// The first result should be the coding preference memory (mockEmbedding1) because its first dimension is 1.0
-		expect(searchResults[0].title).toBe('Coding Preference');
-		expect(searchResults[0].similarity).toBeGreaterThan(0.95);
+		expect(list.find(({ id }) => id === nearestId)?.title).toBe('Coding Preference');
+		expect(similarity).toBeGreaterThan(0.95);
 
 		// Clean up
 		await deleteMemory(testUserId, memory1.id);

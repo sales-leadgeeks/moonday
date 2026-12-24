@@ -117,9 +117,10 @@ Per-entity query modules are in `src/lib/server/db/queries/`.
 This dependency is **server-only** and must stay that way — it pulls in the ONNX runtime, and
 importing it from client-reachable code would ship that to the browser.
 
-`src/lib/server/memory/` is `extract` / `rank` / `retrieve` / `save`. Retrieval prefers vector
-similarity with a threshold (default `0.5`) and falls back to deterministic lexical ranking when
-the local embedding runtime is unavailable. Embeddings are optional for metadata-only memories;
+`src/lib/server/memory/` is `extract` / `match` / `rank` / `retrieve` / `save` / `sensitive`. Recall combines
+vector similarity (threshold `0.5`) with words (`matchByWords`, on `src/lib/text/words.ts`, which knows both
+languages) and goes by words alone when the local embedding runtime is unavailable. Suggestions may carry
+`replaces`; nothing changes a memory without the user (ADR 0013). Embeddings are optional for metadata-only memories;
 `bun run db:backfill-embeddings` performs explicit indexing later.
 
 ### HTTP layer

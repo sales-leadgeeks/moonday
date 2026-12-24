@@ -134,6 +134,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { id: theirs.memory, content: 'Mine now' }, status: 404 }
 	],
 	'DELETE /api/memories': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
+	'POST /api/memories/not-relevant': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
 	'GET /api/mood': () => [{ status: 200 }],
 	'POST /api/mood': (theirs) => [
 		{ body: { id: theirs.mood, moodLabel: 'calm', moodScore: 1 }, status: 409 }

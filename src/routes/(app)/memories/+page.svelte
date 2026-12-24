@@ -6,6 +6,7 @@
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import SimilarMemories from '$lib/components/memories/SimilarMemories.svelte';
 
 	let searchQuery = $state('');
 	let selectedType = $state<string>('all');
@@ -172,6 +173,11 @@
 		if (!memory) return;
 		deleteDialogOpen = false;
 		memoryToDelete = null;
+		await forget(memory);
+	}
+
+	/** Forgets a memory and offers to take that back for a moment. */
+	async function forget(memory: Memory) {
 		const deleted = await memoryStore.deleteMemory(memory.id);
 		if (!deleted) return;
 		recentlyDeleted = memory;
@@ -322,6 +328,10 @@
 				Undo
 			</button>
 		</div>
+	{/if}
+
+	{#if selectedType === 'all' && !searchQuery.trim()}
+		<SimilarMemories memories={memoryStore.list} onForget={forget} />
 	{/if}
 
 	<!-- Memories Grid List -->

@@ -1,7 +1,7 @@
 import type { Support } from '$lib/safety/support';
 import type { CoViewerMode } from '$lib/types/co-viewer';
 import { RESPONSE_FEEDBACK_TYPES, type ResponseFeedbackType } from '$lib/types/feedback';
-import type { MemoryType } from '$lib/types/memory';
+import type { MemorySuggestion } from '$lib/types/memory';
 import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 import type { SharedContextItem } from './shared-context';
 
@@ -75,21 +75,10 @@ export interface Conversation {
 	updatedAt: string;
 }
 
-export interface UsedMemoryContext {
-	id: string;
-	title: string;
-	type: string;
-}
-
-export interface PendingMemory {
-	type: MemoryType;
-	title: string;
-	content: string;
-	importance: number;
-	confidence: number;
+export type PendingMemory = MemorySuggestion & {
 	sourceConversationId: string;
 	sourceMessageId: string;
-}
+};
 
 export interface ConversationArtifacts {
 	summary: string;

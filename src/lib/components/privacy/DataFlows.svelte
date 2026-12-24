@@ -15,8 +15,8 @@
 			to: named(services.ai, NO_AI),
 			detail:
 				services.ai.length > 1
-					? 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. These services share the work: one writes the reply, another may name the mood of your message, suggest memories and titles, or step in when the first does not answer.'
-					: 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. Your message is also used to name its mood and to suggest memories and a title.'
+					? 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. These services share the work: one writes the reply, another may name the mood of your message, suggest memories and titles, or step in when the first does not answer. To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.'
+					: 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. Your message is also used to name its mood and to suggest memories and a title. To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.'
 		},
 		{
 			what: 'When a reflection is written',

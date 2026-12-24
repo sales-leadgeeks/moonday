@@ -23,6 +23,7 @@ import { createProviderError, type ProviderErrorCategory } from '../errors';
  * - `[[fake:down=groq]]`: only the named provider is unavailable, so fallback can take over.
  * - `[[fake:cut]]`: break the stream after a few tokens.
  * - `[[fake:long]]`: a reply of about 400 words.
+ * - `[[fake:replaces=M1]]`: the suggested memory takes the place of the closest known one.
  * - `[[fake:danger=self]]`: the classifier worries about somebody's safety.
  */
 const DIRECTIVE = /\[\[fake:([a-z]+)(?:=([\w-]+))?\]\]/g;
@@ -102,7 +103,8 @@ function scriptedEmotion(text: string): string {
 }
 
 function scriptedMemories(prompt: string): string {
-	const message = withoutDirectives(prompt.split('New user message:').at(-1) ?? '');
+	const newest = prompt.split("The user's newest message:").at(-1) ?? '';
+	const message = withoutDirectives(newest);
 	if (!DURABLE.test(message)) return '[]';
 	const fact = message.replace(/^.*?(?:remember|ingat)(?:\s+(?:that|bahwa))?\s+/i, '');
 	const title = fact
@@ -116,7 +118,8 @@ function scriptedMemories(prompt: string): string {
 			title: title.charAt(0).toUpperCase() + title.slice(1),
 			content: fact,
 			importance: 4,
-			confidence: 0.9
+			confidence: 0.9,
+			replaces: /\[\[fake:replaces=(M\d+)\]\]/.exec(newest)?.[1] ?? null
 		}
 	]);
 }

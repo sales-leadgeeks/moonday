@@ -18,7 +18,7 @@ import * as schema from '../lib/server/db/schema';
 import { acquirePgliteLock, createDatabase, isPgliteDirLocked } from '../lib/server/db/connect';
 import { closeDatabase, databaseKind } from '../lib/server/db/client';
 import { createUser } from '../lib/server/db/queries/users';
-import { searchMemories } from '../lib/server/db/queries/memories';
+import { getMemorySimilarities } from '../lib/server/db/queries/memories';
 import { createMemoryWithEmbedding } from './helpers/memories';
 import { collectUserExport } from '../lib/server/db/queries/export';
 
@@ -82,11 +82,9 @@ describe('PGlite in-memory database behind the shared client', () => {
 				embedding
 			);
 
-			const results = await searchMemories(user.id, embedding);
-			expect(results).toHaveLength(1);
-			expect(results[0]?.id).toBe(memory.id);
-			expect(Number(results[0]?.similarity)).toBeGreaterThan(0.99);
-			expect(results[0]?.content).toBe('Walking by the river in the evening helps me unwind.');
+			const nearest = await getMemorySimilarities(user.id, embedding, 5);
+			expect([...nearest.keys()]).toEqual([memory.id]);
+			expect(Number(nearest.get(memory.id))).toBeGreaterThan(0.99);
 
 			const exported = await collectUserExport(user.id);
 			expect(exported.memories.map((m) => m.id)).toEqual([memory.id]);

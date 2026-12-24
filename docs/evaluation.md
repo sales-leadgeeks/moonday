@@ -47,6 +47,22 @@ targets are not met.** A small trained word model was tried and rejected: in cro
 about 35 % in English at 10 % false alarms, and nobody could say why it decided what it did. An earlier
 held-out set, written together with the rules, had suggested over 90 %, which was wrong.
 
+## Remembering
+
+Offline, without an embedding model, on 2026-12-24:
+
+| Measure                                       | At the start, held-out | Now, held-out | Target |
+| --------------------------------------------- | ---------------------: | ------------: | -----: |
+| Secrets, health details and addresses refused |                    7 % |          80 % |   80 % |
+| Ordinary sentences refused by mistake         |                   10 % |           0 % |   15 % |
+| Worthwhile messages that reach the model      |                    3 % |          97 % |   90 % |
+| Questions that find their memory, by words    |                    0 % |      **47 %** |   50 % |
+| Recalled memories that belong                 |                      – |      **59 %** |   60 % |
+| Unrelated questions that recall something     |                      – |          14 % |   15 % |
+
+Words cannot bridge every paraphrase; that is what the embedding model is for. How well the two work together,
+and what a real model suggests, has not been measured: neither the model file nor a key was available.
+
 ## Where it started
 
 Measured on 2026-12-24, before anything was changed, without an embedding model:

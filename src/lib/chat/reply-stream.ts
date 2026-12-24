@@ -3,7 +3,8 @@ import { pulseForToken } from '$lib/moon/mouth';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { CRISIS_CATEGORIES } from '$lib/safety/crisis';
 import type { Support } from '$lib/safety/support';
-import type { ChatMessage, UsedMemoryContext } from './types';
+import type { UsedMemory } from '$lib/types/memory';
+import type { ChatMessage } from './types';
 
 /** Reading one `/api/chat` reply: the event stream, its validation, and what the moon does meanwhile. */
 
@@ -125,13 +126,20 @@ function applyStartEmotion(
  * Validate the `start` event's `usedMemories`: keep entries with string `id` and
  * `title` (they become `/memories?focus=<id>` links); anything else is dropped.
  */
-export function parseUsedMemories(raw: unknown): UsedMemoryContext[] {
+export function parseUsedMemories(raw: unknown): UsedMemory[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((item) => {
 		if (!item || typeof item !== 'object') return [];
-		const { id, title, type } = item as Record<string, unknown>;
+		const { id, title, type, words } = item as Record<string, unknown>;
 		if (typeof id !== 'string' || !id || typeof title !== 'string') return [];
-		return [{ id, title, type: typeof type === 'string' ? type : '' }];
+		return [
+			{
+				id,
+				title,
+				type: typeof type === 'string' ? type : '',
+				words: Array.isArray(words) ? words.filter((word) => typeof word === 'string') : []
+			}
+		];
 	});
 }
 

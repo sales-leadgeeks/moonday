@@ -1,7 +1,9 @@
+import type { UsedMemory } from '$lib/types/memory';
 import { SvelteDate } from 'svelte/reactivity';
 import {
 	ApiRequestError,
 	apiRequest,
+	apiSend,
 	describeError,
 	isAbortError,
 	isNetworkError
@@ -16,12 +18,7 @@ import {
 	type StartEvent
 } from '$lib/chat/reply-stream';
 import { sharedContextFor } from '$lib/chat/shared-context';
-import type {
-	ChatMessage,
-	PendingMemory,
-	SendMessageOptions,
-	UsedMemoryContext
-} from '$lib/chat/types';
+import type { ChatMessage, PendingMemory, SendMessageOptions } from '$lib/chat/types';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { detectCrisisSignals } from '$lib/safety/crisis';
 import { characterStore } from './character.svelte';
@@ -33,8 +30,7 @@ export type {
 	Conversation,
 	ConversationArtifacts,
 	PendingMemory,
-	SendMessageOptions,
-	UsedMemoryContext
+	SendMessageOptions
 } from '$lib/chat/types';
 
 const STREAM_FAILED = 'Streaming interrupted.';
@@ -49,7 +45,7 @@ export class ChatStore extends ConversationStore {
 	isStreaming = $state<boolean>(false);
 	isRerolling = $state<boolean>(false);
 	isWebSearchEnabled = $state<boolean>(false);
-	usedMemories = $state<UsedMemoryContext[]>([]);
+	usedMemories = $state<UsedMemory[]>([]);
 	pendingMemories = $state<PendingMemory[]>([]);
 	/**
 	 * Options of the last send (attachments, co-viewer mode, privacy choice), so a
@@ -77,12 +73,21 @@ export class ChatStore extends ConversationStore {
 		this.isWebSearchEnabled = !this.isWebSearchEnabled;
 	}
 
-	dismissUsedMemory(id: string) {
-		this.usedMemories = this.usedMemories.filter((memory) => memory.id !== id);
+	/** Takes a memory off the list of this reply and lets it come up less from now on. */
+	async markMemoryNotRelevant(id: string) {
+		const before = this.usedMemories;
+		this.usedMemories = before.filter((memory) => memory.id !== id);
+		try {
+			await apiSend('/api/memories/not-relevant', { method: 'POST', body: { id } });
+			uiStore.setNotice('Thanks. That memory will come up less often.', 'info');
+		} catch (error) {
+			this.usedMemories = before;
+			uiStore.setNotice(describeError(error, 'MOONDAY could not be reached.'), 'error');
+		}
 	}
 
-	dismissPendingMemory(index: number) {
-		this.pendingMemories = this.pendingMemories.filter((_, itemIndex) => itemIndex !== index);
+	dismissPendingMemory(memory: PendingMemory) {
+		this.pendingMemories = this.pendingMemories.filter((candidate) => candidate !== memory);
 	}
 
 	override selectConversation(id: string) {

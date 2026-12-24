@@ -91,6 +91,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			importance: memories.importance,
 			confidence: memories.confidence,
 			isSensitive: memories.isSensitive,
+			notRelevantCount: memories.notRelevantCount,
 			sourceConversationId: memories.sourceConversationId,
 			sourceMessageId: memories.sourceMessageId,
 			lastReferencedAt: memories.lastReferencedAt,

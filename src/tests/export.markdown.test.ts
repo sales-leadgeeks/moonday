@@ -1,3 +1,4 @@
+import { BACKUP_VERSION } from '../lib/server/backup/format';
 import { describe, expect, it } from 'vitest';
 import { escapeMarkdownText, renderExportMarkdown } from '../lib/server/backup/markdown';
 import type { UserBackup } from '../lib/server/backup/format';
@@ -5,7 +6,7 @@ import type { UserBackup } from '../lib/server/backup/format';
 function fixture(): UserBackup {
 	return {
 		exportedAt: '2026-10-04T08:00:00.000Z',
-		app: { name: 'MOONDAY', schemaVersion: 2 },
+		app: { name: 'MOONDAY', schemaVersion: BACKUP_VERSION },
 		profile: {
 			name: 'Noah',
 			bio: 'Likes <b>tea</b>',
@@ -22,6 +23,7 @@ function fixture(): UserBackup {
 				importance: 5,
 				confidence: 0.8,
 				isSensitive: false,
+				notRelevantCount: 0,
 				sourceConversationId: null,
 				sourceMessageId: null,
 				lastReferencedAt: null,
@@ -36,6 +38,7 @@ function fixture(): UserBackup {
 				importance: 7,
 				confidence: 0.9,
 				isSensitive: true,
+				notRelevantCount: 0,
 				sourceConversationId: null,
 				sourceMessageId: null,
 				lastReferencedAt: null,

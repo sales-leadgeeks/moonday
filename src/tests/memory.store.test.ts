@@ -79,6 +79,33 @@ describe('memory store persistence integrity', () => {
 		expect(uiStore.notice?.message).toContain('Confidence score must be at least 0.7');
 	});
 
+	it('sends an approved change as a change, and as a new memory when both are kept', async () => {
+		const store = new MemoryStore();
+		store.list = [existing];
+		const { id, title, content } = existing;
+		const suggestion = {
+			...fields,
+			content: 'The user prefers long answers now.',
+			replaces: { id, title, content },
+			sourceMessageId: ''
+		};
+		mockResponse({ ok: true, body: { ...existing, content: suggestion.content } });
+		await store.saveSuggestion(suggestion);
+		expect(store.list).toEqual([{ ...existing, content: suggestion.content }]);
+
+		mockResponse({ ok: true, body: { ...existing, id: 'server-2', content: suggestion.content } });
+		await store.saveSuggestion(suggestion, { asNew: true });
+		expect(store.list.map((memory) => memory.id)).toEqual(['server-2', 'local-1']);
+		const requests = vi.mocked(fetch).mock.calls.map(([, init]) => ({
+			method: init?.method,
+			...(JSON.parse(String(init?.body)) as Record<string, unknown>)
+		}));
+		expect(requests).toEqual([
+			{ method: 'PUT', id, ...fields, content: suggestion.content },
+			{ method: 'POST', ...fields, content: suggestion.content }
+		]);
+	});
+
 	it('rolls back an edit the server did not accept', async () => {
 		const store = new MemoryStore();
 		store.list = [existing];

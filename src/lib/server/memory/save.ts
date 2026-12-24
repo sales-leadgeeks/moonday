@@ -1,18 +1,17 @@
 import {
 	createMemory,
 	getMemoriesByUserId,
+	getMemorySimilarities,
 	replaceMemoryEmbedding,
-	searchMemories,
 	type CreateMemoryInput
 } from '../db/queries/memories';
 import { embeddingService } from '../ai/embeddings';
 import { promiseWithTimeout } from '../ai/timeout';
 import { logInfo, logWarn } from '../logging';
-import { isSensitiveContent } from './extract';
+import { MIN_MEMORY_CONFIDENCE } from './extract';
 import { DEFAULT_SEMANTIC_RETRIEVAL_TIMEOUT_MS } from './retrieve';
+import { isSensitiveContent } from './sensitive';
 
-/** Below this the extractor was guessing, and a guess must not become something MOONDAY "knows". */
-export const MIN_MEMORY_CONFIDENCE = 0.7;
 /** Cosine similarity from which two memories say the same thing. */
 const SAME_MEANING_SIMILARITY = 0.9;
 
@@ -21,11 +20,19 @@ export type MemoryRejection =
 
 export type SaveMemoryResult =
 	| { saved: true; memory: Awaited<ReturnType<typeof createMemory>> }
-	| { saved: false; reason: MemoryRejection };
+	/** `known` is the memory that already says it. */
+	| { saved: false; reason: MemoryRejection; known?: { id: string; title: string } };
 
-function rejected(reason: MemoryRejection): SaveMemoryResult {
+function rejected(
+	reason: MemoryRejection,
+	known?: { id: string; title: string }
+): SaveMemoryResult {
 	logInfo('memory.rejected', { operation: 'save', code: reason });
-	return { saved: false, reason };
+	return {
+		saved: false,
+		reason,
+		...(known ? { known: { id: known.id, title: known.title } } : {})
+	};
 }
 
 /** The vector for a memory, or `undefined` when local inference is unavailable or too slow. */
@@ -66,16 +73,18 @@ export async function saveMemory(input: CreateMemoryInput): Promise<SaveMemoryRe
 
 	const normalized = input.content.toLowerCase().trim();
 	const existing = await getMemoriesByUserId(input.userId);
-	if (existing.some((memory) => memory.content.toLowerCase().trim() === normalized)) {
-		return rejected('exact_duplicate');
-	}
+	const same = existing.find(({ content }) => content.toLowerCase().trim() === normalized);
+	if (same) return rejected('exact_duplicate', same);
 
 	const embedding = await embedMemory(input);
 	if (embedding) {
 		try {
-			const [nearest] = await searchMemories(input.userId, embedding, 1);
-			if (nearest && nearest.similarity >= SAME_MEANING_SIMILARITY) {
-				return rejected('semantic_duplicate');
+			const [nearest] = await getMemorySimilarities(input.userId, embedding, 1);
+			if (nearest && nearest[1] >= SAME_MEANING_SIMILARITY) {
+				return rejected(
+					'semantic_duplicate',
+					existing.find(({ id }) => id === nearest[0])
+				);
 			}
 		} catch {
 			logWarn('memory.semantic_duplicate_check_unavailable', { operation: 'save' });

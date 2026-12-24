@@ -4,8 +4,9 @@ import type { ExecutionContext } from '../capabilities';
 import { getConfig } from '../config';
 import { refreshConversationSummary } from '../conversations/summary';
 import { logError, logWarn } from '../logging';
-import { extractMemories } from '../memory/extract';
-import type { ExtractedMemory } from '../memory/types';
+import type { MemorySuggestion, UsedMemory } from '../../types/memory';
+import { asksToRemember, extractMemories, mayHoldMemory } from '../memory/extract';
+import { findRelevantMemories } from '../memory/retrieve';
 import type { HistoryRecord, TurnEmotion } from './context';
 import { classifyChatTurnError } from './errors';
 import { createEventGuard, type ChatTurnEvent, type ChatTurnSafety } from './events';
@@ -26,7 +27,7 @@ export type PreparedTurn = {
 	userMessageId: string;
 	userMessage: string;
 	emotion: TurnEmotion;
-	usedMemories: Array<{ id: string; title: string; type: string }>;
+	usedMemories: UsedMemory[];
 	/** Crisis flag of the answered message; its guidance is already in `chatMessages`. */
 	safety?: ChatTurnSafety;
 	chatMessages: ChatMessage[];
@@ -107,11 +108,22 @@ function resolveModel(turn: PreparedTurn, result: GenerateChatResult | undefined
 	return { provider, model };
 }
 
-/** Suggestions are review-first: nothing is stored until the user accepts it. */
-async function suggestMemories(turn: PreparedTurn): Promise<ExtractedMemory[]> {
-	if (!turn.suggestMemories || turn.transientContext || !turn.emotion.shouldStoreMemory) return [];
+/** How many known memories the extractor sees next to a message. */
+const KNOWN_MEMORIES = 8;
+
+/** Suggestions are review-first: nothing is stored or changed until the user accepts it. */
+async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> {
+	const { userId, userMessage, historyRecords, emotion } = turn;
+	if (!turn.suggestMemories || turn.transientContext) return [];
+	if (!emotion.shouldStoreMemory && !asksToRemember(userMessage)) return [];
+	if (!mayHoldMemory(userMessage)) return [];
 	try {
-		return await extractMemories(turn.userMessage, turn.historyRecords);
+		// Looser than for a reply: a memory that is only near may be the one that has changed.
+		const known = await findRelevantMemories(userId, userMessage, {
+			limit: KNOWN_MEMORIES,
+			threshold: 0.35
+		});
+		return await extractMemories(userMessage, historyRecords, known);
 	} catch (error) {
 		if (turn.signal?.aborted) throw error;
 		logError('chat.memory_extraction_failed', error, {
@@ -155,7 +167,12 @@ export async function* runPreparedTurn(
 				moodScore: emotion.moodScore,
 				confidence: emotion.confidence
 			},
-			usedMemories: turn.usedMemories.map(({ id, title, type }) => ({ id, title, type })),
+			usedMemories: turn.usedMemories.map(({ id, title, type, words }) => ({
+				id,
+				title,
+				type,
+				words
+			})),
 			...(turn.safety ? { safety: turn.safety } : {})
 		});
 		throwIfCancelled(signal);

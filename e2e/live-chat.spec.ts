@@ -1,5 +1,5 @@
 import { seedSettings } from './helpers/settings-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test, type TestInfo } from '@playwright/test';
 import {
 	composer,
 	lastBubble,
@@ -10,6 +10,10 @@ import {
 
 // These specs mock nothing: browser, API, database and provider routing are the real ones. Only the
 // model behind the provider interface is scripted.
+
+/** Tells this run's data apart. Letters only: a long number would be taken for a card number. */
+const uniqueWord = (info: TestInfo) =>
+	`${info.workerIndex}${Date.now()}`.replace(/\d/g, (digit) => 'bcdfghjklm'[Number(digit)]);
 
 test('a reply streams in, names the conversation and survives a reload', async ({ page }) => {
 	const conversationId = await openNewConversation(page);
@@ -39,7 +43,7 @@ test('a reply streams in, names the conversation and survives a reload', async (
 });
 
 test('an approved memory is saved and recalled in a later conversation', async ({ page }, info) => {
-	const topic = `lavender tea number ${info.workerIndex}${Date.now()}`;
+	const topic = `lavender tea ${uniqueWord(info)}`;
 	await openNewConversation(page);
 	await send(page, `Please remember that I prefer ${topic} before bed.`);
 
@@ -52,8 +56,57 @@ test('an approved memory is saved and recalled in a later conversation', async (
 
 	await openNewConversation(page);
 	await send(page, `Should I drink ${topic} tonight?`);
-	await expect(page.getByText('used for this reply')).toBeVisible();
+	await page.getByText('One thing MOONDAY knows was used for this reply').click();
 	await expect(page.getByRole('link', { name: /I prefer lavender/ })).toBeVisible();
+	// It says why, and the user can say that it did not belong.
+	await expect(page.getByText(/because you mentioned .*“lavender”/)).toBeVisible();
+	await page.getByRole('button', { name: /^Not relevant here: I prefer lavender/ }).click();
+	await expect(page.getByText('That memory will come up less often.')).toBeVisible();
+	await expect(page.getByText(/used for this reply/)).toBeHidden();
+});
+
+test('a change to a known memory is shown before and after, and only made on request', async ({
+	page
+}, info) => {
+	const choir = `choir ${uniqueWord(info)}`;
+	const remembered = async () =>
+		((await (await page.request.get('/api/memories')).json()) as Array<{ content: string }>)
+			.map(({ content }) => content)
+			.filter((content) => content.includes(choir));
+	const old = `I sing in the ${choir} on Monday.`;
+	await page.request.post('/api/memories', {
+		data: { type: 'preference', title: 'Choir', content: old, importance: 5, confidence: 0.9 }
+	});
+
+	await openNewConversation(page);
+	await send(page, `[[fake:replaces=M1]] Please remember that I sing in the ${choir} on Friday.`);
+	const suggestion = page.getByRole('listitem').filter({ hasText: 'Has this changed?' });
+	await expect(suggestion).toContainText(old);
+	await expect(suggestion).toContainText('on Friday.');
+	expect(await remembered()).toEqual([old]);
+
+	await suggestion.getByRole('button', { name: 'Update memory: Choir' }).click();
+	await expect(suggestion).toBeHidden();
+	expect(await remembered()).toEqual([`I sing in the ${choir} on Friday.`]);
+});
+
+test('two memories that say nearly the same are sorted out by the user', async ({ page }, info) => {
+	const boat = `boat${uniqueWord(info)}`;
+	const save = (content: string) =>
+		page.request.post('/api/memories', {
+			data: { type: 'preference', title: 'Boat', content, importance: 5, confidence: 0.9 }
+		});
+	await save(`Is restoring an old wooden ${boat} by the harbour.`);
+	await save(`Restores a wooden ${boat} at the harbour.`);
+
+	await page.goto('/memories');
+	const pair = page.getByRole('listitem').filter({ hasText: boat });
+	await expect(pair).toContainText('Is restoring an old wooden');
+	await pair.getByRole('button', { name: /^Keep only .*Restores a wooden/ }).click();
+	await expect(pair).toBeHidden();
+	await expect(page.getByText(`Restores a wooden ${boat}`)).toBeVisible();
+	await expect(page.getByText(`Is restoring an old wooden ${boat}`)).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
 });
 
 test('a provider failure is explained and nothing half-finished is stored', async ({ page }) => {

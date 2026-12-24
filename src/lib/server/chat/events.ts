@@ -1,4 +1,4 @@
-import type { ExtractedMemory } from '../memory/types';
+import type { MemorySuggestion, UsedMemory } from '../../types/memory';
 import type { CrisisSignal } from '../../safety/crisis';
 import type { ChatTurnError } from './errors';
 
@@ -15,7 +15,7 @@ export type ChatTurnEvent =
 			conversationTitle: string | null;
 			userMessageId: string;
 			emotion: { primaryEmotion: string; moodScore: number; confidence?: number };
-			usedMemories: Array<{ id: string; title: string; type: string }>;
+			usedMemories: UsedMemory[];
 			safety?: ChatTurnSafety;
 	  }
 	| { type: 'token'; content: string }
@@ -29,7 +29,7 @@ export type ChatTurnEvent =
 			userMessageId: string;
 			provider: string;
 			model: string;
-			pendingMemories: ExtractedMemory[];
+			pendingMemories: MemorySuggestion[];
 	  }
 	/** `safety` is set when the turn failed before `start` could carry it. */
 	| { type: 'error'; error: ChatTurnError; safety?: ChatTurnSafety };

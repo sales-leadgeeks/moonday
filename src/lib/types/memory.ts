@@ -11,3 +11,23 @@ export const MEMORY_TYPES = [
 ] as const;
 
 export type MemoryType = (typeof MEMORY_TYPES)[number];
+
+/** Something MOONDAY would like to remember. Nothing happens to it until the user agrees. */
+export type MemorySuggestion = {
+	type: MemoryType;
+	title: string;
+	content: string;
+	importance: number; // 1 to 10
+	confidence: number; // 0.0 to 1.0
+	/** What MOONDAY already remembers and this would take the place of, as it stands now. */
+	replaces?: { id: string; title: string; content: string };
+};
+
+/** A memory a reply was given, and why. */
+export type UsedMemory = {
+	id: string;
+	title: string;
+	type: string;
+	/** The words of the message that brought it up. Empty when only the meaning is close. */
+	words: string[];
+};

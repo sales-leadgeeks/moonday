@@ -25,6 +25,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0010](0010-versioned-encryption.md)                | All personal free text encrypted, with key rotation               |
 | [0011](0011-restorable-backups.md)                  | One versioned backup format, restored completely or not at all    |
 | [0012](0012-optional-local-accounts.md)             | Optional local accounts, off by default                           |
+| [0013](0013-memory-changes-proposed-never-made.md)  | Memory changes are proposed, never made                           |
 
 ## Creating an ADR
 

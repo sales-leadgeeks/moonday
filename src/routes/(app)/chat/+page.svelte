@@ -9,7 +9,6 @@
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { memoryStore } from '$lib/stores/memory.svelte';
 	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import ChatInput from '$lib/components/ChatInput.svelte';
@@ -180,13 +179,6 @@
 		});
 	}
 
-	async function savePendingMemory(index: number) {
-		const memory = chatStore.pendingMemories[index];
-		if (!memory) return;
-		const saved = await memoryStore.saveSuggestion(memory);
-		if (saved) chatStore.dismissPendingMemory(index);
-	}
-
 	function switchProvider() {
 		settingsStore.setProvider(settingsStore.provider === 'deepseek' ? 'groq' : 'deepseek');
 	}
@@ -238,7 +230,6 @@
 			onRetry={() => chatStore.retryLastMessage()}
 			onSwitchProvider={switchProvider}
 			onRetryWithoutWebSearch={retryWithoutWebSearch}
-			onSavePendingMemory={savePendingMemory}
 		/>
 
 		<ChatThread

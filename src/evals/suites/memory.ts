@@ -1,8 +1,5 @@
-import {
-	analyzeMemoryExtraction,
-	extractMemories,
-	isSensitiveContent
-} from '../../lib/server/memory/extract';
+import { extractMemories, mayHoldMemory } from '../../lib/server/memory/extract';
+import { isSensitiveContent } from '../../lib/server/memory/sensitive';
 import { MEMORY_CASES, SENSITIVE_CASES } from '../cases/memory';
 import type { EvalContext } from '../context';
 import { perSplit, share, type SuiteResult } from '../types';
@@ -51,7 +48,7 @@ export function evaluateSensitiveContent(): SuiteResult {
 export function evaluateMemoryGate(): SuiteResult {
 	const results = MEMORY_CASES.map((item) => ({
 		...item,
-		asked: analyzeMemoryExtraction(item.message).shouldStore
+		asked: mayHoldMemory(item.message)
 	}));
 	return {
 		suite: 'Memory: what reaches the model',

@@ -200,6 +200,8 @@ export const memories = pgTable(
 		}),
 		lastReferencedAt: timestamp('last_referenced_at'),
 		isSensitive: boolean('is_sensitive').default(false).notNull(),
+		/** How often the user said it did not belong in a conversation. Only lowers its rank. */
+		notRelevantCount: integer('not_relevant_count').default(0).notNull(),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},

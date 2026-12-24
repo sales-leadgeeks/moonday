@@ -13,6 +13,7 @@ import {
 	saveMemory,
 	type MemoryRejection
 } from '$lib/server/memory/save';
+import { isSensitiveContent } from '$lib/server/memory/sensitive';
 import { MEMORY_TYPES } from '$lib/types/memory';
 
 const memoryFields = z.object({
@@ -38,15 +39,16 @@ const REJECTIONS: Record<MemoryRejection, [status: number, code: string, message
 	sensitive_content: [
 		400,
 		'SENSITIVE_CONTENT',
-		'Memory contains sensitive information and cannot be saved.'
+		'This looks like a secret, a health detail or an exact address. MOONDAY does not keep those.'
 	],
-	exact_duplicate: [
-		409,
-		'DUPLICATE_MEMORY',
-		'A memory with the exact same content already exists.'
-	],
-	semantic_duplicate: [409, 'DUPLICATE_MEMORY', 'A semantically similar memory already exists.']
+	exact_duplicate: [409, 'DUPLICATE_MEMORY', 'MOONDAY already remembers exactly this.'],
+	semantic_duplicate: [409, 'DUPLICATE_MEMORY', 'MOONDAY already remembers something very close.']
 };
+
+function refusal(reason: MemoryRejection, known?: { title: string }): ApiError {
+	const [status, code, message] = REJECTIONS[reason];
+	return new ApiError(status, code, known ? `${message} It is called “${known.title}”.` : message);
+}
 
 export const GET = userRoute(
 	{
@@ -65,7 +67,7 @@ export const POST = userRoute(
 	},
 	async ({ user, body }) => {
 		const result = await saveMemory({ ...body, userId: user.id });
-		if (!result.saved) throw new ApiError(...REJECTIONS[result.reason]);
+		if (!result.saved) throw refusal(result.reason, result.known);
 		return json(result.memory, { status: 201 });
 	}
 );
@@ -79,12 +81,16 @@ export const PUT = userRoute(
 	},
 	async ({ user, body: { id, ...changes } }) => {
 		const before = await getMemory(user.id, id);
-		const updated = before && (await updateMemory(user.id, id, changes));
+		if (!before) throw notFound('Memory');
+		const { title, content } = { ...before, ...changes };
+		const isChanged = title !== before.title || content !== before.content;
+		if (isChanged && isSensitiveContent(`${title}. ${content}`)) {
+			throw refusal('sensitive_content');
+		}
+		const updated = await updateMemory(user.id, id, changes);
 		if (!updated) throw notFound('Memory');
 
-		if (updated.title !== before.title || updated.content !== before.content) {
-			await indexMemory(id, await embedMemory(updated));
-		}
+		if (isChanged) await indexMemory(id, await embedMemory(updated));
 		return json(updated);
 	}
 );

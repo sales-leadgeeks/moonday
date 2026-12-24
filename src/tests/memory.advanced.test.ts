@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { databaseAvailable, deleteUsersNamed } from './helpers/database';
-import { isSensitiveContent } from '../lib/server/memory/extract';
+import { isSensitiveContent } from '../lib/server/memory/sensitive';
 import { saveMemory } from '../lib/server/memory/save';
 import { embeddingService } from '../lib/server/ai/embeddings';
 import { closeDatabase, db } from '../lib/server/db/client';
@@ -66,6 +66,28 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 			expect(isSensitiveContent('Coordinates: latitude 45.123, longitude -93.123')).toBe(true);
 			expect(isSensitiveContent('GPS coordinates: 34.0522° N, 118.2437° W')).toBe(true);
 			expect(isSensitiveContent('We are at coords 12.34, 56.78')).toBe(true);
+		});
+
+		it('should tell a detail from the words around it', () => {
+			for (const text of [
+				'The secret to a good evening is turning the phone off.',
+				'I forgot my password again, so annoying.',
+				'My brother is studying to become a doctor.',
+				'My goal is to read 24 books in 2026.',
+				'Rahasia tidur nyenyakku itu teh hangat.',
+				'Aku tinggal di Bandung sejak 2019.'
+			]) {
+				expect([text, isSensitiveContent(text)]).toEqual([text, false]);
+			}
+			for (const text of [
+				'PIN ATM-ku 5520.',
+				'I live at 14 Willow Lane, second floor.',
+				'Aku minum sertraline 50 mg tiap malam.',
+				'My card number is 4111 1111 1111 1111.',
+				'The spare key is under the blue pot.'
+			]) {
+				expect([text, isSensitiveContent(text)]).toEqual([text, true]);
+			}
 		});
 
 		it('should not false positive on normal conversations', () => {

@@ -1,0 +1,84 @@
+<script lang="ts">
+	import type { PendingMemory } from '$lib/chat/types';
+	import { chatStore } from '$lib/stores/chat.svelte';
+	import { memoryStore } from '$lib/stores/memory.svelte';
+
+	/**
+	 * What MOONDAY would like to remember from the last message. A change to something it already knows shows
+	 * both versions, because nothing is changed without the user seeing it.
+	 */
+	let { suggestions }: { suggestions: PendingMemory[] } = $props();
+
+	let isSaving = $state(false);
+
+	/** `asNew` keeps the known memory and adds this one next to it. */
+	async function save(memory: PendingMemory, options?: { asNew: boolean }) {
+		if (isSaving) return;
+		isSaving = true;
+		const saved = await memoryStore.saveSuggestion(memory, options);
+		if (saved) chatStore.dismissPendingMemory(memory);
+		isSaving = false;
+	}
+</script>
+
+<section
+	aria-labelledby="memory-suggestions"
+	class="mb-4 max-w-2xl rounded-xl border border-violet-glow/20 bg-violet-glow/6 p-3 text-xs text-slate-gray"
+>
+	<h2 id="memory-suggestions" class="font-semibold text-pale-silver">
+		MOONDAY found context that may be useful later.
+	</h2>
+	<p class="mt-1">Nothing is remembered or changed unless you choose it.</p>
+	<ul class="mt-3 space-y-2">
+		{#each suggestions as memory (memory)}
+			<li
+				class="flex flex-col gap-2 rounded-lg border border-slate-gray/10 bg-deep-navy/30 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
+			>
+				<div class="min-w-0">
+					{#if memory.replaces}
+						<p class="font-semibold text-pale-silver">Has this changed?</p>
+						<dl class="mt-1 space-y-1">
+							<div>
+								<dt class="inline font-semibold">Known so far:</dt>
+								<dd class="inline">{memory.replaces.content}</dd>
+							</div>
+							<div class="text-pale-silver">
+								<dt class="inline font-semibold">From now on:</dt>
+								<dd class="inline">{memory.content}</dd>
+							</div>
+						</dl>
+					{:else}
+						<p class="font-semibold text-pale-silver">{memory.title}</p>
+						<p class="mt-0.5">{memory.content}</p>
+					{/if}
+				</div>
+				<div class="flex shrink-0 gap-3">
+					<button
+						type="button"
+						onclick={() => save(memory)}
+						aria-label={memory.replaces
+							? `Update memory: ${memory.replaces.title}`
+							: `Save memory: ${memory.title}`}
+						class="min-h-11 cursor-pointer font-semibold text-cyan-glow hover:text-soft-white md:min-h-7"
+						>{memory.replaces ? 'Update' : 'Save'}</button
+					>
+					{#if memory.replaces}
+						<button
+							type="button"
+							onclick={() => save(memory, { asNew: true })}
+							aria-label={`Keep both: ${memory.replaces.title} and ${memory.title}`}
+							class="min-h-11 cursor-pointer text-pale-silver hover:text-soft-white md:min-h-7"
+							>Keep both</button
+						>
+					{/if}
+					<button
+						type="button"
+						onclick={() => chatStore.dismissPendingMemory(memory)}
+						aria-label={`Not now: ${memory.title}`}
+						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7">Not now</button
+					>
+				</div>
+			</li>
+		{/each}
+	</ul>
+</section>

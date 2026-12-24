@@ -103,7 +103,8 @@ export async function insertFullUser({
 				confidence: 0.85,
 				sourceConversationId: long.id,
 				sourceMessageId: rows[0].id,
-				lastReferencedAt: at(20)
+				lastReferencedAt: at(20),
+				notRelevantCount: 2
 			},
 			{
 				userId,

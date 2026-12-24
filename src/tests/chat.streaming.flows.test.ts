@@ -276,8 +276,8 @@ describe('chat streaming flows', () => {
 	});
 
 	describe('usedMemories', () => {
-		const MEMORIES = [{ id: 'm1', title: 'Likes tea', type: 'preference' }];
-		const STALE_MEMORIES = [{ id: 'old', title: 'Stale', type: 'preference' }];
+		const MEMORIES = [{ id: 'm1', title: 'Likes tea', type: 'preference', words: [] }];
+		const STALE_MEMORIES = [{ id: 'old', title: 'Stale', type: 'preference', words: [] }];
 
 		// P4.2 deliberately changed P1.2's "send only" behavior: every flow now shows the
 		// memories used for its own reply.

@@ -92,10 +92,11 @@ vi.mock('$lib/server/memory/retrieve', () => ({
 		memoryState.retrieveCalls++;
 		return memoryState.relevant;
 	}),
-	retrieveMemories: vi.fn(async () => '')
+	findRelevantMemories: vi.fn(async () => memoryState.relevant)
 }));
 
-vi.mock('$lib/server/memory/extract', () => ({
+vi.mock('$lib/server/memory/extract', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../lib/server/memory/extract')>()),
 	extractMemories: vi.fn(async () => {
 		memoryState.extractCalls++;
 		return memoryState.extractResult;

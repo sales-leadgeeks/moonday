@@ -3,7 +3,7 @@ import { SvelteDate } from 'svelte/reactivity';
 import { apiJson, apiSend, describeError } from '$lib/api/client';
 import { deleteStoredData } from '$lib/settings/privacy';
 import { reloadOtherTabs } from '$lib/tabs';
-import type { MemoryType } from '$lib/types/memory';
+import type { MemorySuggestion, MemoryType } from '$lib/types/memory';
 import { uiStore } from './ui.svelte';
 
 export interface Memory {
@@ -14,11 +14,6 @@ export interface Memory {
 	importance: number; // 1-10
 	confidence: number; // 0-1
 	createdAt: string;
-}
-
-export interface MemorySuggestion extends Omit<Memory, 'id' | 'createdAt'> {
-	sourceConversationId?: string;
-	sourceMessageId?: string;
 }
 
 /** Where earlier releases kept a plaintext copy of every memory in the browser. */
@@ -72,11 +67,35 @@ export class MemoryStore {
 		}
 	}
 
-	/** Saves a memory the user approved in chat. Says why when the server refuses it. */
-	async saveSuggestion(suggestion: MemorySuggestion) {
+	/**
+	 * Saves what the user approved in chat: a new memory, or a new version of a known one (unless they want
+	 * both). Says why when the server refuses.
+	 */
+	async saveSuggestion(
+		{
+			replaces,
+			...suggestion
+		}: MemorySuggestion & {
+			sourceConversationId?: string;
+			sourceMessageId?: string;
+		},
+		{ asNew = false }: { asNew?: boolean } = {}
+	) {
+		const { sourceConversationId, sourceMessageId, ...fields } = suggestion;
+		const request =
+			replaces && !asNew
+				? { method: 'PUT' as const, body: { id: replaces.id, ...fields } }
+				: {
+						method: 'POST' as const,
+						body: {
+							...fields,
+							sourceConversationId: sourceConversationId || undefined,
+							sourceMessageId: sourceMessageId || undefined
+						}
+					};
 		try {
-			const created = await apiJson<Memory>('/api/memories', { method: 'POST', body: suggestion });
-			this.list = [created, ...this.list.filter((memory) => memory.id !== created.id)];
+			const saved = await apiJson<Memory>('/api/memories', request);
+			this.list = [saved, ...this.list.filter((memory) => memory.id !== saved.id)];
 			return true;
 		} catch (error) {
 			this.report('Memory not saved.', error);

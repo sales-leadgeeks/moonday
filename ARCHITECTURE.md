@@ -100,13 +100,15 @@ performs the following logical sequence:
 3. Persist the user message. Any stdin/file/link/media context remains model-only
    and is never copied into that row.
 4. Classify emotional tone using constrained labels.
-5. Retrieve a limited set of relevant, non-sensitive memories.
+5. Retrieve a limited set of relevant, non-sensitive memories, by meaning and by words, with the reason
+   each one came up.
 6. Compile the MOONDAY safety prompt, character style, conversation summary, recent messages, and explicit context.
 7. Route generation through the provider abstraction and stream when requested.
 8. Persist the assistant response and provider metadata.
 9. Generate a title or refresh the conversation summary when appropriate.
 10. Extract review-first memory suggestions only when permitted; supplied
-    transient context is excluded.
+    transient context is excluded. A suggestion may propose to replace a known
+    memory ([ADR 0013](docs/adr/0013-memory-changes-proposed-never-made.md)).
 
 Cancellation is explicit: after the user row exists, it remains; a partial
 assistant response is discarded. A race after the reply has been stored can leave a

@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.4 memory quality.
+4.5 token budget and incremental summaries.
 
 ## Environment notes
 
@@ -184,10 +184,17 @@ first and resumes at **Next**.
     markers they cannot forge; one rule about them comes last in every prompt.
   - The model can only open web addresses the user wrote, so a page cannot make it send data elsewhere.
   - Checked on the prompts and tools. How well a real model resists needs a key.
-- [ ] 4.4 Memory quality: merge, contradictions, decay, recall reasons, corrections
-  - The keyword filter drops any message with "morning", "hello" or "feel" before the model sees it, so
-    "every morning I…" can never be suggested.
+- [x] 4.4 Memory quality: merge, contradictions, decay, recall reasons, corrections (ADR 0013, migration 0017)
+  - A message that changes a known memory leads to a before-and-after; the user updates, keeps both or
+    neither. Near-duplicates are pointed out on the memories page and sorted out there, with an undo.
+  - Each recalled memory says why it came up and can be marked "not relevant here".
+  - Private details are recognized by their form: 80 % of unseen ones refused (from 7 %), no ordinary
+    sentence. Messages worth remembering reach the model in 97 % (from 3 %).
+  - Used memories and suggestions now follow the reply instead of covering it on phones.
 - [ ] 4.5 Hybrid retrieval, token budget, incremental summaries
+  - Done with 4.4: recall by meaning and words together, across both languages. By words alone it finds 47 %
+    of the unseen questions (target 50 %), from none.
+  - Left: token budget for very long conversations, incremental summaries.
 - [ ] 4.6 Goals and open threads
 - [ ] 4.7 Gentle pattern insights
 - [ ] 4.8 Guided reflections
