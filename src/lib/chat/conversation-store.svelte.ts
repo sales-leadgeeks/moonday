@@ -297,7 +297,7 @@ export class ConversationStore {
 		if (!conversation) return;
 		if (this.activeId !== id) this.artifacts = null;
 		this.activeId = id;
-		characterStore.selectCharacter(conversation.characterTone || conversation.activeCharacterId);
+		if (conversation.characterKey) characterStore.selectCharacter(conversation.characterKey);
 	}
 
 	/** Removes a conversation from the screen and opens the next one. */

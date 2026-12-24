@@ -56,6 +56,13 @@
 			consequence: 'The conversations and check-ins behind them stay.'
 		},
 		{
+			kind: 'characters',
+			label: 'Your characters',
+			sections: ['characters'],
+			detail: 'The companions you made yourself.',
+			consequence: 'Conversations with them stay and go on with Friendly MOONDAY.'
+		},
+		{
 			kind: 'profile',
 			label: 'Profile',
 			sections: [],

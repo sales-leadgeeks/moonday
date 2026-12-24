@@ -195,7 +195,8 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		dailyReflections: 1,
 		weeklyReflections: 1,
 		dismissedPatterns: 1,
-		journalEntries: 1
+		journalEntries: 1,
+		characters: 1
 	};
 	const NONE = Object.fromEntries(Object.keys(FULL).map((name) => [name, 0]));
 

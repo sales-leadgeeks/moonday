@@ -1,87 +1,96 @@
+import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
+import { builtinCharacter } from '../../../characters/builtin';
+import type { Character } from '../../../characters/types';
+import type { CharacterInput } from '../../characters/schema';
 import { db } from '../client';
 import { characterProfiles } from '../schema';
-import { eq, desc } from 'drizzle-orm';
 
-export interface CreateCharacterInput {
-	name: string;
-	description?: string;
-	tone?: string;
-	traits?: Record<string, number>;
-	exampleDialogues?: string[];
-	temperature?: number;
-	systemPrompt: string;
-	isDefault?: boolean;
+type Row = typeof characterProfiles.$inferSelect;
+
+const owned = (userId: string, id: string) =>
+	and(eq(characterProfiles.id, id), eq(characterProfiles.userId, userId));
+
+/** The columns a user's own character is kept in. The face it borrows is in `tone`. */
+const toColumns = ({ name, description, look, traits, guide }: CharacterInput) => ({
+	name,
+	description,
+	tone: look,
+	traits,
+	systemPrompt: guide
+});
+
+/** A user's own character the way the browser handles all of them. */
+export const toCharacter = (row: Row): Character => ({
+	id: row.id,
+	isCustom: true,
+	name: row.name,
+	description: row.description ?? '',
+	look: builtinCharacter(row.tone)?.key ?? 'friendly',
+	traits: row.traits as Character['traits'],
+	guide: row.systemPrompt
+});
+
+/** A built-in character, or one of the user's own. */
+export async function getCharacter(userId: string, id: string): Promise<Row | null> {
+	const [row] = await db
+		.select()
+		.from(characterProfiles)
+		.where(
+			and(
+				eq(characterProfiles.id, id),
+				or(isNull(characterProfiles.userId), eq(characterProfiles.userId, userId))
+			)
+		)
+		.limit(1);
+	return row ?? null;
 }
 
-export interface UpdateCharacterInput {
-	name?: string;
-	description?: string;
-	tone?: string;
-	traits?: Record<string, number>;
-	exampleDialogues?: string[];
-	temperature?: number;
-	systemPrompt?: string;
-	isDefault?: boolean;
+/** The user's own characters, the oldest first. */
+export async function listOwnCharacters(userId: string): Promise<Character[]> {
+	const rows = await db
+		.select()
+		.from(characterProfiles)
+		.where(eq(characterProfiles.userId, userId))
+		.orderBy(asc(characterProfiles.createdAt), asc(characterProfiles.id));
+	return rows.map(toCharacter);
 }
 
-export async function createCharacterProfile(input: CreateCharacterInput) {
-	const [result] = await db
+/** Returns `null` when the user has as many as they can have. */
+export async function createCharacter(
+	userId: string,
+	input: CharacterInput,
+	limit: number
+): Promise<Character | null> {
+	const [{ own }] = await db
+		.select({ own: count() })
+		.from(characterProfiles)
+		.where(eq(characterProfiles.userId, userId));
+	if (own >= limit) return null;
+	const [row] = await db
 		.insert(characterProfiles)
-		.values({
-			name: input.name,
-			description: input.description,
-			tone: input.tone,
-			traits: input.traits ?? {},
-			exampleDialogues: input.exampleDialogues ?? [],
-			temperature: input.temperature ?? 0.7,
-			systemPrompt: input.systemPrompt,
-			isDefault: input.isDefault ?? false
-		})
+		.values({ ...toColumns(input), userId })
 		.returning();
-	return result;
+	return toCharacter(row);
 }
 
-export async function getCharacterProfiles() {
-	return db
-		.select()
-		.from(characterProfiles)
-		.orderBy(desc(characterProfiles.isDefault), characterProfiles.name);
-}
-
-export async function getDefaultCharacterProfile() {
-	const [result] = await db
-		.select()
-		.from(characterProfiles)
-		.where(eq(characterProfiles.isDefault, true))
-		.limit(1);
-	return result || null;
-}
-
-export async function getCharacterProfileById(id: string) {
-	const [result] = await db
-		.select()
-		.from(characterProfiles)
-		.where(eq(characterProfiles.id, id))
-		.limit(1);
-	return result || null;
-}
-
-export async function updateCharacterProfile(id: string, input: UpdateCharacterInput) {
-	const [result] = await db
+export async function updateCharacter(
+	userId: string,
+	id: string,
+	input: CharacterInput
+): Promise<Character | null> {
+	const [row] = await db
 		.update(characterProfiles)
-		.set({
-			...input,
-			updatedAt: new Date()
-		})
-		.where(eq(characterProfiles.id, id))
+		.set({ ...toColumns(input), updatedAt: new Date() })
+		.where(owned(userId, id))
 		.returning();
-	return result || null;
+	return row ? toCharacter(row) : null;
 }
 
-export async function deleteCharacterProfile(id: string) {
-	const [result] = await db
+/** Conversations it took part in stay and go on with the default character. */
+export async function deleteCharacter(userId: string, id: string): Promise<boolean> {
+	const deleted = await db
 		.delete(characterProfiles)
-		.where(eq(characterProfiles.id, id))
-		.returning();
-	return result || null;
+		.where(owned(userId, id))
+		.returning({ id: characterProfiles.id });
+	return deleted.length > 0;
 }

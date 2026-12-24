@@ -1,4 +1,6 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
+import { DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
+import { characterKey } from '../../characters/resolve';
 import { db } from '../client';
 import { characterProfiles, conversations, messages } from '../schema';
 
@@ -66,19 +68,26 @@ export async function getConversation(userId: string, id: string): Promise<Conve
 }
 
 /**
- * Most recently active first, with the tone of the character each one was started with. With an ID,
+ * Most recently active first, with the character each one was started with. With an ID,
  * only that conversation.
  */
 export async function listConversations(userId: string, id?: string) {
 	const rows = await db
-		.select({ conversation: conversations, characterTone: characterProfiles.tone })
+		.select({
+			conversation: conversations,
+			character: {
+				id: characterProfiles.id,
+				userId: characterProfiles.userId,
+				tone: characterProfiles.tone
+			}
+		})
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, characterTone }) => ({
+	return rows.map(({ conversation, character }) => ({
 		...conversation,
-		characterTone: characterTone ?? undefined
+		characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY
 	}));
 }
 

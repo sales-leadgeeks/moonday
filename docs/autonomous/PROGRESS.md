@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-4.9 custom characters.
+4.10 Ollama provider and local-only mode.
 
 ## Environment notes
 
@@ -222,7 +222,14 @@ first and resumes at **Next**.
   - Five of them: untangling a feeling, another side of a thought, a hard conversation, three good things,
     letting the day go. No AI service is involved. Every question can be skipped, changed and left.
   - The table for journal entries is complete (kind, day, draft, check-in, conversation); 5.3 builds on it.
-- [ ] 4.9 Custom characters
+- [x] 4.9 Custom characters (ADR 0014, migration 0022)
+  - Fixed on the way: "Mentor" and "Silent Listener" answered as "Friendly" on a database nobody had seeded,
+    and the moon in a conversation moved like "Friendly" whoever was chosen. Built-in characters now have one
+    definition, in code.
+  - Made from scratch or from another one, heard before saving, changed, deleted. Encrypted, in backups, and
+    invisible to other people on the installation.
+  - Their words are fenced in the prompt and the boundaries come after them; with somebody in danger the
+    safety guidance follows even those.
 - [ ] 4.10 Ollama provider and local-only mode
 
 ### Phase 5: Experience

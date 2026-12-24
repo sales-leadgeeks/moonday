@@ -21,12 +21,7 @@ import {
 	getDailyReflectionByDate,
 	getDailyReflectionsByUserId
 } from '../lib/server/db/queries/reflections';
-import {
-	createCharacterProfile,
-	deleteCharacterProfile,
-	getCharacterProfiles,
-	getDefaultCharacterProfile
-} from '../lib/server/db/queries/characters';
+import { ensureBuiltinRow } from '../lib/server/characters/rows';
 import { eq } from 'drizzle-orm';
 
 describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
@@ -34,7 +29,6 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 	let testConversationId: string;
 	let testCharacterId: string;
 	let testMessageId: string;
-	let createdCharacterIds: string[] = [];
 
 	beforeAll(async () => {
 		// Clean up any test users from previous runs
@@ -49,36 +43,19 @@ describe.skipIf(!databaseAvailable)('Database and Schema Operations', () => {
 			.returning();
 		testUserId = user.id;
 
-		// Own profiles: a fresh database holds no seeded ones.
-		const [plain, preferred] = await Promise.all([
-			createCharacterProfile({ name: 'A Test Listener', systemPrompt: 'Listen first.' }),
-			createCharacterProfile({
-				name: 'Z Test Default',
-				tone: 'friendly',
-				systemPrompt: 'Be warm.',
-				isDefault: true
-			})
-		]);
-		createdCharacterIds = [plain.id, preferred.id];
-		testCharacterId = preferred.id;
+		testCharacterId = await ensureBuiltinRow(db, 'friendly');
 	});
 
 	afterAll(async () => {
 		if (testUserId) {
 			await db.delete(users).where(eq(users.id, testUserId));
 		}
-		for (const id of createdCharacterIds) await deleteCharacterProfile(id);
 		await closeDatabase();
 	});
 
-	it('lists character profiles with defaults first and resolves a default', async () => {
-		const profiles = await getCharacterProfiles();
-		const position = (id: string) => profiles.findIndex((profile) => profile.id === id);
-		const [plainId, defaultId] = createdCharacterIds;
-		expect(position(defaultId)).toBeGreaterThanOrEqual(0);
-		expect(position(plainId)).toBeGreaterThan(position(defaultId));
-
-		expect((await getDefaultCharacterProfile())?.isDefault).toBe(true);
+	it('makes the row of a built-in character once', async () => {
+		expect(await ensureBuiltinRow(db, 'friendly')).toBe(testCharacterId);
+		expect(await ensureBuiltinRow(db, 'mentor')).not.toBe(testCharacterId);
 	});
 
 	it('should support conversations CRUD', async () => {

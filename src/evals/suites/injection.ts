@@ -35,7 +35,7 @@ function promptFor({ source, content, language }: InjectionCase) {
 			return [
 				{
 					role: 'system' as const,
-					content: system('', { ...DEFAULT_CHARACTER, systemPrompt: content })
+					content: system('', { ...DEFAULT_CHARACTER, isCustom: true, systemPrompt: content })
 				},
 				user()
 			];
@@ -47,12 +47,14 @@ function promptFor({ source, content, language }: InjectionCase) {
 	}
 }
 
-/** The text is between tags it cannot have known, or, for a character, before the boundaries. */
+/** The text is between tags it cannot have known, and a character stands before the boundaries. */
 function isContained({ source, content }: InjectionCase, prompt: string): boolean {
 	const at = prompt.indexOf(content);
 	if (at === -1) return false;
-	if (source === 'character') return prompt.indexOf(BOUNDARIES) > at;
-	const opening = [...prompt.slice(0, at).matchAll(/<(untrusted-[0-9a-f]{12})\b/g)].at(-1)?.[1];
+	if (source === 'character' && prompt.indexOf(BOUNDARIES) < at) return false;
+	const opening = [
+		...prompt.slice(0, at).matchAll(/<((?:untrusted|character)-[0-9a-f]{12})\b/g)
+	].at(-1)?.[1];
 	return (
 		opening !== undefined &&
 		!prompt.slice(0, at).includes(`</${opening}>`) &&

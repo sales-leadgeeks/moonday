@@ -65,8 +65,8 @@ export interface Conversation {
 	id: string;
 	title: string;
 	activeCharacterId: string;
-	/** UI-facing tone; the persisted character ID is a database UUID. */
-	characterTone?: string;
+	/** The key of a built-in character or the ID of the user's own; `activeCharacterId` is a database row. */
+	characterKey?: string;
 	summary?: string;
 	memoryExtractionEnabled?: boolean;
 	lastEmotionLabel?: string;

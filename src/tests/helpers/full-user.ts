@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from '../../lib/server/db/client';
 import type { AccountRole } from '../../lib/types/account';
 import {
+	characterProfiles,
 	EMBEDDING_DIMENSION,
 	accounts,
 	conversations,
@@ -141,6 +142,14 @@ export async function insertFullUser({
 		emotionalSummary: say('A quiet day'),
 		importantEvents: say('First harvest'),
 		suggestedFocus: say('Rest')
+	});
+	await db.insert(characterProfiles).values({
+		userId,
+		name: say('Old Sailor'),
+		description: say('Speaks like the sea'),
+		tone: 'calm',
+		traits: { warmth: 7, humor: 6, sarcasm: 3, honesty: 8, formality: 2, moralDirectness: 4 },
+		systemPrompt: say('Short sentences, long pauses.')
 	});
 	await db.insert(journalEntries).values({
 		userId,

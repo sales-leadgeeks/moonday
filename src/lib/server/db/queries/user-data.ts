@@ -5,6 +5,7 @@ import { db } from '../client';
 import {
 	accounts,
 	aiProviderLogs,
+	characterProfiles,
 	conversations,
 	dailyReflections,
 	dismissedPatterns,
@@ -29,7 +30,9 @@ export const OWNED_TABLES = {
 	dailyReflections,
 	weeklyReflections,
 	dismissedPatterns,
-	journalEntries
+	journalEntries,
+	/** Built-in characters belong to nobody and are never among them. */
+	characters: characterProfiles
 } as const;
 export type OwnedSection = keyof typeof OWNED_TABLES;
 const OWNED_SECTIONS = Object.keys(OWNED_TABLES) as OwnedSection[];

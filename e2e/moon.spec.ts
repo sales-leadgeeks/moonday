@@ -7,7 +7,7 @@ const conversation = {
 	id: '11111111-1111-4111-8111-111111111111',
 	title: 'A conversation with a title that can wrap naturally',
 	activeCharacterId: 'friendly',
-	characterTone: 'friendly',
+	characterKey: 'friendly',
 	summary: 'We reflected on making room for one manageable next step.',
 	memoryExtractionEnabled: true,
 	createdAt: '2026-07-23T08:00:00.000Z',

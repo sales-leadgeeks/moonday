@@ -25,6 +25,13 @@ import { load as loadSettings } from '../routes/(app)/settings/+page.server';
  */
 const MARK = 'ZEBRAFINCH';
 
+const sailor = {
+	name: 'My own sailor',
+	description: '',
+	look: 'calm',
+	traits: { warmth: 7, humor: 6, sarcasm: 3, honesty: 8, formality: 2, moralDirectness: 4 },
+	guide: 'Short sentences.'
+};
 type Ids = {
 	user: string;
 	conversation: string;
@@ -36,6 +43,7 @@ type Ids = {
 	week: string;
 	pattern: string;
 	entry: string;
+	character: string;
 };
 type Case = {
 	body?: unknown;
@@ -49,6 +57,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 	'POST /api/chat': (theirs, mine) => [
 		// An ID that is not one's own is like one that does not exist: a new conversation starts.
 		{ body: { message: 'Hello', stream: false, conversationId: theirs.conversation }, status: 200 },
+		{ body: { message: 'Hello', stream: false, characterId: theirs.character }, status: 200 },
 		{
 			body: { message: 'x', stream: false, conversationId: theirs.conversation, reroll: true },
 			status: 404
@@ -79,6 +88,8 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ query: `?conversationId=${mine.conversation}&beforeId=${theirs.reply}`, status: 200 }
 	],
 	'POST /api/conversations': (theirs, mine) => [
+		// Somebody else's character is like one that does not exist: the default one answers.
+		{ body: { characterId: theirs.character }, status: 201 },
 		{
 			body: { sourceConversationId: theirs.conversation, sourceMessageId: theirs.reply },
 			status: 404
@@ -115,6 +126,11 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { id: theirs.week, action: 'correct', correction: 'Mine now' }, status: 404 }
 	],
 	'POST /api/journal/weekly/narrative': () => [{ status: 200 }],
+	'GET /api/characters': () => [{ status: 200 }],
+	'POST /api/characters': () => [{ body: sailor, status: 201 }],
+	'PUT /api/characters': (theirs) => [{ body: { ...sailor, id: theirs.character }, status: 404 }],
+	'DELETE /api/characters': (theirs) => [{ body: { id: theirs.character }, status: 404 }],
+	'POST /api/characters/preview': () => [{ body: { ...sailor, message: 'Hello' }, status: 200 }],
 	'GET /api/journal/entries': () => [{ status: 200 }],
 	'POST /api/journal/entries': (theirs) => [
 		{
@@ -225,7 +241,8 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 			day: data.dailyReflections[0].id,
 			week: data.weeklyReflections[0].id,
 			pattern: data.dismissedPatterns[0].id,
-			entry: data.journalEntries[0].id
+			entry: data.journalEntries[0].id,
+			character: data.characters[0].id
 		};
 	}
 	const snapshot = async (userId: string) =>

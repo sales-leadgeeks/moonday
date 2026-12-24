@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { seedSettings } from './helpers/settings-seed';
+import { lastBubble, openNewConversation, send } from './helpers/live-chat';
+
+test('a character is made from another one, heard, chosen, talked to, changed and deleted', async ({
+	page
+}, info) => {
+	await seedSettings(page, { proactiveCheckInsEnabled: false, voiceOutputEnabled: false });
+	const name = `Sailor ${info.workerIndex}${Date.now()}`;
+	const section = page.getByText('Companion Character Profile');
+	/** It is open from the start on a wide screen and closed on a phone. */
+	const openSection = async () => {
+		const create = page.getByRole('link', { name: 'Create a character' });
+		await expect(section).toBeVisible();
+		if (!(await create.isVisible())) await section.click();
+		await expect(create).toBeVisible();
+	};
+	const openSettings = async () => {
+		// The page is server-rendered; its first own request proves that it reacts to clicks.
+		const hydrated = page.waitForResponse('**/api/characters');
+		await page.goto('/settings');
+		await hydrated;
+		await openSection();
+	};
+	await openSettings();
+	await page.getByRole('link', { name: 'Make your own from Calm MOONDAY' }).click();
+
+	const nameField = page.getByLabel('Name');
+	await expect(nameField).toHaveValue('My Calm MOONDAY');
+	await expect(page.getByLabel('Moves like')).toHaveValue('calm');
+	await nameField.fill('');
+	await page.getByRole('button', { name: 'Save and choose' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Give your character a name.');
+	await nameField.fill(name);
+	await page.getByLabel(/^Humor/).fill('9');
+	await page.getByRole('button', { name: 'Try it' }).click();
+	await expect(page.getByText(/I hear you. You wrote: "I had a long day/)).toBeVisible();
+	await page.getByRole('button', { name: 'Save and choose' }).click();
+
+	await expect(page).toHaveURL(/\/settings$/);
+	await openSection();
+	await expect(page.getByRole('button', { name: new RegExp(`${name}.*Selected`) })).toBeVisible();
+
+	await openNewConversation(page);
+	await expect(lastBubble(page)).toContainText(`I'm here as ${name}`);
+	await send(page, 'Ahoy');
+	// The choice survives a reload, although the character is only known once it has loaded.
+	await page.reload();
+	await expect(lastBubble(page)).toContainText('Ahoy');
+
+	await openSettings();
+	await page.getByRole('link', { name: `Edit ${name}` }).click();
+	await expect(page.getByLabel(/^Humor/)).toHaveValue('9');
+	await page.getByLabel('In a sentence').fill('Speaks like the sea');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await openSection();
+	await expect(page.getByText('Speaks like the sea')).toBeVisible();
+	await page.getByRole('button', { name: `Delete ${name}` }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(page.getByRole('link', { name: `Edit ${name}` })).toBeHidden();
+	await expect(page.getByRole('button', { name: /Friendly MOONDAY.*Selected/ })).toBeVisible();
+});

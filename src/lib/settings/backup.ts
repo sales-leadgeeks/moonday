@@ -15,7 +15,8 @@ export const SECTION_LABELS: Record<DataSection, string> = {
 	dailyReflections: 'Daily reflections',
 	weeklyReflections: 'Weekly reflections',
 	dismissedPatterns: 'Dismissed patterns',
-	journalEntries: 'Journal entries'
+	journalEntries: 'Journal entries',
+	characters: 'Your characters'
 };
 
 const COUNTED: Record<DataSection, [one: string, many: string]> = {
@@ -26,7 +27,8 @@ const COUNTED: Record<DataSection, [one: string, many: string]> = {
 	dailyReflections: ['daily reflection', 'daily reflections'],
 	weeklyReflections: ['weekly reflection', 'weekly reflections'],
 	dismissedPatterns: ['dismissed pattern', 'dismissed patterns'],
-	journalEntries: ['journal entry', 'journal entries']
+	journalEntries: ['journal entry', 'journal entries'],
+	characters: ['character', 'characters']
 };
 
 /** For example "1 conversation, 12 messages"; empty when there is nothing to name. */

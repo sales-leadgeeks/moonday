@@ -16,7 +16,7 @@ URL forms:
 - `pglite:memory` is a throwaway in-memory database, handy for one-off runs such as `DATABASE_URL=pglite:memory bun run test`.
 - The path must name a dedicated subdirectory. An empty path (`pglite:`), `.`, the working directory, one of its parent directories, or `/` is refused before anything is written.
 
-Data lives in `.pglite/` (git-ignored). PGlite applies pending migrations automatically when it opens, so a fresh clone needs only `bun install` and `bun run dev`. Set `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out and run `bun run db:migrate` yourself; the opt-out applies to the app runtime (`bun run dev`, the terminal client) and to the `db:seed`, `db:reset` and `db:report` scripts. `bun run db:seed` is optional and creates the initial character profiles.
+Data lives in `.pglite/` (git-ignored). PGlite applies pending migrations automatically when it opens, so a fresh clone needs only `bun install` and `bun run dev`. Set `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out and run `bun run db:migrate` yourself; the opt-out applies to the app runtime (`bun run dev`, the terminal client) and to the `db:seed`, `db:reset` and `db:report` scripts. `bun run db:seed` is optional and makes the rows of the built-in characters ahead of time.
 
 To wipe the local database, stop anything using it and delete the data directory and its lock file:
 
@@ -87,7 +87,7 @@ bun run db:seed
 bun run dev
 ```
 
-`db:seed` is optional but creates the initial character profiles.
+`db:seed` is optional: the rows of the built-in characters are also made when somebody first talks to them.
 
 ### Stop or inspect the database
 

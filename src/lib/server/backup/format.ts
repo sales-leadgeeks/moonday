@@ -12,8 +12,8 @@ import { userPreferencesSchema } from '../../settings/preferences';
  * - 1: first export, which could not be read back in.
  * - 2: complete enough to restore from: communication style, message ratings, memory sources, and which
  *   character and memory setting a conversation has.
- * - 3: how often a memory did not belong, when a goal was done, dismissed patterns, and journal
- *   entries.
+ * - 3: how often a memory did not belong, when a goal was done, dismissed patterns, journal entries,
+ *   and the user's own characters.
  */
 export const BACKUP_VERSION = 3;
 
@@ -141,6 +141,18 @@ export const backupSchema = z.object({
 			updatedAt: time
 		})
 	),
+	characters: unique(
+		z.object({
+			id,
+			name: text,
+			description: optionalText,
+			look: z.string().max(100).nullable(),
+			traits: z.record(z.string().max(50), z.number().min(0).max(10)),
+			guide: text,
+			createdAt: time,
+			updatedAt: time
+		})
+	),
 	conversations: unique(conversationSchema).refine((conversations) => {
 		const ids = conversations.flatMap(({ messages }) => messages.map((message) => message.id));
 		return new Set(ids).size === ids.length;
@@ -214,7 +226,8 @@ function fromVersion2(file: Json): Json {
 		app: { name: 'MOONDAY', schemaVersion: 3 },
 		memories: withDefaults(file.memories, { notRelevantCount: 0, completedAt: null }),
 		dismissedPatterns: [],
-		journalEntries: []
+		journalEntries: [],
+		characters: []
 	};
 }
 

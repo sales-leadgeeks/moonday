@@ -46,7 +46,7 @@
 
 	// Live moons take their persona from the active conversation (cleared on leave).
 	$effect(() => {
-		uiStore.setPersonaId(activeConv?.activeCharacterId ?? null);
+		uiStore.setPersonaId(characterStore.find(activeConv?.characterKey)?.look ?? null);
 	});
 	onDestroy(() => uiStore.setPersonaId(null));
 	let messages = $derived(chatStore.activeMessages);

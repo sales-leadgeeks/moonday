@@ -71,6 +71,18 @@ function fixture(): UserBackup {
 				updatedAt: '2026-10-01T22:00:00.000Z'
 			}
 		],
+		characters: [
+			{
+				id: 'ffffffff-ffff-4fff-8fff-fffffffffff9',
+				name: 'Old Sailor',
+				description: 'Speaks like the sea',
+				look: 'calm',
+				traits: { warmth: 7 },
+				guide: 'Short sentences.',
+				createdAt: '2026-10-02T08:00:00.000Z',
+				updatedAt: '2026-10-02T08:00:00.000Z'
+			}
+		],
 		journalEntries: [
 			{
 				id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee9',
@@ -239,6 +251,8 @@ describe('renderExportMarkdown', () => {
 			'### 2026-10-01',
 			'## Weekly reflections (1)',
 			'### Week of 2026-09-28',
+			'## Characters (1)',
+			'### Old Sailor',
 			'## Journal entries (1)',
 			'### Let the day go (2026-10-02)',
 			'## Dismissed patterns (1)',

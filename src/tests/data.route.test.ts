@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { count, eq, getTableColumns, getTableName, is } from 'drizzle-orm';
+import { count, eq, getTableColumns, getTableName, is, isNotNull } from 'drizzle-orm';
 import { PgTable, type PgColumn } from 'drizzle-orm/pg-core';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
@@ -14,14 +14,16 @@ import { DELETE, GET } from '../routes/api/data/+server';
 const tables = (Object.values(schema) as unknown[]).filter((entry): entry is PgTable =>
 	is(entry, PgTable)
 );
-/** Not about a user: the characters that come with the application. */
-const SHARED = new Set(['character_profiles']);
-
 async function rowCounts(): Promise<Record<string, number>> {
 	const counts: Record<string, number> = {};
 	for (const table of tables) {
-		const [row] = await db.select({ count: count() }).from(table);
-		if (!SHARED.has(getTableName(table))) counts[getTableName(table)] = row.count;
+		const query = db.select({ count: count() }).from(table);
+		// The characters that come with the application are not about a user.
+		const isShared = table === schema.characterProfiles;
+		const [row] = await (isShared
+			? query.where(isNotNull(schema.characterProfiles.userId))
+			: query);
+		counts[getTableName(table)] = row.count;
 	}
 	return counts;
 }
@@ -102,6 +104,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 		['moodLogs', ['mood_logs']],
 		['reflections', ['daily_reflections', 'weekly_reflections', 'dismissed_patterns']],
 		['journalEntries', ['journal_entries']],
+		['characters', ['character_profiles']],
 		['profile', ['user_profiles']]
 	])('deletes only %s when asked to', async (kind, emptied) => {
 		const before = await rowCounts();
@@ -140,7 +143,7 @@ describe.skipIf(!databaseAvailable)('/api/data', () => {
 
 		await remove({ kinds: [...DELETABLE] });
 		const empty = (await (await GET(await event('GET'))).json()) as PrivacyReport;
-		expect(Object.values(empty.stored)).toEqual(Array(8).fill({ count: 0, since: null }));
+		expect(Object.values(empty.stored)).toEqual(Array(9).fill({ count: 0, since: null }));
 		expect(empty.hasProfile).toBe(false);
 	});
 

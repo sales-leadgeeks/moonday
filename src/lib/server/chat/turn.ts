@@ -13,7 +13,7 @@ import {
 import { classifyChatTurnError } from './errors';
 import type { ChatTurnEvent } from './events';
 import { isAutomaticConversationTitle, isChatTurnCancelled, throwIfCancelled } from './lifecycle';
-import { getCharacterProfile } from './profiles';
+import { resolveCharacter } from '../characters/resolve';
 import { runPreparedTurn, type PreparedTurn } from './reply';
 import { suppliedContext } from '../prompts/untrusted';
 import { evaluateTurnSafety, withSafetyGuidance } from './safety';
@@ -62,7 +62,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const { features } = getConfig();
 	throwIfCancelled(signal);
 	const userId = options.userId ?? (await localOwner()).id;
-	const character = await getCharacterProfile(options.characterId);
+	const character = await resolveCharacter(userId, options.characterId);
 	const conversation = await findOrStartConversation(userId, options.conversationId, character);
 
 	const { message: userMessage, emotion } = await recordUserMessage(

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, isNull } from 'drizzle-orm';
 import { DATA_SECTIONS, type RestoreMode, type RestoreReport } from '../../../types/backup';
 import { orderedTimes, type UserBackup } from '../../backup/format';
 import { db } from '../client';
@@ -98,7 +98,7 @@ class Restore {
 		await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
 		const removed = mode === 'replace' ? await deleteSections(tx, userId) : null;
 
-		const conversationIds = await this.conversations();
+		const conversationIds = await this.conversations(await this.characters());
 		const messageIds = await this.messages(conversationIds);
 		await this.memories(conversationIds, messageIds);
 		const moodIds = await this.owned('moodLogs', backup.moodLogs, (log) => ({
@@ -175,16 +175,28 @@ class Restore {
 		return ids;
 	}
 
-	private async conversations(): Promise<IdPlan> {
-		const characters = await this.tx
+	private async characters(): Promise<IdPlan> {
+		return this.owned('characters', this.backup.characters, ({ look, guide, ...character }) => ({
+			...character,
+			tone: look,
+			systemPrompt: guide,
+			...dates(character)
+		}));
+	}
+
+	private async conversations(characterIds: IdPlan): Promise<IdPlan> {
+		const builtin = await this.tx
 			.select({ id: characterProfiles.id, tone: characterProfiles.tone })
-			.from(characterProfiles);
-		// The same character may have another ID on this installation.
+			.from(characterProfiles)
+			.where(isNull(characterProfiles.userId));
+		// The user's own come with the backup. A built-in one may have another ID on this installation.
 		const findCharacter = (id: string | null, tone: string | null) =>
+			characterIds.of(id) ??
 			(
-				characters.find((character) => character.id === id) ??
-				characters.find((character) => tone !== null && character.tone === tone)
-			)?.id ?? null;
+				builtin.find((character) => character.id === id) ??
+				builtin.find((character) => tone !== null && character.tone === tone)
+			)?.id ??
+			null;
 
 		return this.owned('conversations', this.backup.conversations, (conversation) => ({
 			title: conversation.title,

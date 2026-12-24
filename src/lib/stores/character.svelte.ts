@@ -1,103 +1,73 @@
 import { browser } from '$app/environment';
+import { apiJson, apiSend } from '$lib/api/client';
+import { BUILTIN_LIST, DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
+import type { Character } from '$lib/characters/types';
 
-export interface CharacterProfile {
-	id: string;
-	name: string;
-	description: string;
-	tone: string;
-	humorLevel: number; // 1-5
-	sarcasmLevel: number; // 1-5
-	emotionalWarmth: number; // 1-5
-	moralDirectness: number; // 1-5
-	avatarState: 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'concerned' | 'sleepy';
-}
+const ACTIVE_KEY = 'moonday_active_character_id';
 
-export const CHARACTERS: CharacterProfile[] = [
-	{
-		id: 'friendly',
-		name: 'Friendly MOONDAY',
-		description: 'Warm, reflective, gently witty, practical, and highly empathetic.',
-		tone: 'warm & empathetic',
-		humorLevel: 3,
-		sarcasmLevel: 1,
-		emotionalWarmth: 5,
-		moralDirectness: 3,
-		avatarState: 'happy'
-	},
-	{
-		id: 'calm',
-		name: 'Calm MOONDAY',
-		description: 'Serene, slow-paced, grounding, and peaceful. Perfect for unwinding.',
-		tone: 'peaceful & meditative',
-		humorLevel: 1,
-		sarcasmLevel: 1,
-		emotionalWarmth: 4,
-		moralDirectness: 2,
-		avatarState: 'idle'
-	},
-	{
-		id: 'sarcastic',
-		name: 'Sarcastic MOONDAY',
-		description:
-			'Brutally honest, highly analytical, sharp-tongued, and roasts user flaws without corporate sugarcoating. Never mean just to be toxic, but communicates brutal truth with wit and Gen Z sarcasm.',
-		tone: 'brutally honest & sarcastic',
-		humorLevel: 4,
-		sarcasmLevel: 5,
-		emotionalWarmth: 3,
-		moralDirectness: 3,
-		avatarState: 'sleepy'
-	},
-	{
-		id: 'mentor',
-		name: 'Mentor MOONDAY',
-		description: 'Focused on growth, asking tough but constructive questions to guide you.',
-		tone: 'encouraging & analytical',
-		humorLevel: 2,
-		sarcasmLevel: 1,
-		emotionalWarmth: 4,
-		moralDirectness: 5,
-		avatarState: 'concerned'
-	},
-	{
-		id: 'silent_listener',
-		name: 'Silent Listener MOONDAY',
-		description: 'A quiet, non-judgmental space to vent. Very short and supportive feedback.',
-		tone: 'passive & supportive',
-		humorLevel: 1,
-		sarcasmLevel: 0,
-		emotionalWarmth: 4,
-		moralDirectness: 1,
-		avatarState: 'idle'
-	}
-];
+/** What the user decides about a character; the server gives it an ID. */
+export type CharacterDraft = Omit<Character, 'id' | 'isCustom' | 'mood'>;
 
+/** The characters to talk to: the built-in ones, which are always there, and the user's own. */
 export class CharacterStore {
-	list = $state(CHARACTERS);
-	activeId = $state<string>('friendly');
+	own = $state<Character[]>([]);
+	/** The key of a built-in character or the ID of the user's own. */
+	activeId = $state<string>(DEFAULT_CHARACTER_KEY);
+	private loading: Promise<void> | null = null;
+	private isLoaded = false;
+
+	list = $derived<Character[]>([...BUILTIN_LIST, ...this.own]);
+	activeCharacter = $derived<Character>(
+		this.list.find(({ id }) => id === this.activeId) ?? BUILTIN_LIST[0]
+	);
 
 	constructor() {
-		if (browser) {
-			const saved = localStorage.getItem('moonday_active_character_id');
-			if (saved && CHARACTERS.some((c) => c.id === saved)) {
-				this.activeId = saved;
-			}
-
-			$effect.root(() => {
-				$effect(() => {
-					localStorage.setItem('moonday_active_character_id', this.activeId);
-				});
-			});
-		}
+		if (!browser) return;
+		// One of the user's own may not be known yet; `load` checks it.
+		this.activeId = localStorage.getItem(ACTIVE_KEY) ?? DEFAULT_CHARACTER_KEY;
+		$effect.root(() => {
+			$effect(() => localStorage.setItem(ACTIVE_KEY, this.activeId));
+		});
 	}
 
-	get activeCharacter(): CharacterProfile {
-		return this.list.find((c) => c.id === this.activeId) || this.list[0];
+	find(id: string | null | undefined): Character | undefined {
+		return this.list.find((character) => character.id === id);
+	}
+
+	/** Loads the user's own characters. Without them the built-in ones are still there. */
+	load(): Promise<void> {
+		this.loading ??= apiJson<Character[]>('/api/characters')
+			.then((own) => {
+				this.own = own;
+				this.isLoaded = true;
+				if (!this.find(this.activeId)) this.activeId = DEFAULT_CHARACTER_KEY;
+			})
+			.catch(() => {
+				this.loading = null;
+			});
+		return this.loading;
 	}
 
 	selectCharacter(id: string) {
-		if (this.list.some((c) => c.id === id)) {
-			this.activeId = id;
-		}
+		// Until the user's own characters are here, an unknown one may be theirs; `load` checks it.
+		if (this.find(id) || !this.isLoaded) this.activeId = id;
+	}
+
+	async save(draft: CharacterDraft, id?: string): Promise<Character> {
+		const saved = await apiJson<Character>('/api/characters', {
+			method: id ? 'PUT' : 'POST',
+			body: id ? { id, ...draft } : draft
+		});
+		this.own = id
+			? this.own.map((character) => (character.id === id ? saved : character))
+			: [...this.own, saved];
+		return saved;
+	}
+
+	async remove(id: string): Promise<void> {
+		await apiSend('/api/characters', { method: 'DELETE', body: { id } });
+		this.own = this.own.filter((character) => character.id !== id);
+		if (this.activeId === id) this.activeId = DEFAULT_CHARACTER_KEY;
 	}
 }
 

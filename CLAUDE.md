@@ -145,6 +145,8 @@ Each of these is small and single-purpose; the directory names are broader than 
 - `conversations/summary.ts` (incremental recap) with `window.ts` (token budget): every message is in the recap
   or goes along word for word, never neither. `continuity/daily.ts`, `journal/weekly.ts`
 - `background.ts` — work after the answer; `closeDatabase()` waits for it
+- `characters/` — `resolve.ts` turns a key or an ID into a character. Built-in ones are defined only in
+  `src/lib/characters/builtin.ts`; a user's own are rows with their `user_id` (ADR 0014)
 - `insights/` — `patterns.ts` compares days without an AI service and says nothing that luck could explain;
   `load.ts`. The wording is in the client (`src/lib/journal/pattern-words.ts`)
 - `emotion/classify.ts` — emotion label and mood score for a message

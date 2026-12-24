@@ -7,7 +7,8 @@ export const DATA_SECTIONS = [
 	'dailyReflections',
 	'weeklyReflections',
 	'dismissedPatterns',
-	'journalEntries'
+	'journalEntries',
+	'characters'
 ] as const;
 export type DataSection = (typeof DATA_SECTIONS)[number];
 

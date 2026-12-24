@@ -45,7 +45,7 @@ const fixedConversations = [
 		id: 'conv-1',
 		title: 'Reflections on building MOONDAY',
 		activeCharacterId: 'friendly',
-		characterTone: 'friendly',
+		characterKey: 'friendly',
 		summary: 'Building a personal AI companion with animated UI and voice features.',
 		memoryExtractionEnabled: true,
 		lastEmotionLabel: 'motivated',

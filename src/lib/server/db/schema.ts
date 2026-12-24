@@ -104,19 +104,29 @@ export const userProfiles = pgTable('user_profiles', {
 	preferences: jsonb('preferences').$type<UserPreferences>().notNull().default({})
 });
 
-export const characterProfiles = pgTable('character_profiles', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	name: text('name').notNull(),
-	description: text('description'),
-	tone: text('tone'),
-	traits: jsonb('traits').$type<Record<string, number>>().notNull().default({}),
-	exampleDialogues: jsonb('example_dialogues').$type<string[]>().default([]),
-	temperature: real('temperature').default(0.7).notNull(),
-	systemPrompt: text('system_prompt').notNull(),
-	isDefault: boolean('is_default').default(false).notNull(),
-	createdAt: timestamp('created_at').defaultNow().notNull(),
-	updatedAt: timestamp('updated_at').defaultNow().notNull()
-});
+/**
+ * Characters. Without `userId` it is a built-in one, whose content is in `characters/builtin.ts`. With one it
+ * is what a user made for themselves, so its words are encrypted.
+ */
+export const characterProfiles = pgTable(
+	'character_profiles',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+		name: encryptedText('name').notNull(),
+		description: encryptedText('description'),
+		/** The key of a built-in character: itself, or the one whose face this one borrows. */
+		tone: text('tone'),
+		traits: jsonb('traits').$type<Record<string, number>>().notNull().default({}),
+		exampleDialogues: jsonb('example_dialogues').$type<string[]>().default([]),
+		temperature: real('temperature').default(0.7).notNull(),
+		systemPrompt: encryptedText('system_prompt').notNull(),
+		isDefault: boolean('is_default').default(false).notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(table) => [index('character_profiles_user_idx').on(table.userId)]
+);
 
 export const conversations = pgTable(
 	'conversations',

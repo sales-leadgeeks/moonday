@@ -161,6 +161,21 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 		.where(eq(dismissedPatterns.userId, userId))
 		.orderBy(asc(dismissedPatterns.createdAt), asc(dismissedPatterns.id));
 
+	const characterRows = await tx
+		.select({
+			id: characterProfiles.id,
+			name: raw(characterProfiles.name),
+			description: raw(characterProfiles.description),
+			look: characterProfiles.tone,
+			traits: characterProfiles.traits,
+			guide: raw(characterProfiles.systemPrompt),
+			createdAt: characterProfiles.createdAt,
+			updatedAt: characterProfiles.updatedAt
+		})
+		.from(characterProfiles)
+		.where(eq(characterProfiles.userId, userId))
+		.orderBy(asc(characterProfiles.createdAt), asc(characterProfiles.id));
+
 	const entryRows = await tx
 		.select({
 			id: journalEntries.id,
@@ -295,6 +310,14 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			kind: row.kind as UserBackup['journalEntries'][number]['kind'],
 			title: openOrNull(row.title),
 			content: open(row.content),
+			createdAt: iso(row.createdAt),
+			updatedAt: iso(row.updatedAt)
+		})),
+		characters: characterRows.map((row) => ({
+			...row,
+			name: open(row.name),
+			description: openOrNull(row.description),
+			guide: open(row.guide),
 			createdAt: iso(row.createdAt),
 			updatedAt: iso(row.updatedAt)
 		})),

@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { followOtherTabs } from '$lib/tabs';
+	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import {
 		readNotificationPermission,
@@ -18,6 +19,7 @@
 	let notificationsSupported = $state(false);
 
 	onMount(followOtherTabs);
+	onMount(() => void characterStore.load());
 
 	onMount(() => {
 		notificationsSupported = typeof Notification !== 'undefined';

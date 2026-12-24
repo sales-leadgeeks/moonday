@@ -207,7 +207,7 @@
 	const targets = $derived(
 		isLive
 			? computeTargets(activity, label, confidence, {
-					persona: uiStore.personaId ?? characterStore.activeCharacter.id,
+					persona: uiStore.personaId ?? characterStore.activeCharacter.look,
 					breathing: breathingLive,
 					gentle: uiStore.gentle
 				})

@@ -178,6 +178,15 @@ export function renderExportMarkdown(data: UserBackup): string {
 		lines.push('');
 	}
 
+	section('Characters', data.characters.length);
+	for (const character of sortBy(data.characters, (c) => c.createdAt)) {
+		lines.push(`### ${text(character.name)}`, '');
+		if (!isEmpty(character.description)) lines.push(...quoted(character.description), '');
+		const traits = Object.entries(character.traits).map(([key, value]) => `${key} ${value}`);
+		if (traits.length > 0) lines.push(`- Traits: ${text(traits.join(', '))}`, '');
+		if (!isEmpty(character.guide)) lines.push(...quoted(character.guide), '');
+	}
+
 	section('Journal entries', data.journalEntries.length);
 	for (const entry of sortBy(data.journalEntries, (e) => `${e.day} ${e.createdAt}`)) {
 		lines.push(`### ${text(entry.title ?? entry.kind)} (${text(entry.day)})`, '');

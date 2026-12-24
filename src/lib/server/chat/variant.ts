@@ -19,7 +19,7 @@ import {
 } from './context';
 import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
-import { getCharacterProfile } from './profiles';
+import { resolveCharacter } from '../characters/resolve';
 import type { PreparedTurn } from './reply';
 import type { ChatRequest } from './request';
 import { evaluateTurnSafety, withSafetyGuidance } from './safety';
@@ -133,7 +133,7 @@ export async function prepareVariantTurn(
 	const { editId, reroll, images, videos, urlContext, coViewerMode } = request;
 	const { features } = getConfig();
 	throwIfCancelled(signal);
-	const character = await getCharacterProfile(request.characterId);
+	const character = await resolveCharacter(userId, request.characterId);
 	const conversation = await findOrStartConversation(userId, request.conversationId, character);
 	throwIfCancelled(signal);
 

@@ -91,7 +91,7 @@ bun run dev
 
 The example selects an embedded PGlite database, so no Docker or separate database server is needed.
 
-PGlite applies pending migrations automatically when it opens. `bun run db:seed` is optional and creates the initial character profiles; run it while the dev server is stopped, because only one process can open a PGlite data directory at a time.
+PGlite applies pending migrations automatically when it opens. `bun run db:seed` is optional and makes the rows of the built-in characters ahead of time; run it while the dev server is stopped, because only one process can open a PGlite data directory at a time.
 
 The checked-in default route is Groq with `openai/gpt-oss-20b`. Override
 `DEFAULT_AI_PROVIDER` and `DEFAULT_AI_MODEL` together when selecting another

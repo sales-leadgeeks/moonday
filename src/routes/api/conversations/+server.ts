@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { notFound, userRoute } from '$lib/server/http';
-import { getCharacterProfile } from '$lib/server/chat/profiles';
+import { resolveCharacter } from '$lib/server/characters/resolve';
 import { hydrateAssistantEmotions } from '$lib/server/conversations/emotion';
 import {
 	branchConversation,
@@ -96,11 +96,11 @@ export const POST = userRoute(
 			);
 		}
 
-		const character = await getCharacterProfile(characterId);
+		const character = await resolveCharacter(user.id, characterId);
 		const { conversation, greeting } = await startConversation(user.id, character);
 		return json(
 			{
-				conversation: { ...conversation, characterTone: character.tone ?? undefined },
+				conversation: { ...conversation, characterKey: character.key },
 				messages: [greeting]
 			},
 			{ status: 201 }

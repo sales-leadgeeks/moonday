@@ -2,18 +2,12 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest
 import { databaseAvailable } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { closeDatabase, db } from '../lib/server/db/client';
-import {
-	conversations,
-	messages,
-	memories,
-	memoryEmbeddings,
-	characterProfiles
-} from '../lib/server/db/schema';
+import { conversations, messages, memories, memoryEmbeddings } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { createMemoryWithEmbedding } from './helpers/memories';
 import { POST as chatPOST } from '../routes/api/chat/+server';
 import { aiRouter } from '../lib/server/ai/router';
-import { getDefaultCharacterProfile } from '../lib/server/db/queries/characters';
+import { ensureBuiltinRow } from '../lib/server/characters/rows';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 
 function createMockEvent(request: Request): RequestEvent<Record<string, string>, '/api/chat'> {
@@ -41,16 +35,7 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 	let testCharacterId: string;
 
 	beforeAll(async () => {
-		// Clean up or find default character
-		const defaultChar = await getDefaultCharacterProfile();
-		if (defaultChar) {
-			testCharacterId = defaultChar.id;
-		} else {
-			const profiles = await db.select().from(characterProfiles).limit(1);
-			if (profiles.length > 0) {
-				testCharacterId = profiles[0].id;
-			}
-		}
+		testCharacterId = await ensureBuiltinRow(db, 'friendly');
 
 		// Chat routes resolve the single local user, so the fixture must use that
 		// same owner now that conversation lookups are user-scoped.
