@@ -50,7 +50,11 @@ export default defineConfig({
 		// CI passes its Postgres URL through the environment. With reuseExistingServer, a dev
 		// server already running on the port is reused with whatever database it opened.
 		reuseExistingServer: !process.env.CI,
-		env: { DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e' },
+		env: {
+			DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e',
+			// Scripted replies: specs that reach the real chat path need no key and no network.
+			MOONDAY_FAKE_AI: '1'
+		},
 		timeout: 120000
 	}
 });
