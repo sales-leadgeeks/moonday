@@ -13,6 +13,7 @@ import {
 	users,
 	weeklyReflections
 } from '../schema';
+import { DEFAULT_DISPLAY_NAME } from './users';
 import { sanitizePreferences } from '../../../settings/preferences';
 import {
 	BACKUP_VERSION,
@@ -206,11 +207,13 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 		});
 	}
 
+	const displayName = profile ? '' : open(user?.displayName ?? '');
 	return {
 		exportedAt: iso(now),
 		app: { name: 'MOONDAY', schemaVersion: BACKUP_VERSION },
 		profile: {
-			name: open(profile?.name ?? user?.displayName ?? ''),
+			// The stand-in for "has not said yet" would come back as a name after a restore.
+			name: profile ? open(profile.name) : displayName === DEFAULT_DISPLAY_NAME ? '' : displayName,
 			bio: openOrNull(profile?.bio ?? null),
 			occupation: openOrNull(profile?.occupation ?? null),
 			communicationStyle: profile?.communicationStyle ?? {},

@@ -96,7 +96,7 @@
 		} catch (reason) {
 			error = describeError(
 				reason,
-				'MOONDAY could not be reached. Check that it is running, then preview again to see where things stand.'
+				'MOONDAY did not answer. Check that it is running, then preview again to see where things stand.'
 			);
 		} finally {
 			busy = null;

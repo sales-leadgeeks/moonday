@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { describeError } from '$lib/api/client';
 	import { onMount } from 'svelte';
-	import { followOtherTabs, signIn } from '$lib/auth/session';
+	import { signIn } from '$lib/auth/session';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
+	import { followOtherTabs } from '$lib/tabs';
 
 	let { data } = $props();
 	onMount(followOtherTabs);

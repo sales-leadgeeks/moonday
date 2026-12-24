@@ -2,6 +2,7 @@ import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
 import { apiJson, apiSend, describeError } from '$lib/api/client';
 import { deleteStoredData } from '$lib/settings/privacy';
+import { reloadOtherTabs } from '$lib/tabs';
 import type { MemoryType } from '$lib/types/memory';
 import { uiStore } from './ui.svelte';
 
@@ -120,6 +121,7 @@ export class MemoryStore {
 		try {
 			await deleteStoredData(['memories']);
 			this.list = [];
+			reloadOtherTabs();
 			return true;
 		} catch (error) {
 			this.report('Memories not cleared.', error);

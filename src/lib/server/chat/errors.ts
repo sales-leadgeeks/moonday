@@ -26,11 +26,18 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 			detail: 'The database query failed.'
 		};
 	}
-	if (e?.code === 'DECRYPTION_FAILED') {
+	if (e?.code === 'ENCRYPTION_KEY_INVALID') {
 		return {
-			code: 'DECRYPTION_FAILED',
+			code: e.code,
 			message:
-				'Some saved data cannot be read with the current encryption key. Nothing was changed.'
+				'Your saved data cannot be read with the current encryption key. Nothing was changed.'
+		};
+	}
+	if (e?.code === 'CONVERSATION_CHANGED') {
+		return {
+			code: e.code,
+			message:
+				'This conversation was deleted or replaced while MOONDAY was answering, so the reply was not saved.'
 		};
 	}
 	const detail = safeErrorMessage(error);
@@ -180,6 +187,8 @@ export function httpStatusForChatTurnError(code: string): number {
 		case 'CAPABILITY_DISABLED':
 		case 'CAPABILITY_REQUEST_INVALID':
 			return 403;
+		case 'CONVERSATION_CHANGED':
+			return 409;
 		case 'CONTEXT_TOO_LARGE':
 			return 413;
 		case 'AI_PROVIDER_RATE_LIMIT':

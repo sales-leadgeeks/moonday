@@ -4,18 +4,35 @@
 
 	let { services } = $props<{ services: ExternalServices }>();
 
-	const ai = $derived(services.ai.length ? listOf(services.ai, 'or') : null);
+	const NO_AI = 'Nobody: no AI service is set up';
+	const NO_VISION = 'Nobody: no service that can look at them is set up';
+	const named = (services: string[], nobody: string) =>
+		services.length ? listOf(services, 'and') : nobody;
+
 	const flows = $derived([
 		{
 			what: 'When you send a message',
-			to: ai ?? 'Nobody: no AI service is set up',
+			to: named(services.ai, NO_AI),
 			detail:
-				'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. The same service names the mood of a message, suggests memories and titles, and writes your reflections.'
+				services.ai.length > 1
+					? 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. These services share the work: one writes the reply, another may name the mood of your message, suggest memories and titles, or step in when the first does not answer.'
+					: 'Your message, up to the last 12 messages of that conversation with a short recap of what came before, your profile, and the approved memories that fit. Memories marked as sensitive are left out. Your message is also used to name its mood and to suggest memories and a title.'
 		},
 		{
-			what: 'When you attach a photo, video or recording',
-			to: ai ?? 'Nobody: no AI service is set up',
-			detail: 'The file goes along with that one message.'
+			what: 'When a reflection is written',
+			to: named(services.ai, NO_AI),
+			detail:
+				'For a day: its check-ins with your notes, and its messages. For a week: only numbers, such as your average mood per day and the feelings that came up most.'
+		},
+		{
+			what: 'When you attach a photo',
+			to: named(services.images, NO_VISION),
+			detail: 'The photo, along with that one message.'
+		},
+		{
+			what: 'When you attach a video',
+			to: named(services.videos, NO_VISION),
+			detail: 'The video, along with that one message.'
 		},
 		{
 			what: 'When you dictate',
@@ -25,12 +42,16 @@
 				: 'Depending on the browser, its maker may process the recording online.'
 		},
 		{
-			what: 'When you search the web',
-			to: services.webSearch.length
-				? listOf(services.webSearch, 'or')
-				: 'No search service is set up',
+			what: 'When you turn on web research',
+			to: named(services.webSearch, 'No search service is set up'),
 			detail:
-				'Your search words. Pages that are read, and links you preview, see this server’s address.'
+				'Search words. The AI service picks them from what you wrote, or searches the web itself. Pages that are read, and links you preview, see this server’s address.'
+		},
+		{
+			what: 'When a reply is read aloud',
+			to: 'Nobody in English, if Kokoro runs here',
+			detail:
+				'Otherwise, and in other languages, your browser speaks. Some browsers fetch their voices online and send the text for that.'
 		}
 	]);
 </script>
@@ -47,6 +68,6 @@
 	{/each}
 </dl>
 <p class="text-xs text-slate-gray">
-	These services have their own rules about what they keep. Recalling memories, reading replies
-	aloud with Kokoro and working out your trends happen on this machine.
+	These services have their own rules about what they keep. Recalling memories and working out your
+	trends happen on this machine.
 </p>

@@ -50,8 +50,7 @@ export class ConversationStore {
 		if (!browser) return;
 		this.sync = createConversationSync({
 			changed: (id) => void this.refreshConversation(id),
-			deleted: (id) => this.forgetConversation(id),
-			reset: () => void this.reload()
+			deleted: (id) => this.forgetConversation(id)
 		});
 		void this.reload();
 	}
@@ -83,11 +82,6 @@ export class ConversationStore {
 		this.error = message;
 	}
 
-	/** Tells other tabs that everything may have changed, for example after a restore. */
-	announceReset() {
-		this.sync?.announceReset();
-	}
-
 	async reload() {
 		this.isLoading = true;
 		this.loadFailed = false;
@@ -99,6 +93,12 @@ export class ConversationStore {
 				hasOlderMessages?: Record<string, boolean>;
 			}>('/api/conversations');
 			if (data.conversations.length === 0) {
+				// Whatever is on screen no longer exists.
+				this.conversations = [];
+				this.messages = {};
+				this.hasOlderMessages = {};
+				this.activeId = null;
+				this.artifacts = null;
 				await this.createNewConversation();
 				return;
 			}

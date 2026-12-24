@@ -86,8 +86,13 @@
 			await ondeleted();
 			status = { text: `${label} deleted.`, failed: false };
 		} catch (error) {
+			// The request may have arrived even if the answer did not.
+			await ondeleted().catch(() => {});
 			status = {
-				text: describeError(error, 'Nothing was deleted. Is MOONDAY running?'),
+				text: describeError(
+					error,
+					'MOONDAY did not answer, so this may or may not have worked. What is still there is shown above.'
+				),
 				failed: true
 			};
 		} finally {

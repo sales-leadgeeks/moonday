@@ -9,17 +9,24 @@ import { getRuntimeEnvironment } from './config/runtime';
 export function describeExternalServices(): ExternalServices {
 	const { ai } = getConfig();
 	const environment = getRuntimeEnvironment();
-	const names = (Object.keys(PROVIDER_CATALOG) as AIProviderName[])
+	const configured = (Object.keys(PROVIDER_CATALOG) as AIProviderName[])
 		// Scripted replies answer for every provider without contacting any.
 		.filter((name) => !ai.fake && aiRouter.isProviderAvailable(name))
 		.sort((a, b) => Number(b === ai.defaultProvider) - Number(a === ai.defaultProvider));
+	const labels = (names: AIProviderName[]) =>
+		configured
+			.filter((name) => names.includes(name))
+			.map((name) => PROVIDER_CATALOG[name].displayName);
 	return {
-		ai: names.map((name) => PROVIDER_CATALOG[name].displayName),
+		ai: labels(configured),
+		// The same rules as `assertMediaSupported`.
+		images: labels(['claude', 'kiwi']),
+		videos: labels(['kiwi']),
 		webSearch: [
 			environment.SEARXNG_BASE_URL && 'SearXNG',
 			environment.TAVILY_API_KEY && 'Tavily',
 			environment.BRAVE_SEARCH_API_KEY && 'Brave Search'
 		].filter((name): name is string => Boolean(name)),
-		transcription: !ai.fake && ai.providers.groq.apiKey ? PROVIDER_CATALOG.groq.displayName : null
+		transcription: configured.includes('groq') ? PROVIDER_CATALOG.groq.displayName : null
 	};
 }

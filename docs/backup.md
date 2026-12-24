@@ -6,7 +6,7 @@ and the check-in preferences. Appearance, voice and AI settings belong to the br
 
 ## Make one
 
-**Settings → Your data**
+The **Privacy** page, also linked from Settings and from the side bar.
 
 | Download         | Can be restored | Who can read it                 |
 | ---------------- | --------------- | ------------------------------- |
@@ -25,10 +25,11 @@ curl -OJ "http://localhost:3000/api/export?format=json"
 
 ## Restore one
 
-Choose the file under **Settings → Your data**, then one of:
+Choose the file on the **Privacy** page, then one of:
 
 - **Add what is missing.** Nothing you have now changes. An item that is already there is kept as it is,
-  and so is your own reflection for a day or week that the backup also has.
+  and so is your own reflection for a day or week that the backup also has. A conversation gets back
+  messages it has lost, unless you have edited or continued it since; then it stays as it is.
 - **Replace everything.** Your current data is removed and you end up with the backup.
 
 The preview shows what will be added, kept and removed. Restoring does exactly that, or nothing at all if

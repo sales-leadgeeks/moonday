@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-fix the findings of the independent review of Phase 2, then 3.3.
+3.3 two-user isolation tests for every endpoint and entity.
 
 ## Environment notes
 
@@ -128,6 +128,14 @@ fix the findings of the independent review of Phase 2, then 3.3.
     and the next prompt for the mark. It fails when the rule is taken out.
   - `e2e/attachments.spec.ts`: after a photo was sent, no browser storage and no export contains it.
 
+- [x] 2.9 Independent review of 2.6 to 2.8; every confirmed finding fixed with a test
+  - Deleted conversations stayed on screen, and another open tab could write deleted settings back. Tabs now
+    load everything again when data is deleted or replaced.
+  - Merging put replaced messages back into edited conversations; an ID in capitals could reach another
+    user's conversation; a profile text that could not be read was overwritten with its placeholder; two
+    replacements at once added up on PostgreSQL; a late reply landed in the restored conversation.
+  - Several sentences on the privacy page were not true. Each one was checked against the code again.
+
 ### Phase 3: Accounts and isolation
 
 - [x] 3.1 Accounts and sessions schema, password hashing, owner CLI (ADR 0012, migration 0015)
@@ -214,6 +222,8 @@ fix the findings of the independent review of Phase 2, then 3.3.
   release kept only there are sent to the server once, then the copy is removed.
 - 2026-12-24: "Delete everything" removes the user row, so nothing can be forgotten. Provider statistics
   name no user and go when nobody is left.
+- 2026-12-24: Merging a backup leaves a conversation alone that was edited or continued since. Guessing where
+  old messages belong would change what the user has.
 - 2026-12-24: One endpoint deletes data (`DELETE /api/data`). `DELETE /api/settings` and the `clearAll`
   and `clearMemories` forms of `DELETE /api/memories` are gone; nothing else used them.
 

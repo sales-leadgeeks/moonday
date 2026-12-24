@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq, getTableColumns } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 import { insertFullUser } from './helpers/full-user';
@@ -291,6 +292,74 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(added(await restoreBackup(userId, backup, options))).toEqual(NONE);
 	});
 
+	it('leaves a conversation alone that was edited or continued since', async () => {
+		const userId = await createFullUser();
+		const backup = await collectUserExport(userId);
+		const [long] = backup.conversations;
+		const texts = async () =>
+			(await collectUserExport(userId)).conversations[0].messages.map(({ content }) => content);
+
+		// An edit drops what came after; the new reply is not there yet.
+		const dropped = long.messages.slice(3).map(({ id }) => id);
+		await db.delete(messages).where(inArray(messages.id, dropped));
+		await db
+			.update(messages)
+			.set({ content: 'Asked differently' })
+			.where(eq(messages.id, long.messages[2].id));
+		const edited = await texts();
+		const report = await restoreBackup(userId, backup, { mode: 'merge' });
+		expect(await texts()).toEqual(edited);
+		expect(report.sections.messages.added).toBe(0);
+
+		// Another try at a reply: same question, another answer.
+		await db
+			.update(messages)
+			.set({ content: long.messages[2].content })
+			.where(eq(messages.id, long.messages[2].id));
+		await db
+			.insert(messages)
+			.values({ conversationId: long.id, role: 'assistant', content: 'Another answer' });
+		const continued = await texts();
+		await restoreBackup(userId, backup, { mode: 'merge' });
+		expect(await texts()).toEqual(continued);
+	});
+
+	it('does not overwrite a profile text that cannot be read at the moment', async () => {
+		const userId = await createFullUser();
+		const backup = await collectUserExport(userId);
+		const unreadable = `v2.00000000.${'a'.repeat(16)}:${'b'.repeat(22)}:cccc`;
+		await db.execute(sql`update user_profiles set bio = ${unreadable} where id = ${userId}`);
+		await restoreBackup(userId, backup, { mode: 'merge' });
+		const [row] = await db
+			.select({ bio: sql<string>`${userProfiles.bio}` })
+			.from(userProfiles)
+			.where(eq(userProfiles.id, userId));
+		expect(row.bio).toBe(unreadable);
+	});
+
+	it('does not turn "has not said yet" into a name', async () => {
+		const nameless = await collectUserExport(await createUser('Local User'));
+		expect(nameless.profile.name).toBe('');
+		const userId = await createFullUser();
+		await restoreBackup(userId, nameless, { mode: 'replace' });
+		const [user] = await db.select().from(users).where(eq(users.id, userId));
+		expect(user.displayName).toBe('Local User');
+		expect((await collectUserExport(userId)).profile.name).toBe('');
+	});
+
+	it('lets one of two replacements win instead of adding them up', async () => {
+		const [first, second] = [await createFullUser(), await createFullUser()];
+		const [one, two] = [await collectUserExport(first), await collectUserExport(second)];
+		await db.delete(users).where(inArray(users.id, [first, second]));
+		const userId = await createUser('Impatient');
+		await Promise.all(
+			[one, two].map((backup) => restoreBackup(userId, backup, { mode: 'replace' }))
+		);
+		const now = await collectUserExport(userId);
+		expect(now.conversations).toHaveLength(2);
+		expect(now.moodLogs).toHaveLength(1);
+	});
+
 	it('does not add a memory twice when it was saved again under another ID', async () => {
 		const backup = await collectUserExport(await createFullUser());
 		const other = await createUser('Other');
@@ -343,6 +412,25 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(memory.sourceConversationId).toBe(own.conversations[0].id);
 		expect(memory.sourceMessageId).toBe(own.conversations[0].messages[0].id);
 		expect(own.conversations[0].messages[1].rating?.type).toBe('helpful');
+	});
+
+	it('recognizes an ID however it is written', async () => {
+		const owner = await createFullUser();
+		const backup = await collectUserExport(owner);
+		const file = JSON.parse(JSON.stringify(backup), (key, value: unknown) =>
+			/id$/i.test(key) && typeof value === 'string' ? value.toUpperCase() : value
+		) as unknown;
+		const parsed = readBackup(file);
+		parsed.conversations[0].messages.push({
+			...parsed.conversations[0].messages[0],
+			id: randomUUID(),
+			content: 'Slipped in'
+		});
+		const stranger = await createUser('Stranger');
+		await restoreBackup(stranger, parsed, { mode: 'merge' });
+		expect(contents(await collectUserExport(owner))).toEqual(contents(backup));
+		expect((await collectUserExport(stranger)).conversations).toHaveLength(2);
+		expect(added(await restoreBackup(owner, readBackup(file), { mode: 'merge' }))).toEqual(NONE);
 	});
 
 	it('previews exactly what a restore does and changes nothing', async () => {

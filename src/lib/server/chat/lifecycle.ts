@@ -108,6 +108,16 @@ export function createRequestAbortScope(parentSignal: AbortSignal): RequestAbort
 	};
 }
 
+/** What a reply was for is gone, so there is nowhere to put it. */
+export class ConversationChangedError extends Error {
+	readonly code = 'CONVERSATION_CHANGED' as const;
+
+	constructor() {
+		super('The conversation changed while the reply was being written.');
+		this.name = 'ConversationChangedError';
+	}
+}
+
 export type CompletedAssistantTurnOptions = {
 	conversationId: string;
 	content: string;
@@ -117,11 +127,13 @@ export type CompletedAssistantTurnOptions = {
 	moodScore: number | null;
 	/** Normalised classifier confidence for the responded-to user message. */
 	emotionConfidence?: number | null;
+	/** The user message this replies to. */
+	answeredMessageId: string;
 	/**
-	 * Replace every reply this user message already has. Done only now, when the new reply is
-	 * complete; replies to earlier messages are never touched.
+	 * Replace every reply that message already has. Done only now, when the new reply is complete;
+	 * replies to earlier messages are never touched.
 	 */
-	replaceRepliesTo?: string;
+	replaceReplies?: boolean;
 	signal?: AbortSignal;
 };
 
@@ -139,13 +151,22 @@ export async function persistCompletedAssistantTurn({
 	emotionLabel,
 	moodScore,
 	emotionConfidence = null,
-	replaceRepliesTo,
+	answeredMessageId,
+	replaceReplies = false,
 	signal
 }: CompletedAssistantTurnOptions) {
 	return db.transaction(async (tx) => {
 		throwIfCancelled(signal);
 
-		if (replaceRepliesTo) {
+		// The data may have been deleted or replaced by a backup while the reply was being written.
+		const [answered] = await tx
+			.select({ id: messages.id })
+			.from(messages)
+			.where(and(eq(messages.id, answeredMessageId), eq(messages.conversationId, conversationId)))
+			.for('update');
+		if (!answered) throw new ConversationChangedError();
+
+		if (replaceReplies) {
 			const replaced = await tx
 				.select({ id: messages.id })
 				.from(messages)
@@ -153,7 +174,7 @@ export async function persistCompletedAssistantTurn({
 					and(
 						eq(messages.conversationId, conversationId),
 						eq(messages.role, 'assistant'),
-						sentAfter(replaceRepliesTo)
+						sentAfter(answeredMessageId)
 					)
 				);
 			const replacedIds = replaced.map(({ id }) => id);

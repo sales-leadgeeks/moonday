@@ -19,6 +19,7 @@ import {
 	type SectionCounts,
 	type Transaction
 } from './user-data';
+import { DEFAULT_DISPLAY_NAME } from './users';
 
 /**
  * Puts a backup into the database, entirely or not at all; see `RestoreMode` for the two ways.
@@ -93,6 +94,8 @@ class Restore {
 
 	async run(): Promise<RestoreReport> {
 		const { backup, mode, tx, userId } = this;
+		// One restore at a time for each user, or two replacements would add up.
+		await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
 		const removed = mode === 'replace' ? await deleteSections(tx, userId) : null;
 
 		const conversationIds = await this.conversations();
@@ -153,6 +156,11 @@ class Restore {
 				)
 				.onConflictDoNothing()
 				.returning({ id: table.id });
+			// Only reflections have a counterpart that may win. A conversation that cannot be stored under its
+			// ID belongs to someone else since a moment ago, and its messages must not follow it there.
+			if (section === 'conversations' && inserted.length !== chunk.length) {
+				throw new Error('A conversation ID was taken during the restore.');
+			}
 			this.added[section] += inserted.length;
 		}
 		return ids;
@@ -180,8 +188,13 @@ class Restore {
 		}));
 	}
 
-	/** Also gives a conversation the user still has the messages it is missing. */
+	/**
+	 * Restores the messages of new conversations, and those missing from a conversation the user still has.
+	 * One that was edited or continued since stays as it is: the messages the user replaced would otherwise
+	 * come back in between.
+	 */
 	private async messages(conversationIds: IdPlan): Promise<IdPlan> {
+		const movedOn = await this.conversationsThatMovedOn(conversationIds);
 		const all = this.backup.conversations.flatMap((conversation) => {
 			const conversationId = conversationIds.of(conversation.id)!;
 			const times = orderedTimes(conversation.messages.map(({ createdAt }) => date(createdAt)));
@@ -200,7 +213,9 @@ class Restore {
 					.innerJoin(conversations, eq(messages.conversationId, conversations.id))
 					.where(inArray(messages.id, chunk))
 		);
-		const missing = all.filter(({ message }) => !ids.has(message.id));
+		const missing = all.filter(
+			({ message }) => !ids.has(message.id) && !movedOn.has(message.conversationId)
+		);
 		for (const chunk of chunks(missing)) {
 			await this.tx
 				.insert(messages)
@@ -221,6 +236,29 @@ class Restore {
 			);
 		}
 		return ids;
+	}
+
+	/** The conversations the user still has that hold anything the backup does not know. */
+	private async conversationsThatMovedOn(conversationIds: IdPlan): Promise<Set<string>> {
+		const kept = this.backup.conversations.filter(({ id }) => conversationIds.has(id));
+		const known = new Map(
+			kept.flatMap(({ messages }) => messages.map(({ id, content }) => [id, content]))
+		);
+		const movedOn = new Set<string>();
+		for (const chunk of chunks(kept.map(({ id }) => id))) {
+			const current = await this.tx
+				.select({
+					id: messages.id,
+					conversationId: messages.conversationId,
+					content: messages.content
+				})
+				.from(messages)
+				.where(inArray(messages.conversationId, chunk));
+			for (const { id, conversationId, content } of current) {
+				if (known.get(id) !== content) movedOn.add(conversationId);
+			}
+		}
+		return movedOn;
 	}
 
 	private async memories(conversationIds: IdPlan, messageIds: IdPlan): Promise<void> {
@@ -245,7 +283,7 @@ class Restore {
 		}));
 	}
 
-	/** `merge` fills in what is empty; `replace` takes the backup's profile as it is. */
+	/** `merge` fills in what is empty and writes nothing else; `replace` takes the backup's profile. */
 	private async profile(): Promise<void> {
 		const { profile } = this.backup;
 		const [current] = await this.tx
@@ -253,24 +291,32 @@ class Restore {
 			.from(userProfiles)
 			.where(eq(userProfiles.id, this.userId))
 			.limit(1);
-		const values =
-			this.mode === 'replace' || !current
-				? profile
-				: {
-						name: current.name || profile.name,
-						bio: current.bio || profile.bio,
-						occupation: current.occupation || profile.occupation,
-						communicationStyle: { ...profile.communicationStyle, ...current.communicationStyle },
-						preferences: { ...profile.preferences, ...current.preferences }
-					};
+		if (this.mode === 'replace' || !current) {
+			await this.tx
+				.insert(userProfiles)
+				.values({ id: this.userId, ...profile })
+				.onConflictDoUpdate({ target: userProfiles.id, set: profile });
+			return this.nameUser(profile.name || DEFAULT_DISPLAY_NAME);
+		}
+		// Only the empty fields. Writing back the others would replace a text that cannot be read right now
+		// with the placeholder that stands in for it.
 		await this.tx
-			.insert(userProfiles)
-			.values({ id: this.userId, ...values })
-			.onConflictDoUpdate({ target: userProfiles.id, set: values });
-		if (!values.name) return;
+			.update(userProfiles)
+			.set({
+				...(current.name ? {} : { name: profile.name }),
+				...(current.bio ? {} : { bio: profile.bio }),
+				...(current.occupation ? {} : { occupation: profile.occupation }),
+				communicationStyle: { ...profile.communicationStyle, ...current.communicationStyle },
+				preferences: { ...profile.preferences, ...current.preferences }
+			})
+			.where(eq(userProfiles.id, this.userId));
+		if (!current.name && profile.name) await this.nameUser(profile.name);
+	}
+
+	private async nameUser(displayName: string): Promise<void> {
 		await this.tx
 			.update(users)
-			.set({ displayName: values.name, updatedAt: new Date() })
+			.set({ displayName, updatedAt: new Date() })
 			.where(eq(users.id, this.userId));
 	}
 }

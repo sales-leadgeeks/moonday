@@ -14,7 +14,8 @@ import { userPreferencesSchema } from '../../settings/preferences';
  */
 export const BACKUP_VERSION = 2;
 
-const id = z.uuid();
+/** In the form the database gives them back, or a comparison would take one ID for two. */
+const id = z.uuid().toLowerCase();
 const time = z.iso.datetime();
 const text = z.string().max(200_000);
 const optionalText = text.nullable();

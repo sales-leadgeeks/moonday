@@ -65,6 +65,8 @@ export async function deleteUserData(
 	chosen: readonly Deletable[]
 ): Promise<SectionCounts> {
 	return db.transaction(async (tx) => {
+		// After a restore that is still running, not in the middle of it.
+		await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
 		if (chosen.includes('profile')) {
 			await tx.delete(userProfiles).where(eq(userProfiles.id, userId));
 			await tx

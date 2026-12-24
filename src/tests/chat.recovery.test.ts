@@ -42,6 +42,33 @@ const sse = (options: SseOptions) => new Response(sseBody(options), { status: 20
 const page = (messages: ChatMessage[]) =>
 	new Response(JSON.stringify({ messages, hasMore: false }), { status: 200 });
 
+describe('loading conversations again', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('clears what is on screen when the server has nothing any more', async () => {
+		const fresh = {
+			id: 'conv-2',
+			title: null,
+			activeCharacterId: 'friendly',
+			createdAt: AT,
+			updatedAt: AT
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init?: RequestInit) =>
+				init?.method === 'POST'
+					? Response.json({ conversation: fresh, messages: [] })
+					: Response.json({ conversations: [], messages: {} })
+			)
+		);
+		const store = newStore([saved('m1', 'user', 'This was deleted.')]);
+		await store.reload();
+		expect(store.conversations.map(({ id }) => id)).toEqual(['conv-2']);
+		expect(Object.keys(store.messages)).toEqual(['conv-2']);
+		expect(store.activeId).toBe('conv-2');
+	});
+});
+
 describe('chat recovery', () => {
 	beforeEach(() => {
 		uiStore.reset();

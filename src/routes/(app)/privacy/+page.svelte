@@ -42,9 +42,10 @@
 		if (await settingsStore.clearAllData()) return;
 		isDeleting = false;
 		uiStore.setNotice(
-			'Your data was not deleted. Check that MOONDAY is running and try again.',
+			'MOONDAY did not confirm that your data was deleted. Check below what is still there, then try again.',
 			'error'
 		);
+		await load();
 	}
 </script>
 
@@ -98,15 +99,18 @@
 		<div>
 			<dt class="text-sm font-semibold text-soft-white">Encrypted in the database</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				Everything written in words: messages, titles, recaps, memories, check-in notes, reflections
-				and your profile. The key is in this server’s settings, not in the database.
+				What is written in words: messages, titles, recaps, memories, check-in notes, reflections,
+				and the name, bio and occupation in your profile. The key is in this server’s settings, not
+				in the database.
 			</dd>
 		</div>
 		<div>
 			<dt class="text-sm font-semibold text-soft-white">Readable in the database</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				Dates, mood names and scores, memory categories, and a numeric index that lets MOONDAY find
-				memories by meaning. Someone with the database could learn something about you from these.
+				Dates, mood names and scores, memory categories, how you rated replies, which service wrote
+				them, how you like to be spoken to, your check-in preferences with the local emergency
+				number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the
+				database could learn something about you from these.
 			</dd>
 		</div>
 		<div>
@@ -134,8 +138,8 @@
 			MOONDAY does not suggest memories from them.
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">Which service answered, and how fast</span> is noted
-			for 90 days, without anything you wrote.
+			<span class="font-semibold text-pale-silver">How the services performed</span> is noted for 90 days:
+			which one was asked, how long it took and whether it worked. Nothing you wrote.
 		</li>
 	</ul>
 {/snippet}

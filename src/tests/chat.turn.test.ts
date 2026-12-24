@@ -489,6 +489,25 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(userMessage.content).toBe('cancel this turn');
 	});
 
+	it.each([
+		['the message was replaced', () => db.delete(messages)],
+		['the conversation was deleted', () => db.delete(conversations)]
+	])('does not store a reply when %s meanwhile', async (_, change) => {
+		routerState.tokens = ['too ', 'late'];
+		const turn = runChatTurn({ message: 'is anyone there' });
+		const first = await turn.next();
+		if (first.value?.type !== 'start') throw new Error('expected start event');
+		await turn.next();
+		await change();
+		const events: ChatTurnEvent[] = [];
+		for await (const event of turn) events.push(event);
+		expect(events.at(-1)).toMatchObject({
+			type: 'error',
+			error: { code: 'CONVERSATION_CHANGED' }
+		});
+		expect(await db.select().from(messages)).toEqual([]);
+	});
+
 	it('persists the user message when cancelled before the provider yields its first token', async () => {
 		const turn = runChatTurn({ message: 'cancel before first token' });
 		const first = await turn.next();

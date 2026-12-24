@@ -181,7 +181,8 @@ export async function* runPreparedTurn(
 			emotionLabel: emotion.primaryEmotion,
 			moodScore: emotion.moodScore,
 			emotionConfidence: emotion.confidence ?? null,
-			replaceRepliesTo: turn.replaceReplies ? userMessageId : undefined,
+			answeredMessageId: userMessageId,
+			replaceReplies: turn.replaceReplies,
 			signal
 		});
 

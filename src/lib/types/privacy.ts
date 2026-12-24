@@ -18,7 +18,11 @@ export type StoredCount = {
 
 /** The services this installation is set up to use. No keys, no addresses. */
 export type ExternalServices = {
+	/** They share the work, so any of them can receive a message. The usual one comes first. */
 	ai: string[];
+	/** The ones that can look at a photo or a video; nothing of that kind goes to the others. */
+	images: string[];
+	videos: string[];
 	webSearch: string[];
 	transcription: string | null;
 };

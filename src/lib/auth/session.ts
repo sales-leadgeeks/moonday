@@ -2,33 +2,17 @@ import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
 import { SETTINGS_STORAGE_KEY } from '$lib/settings/persistence';
 import { SETTINGS_DIRTY_STORAGE_KEY, SYNCED_PREFERENCE_KEYS } from '$lib/settings/preferences';
+import { reloadOtherTabs } from '$lib/tabs';
 import type { AccountRole } from '$lib/types/account';
 
 /**
  * Signing in and out in the browser. The session itself is a cookie that scripts cannot see; this looks
  * after what else depends on who is signed in: other tabs, and what this browser remembers of a person.
  */
-const CHANNEL = 'moonday-session';
 /** Whose data this browser last showed. An ID, never a name. */
 const ACCOUNT_KEY = 'moonday_account';
 
 export type SignedInAccount = { userId: string; username: string; role: AccountRole };
-
-/** Every other tab still shows the person from before, so it starts over. */
-function tellOtherTabs() {
-	if (typeof BroadcastChannel === 'undefined') return;
-	const channel = new BroadcastChannel(CHANNEL);
-	channel.postMessage('changed');
-	channel.close();
-}
-
-/** Reloads this tab when somebody signs in or out in another one. Returns a function that stops it. */
-export function followOtherTabs(): () => void {
-	if (typeof BroadcastChannel === 'undefined') return () => {};
-	const channel = new BroadcastChannel(CHANNEL);
-	channel.onmessage = () => window.location.reload();
-	return () => channel.close();
-}
 
 /** Removes what belongs to a person and keeps what belongs to the device, such as theme and voice. */
 export function forgetPerson(): void {
@@ -57,13 +41,13 @@ export async function signIn(username: string, password: string): Promise<void> 
 	const isSamePerson = previous ? previous === account.userId : account.role === 'owner';
 	if (!isSamePerson) forgetPerson();
 	localStorage.setItem(ACCOUNT_KEY, account.userId);
-	tellOtherTabs();
+	reloadOtherTabs();
 }
 
 /** Signs out here, or everywhere. The page is left only once the server has confirmed. */
 export async function signOut({ everywhere = false } = {}): Promise<void> {
 	await apiSend('/api/session', { method: 'DELETE', body: { everywhere } });
 	forgetPerson();
-	tellOtherTabs();
+	reloadOtherTabs();
 	if (browser) window.location.assign('/login');
 }

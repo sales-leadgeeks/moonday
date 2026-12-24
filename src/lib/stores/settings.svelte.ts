@@ -7,6 +7,7 @@ import {
 	type ProviderName
 } from '$lib/config/provider-defaults';
 import { deleteStoredData } from '$lib/settings/privacy';
+import { reloadOtherTabs } from '$lib/tabs';
 import {
 	DEFAULT_SETTINGS,
 	SETTINGS_STORAGE_KEY,
@@ -324,6 +325,7 @@ export class SettingsStore {
 			return false;
 		}
 		localStorage.clear();
+		reloadOtherTabs();
 		window.location.reload();
 		return true;
 	}
