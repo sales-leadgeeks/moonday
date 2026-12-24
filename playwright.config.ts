@@ -18,6 +18,8 @@ export default defineConfig({
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure',
 		actionTimeout: 10000,
+		// A worker would answer requests before `page.route` sees them; the offline specs opt in.
+		serviceWorkers: 'block',
 		// For machines whose preinstalled Chromium is not the build this Playwright pins.
 		launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
 		// `reducedMotion` is only honoured inside `contextOptions`; a top-level
@@ -44,7 +46,8 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		command: `bun run dev -- --host 127.0.0.1 --port ${playwrightPort}`,
+		// The built server, so specs exercise what is shipped. `bun run test:e2e` builds it first.
+		command: 'bun run start',
 		url: playwrightBaseUrl,
 		// Local runs default to their own PGlite directory so e2e never touches .pglite/dev;
 		// CI passes its Postgres URL through the environment. With reuseExistingServer, a dev
@@ -52,6 +55,7 @@ export default defineConfig({
 		reuseExistingServer: !process.env.CI,
 		env: {
 			DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e',
+			PORT: playwrightPort,
 			// Scripted replies: specs that reach the real chat path need no key and no network.
 			MOONDAY_FAKE_AI: '1'
 		},

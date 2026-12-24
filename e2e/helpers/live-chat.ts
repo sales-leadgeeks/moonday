@@ -17,7 +17,8 @@ export async function openNewConversation(page: Page) {
 	const hydrated = page.waitForResponse(isConversationsRequest('GET'));
 	await page.goto('/chat');
 	await hydrated;
-	await expect(composer(page)).toBeEnabled();
+	// On an empty database the page first creates a conversation of its own; its greeting shows.
+	await expect(lastBubble(page)).toBeVisible();
 
 	const newConversation = page
 		.getByRole('button', { name: 'Start a new conversation' })

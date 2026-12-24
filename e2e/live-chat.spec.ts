@@ -15,23 +15,26 @@ test('a reply streams in, names the conversation and survives a reload', async (
 	await send(page, 'The garden was quiet this morning.');
 
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-	await expect(composer(page)).toBeEnabled();
-
+	// The reply is stored when it is complete, a moment after its last word appears.
+	await expect
+		.poll(async () => (await savedMessages(page, conversationId)).map(({ role }) => role))
+		.toEqual(['assistant', 'user', 'assistant']);
 	const saved = await savedMessages(page, conversationId);
-	expect(saved.map(({ role }) => role)).toEqual(['assistant', 'user', 'assistant']);
 	expect(saved[1].content).toBe('The garden was quiet this morning.');
 	expect(saved[2].content).toContain('What is one small next step');
 
 	await page.reload();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 
-	const list = await page.request.get('/api/conversations');
-	const { conversations } = (await list.json()) as {
-		conversations: Array<{ id: string; title: string }>;
-	};
-	expect(conversations.find(({ id }) => id === conversationId)?.title).toBe(
-		'About The garden was quiet this'
-	);
+	await expect
+		.poll(async () => {
+			const list = await page.request.get('/api/conversations');
+			const { conversations } = (await list.json()) as {
+				conversations: Array<{ id: string; title: string }>;
+			};
+			return conversations.find(({ id }) => id === conversationId)?.title;
+		})
+		.toBe('About The garden was quiet this');
 });
 
 test('an approved memory is saved and recalled in a later conversation', async ({ page }, info) => {

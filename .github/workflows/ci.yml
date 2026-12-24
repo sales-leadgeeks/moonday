@@ -42,4 +42,5 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run test:e2e:install
-      - run: bun run test:e2e
+      # The build above is what the specs run against.
+      - run: bunx playwright test

@@ -35,7 +35,7 @@ Testing:
 bun run test           # all unit tests, single pass (vitest run)
 bun run test:unit      # vitest in watch mode
 bunx vitest run src/tests/<name>.test.ts   # a single test file
-bun run test:e2e       # Playwright
+bun run test:e2e       # builds, then Playwright against the built server with scripted AI replies
 bun run test:e2e:update                    # rewrite visual snapshots
 ```
 
@@ -119,6 +119,13 @@ similarity with a threshold (default `0.5`) and falls back to deterministic lexi
 the local embedding runtime is unavailable. Embeddings are optional for metadata-only memories;
 `bun run db:backfill-embeddings` performs explicit indexing later.
 
+### HTTP layer
+
+Every API route is built with `apiRoute` or `userRoute` from `src/lib/server/http/`: rate limiting, body
+size, Zod validation, the current user and the `{ error: { code, message } }` shape live there. A handler
+receives validated input and throws `ApiError` to refuse. `src/tests/api.contract.test.ts` runs against
+every route, so a new one is covered without adding it anywhere. By-ID queries take the user ID first.
+
 ### Server modules
 
 Each of these is small and single-purpose; the directory names are broader than their contents:
@@ -166,7 +173,10 @@ Playwright runs two projects, `chromium` and `mobile-chrome`, with snapshots in
 `e2e/visual.spec.ts-snapshots/`. Two things to know:
 
 - `PLAYWRIGHT_PORT` defaults to **5180**, the same port as `bun run dev`, and `reuseExistingServer` is
-  on outside CI — so an already-running dev server will be used instead of a fresh one.
+  on outside CI — so an already-running dev server will be used instead of the built one.
+- `MOONDAY_FAKE_AI=1` puts scripted replies behind every provider. `e2e/live-chat.spec.ts` uses it to
+  drive the real API and database; `[[fake:…]]` directives in a message ask for failures.
+- `PLAYWRIGHT_CHROMIUM_PATH` points at a preinstalled browser when the pinned one cannot be downloaded.
 - `README.md` embeds `e2e/visual.spec.ts-snapshots/chat-page-chromium-linux.png`, so
   `bun run test:e2e:update` can rewrite an image the README depends on.
 
