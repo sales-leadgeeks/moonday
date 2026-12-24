@@ -4,7 +4,7 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
-	import { voiceStore } from '$lib/stores/voice.svelte';
+	import { speech } from '$lib/voice/speech.svelte';
 	import { fade } from 'svelte/transition';
 	import { renderSafeMarkdown } from './markdown';
 	import type { ResponseFeedbackType } from '$lib/types/feedback';
@@ -58,6 +58,7 @@
 	const THANKS_MS = 4000;
 	let adjustMenuOpen = $state(false);
 	let moreMenuOpen = $state(false);
+	const isBeingRead = $derived(speech.isBusy && speech.subject === message.id);
 	// Mobile-only: the adjust options expand inside the "More response actions" menu.
 	let moreAdjustOpen = $state(false);
 
@@ -572,11 +573,11 @@
 									type="button"
 									role="menuitem"
 									onclick={() =>
-										voiceStore.isSpeaking || voiceStore.isPreparingSpeech
-											? voiceStore.stopSpeaking()
-											: voiceStore.speak(message.content)}
+										isBeingRead
+											? speech.stop()
+											: speech.speak(message.content, { subject: message.id })}
 								>
-									{#if voiceStore.isSpeaking || voiceStore.isPreparingSpeech}
+									{#if isBeingRead}
 										<VolumeX size={15} aria-hidden="true" />
 										{t.chat.stopSpeaking}
 									{:else}

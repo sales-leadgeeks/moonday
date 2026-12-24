@@ -56,8 +56,8 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 
 - `src/routes/` contains Home, Chat, Journal, Memories, and Settings pages.
 - `src/lib/components/` contains the moon avatar, conversation UI, mood check-in, selectors, dialogs, and context composers.
-- `src/lib/stores/` contains Svelte 5 reactive state for chat, character, memory, mood, settings, UI, and voice.
-- `src/lib/voice/` wraps the Web Speech recognition and synthesis APIs.
+- `src/lib/stores/` contains Svelte 5 reactive state for chat, character, memory, mood, settings, and UI.
+- `src/lib/voice/` has `dictation` (recording, then text) and `speech` (Kokoro or a browser voice, one replacing the other).
 - Client code never receives provider API keys or imports server-only modules.
 
 ### SvelteKit server
@@ -86,8 +86,8 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
   embedding path locally. If local inference is unavailable, metadata-only
   memories remain usable through deterministic lexical retrieval; vector rows
   can be restored explicitly with `bun run db:backfill-embeddings`.
-- Browser Web Speech APIs provide the default voice experience.
-- Kokoro can provide optional local text-to-speech through a separate Docker service.
+- Dictation records in the browser and becomes text at Groq; it is always reviewed before it is sent.
+- English replies are read by Kokoro when its optional local service runs. Otherwise, and for Indonesian, a voice of the browser reads.
 - SearXNG or configured search APIs can support explicit, web-authorized web
   search actions; ordinary terminal chat cannot invoke them.
 

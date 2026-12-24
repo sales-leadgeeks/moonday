@@ -63,6 +63,19 @@ Offline, without an embedding model, on 2026-12-24:
 Words cannot bridge every paraphrase; that is what the embedding model is for. How well the two work together,
 and what a real model suggests, has not been measured: neither the model file nor a key was available.
 
+## Knowing the language
+
+Which language a message is in decides the language of the reply and of the voice that reads it. On 2026-12-24,
+after the everyday words of the memory search were put to use for it (`src/lib/text/language.ts`):
+
+| Measure             | At the start, held-out | Now, held-out | Target |
+| ------------------- | ---------------------: | ------------: | -----: |
+| Language recognized |                   45 % |      **90 %** |   80 % |
+| Language mistaken   |                  1.7 % |           0 % |    5 % |
+
+What is not recognized is left to the model, which sees the whole conversation. Other languages are never
+taken for one of the two in the tests.
+
 ## Where it started
 
 Measured on 2026-12-24, before anything was changed, without an embedding model:

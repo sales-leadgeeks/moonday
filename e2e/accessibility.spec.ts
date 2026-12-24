@@ -124,7 +124,8 @@ async function expectNoViolations(page: Page) {
 }
 
 test.describe('accessibility', () => {
-	test.use({ reducedMotion: 'reduce' });
+	// A `reducedMotion` of its own next to this is ignored.
+	test.use({ contextOptions: { reducedMotion: 'reduce' } });
 	let isFilled = false;
 	test.beforeEach(async ({ page }) => {
 		if (isFilled) return;
@@ -247,6 +248,10 @@ test.describe('accessibility', () => {
 		for (const path of ['/', '/chat', '/journal', '/memories']) {
 			await openPage(page, path);
 			await page.waitForTimeout(500);
+			expect(
+				await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+			).toBe(true);
+			await expect(page.locator('[data-moon-running="true"]')).toHaveCount(0);
 			const moving = await page.evaluate(() =>
 				document
 					.getAnimations()

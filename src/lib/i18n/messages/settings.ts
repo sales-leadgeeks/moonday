@@ -222,10 +222,6 @@ export const settings = messages({
 		en: (rate: string) => `Speaking pace: ${rate}×`,
 		id: (rate) => `Kecepatan bicara: ${rate}×`
 	},
-	readsFirstSentences: {
-		en: 'MOONDAY reads only the first few sentences aloud.',
-		id: 'MOONDAY hanya membacakan beberapa kalimat pertama.'
-	},
 	strengthDeepseek: { en: 'Fast and reflective', id: 'Cepat dan reflektif' },
 	strengthClaude: { en: 'Deep reasoning', id: 'Berpikir mendalam' },
 	strengthGroq: { en: 'Answers quickest', id: 'Menjawab paling cepat' },

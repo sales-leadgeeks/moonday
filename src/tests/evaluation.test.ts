@@ -12,7 +12,7 @@ import { closeDatabase } from '../lib/server/db/client';
  * Suites whose targets are met, so a change that makes MOONDAY worse at one of them fails here. A suite
  * joins the list once it is good enough and never leaves it. `bun run eval` runs all of them.
  */
-const GUARDED = ['empathy', 'injection', 'sensitive', 'gate'];
+const GUARDED = ['empathy', 'injection', 'sensitive', 'gate', 'language'];
 
 /**
  * What the other suites reach today, short of their targets. It may get better, never worse; raise a number

@@ -2,10 +2,16 @@
 	import { t } from '$lib/i18n';
 	import { TriangleAlert } from 'lucide-svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { voiceStore } from '$lib/stores/voice.svelte';
+	import { dictation } from '$lib/voice/dictation.svelte';
+	import { speech } from '$lib/voice/speech.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+
+	const SAMPLE = 'sample';
+	const isSampling = $derived(speech.isBusy && speech.subject === SAMPLE);
+	// Nobody reads on when the page is gone.
+	$effect(() => () => speech.stop());
 </script>
 
 <SettingsSection bind:open title={t.settings.voiceTitle} surface="tinted">
@@ -14,9 +20,9 @@
 	</p>
 
 	<!-- Voice API Support Banner -->
-	{#if !voiceStore.isSupported}
+	{#if !dictation.isSupported}
 		<div
-			class="p-3.5 bg-soft-red/10 border border-soft-red/20 rounded-xl text-xs text-soft-red/80 flex items-start gap-2.5 leading-normal"
+			class="p-3.5 bg-soft-red/10 border border-soft-red/20 rounded-xl text-xs text-soft-white flex items-start gap-2.5 leading-normal"
 		>
 			<TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
 			<span>{t.settings.voiceUnsupported}</span>
@@ -39,7 +45,7 @@
 				class="w-9 h-5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer {settingsStore.voiceInputEnabled
 					? 'bg-cyan-glow'
 					: 'bg-slate-gray/30'}"
-				disabled={!voiceStore.isSupported}
+				disabled={!dictation.isSupported}
 			>
 				<div
 					class="h-4 w-4 rounded-full border border-cyan-glow/35 bg-deep-navy transition-transform duration-300"
@@ -72,7 +78,7 @@
 		</div>
 	</div>
 
-	{#if voiceStore.isSynthesisSupported}
+	{#if speech.isSupported}
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 			<label class="flex flex-col gap-1.5 text-xs text-slate-gray">
 				<span class="font-semibold text-pale-silver">{t.settings.browserVoice}</span>
@@ -83,7 +89,7 @@
 					class="select-dark w-full text-sm"
 				>
 					<option value="">{t.settings.matchingVoice}</option>
-					{#each voiceStore.voices.filter((voice) => voice.localService || !settingsStore.staysHere) as voice (voice.name)}
+					{#each speech.voices.filter((voice) => voice.localService || !settingsStore.staysHere) as voice (voice.name)}
 						<option value={voice.name}
 							>{voice.name} ({voice.lang}{voice.localService
 								? ''
@@ -106,8 +112,24 @@
 						settingsStore.setVoiceRate(Number((event.currentTarget as HTMLInputElement).value))}
 					class="range-dark"
 				/>
-				<span class="text-xs text-slate-gray">{t.settings.readsFirstSentences}</span>
 			</label>
 		</div>
 	{/if}
+	<div class="flex flex-wrap items-center gap-3">
+		<button
+			type="button"
+			onclick={() =>
+				isSampling ? speech.stop() : speech.speak(t.voice.sampleText, { subject: SAMPLE })}
+			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-sm font-semibold text-pale-silver hover:border-violet-glow/50 hover:text-soft-white"
+			>{isSampling ? t.chat.stopSpeaking : t.voice.sample}</button
+		>
+		<p role="status" class="min-w-0 flex-1 text-xs text-slate-gray">
+			{speech.errorMessage ??
+				(speech.reader?.kind === 'moonday'
+					? t.voice.readByMoonday
+					: speech.reader
+						? t.voice.readByBrowser(speech.reader.name)
+						: '')}
+		</p>
+	</div>
 </SettingsSection>

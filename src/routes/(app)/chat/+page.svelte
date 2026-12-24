@@ -10,7 +10,7 @@
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { voiceStore } from '$lib/stores/voice.svelte';
+	import { speech } from '$lib/voice/speech.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { localTimeZone } from '$lib/time/day';
 	import type { ProviderName } from '$lib/config/provider-defaults';
@@ -154,7 +154,7 @@
 	onDestroy(() => {
 		threadScroll.dispose();
 		// Stop any speech synthesis when leaving chat
-		voiceStore.stopSpeaking();
+		speech.stop();
 	});
 
 	async function handleSend(text: string) {
@@ -162,7 +162,7 @@
 		// Sending is an explicit request to see what comes back, so re-pin even if
 		// the reader had scrolled up while composing.
 		threadScroll.stickToBottom = true;
-		voiceStore.stopSpeaking(); // Stop speaking user's current speech if they type/send new message
+		speech.stop(); // Stop speaking user's current speech if they type/send new message
 		const doNotRemember = doNotRememberNextMessage;
 		doNotRememberNextMessage = false;
 		const sent = await chatStore.sendMessage(text, { doNotRemember });

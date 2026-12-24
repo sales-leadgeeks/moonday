@@ -80,7 +80,7 @@ export class SettingsStore {
 		this.responseLanguage === 'auto' ? currentLocale() : this.responseLanguage
 	);
 	voiceInputEnabled = $state<boolean>(true);
-	voiceOutputEnabled = $state<boolean>(true);
+	voiceOutputEnabled = $state<boolean>(false);
 	voiceRate = $state<number>(1.15);
 	voiceName = $state<string>('');
 	memoryExtractionEnabled = $state<boolean>(true);

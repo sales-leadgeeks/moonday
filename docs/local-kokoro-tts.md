@@ -73,6 +73,6 @@ KOKORO_TTS_VOICE="af_sarah"
 KOKORO_TTS_TIMEOUT_MS="60000"
 ```
 
-MOONDAY's chat UI sends English assistant replies to its same-origin `/api/speech` route, which proxies them to this local service. The browser never calls port `8880` directly. If the container is stopped or a language has no suitable Kokoro voice, MOONDAY falls back to browser speech synthesis.
+MOONDAY's chat UI sends English assistant replies to its same-origin `/api/speech` route, which proxies them to this local service. The browser never calls port `8880` directly. If the service does not answer, or in the middle of a reply stops answering, a voice of the browser goes on from there, and the service is asked again five minutes later. Indonesian is always read by the browser, with an Indonesian voice or not at all. A browser voice that was picked in the settings reads its own language instead of Kokoro. Settings → Voice → “Listen to a sample” says who reads.
 
 Kokoro voices are language-specific. `af_sarah` is an English voice; choose a voice and language that Kokoro supports instead of expecting English voices to pronounce Indonesian naturally. The default service allocation is four CPU cores; lower it only if your machine needs the capacity more than voice latency.

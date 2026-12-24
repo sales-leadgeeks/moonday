@@ -3,12 +3,11 @@ import { json } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
 import { ApiError, apiRoute } from '$lib/server/http';
 import { assertDeclaredSize } from '$lib/server/http/body';
+import { audioFormat } from '$lib/server/audio-format';
 import { outboundFetch } from '$lib/server/net/outbound';
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
-const AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4'];
-
 /** Sends a recording to the transcription provider and returns its text; the audio is not kept. */
 export const POST = apiRoute(
 	{
@@ -39,13 +38,14 @@ export const POST = apiRoute(
 		if (!(audio instanceof File) || !audio.size) {
 			throw invalid(say.refusals.recordFirst);
 		}
-		if (audio.size > MAX_AUDIO_BYTES || !AUDIO_TYPES.includes(audio.type.split(';')[0])) {
+		const extension = await audioFormat(audio);
+		if (audio.size > MAX_AUDIO_BYTES || !extension) {
 			throw invalid(say.refusals.wrongRecording);
 		}
 		if (ai.fake) return json({ text: 'This is a scripted transcript.' });
 
 		const upstream = new FormData();
-		upstream.append('file', audio, 'dictation.webm');
+		upstream.append('file', audio, `dictation.${extension}`);
 		upstream.append('model', 'whisper-large-v3');
 		upstream.append('response_format', 'json');
 		if (language === 'en' || language === 'id') upstream.append('language', language);

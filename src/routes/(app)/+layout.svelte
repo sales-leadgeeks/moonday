@@ -5,7 +5,8 @@
 	import { browser } from '$app/environment';
 	import { navigating, page } from '$app/state';
 	import { uiStore } from '$lib/stores/ui.svelte';
-	import { voiceStore } from '$lib/stores/voice.svelte';
+	import { dictation } from '$lib/voice/dictation.svelte';
+	import { speech } from '$lib/voice/speech.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { applyTheme, resolveTheme } from '$lib/theme/theme';
 	import { describeError } from '$lib/api/client';
@@ -74,10 +75,10 @@
 	let routeHasOwnMoon = $derived(currentPath === '/' || currentPath.startsWith('/chat'));
 	let isChatRoute = $derived(currentPath.startsWith('/chat'));
 
-	// One-way bridge: the voice store owns mic/TTS state; the moon only mirrors it.
+	// One way only: dictation and speech know what they do; the moon mirrors it.
 	$effect(() => {
-		uiStore.setMicListening(voiceStore.isListening);
-		uiStore.setVoiceSpeaking(voiceStore.isSpeaking);
+		uiStore.setMicListening(dictation.isListening);
+		uiStore.setVoiceSpeaking(speech.isSpeaking);
 	});
 
 	// Theme: re-resolve whenever the preference changes; while following the system,

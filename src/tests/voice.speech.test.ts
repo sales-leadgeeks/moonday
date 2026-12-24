@@ -2,19 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/environment', () => ({ browser: true }));
 
-class MockMediaRecorder {
-	static isTypeSupported = vi.fn().mockReturnValue(true);
-	state: 'inactive' | 'recording' = 'inactive';
-	ondataavailable: ((event: { data: Blob }) => void) | null = null;
-	onstop: (() => Promise<void> | void) | null = null;
-	constructor(
-		public stream: MediaStream,
-		public options?: MediaRecorderOptions
-	) {}
-	start = vi.fn(() => (this.state = 'recording'));
-	stop = vi.fn(() => (this.state = 'inactive'));
-}
-
 class MockSpeechSynthesisUtterance {
 	text: string;
 	lang = '';
@@ -30,10 +17,11 @@ class MockSpeechSynthesisUtterance {
 	}
 }
 
-type VoiceStoreInternals = {
-	recorder: MockMediaRecorder | null;
-	currentAudio: HTMLAudioElement | null;
+const flush = async () => {
+	for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
+
+type Internals = { audio: HTMLAudioElement | null };
 
 const mockSpeechSynthesis = {
 	speak: vi.fn(),
@@ -43,28 +31,13 @@ const mockSpeechSynthesis = {
 		.mockReturnValue([{ name: 'On this device', lang: 'en-US', localService: true }])
 };
 
-const mockTrackStop = vi.fn();
-const mockStream = {
-	getTracks: () => [{ stop: mockTrackStop }],
-	active: true,
-	id: 'mock-stream-id',
-	onaddtrack: null,
-	onremovetrack: null,
-	addTrack: vi.fn(),
-	removeTrack: vi.fn(),
-	clone: vi.fn(),
-	getAudioTracks: vi.fn().mockReturnValue([]),
-	getVideoTracks: vi.fn().mockReturnValue([]),
-	getTrackById: vi.fn(),
-	addEventListener: vi.fn(),
-	removeEventListener: vi.fn(),
-	dispatchEvent: vi.fn()
-} as unknown as MediaStream;
-let mockGetUserMedia: ReturnType<typeof vi.fn>;
-
 Object.defineProperty(globalThis, 'window', {
 	configurable: true,
 	value: { speechSynthesis: mockSpeechSynthesis }
+});
+Object.defineProperty(globalThis, 'navigator', {
+	configurable: true,
+	value: { language: 'en-US' }
 });
 globalThis.localStorage = {
 	getItem: () => null,
@@ -77,74 +50,17 @@ globalThis.localStorage = {
 globalThis.SpeechSynthesisUtterance =
 	MockSpeechSynthesisUtterance as typeof SpeechSynthesisUtterance;
 
-describe('VoiceStore', () => {
+describe('reading aloud', () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
 		const { uiStore } = await import('../lib/stores/ui.svelte');
 		uiStore.reset();
-		mockGetUserMedia = vi.fn().mockResolvedValue(mockStream);
-		Object.defineProperty(globalThis, 'navigator', {
-			configurable: true,
-			value: { language: 'en-US', mediaDevices: { getUserMedia: mockGetUserMedia } }
-		});
-		Object.defineProperty(globalThis, 'MediaRecorder', {
-			configurable: true,
-			value: MockMediaRecorder
-		});
-		globalThis.fetch = vi
-			.fn()
-			.mockResolvedValue({ ok: true, json: async () => ({ text: 'Recorded words' }) });
-	});
-
-	afterEach(() => {
-		Reflect.deleteProperty(globalThis, 'MediaRecorder');
-	});
-
-	it('uses MediaRecorder when microphone recording is available', async () => {
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		expect(store.isSupported).toBe(true);
-		await store.startListening();
-		expect(mockGetUserMedia).toHaveBeenCalledWith({ audio: true });
-		expect(store.recognitionState).toBe('listening');
-		expect((store as unknown as VoiceStoreInternals).recorder).toBeInstanceOf(MockMediaRecorder);
-	});
-
-	it('posts the stopped recording and exposes an editable transcript', async () => {
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		const onTranscriptChange = vi.fn();
-		store.onTranscriptChange = onTranscriptChange;
-		await store.startListening();
-		const recorder = (store as unknown as VoiceStoreInternals).recorder;
-		expect(recorder).toBeInstanceOf(MockMediaRecorder);
-		if (!recorder) throw new Error('Expected recorder to be initialized.');
-		store.stopListening();
-		recorder.ondataavailable?.({ data: new Blob(['audio'], { type: 'audio/webm' }) });
-		await recorder.onstop?.();
-		expect(globalThis.fetch).toHaveBeenCalledWith(
-			'/api/transcribe',
-			expect.objectContaining({ method: 'POST' })
-		);
-		expect(store.transcript).toBe('Recorded words');
-		expect(onTranscriptChange).toHaveBeenCalledWith('Recorded words');
-		expect(mockTrackStop).toHaveBeenCalled();
-	});
-
-	it('reports a microphone permission failure without leaving the recorder stuck', async () => {
-		mockGetUserMedia.mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		await store.startListening();
-		expect(store.isListening).toBe(false);
-		expect(store.recognitionState).toBe('idle');
-		expect(store.errorMessage).toContain('Microphone access was denied');
 	});
 
 	it('keeps the full reply available for speech output', async () => {
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		store.speak('One. Two. Three. Four.');
+		const { Speech } = await import('../lib/voice/speech.svelte');
+		const store = new Speech();
+		void store.speak('One. Two. Three. Four.');
 		const utterance = mockSpeechSynthesis.speak.mock.calls.at(-1)?.[0] as
 			MockSpeechSynthesisUtterance | undefined;
 		expect(utterance).toBeDefined();
@@ -173,22 +89,23 @@ describe('VoiceStore', () => {
 			blob: async () => new Blob(['audio'], { type: 'audio/wav' })
 		});
 
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		await store.speak('Hello from local MOONDAY.');
+		const { Speech } = await import('../lib/voice/speech.svelte');
+		const store = new Speech();
+		void store.speak('Hello from local MOONDAY.');
+		await flush();
 
 		expect(globalThis.fetch).toHaveBeenCalledWith(
 			'/api/speech',
 			expect.objectContaining({ method: 'POST' })
 		);
-		expect((store as unknown as VoiceStoreInternals).currentAudio).toBeInstanceOf(MockAudio);
+		expect((store as unknown as Internals).audio).toBeInstanceOf(MockAudio);
 		Reflect.deleteProperty(globalThis, 'Audio');
 	});
 
 	it('does not report expected speech cancellation as a playback failure', async () => {
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
-		const store = new VoiceStore();
-		store.speak('Hello there.');
+		const { Speech } = await import('../lib/voice/speech.svelte');
+		const store = new Speech();
+		void store.speak('Hello there.');
 		const utterance = mockSpeechSynthesis.speak.mock.calls.at(-1)?.[0] as
 			MockSpeechSynthesisUtterance | undefined;
 		expect(utterance).toBeDefined();
@@ -199,10 +116,10 @@ describe('VoiceStore', () => {
 
 	it('pulses the moon mouth on speech word boundaries without an AudioContext', async () => {
 		expect(typeof (globalThis as { AudioContext?: unknown }).AudioContext).toBe('undefined');
-		const { VoiceStore } = await import('../lib/stores/voice.svelte');
+		const { Speech } = await import('../lib/voice/speech.svelte');
 		const { uiStore } = await import('../lib/stores/ui.svelte');
-		const store = new VoiceStore();
-		store.speak('Hello there.');
+		const store = new Speech();
+		void store.speak('Hello there.');
 		const utterance = mockSpeechSynthesis.speak.mock.calls.at(-1)?.[0] as
 			MockSpeechSynthesisUtterance | undefined;
 		expect(utterance?.onboundary).toBeTypeOf('function');
@@ -267,10 +184,6 @@ describe('VoiceStore', () => {
 			});
 		}
 
-		const flush = async () => {
-			for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-		};
-
 		// Two sentences that exceed one 280-character chunk, so Kokoro plays two chunks.
 		const longReply = `${'Hello from the first local MOONDAY chunk '.repeat(5).trim()}. ${'And this is the second spoken chunk for the moon '.repeat(4).trim()}.`;
 
@@ -293,27 +206,27 @@ describe('VoiceStore', () => {
 		});
 
 		it('leaves the Kokoro path unchanged and audioLevel null without OfflineAudioContext', async () => {
-			const { VoiceStore } = await import('../lib/stores/voice.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
 			const { uiStore } = await import('../lib/stores/ui.svelte');
-			const store = new VoiceStore();
-			await store.speak('Hello from local MOONDAY.');
+			const store = new Speech();
+			void store.speak('Hello from local MOONDAY.');
 			await flush();
 			const [audio] = LipSyncAudio.instances;
 			expect(audio.play).toHaveBeenCalledTimes(1);
 			expect(store.isSpeaking).toBe(true);
-			expect((store as unknown as VoiceStoreInternals).currentAudio).toBe(audio);
+			expect((store as unknown as Internals).audio).toBe(audio);
 			expect(uiStore.audioLevel).toBeNull();
 		});
 
 		it('follows currentTime once decoded, closes while paused, and clears on end', async () => {
 			installOfflineContext();
-			const { VoiceStore } = await import('../lib/stores/voice.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
 			const { uiStore } = await import('../lib/stores/ui.svelte');
-			const store = new VoiceStore();
-			await store.speak('Hello from local MOONDAY.');
+			const store = new Speech();
+			void store.speak('Hello from local MOONDAY.');
+			await flush();
 			const [audio] = LipSyncAudio.instances;
 			expect(audio.play).toHaveBeenCalledTimes(1);
-			await flush();
 			expect(decodeAudioData).toHaveBeenCalledTimes(1);
 			expect(uiStore.audioLevel).not.toBeNull();
 
@@ -336,10 +249,10 @@ describe('VoiceStore', () => {
 			decodeAudioData.mockImplementation(async () => {
 				throw new DOMException('bad data', 'EncodingError');
 			});
-			const { VoiceStore } = await import('../lib/stores/voice.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
 			const { uiStore } = await import('../lib/stores/ui.svelte');
-			const store = new VoiceStore();
-			await store.speak('Hello from local MOONDAY.');
+			const store = new Speech();
+			void store.speak('Hello from local MOONDAY.');
 			await flush();
 			const [audio] = LipSyncAudio.instances;
 			expect(audio.play).toHaveBeenCalledTimes(1);
@@ -350,17 +263,17 @@ describe('VoiceStore', () => {
 
 		it('disposes and clears the source when speech is stopped mid-chunk', async () => {
 			installOfflineContext();
-			const { VoiceStore } = await import('../lib/stores/voice.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
 			const { uiStore } = await import('../lib/stores/ui.svelte');
-			const store = new VoiceStore();
-			await store.speak('Hello from local MOONDAY.');
+			const store = new Speech();
+			void store.speak('Hello from local MOONDAY.');
 			await flush();
 			const source = uiStore.audioLevel;
 			expect(source).not.toBeNull();
 			LipSyncAudio.instances[0].currentTime = 0.8;
 			const dispose = vi.spyOn(source!, 'dispose');
 
-			store.stopSpeaking();
+			store.stop();
 			expect(dispose).toHaveBeenCalled();
 			expect(uiStore.audioLevel).toBeNull();
 			expect(source!.sample()).toBe(0);
@@ -372,10 +285,10 @@ describe('VoiceStore', () => {
 			decodeAudioData.mockImplementationOnce(
 				() => new Promise((resolve) => (resolveFirst = resolve))
 			);
-			const { VoiceStore } = await import('../lib/stores/voice.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
 			const { uiStore } = await import('../lib/stores/ui.svelte');
-			const store = new VoiceStore();
-			await store.speak(longReply);
+			const store = new Speech();
+			void store.speak(longReply);
 			await flush();
 			const [first] = LipSyncAudio.instances;
 			expect(uiStore.audioLevel).toBeNull();
@@ -384,7 +297,7 @@ describe('VoiceStore', () => {
 			await flush();
 			const second = LipSyncAudio.instances[1];
 			expect(second).toBeDefined();
-			expect((store as unknown as VoiceStoreInternals).currentAudio).toBe(second);
+			expect((store as unknown as Internals).audio).toBe(second);
 			const current = uiStore.audioLevel;
 			expect(current).not.toBeNull();
 
@@ -393,6 +306,147 @@ describe('VoiceStore', () => {
 			expect(uiStore.audioLevel).toBe(current);
 			second.currentTime = 0.8;
 			expect(uiStore.audioLevel!.sample()).toBeGreaterThan(0.5);
+		});
+
+		describe('who reads', () => {
+			const voice = (name: string, lang: string, localService = true) => ({
+				name,
+				lang,
+				localService
+			});
+			const down = async () => ({
+				ok: false,
+				status: 503,
+				headers: new Headers(),
+				json: async () => ({ error: { code: 'LOCAL_TTS_UNAVAILABLE', message: 'Not there' } })
+			});
+			const spoken = () =>
+				mockSpeechSynthesis.speak.mock.calls.map(
+					([utterance]) => utterance as MockSpeechSynthesisUtterance
+				);
+
+			afterEach(async () => {
+				const { settingsStore } = await import('../lib/stores/settings.svelte');
+				settingsStore.voiceName = '';
+				settingsStore.voiceOutputEnabled = false;
+				settingsStore.responseLanguage = 'auto';
+				vi.useRealTimers();
+			});
+
+			it('is the browser when the local voice does not answer, without asking it again for a while', async () => {
+				globalThis.fetch = vi.fn().mockImplementation(down);
+				const { Speech } = await import('../lib/voice/speech.svelte');
+				const store = new Speech();
+				await store.speak('Hello from the browser.');
+				expect(spoken().map(({ text }) => text)).toEqual(['Hello from the browser.']);
+				expect(store.reader).toEqual({ kind: 'browser', name: 'On this device' });
+				expect(store.errorMessage).toBeNull();
+
+				await store.speak('Once more.');
+				expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+				expect(spoken()).toHaveLength(2);
+			});
+
+			it('goes on where the local voice stopped, and repeats nothing', async () => {
+				let requests = 0;
+				globalThis.fetch = vi
+					.fn()
+					.mockImplementation(async () =>
+						requests++ === 0
+							? { ok: true, blob: async () => new Blob(['audio'], { type: 'audio/wav' }) }
+							: down()
+					);
+				const { Speech } = await import('../lib/voice/speech.svelte');
+				const store = new Speech();
+				void store.speak(longReply);
+				await flush();
+				expect(store.reader).toEqual({ kind: 'moonday' });
+				LipSyncAudio.instances[0].onended?.();
+				await flush();
+				const [rest] = spoken();
+				expect(rest.text).toMatch(/^And this is the second/);
+				expect(spoken()).toHaveLength(1);
+			});
+
+			it('is a voice of the right language, whatever voice was picked', async () => {
+				mockSpeechSynthesis.getVoices.mockReturnValue([
+					voice('Samantha', 'en-US'),
+					voice('Damayanti', 'id-ID')
+				]);
+				const { settingsStore } = await import('../lib/stores/settings.svelte');
+				const { Speech } = await import('../lib/voice/speech.svelte');
+				settingsStore.voiceName = 'Samantha';
+				const store = new Speech();
+				await store.speak('Aku senang kamu cerita.');
+				expect(spoken()[0]).toMatchObject({ lang: 'id-ID', voice: { name: 'Damayanti' } });
+
+				// Picked on purpose for English, it reads English instead of the local voice.
+				await store.speak('I am glad you told me.');
+				expect(globalThis.fetch).not.toHaveBeenCalled();
+				expect(spoken()[1]).toMatchObject({ lang: 'en-US', voice: { name: 'Samantha' } });
+				mockSpeechSynthesis.getVoices.mockReturnValue([voice('On this device', 'en-US')]);
+			});
+
+			it('says why nobody reads when somebody asked, and is quiet when nobody did', async () => {
+				const { settingsStore } = await import('../lib/stores/settings.svelte');
+				const { Speech } = await import('../lib/voice/speech.svelte');
+				const store = new Speech();
+				await store.speak('Aku senang kamu cerita.');
+				expect(store.errorMessage).toContain('no Indonesian voice');
+				expect(store.state).toBe('idle');
+
+				settingsStore.voiceOutputEnabled = true;
+				await store.speak('Aku senang kamu cerita.', { isAutomatic: true });
+				expect(store.errorMessage).toBeNull();
+				expect(spoken()).toHaveLength(0);
+			});
+		});
+
+		it('reads nothing by itself until that is turned on, but always when asked', async () => {
+			const { settingsStore } = await import('../lib/stores/settings.svelte');
+			const { Speech } = await import('../lib/voice/speech.svelte');
+			const store = new Speech();
+			expect(settingsStore.voiceOutputEnabled).toBe(false);
+			await store.speak('Hello.', { isAutomatic: true });
+			expect(globalThis.fetch).not.toHaveBeenCalled();
+			void store.speak('Hello.');
+			await flush();
+			expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+			store.stop();
+		});
+
+		it('waits for a tap when the browser wants one, and another reply replaces it', async () => {
+			const { Speech } = await import('../lib/voice/speech.svelte');
+			const store = new Speech();
+			let isAllowed = false;
+			class Guarded extends LipSyncAudio {
+				play = vi.fn(async () => {
+					if (!isAllowed) throw new DOMException('Not yet', 'NotAllowedError');
+					this.paused = false;
+					this.onplay?.();
+				});
+			}
+			Object.defineProperty(globalThis, 'Audio', { configurable: true, value: Guarded });
+			void store.speak('First reply.', { subject: 'one' });
+			await flush();
+			expect(store.state).toBe('blocked');
+			expect(store.errorMessage).toContain('Speak response');
+
+			isAllowed = true;
+			void store.speak('First reply.', { subject: 'one' });
+			await flush();
+			expect(LipSyncAudio.instances).toHaveLength(1);
+			expect(store.state).toBe('speaking');
+			expect(store.errorMessage).toBeNull();
+
+			void store.speak('Second reply.', { subject: 'two' });
+			await flush();
+			expect(LipSyncAudio.instances).toHaveLength(2);
+			expect(LipSyncAudio.instances[0].pause).toHaveBeenCalled();
+			expect(store.subject).toBe('two');
+			store.stop();
+			expect(store.subject).toBeNull();
+			expect(store.isBusy).toBe(false);
 		});
 	});
 });

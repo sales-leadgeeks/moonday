@@ -34,4 +34,9 @@ describe('which voice reads a reply', () => {
 	it('is nobody rather than one in another language', () => {
 		expect(ask([english], { isAutomatic: false })).toBeNull();
 	});
+
+	it('is not the picked one when that speaks another language', () => {
+		expect(ask([english, device], { chosenName: english.name, isAutomatic: false })).toBe(device);
+		expect(ask([english], { chosenName: english.name, isAutomatic: false })).toBeNull();
+	});
 });

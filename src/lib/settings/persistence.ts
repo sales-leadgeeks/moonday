@@ -31,7 +31,8 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
 	chosenProvider: null,
 	responseLanguage: 'auto',
 	voiceInputEnabled: true,
-	voiceOutputEnabled: true,
+	// Others may be in the room. Reading aloud begins when the user turns it on.
+	voiceOutputEnabled: false,
 	voiceRate: 1.15,
 	voiceName: '',
 	memoryExtractionEnabled: true,

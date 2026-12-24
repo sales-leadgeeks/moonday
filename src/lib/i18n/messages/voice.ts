@@ -21,10 +21,6 @@ export const voice = messages({
 		en: 'Unable to start microphone recording. Check that another app is not using the microphone.',
 		id: 'Rekaman tidak bisa dimulai. Periksa apakah aplikasi lain sedang memakai mikrofon.'
 	},
-	playbackBlocked: {
-		en: 'Your browser blocked audio playback. Allow sound for this site, then try again.',
-		id: 'Browsermu memblokir pemutaran suara. Izinkan suara untuk situs ini, lalu coba lagi.'
-	},
 	noAudio: {
 		en: 'Local MOONDAY voice returned no audio.',
 		id: 'Suara lokal MOONDAY tidak menghasilkan apa-apa.'
@@ -37,13 +33,9 @@ export const voice = messages({
 		en: 'Your browser blocked automatic audio. Choose “Speak response” under this reply to play it.',
 		id: 'Browsermu memblokir suara otomatis. Ketuk Bacakan jawaban di bawah jawaban ini untuk memutarnya.'
 	},
-	cannotGenerate: {
-		en: 'Local MOONDAY voice could not generate audio.',
-		id: 'Suara lokal MOONDAY tidak bisa dibuat.'
-	},
 	noVoiceAtAll: {
-		en: 'Local MOONDAY voice is unavailable and this browser has no speech fallback.',
-		id: 'Suara lokal MOONDAY tidak tersedia dan browser ini tidak punya suara sendiri.'
+		en: 'MOONDAY’s own voice is not running, and this browser cannot read aloud.',
+		id: 'Suara MOONDAY sendiri tidak berjalan, dan browser ini tidak bisa membacakan.'
 	},
 	noLocalVoice: {
 		en: 'There is no voice for this language here that keeps the words on this device.',
@@ -54,5 +46,39 @@ export const voice = messages({
 			`MOONDAY could not play speech (${reason}). Check your system output device and browser voice support.`,
 		id: (reason) =>
 			`MOONDAY tidak bisa berbicara (${reason}). Periksa perangkat suaramu dan dukungan suara browsermu.`
+	},
+	noIndonesianVoice: {
+		en: 'This device has no Indonesian voice. You can usually add one in the language settings of your system.',
+		id: 'Perangkat ini tidak punya suara bahasa Indonesia. Biasanya kamu bisa menambahkannya di pengaturan bahasa sistemmu.'
+	},
+	noEnglishVoice: {
+		en: 'MOONDAY’s own voice is not running, and this device has no English voice.',
+		id: 'Suara MOONDAY sendiri tidak berjalan, dan perangkat ini tidak punya suara bahasa Inggris.'
+	},
+	moondayReads: {
+		en: 'Reading aloud with MOONDAY’s own voice.',
+		id: 'Membacakan dengan suara MOONDAY sendiri.'
+	},
+	browserReads: {
+		en: 'Reading aloud with a voice of your browser.',
+		id: 'Membacakan dengan suara browsermu.'
+	},
+	soonFull: {
+		en: 'Listening… after five minutes MOONDAY stops and writes down what you said.',
+		id: 'Mendengarkan… setelah lima menit MOONDAY berhenti dan menuliskan yang kamu katakan.'
+	},
+	recordedFor: { en: 'Recorded so far', id: 'Terekam sejauh ini' },
+	sample: { en: 'Listen to a sample', id: 'Dengarkan contoh' },
+	sampleText: {
+		en: 'Hi, this is how I sound. You can stop me at any time.',
+		id: 'Hai, beginilah suaraku. Kamu bisa menghentikanku kapan saja.'
+	},
+	readByMoonday: {
+		en: 'That was MOONDAY’s own voice, made on the computer MOONDAY runs on.',
+		id: 'Itu suara MOONDAY sendiri, dibuat di komputer tempat MOONDAY berjalan.'
+	},
+	readByBrowser: {
+		en: (name: string) => `That was “${name}”, a voice of your browser.`,
+		id: (name) => `Itu “${name}”, suara dari browsermu.`
 	}
 });

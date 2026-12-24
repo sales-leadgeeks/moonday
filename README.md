@@ -28,7 +28,7 @@ _A cinematic, full-dark reflection space with conversation history, companion co
 - English/Indonesian response detection and selection
 - Mood check-ins, daily reflection, and memory extraction/recall
 - Response controls such as regenerate, shorter, more practical, and go deeper
-- Browser-native voice input and text-to-speech
+- Dictation you review before sending, and replies read aloud by a local voice or your browser's
 - Multiple AI providers behind a shared abstraction, or a [model on your own machine](docs/local-ai.md)
 - The whole interface in English and Indonesian
 - An optional mode in which nothing leaves your machine and network
@@ -69,7 +69,7 @@ To put `moonday` on your PATH, run `bun link` in the project root.
 - SvelteKit + Svelte + Tailwind CSS
 - Bun
 - PostgreSQL + Drizzle ORM, with pgvector-ready memory storage (embedded PGlite for local development, no Docker needed)
-- Web Speech API for initial voice support
+- MediaRecorder with Groq Whisper for dictation; Kokoro (local) or the browser's voices for speech
 
 ## Local development
 

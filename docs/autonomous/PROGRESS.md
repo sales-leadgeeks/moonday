@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.5 Voice.
+5.6 Moon avatar.
 
 ## Environment notes
 
@@ -307,7 +307,18 @@ first and resumes at **Next**.
   - Errors stay until dismissed. They had gone after four seconds.
   - Fixed on the way: the chat page sometimes failed to start, because it changed the address before the router
     was ready; every page had the same title; "Remember this" and "Save changes" were English for everyone.
-- [ ] 5.5 Voice consistency
+- [x] 5.5 Voice consistency
+  - Dictation and speech are two parts with one state each (`src/lib/voice/`). Every state has a button that ends it.
+  - Dictation goes after what was typed (it had replaced it), can be cancelled while recording and while it becomes
+    text, keeps a recording that failed for another try, stops after five minutes, and lets go of the microphone
+    when the page is left.
+  - When Kokoro does not answer, a voice of the browser goes on where it stopped. The docs had promised that, but
+    English replies had stayed silent. A line says who is reading.
+  - Replies are read by a voice of their language, or not at all, even when another voice was picked.
+  - Telling English and Indonesian apart now rests on the word lists of the memory search
+    (`src/lib/text/language.ts`): held-out 45 % → 90 %, mistaken 1.7 % → 0 %. Replies use it too.
+  - Fixed on the way: the menu of a short reply was cut off and covered by the message above; menus are now drawn
+    above everything.
 - [ ] 5.6 Moon avatar transitions
 - [ ] 5.7 Offline and drafts
 - [ ] 5.8 Empty, loading, error and first-use states
@@ -379,6 +390,8 @@ first and resumes at **Next**.
   a shared account on two devices may well be read in two languages.
 - 2026-12-24: Titles, reflections and greetings are stored in the language they were written in and are not
   translated later. They are the user's data by then.
+- 2026-12-24: Reading replies aloud starts switched off. Others may be in the room, and a companion that suddenly
+  speaks about how somebody feels is worse than one that has to be asked. Saved settings are kept.
 - 2026-12-24: `@axe-core/playwright` (MPL-2.0) is a development dependency only; nothing of it ships.
 
 ## Blocked
@@ -387,6 +400,7 @@ Nothing yet.
 
 ## Needs a human
 
+- Voice on real devices: a real microphone, Kokoro, the voices of iOS, Android, macOS and Windows.
 - A walk through the main pages with real screen readers (`docs/accessibility.md`).
 - **CI does not run.** The repository is a fork, and GitHub holds Actions on forks until the owner
   enables them in the Actions tab (Actions → "I understand my workflows, go ahead and enable them").

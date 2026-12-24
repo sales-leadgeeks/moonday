@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { voiceStore } from '$lib/stores/voice.svelte';
+	import { dictation } from '$lib/voice/dictation.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { onMount } from 'svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -10,67 +10,59 @@
 		onTranscript?: (text: string) => void;
 	}>();
 
-	const isAvailable = $derived(voiceStore.isSupported && settingsStore.offer.dictation);
-	let unsupportedDialogOpen = $state(false);
+	const isAvailable = $derived(dictation.isSupported && settingsStore.offer.dictation);
+	let whyNotOpen = $state(false);
+	const whyNot = $derived(
+		!dictation.isSupported
+			? t.chat.voiceUnsupportedDetail
+			: settingsStore.offer.localOnly
+				? t.chat.noDictationLocal
+				: t.chat.noDictation
+	);
+	const label = $derived(
+		dictation.isListening
+			? t.chat.stopDictation
+			: dictation.isTranscribing
+				? t.chat.transcribing
+				: t.chat.startDictation
+	);
 
-	// Set up the voice store listener callback hooks when initialized
 	$effect(() => {
-		if (onTranscript) {
-			voiceStore.onTranscriptChange = onTranscript;
-		}
+		dictation.onTranscript = onTranscript ?? null;
 		return () => {
-			voiceStore.onTranscriptChange = null;
+			dictation.onTranscript = null;
+			// Nobody is listened to on a page that is gone.
+			dictation.cancel();
 		};
 	});
 
-	onMount(() => {
-		voiceStore.initialize();
-	});
+	onMount(() => dictation.initialize());
 
 	function handleVoiceClick() {
-		if (voiceStore.isTranscribing) return;
-		if (!voiceStore.isSupported) {
-			unsupportedDialogOpen = true;
-			return;
-		}
-
-		if (voiceStore.isListening) {
-			voiceStore.stopListening();
-		} else {
-			voiceStore.startListening();
-		}
+		if (dictation.isTranscribing) return;
+		if (!isAvailable) whyNotOpen = true;
+		else if (dictation.isListening) dictation.finish();
+		else void dictation.start();
 	}
 </script>
 
 {#if settingsStore.voiceInputEnabled}
+	<!-- Not disabled: whoever wonders why it does nothing can ask it. -->
 	<button
 		type="button"
 		onclick={handleVoiceClick}
-		disabled={!isAvailable || voiceStore.isTranscribing}
-		class="relative flex items-center justify-center h-11 w-11 md:h-10 md:w-10 rounded-full transition-all duration-300 {!isAvailable
-			? 'bg-soft-dark-blue/50 text-slate-gray/40 cursor-not-allowed opacity-50'
-			: voiceStore.isListening
-				? 'bg-cyan-glow text-deep-navy shadow-cyan-glow cursor-pointer'
-				: 'bg-soft-dark-blue text-slate-gray hover:bg-slate-gray/10 hover:text-pale-silver cursor-pointer'}"
-		title={!voiceStore.isSupported
-			? t.chat.noMicrophone
-			: !settingsStore.offer.dictation
-				? settingsStore.offer.localOnly
-					? t.chat.noDictationLocal
-					: t.chat.noDictation
-				: voiceStore.isTranscribing
-					? t.chat.transcribing
-					: voiceStore.isListening
-						? t.chat.listeningTapToStop
-						: t.chat.startDictationTitle}
-		aria-label={voiceStore.isListening ? t.chat.stopDictation : t.chat.startDictation}
+		aria-disabled={!isAvailable || dictation.isTranscribing}
+		class="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all duration-300 md:h-10 md:w-10 {!isAvailable
+			? 'bg-soft-dark-blue/50 text-slate-gray opacity-60'
+			: dictation.isListening
+				? 'shadow-cyan-glow bg-cyan-glow text-deep-navy'
+				: 'bg-soft-dark-blue text-slate-gray hover:bg-slate-gray/10 hover:text-pale-silver'}"
+		title={isAvailable ? label : whyNot}
+		aria-label={label}
 	>
-		<!-- Pulsing background shadow -->
-		{#if voiceStore.isListening}
-			<span class="absolute inset-0 rounded-full bg-cyan-glow/30 animate-ping"></span>
-		{/if}
-
-		{#if voiceStore.isListening}
+		{#if dictation.isListening}
+			<span class="absolute inset-0 animate-ping rounded-full bg-cyan-glow/30 motion-reduce:hidden"
+			></span>
 			<Square size={17} fill="currentColor" aria-hidden="true" />
 		{:else}
 			<Mic size={20} aria-hidden="true" />
@@ -79,10 +71,9 @@
 {/if}
 
 <Dialog
-	bind:open={unsupportedDialogOpen}
+	bind:open={whyNotOpen}
 	title={t.chat.voiceUnsupported}
-	description={t.chat.voiceUnsupportedDetail}
-	variant="default"
+	description={whyNot}
 	confirmLabel={t.common.gotIt}
 />
 

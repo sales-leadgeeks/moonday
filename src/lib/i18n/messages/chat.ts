@@ -289,23 +289,17 @@ export const chat = messages({
 		id: 'Semua pesan di percakapan ini akan dihapus. Ingatan yang tersimpan tidak terpengaruh.'
 	},
 	clearConfirm: { en: 'Clear chat', id: 'Hapus obrolan' },
-	noMicrophone: {
-		en: 'Microphone recording is not supported in this browser',
-		id: 'Browser ini tidak bisa merekam dari mikrofon'
-	},
 	noDictationLocal: {
 		en: 'MOONDAY stays on this machine, so it cannot turn speech into text',
 		id: 'MOONDAY tetap di mesin ini, jadi tidak bisa mengubah suara menjadi teks'
 	},
 	noDictation: { en: 'Dictation is not set up here', id: 'Dikte belum disiapkan di sini' },
-	listeningTapToStop: { en: 'Listening… tap to stop', id: 'Mendengarkan… ketuk untuk berhenti' },
-	startDictationTitle: { en: 'Tap to start dictation', id: 'Ketuk untuk mulai mendikte' },
 	stopDictation: { en: 'Stop voice dictation', id: 'Berhenti mendikte' },
 	startDictation: { en: 'Start voice dictation', id: 'Mulai mendikte' },
-	voiceUnsupported: { en: 'Voice input not supported', id: 'Masukan suara tidak didukung' },
+	voiceUnsupported: { en: 'Dictation is not available', id: 'Dikte tidak tersedia' },
 	voiceUnsupportedDetail: {
-		en: 'Speech recognition is not available in this browser. Try Chrome, Safari, or Edge for the best experience.',
-		id: 'Browser ini tidak bisa mengenali suara. Coba Chrome, Safari, atau Edge.'
+		en: 'This browser cannot record from the microphone here. Browsers only allow it over https or on the computer MOONDAY runs on.',
+		id: 'Browser ini tidak bisa merekam dari mikrofon di sini. Browser hanya mengizinkannya lewat https atau di komputer tempat MOONDAY berjalan.'
 	},
 	lessOften: {
 		en: 'Thanks. That memory will come up less often.',

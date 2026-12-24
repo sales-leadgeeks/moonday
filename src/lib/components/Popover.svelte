@@ -4,6 +4,8 @@
 	/**
 	 * A menu next to the button that opens it. Works the way menus do on a keyboard: the first item gets the
 	 * focus, the arrows, Home and End move it, and Escape brings it back to the button.
+	 *
+	 * It is drawn above everything, so nothing around the button can cover it or cut it off.
 	 */
 	let {
 		open = $bindable(false),
@@ -24,12 +26,32 @@
 			]
 		>;
 		placement?: 'bottom-start' | 'bottom-end';
-		/** Which side of the trigger the content opens on. */
+		/** Which side of the trigger the content opens on, if there is room. */
 		side?: 'top' | 'bottom';
 	}>();
 
 	let triggerRef = $state<HTMLDivElement | null>(null);
 	let contentRef = $state<HTMLDivElement | null>(null);
+
+	const GAP = 8;
+
+	/** Next to the button, and inside the window. */
+	function place() {
+		if (!triggerRef || !contentRef) return;
+		const button = triggerRef.getBoundingClientRect();
+		const { offsetWidth: width, offsetHeight: height } = contentRef;
+		const above = button.top - GAP - height;
+		const below = button.bottom + GAP;
+		const fits = { top: above >= GAP, bottom: below + height <= innerHeight - GAP };
+		const other = side === 'top' ? 'bottom' : 'top';
+		const top =
+			(fits[side as 'top' | 'bottom'] || !fits[other] ? side : other) === 'top' ? above : below;
+		const left = placement === 'bottom-end' ? button.right - width : button.left;
+		const within = (value: number, size: number, room: number) =>
+			Math.max(GAP, Math.min(value, room - size - GAP));
+		contentRef.style.top = `${within(top, height, innerHeight)}px`;
+		contentRef.style.left = `${within(left, width, innerWidth)}px`;
+	}
 
 	const items = () => [
 		...(contentRef?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])
@@ -74,10 +96,19 @@
 
 	$effect(() => {
 		if (!open) return;
-		void tick().then(() => items()[0]?.focus({ preventScroll: true }));
+		void tick().then(() => {
+			contentRef?.showPopover();
+			place();
+			items()[0]?.focus({ preventScroll: true });
+		});
+		// In whatever part of the page it scrolls.
+		window.addEventListener('scroll', place, { capture: true, passive: true });
+		window.addEventListener('resize', place);
 		document.addEventListener('keydown', handleKeyDown);
 		document.addEventListener('click', handleClickOutside, { capture: true });
 		return () => {
+			window.removeEventListener('scroll', place, { capture: true });
+			window.removeEventListener('resize', place);
 			document.removeEventListener('keydown', handleKeyDown);
 			document.removeEventListener('click', handleClickOutside, { capture: true });
 		};
@@ -95,8 +126,8 @@
 {#if open}
 	<div
 		bind:this={contentRef}
-		class="absolute z-40 {placement === 'bottom-end' ? 'right-0' : 'left-0'}"
-		style={side === 'bottom' ? 'top: calc(100% + 0.5rem);' : 'bottom: calc(100% + 0.5rem);'}
+		popover="manual"
+		class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] overflow-visible bg-transparent text-inherit"
 	>
 		{@render children()}
 	</div>

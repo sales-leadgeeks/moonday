@@ -1,12 +1,18 @@
 import { chatStore } from '$lib/stores/chat.svelte';
 import { settingsStore } from '$lib/stores/settings.svelte';
-import { voiceStore } from '$lib/stores/voice.svelte';
+import { dictation } from '$lib/voice/dictation.svelte';
+import { speech } from '$lib/voice/speech.svelte';
 
 /**
  * Speaks a completed assistant reply when voice output is on. Must be called
  * during component initialisation because it registers an `$effect`.
  */
 export function createVoicePlayback() {
+	// Turning it off also ends what is being read.
+	$effect(() => {
+		if (!settingsStore.voiceOutputEnabled) speech.stop();
+	});
+
 	// Speak only a completed assistant response. Streaming first adds an empty shell, so counting
 	// messages would otherwise attempt synthesis before any text has arrived.
 	let voiceConversationId = $state<string | null>(null);
@@ -33,7 +39,12 @@ export function createVoicePlayback() {
 			settingsStore.voiceOutputEnabled
 		) {
 			lastSpokenAssistantId = latestAssistant.id;
-			void voiceStore.speak(latestAssistant.content, { isAutomatic: true });
+			// Whoever is speaking just now is not talked over.
+			if (dictation.state !== 'idle') return;
+			void speech.speak(latestAssistant.content, {
+				isAutomatic: true,
+				subject: latestAssistant.id
+			});
 		}
 	});
 }

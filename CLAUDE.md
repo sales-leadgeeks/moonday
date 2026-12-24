@@ -183,7 +183,7 @@ Dates and lists go through `formatDate` and `formatList`. `src/tests/i18n.test.t
 ### Client
 
 Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `character`, `chat`, `memory`,
-`mood`, `settings`, `ui`, `voice`. Also `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
+`mood`, `settings`, `ui`. Dictation and reading aloud are `src/lib/voice/` (`dictation`, `speech`). Also `src/lib/journal/trends.ts`, and `src/lib/types/` (`co-viewer`, `feedback`,
 `multimodal`).
 
 Routes: `/`, `/chat`, `/journal`, `/journal/write/[[id]]`,

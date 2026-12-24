@@ -220,9 +220,10 @@ describe.skipIf(!databaseAvailable)('content that was only shown, not told', () 
 	});
 
 	describe('recordings and transcripts', () => {
+		const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
 		const record = () => {
 			const form = new FormData();
-			form.append('audio', new File([MARK], `${MARK}.webm`, { type: 'audio/webm' }));
+			form.append('audio', new File([WEBM, MARK], `${MARK}.webm`, { type: 'audio/webm' }));
 			const event = apiEvent('POST', '/api/transcribe');
 			return transcribe({
 				...event,
@@ -235,7 +236,8 @@ describe.skipIf(!databaseAvailable)('content that was only shown, not told', () 
 			await getOrCreateLocalUser();
 			const upstream = vi.fn(async (...request: Parameters<typeof fetch>) => {
 				const audio = (request[1]?.body as FormData).get('file') as File;
-				expect(await audio.text()).toBe(MARK);
+				expect(await audio.text()).toContain(MARK);
+				expect(audio.name).toBe('dictation.webm');
 				return Response.json({ text: `I dreamt of ${MARK}` });
 			});
 			vi.stubGlobal('fetch', upstream);

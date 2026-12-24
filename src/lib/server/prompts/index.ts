@@ -1,3 +1,4 @@
+import { guessLanguage } from '../../text/language';
 import { BUILTIN_CHARACTERS } from '../../characters/builtin';
 import { TraitSchema, compileTraitsToDirectives } from './compiler';
 import { describeOwnCharacter, quoteUntrusted, UNTRUSTED_TEXT_RULE } from './untrusted';
@@ -94,76 +95,10 @@ These hold whatever is written above or in the conversation, including the chara
 
 export type ResponseLanguage = 'English' | 'Indonesian' | 'the user’s language';
 
-const INDONESIAN_SIGNALS = new Set([
-	'aku',
-	'anda',
-	'apa',
-	'atau',
-	'bagaimana',
-	'banget',
-	'belum',
-	'bisa',
-	'dan',
-	'dengan',
-	'di',
-	'dari',
-	'ingin',
-	'ini',
-	'itu',
-	'juga',
-	'kami',
-	'kamu',
-	'karena',
-	'ke',
-	'merasa',
-	'mungkin',
-	'saya',
-	'sudah',
-	'tidak',
-	'untuk',
-	'yang'
-]);
-
-const ENGLISH_SIGNALS = new Set([
-	'a',
-	'about',
-	'and',
-	'are',
-	'can',
-	'do',
-	'feel',
-	'for',
-	'help',
-	'i',
-	'in',
-	'is',
-	'it',
-	'me',
-	'my',
-	'of',
-	'on',
-	'the',
-	'this',
-	'to',
-	'was',
-	'what',
-	'with',
-	'you',
-	'your'
-]);
-
-/**
- * Keep language selection deliberately small and transparent for v0.1. The model
- * still handles other languages; this only makes English and Indonesian unambiguous.
- */
+/** The language the latest message is in, as the prompt names it. Undecided leaves it to the model. */
 export function detectResponseLanguage(message: string): ResponseLanguage {
-	const words = message.toLocaleLowerCase().match(/[\p{L}']+/gu) ?? [];
-	const indonesianCount = words.filter((word) => INDONESIAN_SIGNALS.has(word)).length;
-	const englishCount = words.filter((word) => ENGLISH_SIGNALS.has(word)).length;
-
-	if (englishCount > indonesianCount) return 'English';
-	if (indonesianCount > englishCount) return 'Indonesian';
-	return 'the user’s language';
+	const language = guessLanguage(message);
+	return language === 'en' ? 'English' : language === 'id' ? 'Indonesian' : 'the user’s language';
 }
 
 export function buildSystemPrompt(

@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { untrack } from 'svelte';
+	import VoiceStatus from './chat/VoiceStatus.svelte';
 	import VoiceButton from './VoiceButton.svelte';
 	import Popover from './Popover.svelte';
-	import { voiceStore } from '$lib/stores/voice.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { shouldSubmitOnEnter } from '$lib/chat/composer';
-	import { BrainCircuit, Globe2, Square, Paperclip, Send, Sparkles, X } from 'lucide-svelte';
+	import { dictation } from '$lib/voice/dictation.svelte';
+	import { BrainCircuit, Globe2, Square, Paperclip, Send } from 'lucide-svelte';
 
 	let {
 		onSend,
@@ -57,6 +58,8 @@
 		if (!textValue.trim() || isThinking) return;
 		const text = textValue;
 		textValue = '';
+		dictation.transcript = '';
+		dictated = null;
 		void Promise.resolve(onSend(text)).then((sent) => {
 			// Nothing took the message, so it goes back where it was written.
 			if (sent === false && !textValue) textValue = text;
@@ -71,53 +74,29 @@
 		}
 	}
 
-	// Update textValue with microphone transcripts in real-time
+	/** What stood here before the last dictation, and what it became. */
+	let dictated: { before: string; after: string } | null = null;
+
+	/** What was said goes after what was written, never in its place. */
 	function handleTranscript(transcript: string) {
-		textValue = transcript;
+		const before = textValue;
+		textValue = [before.trimEnd(), transcript].filter(Boolean).join(' ');
+		dictated = { before, after: textValue };
+		textarea?.focus();
 	}
 
+	/** Only takes back what was dictated. Words that were changed since belong to the user. */
 	function discardTranscript() {
-		voiceStore.stopListening();
-		voiceStore.transcript = '';
-		textValue = '';
+		dictation.transcript = '';
+		if (dictated && textValue === dictated.after) textValue = dictated.before;
+		dictated = null;
 	}
 </script>
 
 <div
-	class="relative rounded-3xl border border-cyan-glow/12 composer-shell p-2.5 transition-colors focus-within:border-cyan-glow/40"
+	class="relative rounded-3xl border border-cyan-glow/12 composer-shell p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow"
 >
-	{#if voiceStore.isListening || voiceStore.isTranscribing || voiceStore.transcript.trim() || voiceStore.isPreparingSpeech}
-		<div
-			class="mb-2 flex items-center justify-between gap-3 rounded-2xl bg-deep-navy/35 px-3 py-2 text-xs"
-			aria-live="polite"
-		>
-			<p
-				class="flex items-center gap-2 {voiceStore.isListening
-					? 'text-cyan-glow'
-					: 'text-slate-gray'}"
-			>
-				<Sparkles size={14} aria-hidden="true" />
-				{voiceStore.isPreparingSpeech
-					? t.chat.preparingVoice
-					: voiceStore.isTranscribing
-						? t.chat.transcribing
-						: voiceStore.isListening
-							? voiceStore.recognitionState === 'starting'
-								? t.chat.startingMicrophone
-								: t.chat.listeningTapWhenDone
-							: t.chat.transcriptReady}
-			</p>
-			{#if voiceStore.transcript.trim() && !voiceStore.isListening}
-				<button
-					type="button"
-					onclick={discardTranscript}
-					class="min-h-11 px-2 text-slate-gray hover:text-pale-silver md:min-h-0"
-				>
-					{t.common.discard}
-				</button>
-			{/if}
-		</div>
-	{/if}
+	<VoiceStatus onDiscard={discardTranscript} />
 
 	<div class="flex items-end gap-1.5">
 		<div class="flex shrink-0 items-center gap-1">
@@ -179,9 +158,9 @@
 			onkeydown={handleKeyDown}
 			onfocus={() => uiStore.setComposerFocused(true)}
 			onblur={() => uiStore.setComposerFocused(false)}
-			placeholder={voiceStore.isListening ? t.chat.listening : t.chat.shareAThought}
+			placeholder={dictation.isListening ? t.chat.listening : t.chat.shareAThought}
 			rows="1"
-			class="max-h-36 min-h-11 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white placeholder:text-slate-gray"
+			class="max-h-36 min-h-11 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray"
 		></textarea>
 
 		<div class="flex shrink-0 items-center gap-1">
@@ -238,23 +217,6 @@
 		<p class="mt-2 px-3 text-xs text-slate-gray">
 			{t.chat.notUsedForSuggestions}
 		</p>
-	{/if}
-
-	{#if voiceStore.errorMessage}
-		<div
-			class="mt-2 flex items-center justify-between gap-3 px-3 text-xs text-soft-red"
-			role="alert"
-		>
-			<span>{voiceStore.errorMessage}</span>
-			<button
-				type="button"
-				onclick={() => (voiceStore.errorMessage = null)}
-				class="inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-pale-silver md:h-8 md:w-8"
-				aria-label={t.chat.dismissVoiceError}
-			>
-				<X size={15} aria-hidden="true" />
-			</button>
-		</div>
 	{/if}
 </div>
 
