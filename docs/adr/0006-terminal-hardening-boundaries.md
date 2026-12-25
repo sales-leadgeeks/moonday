@@ -75,8 +75,9 @@ CLI diagnostics redact credentials and authorization material before output.
 
 The local embedding implementation is lazy and bounded during memory recall.
 When inference or pgvector is unavailable, memory metadata is still saved and
-deterministic lexical retrieval is used. Missing vector rows are repaired only
-by the explicit embedding-backfill maintenance command.
+deterministic lexical retrieval is used. Missing vector rows are repaired after
+a start, once the model is there, or by the explicit embedding-backfill
+maintenance command.
 
 ## Consequences
 

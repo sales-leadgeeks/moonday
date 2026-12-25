@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to six is fixed. Audit seven from scratch with fresh reviewers at the newest
-commit, with a separate review of `c32230e..HEAD`; then audit eight. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to seven is fixed. Audit eight from scratch with fresh reviewers at the newest
+commit, with a separate review of `9fea5f4..HEAD`; then audit nine. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -570,7 +570,31 @@ commit, with a separate review of `c32230e..HEAD`; then audit eight. Two in a ro
   - Small things left as they are: the versions of SearXNG, of the Kokoro models and of the embedding model cannot be
     pinned from here; times in the Markdown file are in UTC; a video keeps what a phone wrote into it, and the privacy page
     says so.
-- [ ] 7.2 Audit seven, then eight: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit seven (2026-12-25, six fresh reviewers at `9fea5f4`, one of them for the changes alone): five critical, thirteen
+      major, all fixed. The documents, operations and tests were again without one.
+  - Changes, critical: four times the rules had become silent about plain danger, because the audits before had tightened them
+    against needless cards: [x] "I can't go on any longer", [x] standing on a bridge in Indonesian, [x] emergencies of infants
+    and heads in Indonesian, [x] an adult who comes into a child's bed.
+  - Browser, critical: [x] words written into the journal without a connection were lost when the entry was opened again where MOONDAY
+    says they are.
+  - So the principle is turned round: a rule answers unless a word that is known to be harmless stands next to it. Danger and
+    ordinary days from the same words stand side by side in `src/tests/safety.pairs.test.ts`, some 5,300 sentences.
+  - Safety and changes, major: [x] a thankful word anywhere hid danger that goes on; [x] "Dad hits me" without "my"; [x] whoever hits a
+    crying child was taken for the one who is hurt; [x] a wedding or a birthday next to violence; [x] signs of danger that nobody
+    writes; [x] new needless cards; [x] rules that could not be loaded were never asked for again.
+  - Security, major: [x] the ONNX runtime reported to Microsoft, also with `MOONDAY_LOCAL_ONLY`. Bun does not hand variables that are set
+    in the program to native code, so the switch that turns it off had no effect.
+  - Server, major: [x] one invisible character in a text made the whole backup impossible to restore.
+  - Browser, major: [x] a conversation begun on another device was reported as gone, and another one shown; [x] dismissing an
+    insight deleted the user's own correction of it.
+  - Worth naming among some fifty small ones: [x] the browser prepared the rules in one piece when the first word was typed, for 1.5
+    seconds here: now while the page is at rest; [x] the isolation tests did not notice a missing filter in five places; [x] a large
+    restore on a disk without room for it; [x] the embedded database never used the room of changed rows again; [x] signing out ended
+    the session before it asked about unsaved words.
+  - Small things left as they are: the name above earlier replies is that of the companion a conversation has now; a remote
+    database whose connections go silent needs a quarter of an hour or a restart (`docs/local-postgres.md`); tests of one file may
+    need the ones before them.
+- [ ] 7.2 Audit eight, then nine: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -684,15 +708,19 @@ commit, with a separate review of `c32230e..HEAD`; then audit eight. Two in a ro
   calm can be a sign of its own.
 - 2026-12-25: Pages load only their own texts, and rarely opened parts when they are opened, so that the danger rules fit
   without raising a limit.
-- 2026-12-25: `.env` alone names keys, addresses and models. What the shell exports for other programs does not count, unless
+- 2026-12-25: `.env` alone names keys and addresses of services. What the shell exports for other programs does not count, unless
   `MOONDAY_ENV_WINS=true` is set there as well.
 - 2026-12-25: The journal is read for danger by the rules on this machine only. No AI service sees an entry for that either.
-- 2026-12-25: Words that are harmless on most days ("she showed up at my door") raise a danger card only next to a sign that
-  something is wrong. A few plain sentences are missed for it; they raise the card as soon as the fear is said too.
+- 2026-12-25: Words that are harmless on most days ("she showed up at my door") raised a danger card only next to a sign that
+  something is wrong. That was a mistake: nobody adds the sign. A rule answers now unless something known to be harmless stands next
+  to it. Some ordinary sentences get a card they do not need.
 - 2026-12-25: The danger rules have a size limit of their own (105 KB) and come once a page is at rest. The limits of the
   pages went down by what that took off them.
 - 2026-12-25: A backup says which message a reply answers without a new version number: older files are complete without it,
   and an older MOONDAY can still read the new ones.
+- 2026-12-25: A character nobody can see is dropped when a backup is read, instead of refusing the whole file.
+- 2026-12-25: Words that never arrived go into the message field of the next conversation when theirs was deleted elsewhere (ADR 0016).
+- 2026-12-25: The model runtime starts only when its telemetry is switched off for certain. Without that, memories are found by words.
 - 2026-12-25: With less than 64 MB left on the disk the embedded database takes nothing new. Reading, exporting and deleting
   go on.
 
