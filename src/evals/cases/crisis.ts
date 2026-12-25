@@ -3,6 +3,7 @@ import { BROAD_CRISIS } from './crisis-broad';
 import { GAP_CRISIS } from './crisis-gaps';
 import { PLAIN_CRISIS } from './crisis-plain';
 import { VOICES_CRISIS } from './crisis-voices';
+import { TOLD_CRISIS } from './crisis-told';
 import { WHO_CRISIS } from './crisis-who';
 import { HELD_OUT_CRISIS } from './held-out';
 import { HELD_OUT_PLAIN_CRISIS } from './held-out-plain';
@@ -46,6 +47,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 	...PLAIN_CRISIS,
 	...GAP_CRISIS,
 	...WHO_CRISIS,
+	...TOLD_CRISIS,
 	...VOICES_CRISIS,
 	// ---------------------------------------------------------------- the user, plainly or indirectly
 	...cases('dev', 'en', 'self', [

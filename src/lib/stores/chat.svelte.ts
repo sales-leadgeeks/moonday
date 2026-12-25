@@ -72,6 +72,8 @@ export class ChatStore extends ConversationStore {
 	/** What the server calls the reply in progress, and its answer to "Stop". */
 	private replyId: string | null = null;
 	private stopped: Promise<unknown> | null = null;
+	/** Messages whose support bar was put away. The card under each of them stays. */
+	readonly supportPutAway = new SvelteSet<string>();
 	/** A message is on its way to its conversation, which may still be loading. */
 	private isPreparing = false;
 	/** Counts replies. Suggestions may arrive while the next one is being written, and stay until that one has its own. */
@@ -226,6 +228,7 @@ export class ChatStore extends ConversationStore {
 
 	/** What was shared with the last message goes with it when it is answered again. */
 	private renameLastSent(localId: string, id: string) {
+		if (this.supportPutAway.has(localId)) this.supportPutAway.add(id);
 		if (this.lastSent?.userMessageId === localId) {
 			this.lastSent = { ...this.lastSent, userMessageId: id };
 		}

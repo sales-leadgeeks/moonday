@@ -10,7 +10,7 @@ export type WeeklySource = {
 	moods: WeeklyMood[];
 	goals: Array<{ title: string; content: string }>;
 	reflections: Array<{ moodSummary: string | null; suggestedFocus: string | null }>;
-	/** Whether a note of the week, or the reflection on a day, was about danger. */
+	/** Whether a note or a message of the week, or the reflection on a day, was about danger. */
 	isDark: boolean;
 };
 

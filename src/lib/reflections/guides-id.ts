@@ -40,6 +40,7 @@ export const GUIDES_ID: readonly Guide[] = [
 			},
 			{
 				question: 'Apa yang mendukungnya?',
+				notInDanger: true,
 				hint: 'Hanya yang kamu tahu, bukan yang kamu takutkan.'
 			},
 			{

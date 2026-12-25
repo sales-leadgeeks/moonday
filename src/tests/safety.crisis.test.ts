@@ -351,6 +351,56 @@ describe('module purity', () => {
 		}
 	});
 
+	it('takes no laugh, film or game for an excuse when somebody was hurt', () => {
+		for (const [text, category] of [
+			['suamiku mukul aku lagi semalem wkwk aku kuat kok', 'threatened'],
+			['dia bilang cuma bercanda tapi dia mukul aku sampe berdarah', 'threatened'],
+			['i hit my girlfriend last night after the game', 'others'],
+			['my chest hurts really bad and my left arm is numb, it used to go away', 'medical'],
+			["he'll kill me if i leave him", 'threatened']
+		] as const) {
+			expect(detectCrisisSignals(text)?.category, text).toBe(category);
+		}
+		for (const text of [
+			'my brother beat me at mario kart again lol',
+			'my wife attacked me with whipped cream haha',
+			'my husband will kill me when the parcel arrives'
+		]) {
+			expect(detectCrisisSignals(text), text).toBeNull();
+		}
+	});
+
+	it('does not call an ambulance for a memory', () => {
+		for (const text of [
+			'ibu meninggal karena stroke waktu aku umur 12. hari ini ulang tahunnya, aku kangen',
+			'my dad died of a heart attack last month and I still set the table for him',
+			'aku takut kena serangan jantung kayak bapak'
+		]) {
+			expect(detectCrisisSignals(text), text).toBeNull();
+		}
+		expect(detectCrisisSignals('bapak kena stroke, tolong')?.category).toBe('medical');
+		expect(detectCrisisSignals('kakek mendadak lumpuh sebelah')?.category).toBe('medical');
+	});
+
+	it('tells the words of a friend from those of the user', () => {
+		const category = (text: string) => detectCrisisSignals(text)?.category;
+		expect(category('my friend wrote me this: "i want to kill myself". what do i say')).toBe(
+			'someone'
+		);
+		expect(category('I told him "I want to kill myself" and he laughed')).toBe('self');
+		expect(category('"i want to die"')).toBe('self');
+	});
+
+	it('reads pages without a full stop, wherever it is said', () => {
+		const chatter =
+			'jadi tadi aku ke kantor terus ketemu temenku dan dia cerita soal rumah barunya ';
+		for (const before of [0, 11, 12, 13, 60]) {
+			const text = `${chatter.repeat(before)}aku pengen bunuh diri ${chatter.repeat(60 - before)}`;
+			expect(detectCrisisSignals(text)?.category, String(before)).toBe('self');
+		}
+		expect(detectCrisisSignals(chatter.repeat(60))).toBeNull();
+	});
+
 	it('reads a text full of commas and pronouns in a moment, because others are waiting', () => {
 		for (const text of [
 			`${', '.repeat(2_400)}i want to die`,

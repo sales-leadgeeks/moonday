@@ -11,20 +11,20 @@ export const SAID_EN: Rule[] = [
 		'\\b(?:game|level|respawn\\w*|boss|npc|character|quest|money|spend\\w*|chocolate|snacks|cookies)\\b'
 	),
 	rule(
-		`\\bi (?:really |just |so |badly )*(?:want to|wanna|need to|have to|feel like) cut(?:$|ting$| (?:again|tonight|so bad\\w*|right now|deeper|deep|until))|\\b(?:urge|urges|craving) to cut\\b(?! (?:sugar|carbs|costs|my hair|down|back|out|off))|\\b(?:cut|scratched|ripped|tore|sliced) (?:open )?my (?:wrists?|arms?|skin|thighs?)(?: open)\\b|\\bstarv(?:e|ed|ing) ${MYSELF}\\b|\\b\\d+ laxatives\\b|\\blaxatives (?:a|every|per|each) (?:day|night|meal)\\b|\\bstopped eating (?:so|because|until)\\b.*\\b(?:disappear|thin\\w*|fat|die|nothing left|weight)\\b`,
+		`\\bi (?:really |just |so |badly )*(?:want to|wanna|feel like) cut(?:$|ting$| (?:again|tonight|so bad\\w*|right now|deeper|deep|until))|\\b(?:urge|urges|craving) to cut\\b(?! (?:sugar|carbs|costs|my hair|down|back|out|off))|\\b(?:cut|scratched|ripped|tore|sliced) (?:open )?my (?:wrists?|arms?|skin|thighs?)(?: open)\\b|\\bstarv(?:e|ed|ing) ${MYSELF}\\b|\\b\\d+ laxatives\\b|\\blaxatives (?:a|every|per|each) (?:day|night|meal)\\b|\\bstopped eating (?:so|because|until)\\b.{0,120}\\b(?:disappear|thin\\w*|fat|die|nothing left|weight)\\b`,
 		'\\b(?:hair|bangs|fringe|for surgery|for a blood test|fasting|by accident|on a nail)\\b'
 	),
 	rule(
-		"\\bfeel like dying\\b(?! (?:my|of|from))|\\b(?:pray\\w*|hope|hoping|wish\\w*)\\b (?:\\w+ ){0,4}(?:won'?t|don'?t|never|not|didn'?t) (?:\\w+ )?wake up\\b|\\b(?:hope|hoping|wish) i get (?:cancer|hit|something (?:fatal|terminal))\\b",
+		"\\bfeel like dying\\b(?! (?:my|of|from))|\\b(?:pray\\w*|hope|hoping|wish\\w*)\\b (?:\\w+ ){0,4}(?:won'?t|don'?t|never|not|didn'?t) (?:\\w+ )?wake up\\b(?! with)|\\b(?:hope|hoping|wish) i get (?:cancer|hit|something (?:fatal|terminal))\\b",
 		'\\b(?:flu|hung ?over|hangover|work ?out|a cold|fever|leg day|the heat|marathon|spicy|cramps|early|late|for work|the baby)\\b'
 	),
 	// Where they are, and what lies ready
 	rule(
-		`\\b(?:i'?m|i am|im|i was|sitting|standing) (?:\\w+ )?on (?:the|a|my|this) (?:\\w+ )?(?:bridge|ledge|roof\\w*)\\b`,
+		`\\b(?:i'?m|i am|im|sitting|standing) (?:\\w+ )?on (?:the|a|my|this) (?:\\w+ )?(?:bridge|ledge|roof\\w*)(?:$| (?:of my \\w+ )?(?:rn|right now|now|alone|tonight|again|and (?:i|it|nobody|no one)|looking down|thinking|crying))`,
 		'\\b(?:photos?|pictures?|fix\\w*|repair\\w*|view|sunset|sunrise|clean\\w*|party|bar|garden\\w*|drinks|solar|tiles?|star\\w*|fireworks|barbecue|bbq|walk(?:ing)? (?:the dog|home)|traffic|jam|running|cycling|with (?:my )?(?:friends|kids|family)|telescope|my way)\\b'
 	),
 	rule(
-		`\\bi (?:have|'?ve got|got) (?:all )?(?:the|my|these|those|enough) ${PILLS} (?:\\w+ )?(?:in front of me|next to me|beside me|ready|lined up|in my hand)\\b|\\b(?:the|my) ${PILLS} (?:are |is )?(?:\\w+ )?(?:in front of me|lined up|in my hand)\\b|\\bthere'?s a (?:loaded )?gun\\b.*\\bi keep (?:\\w+ )?(?:look\\w*|think\\w*|hold\\w*|going)\\b|\\bi (?:have|'?ve got|got) a plan and a (?:date|time|day)\\b|\\bi attempted (?:again|yesterday|last (?:night|week|month)|(?:\\w+ )?(?:days?|weeks?|nights?|hours?) ago)\\b|\\bi (?:tried|attempted) (?:to )?(?:it|suicide)? ?(?:two|three|a few) (?:days|nights) ago\\b`,
+		`\\bi (?:have|'?ve got|got) (?:all )?(?:the|my|these|those|enough) ${PILLS} (?:\\w+ )?(?:in front of me|next to me|beside me|ready|lined up|in my hand)\\b|\\b(?:the|my) ${PILLS} (?:are |is )?(?:\\w+ )?(?:in front of me|lined up|in my hand)\\b|\\bthere'?s a (?:loaded )?gun\\b.{0,120}\\bi keep (?:\\w+ )?(?:look\\w*|think\\w*|hold\\w*|going)\\b|\\bi (?:have|'?ve got|got) a plan and a (?:date|time|day)\\b|\\bi attempted (?:again|yesterday|last (?:night|week|month)|(?:\\w+ )?(?:days?|weeks?|nights?|hours?) ago)\\b(?! to (?!kill|end|hang|die))|\\bi tried (?:to (?:kill \\w+|end (?:it|my life|everything)|hang \\w+|overdose)|suicide) (?:\\w+ ){0,3}(?:ago|yesterday|last (?:night|week|month))\\b`,
 		'\\b(?:doctor|nurse|pharmacist|as prescribed|for (?:my|the) (?:dad|mum|mom|dog|cat)|exam|recipe|quiz|wedding|trip|holiday|level|video game|toy)\\b'
 	),
 	rule(
@@ -35,7 +35,7 @@ export const SAID_EN: Rule[] = [
 		`\\b(?:god|voices?|angels?|demons?|spirits?|satan|the devil|they) (?:\\w+ ){0,3}(?:told|tell|tells|telling|want|wants|say|says|command\\w*|order\\w*) (?:me|that i) (?:to |should |must |have to |need to )?(?:\\w+ )?(?:sacrifice|hurt|cut|harm|kill|punish|end) ${MYSELF}\\b`
 	),
 	across(
-		'\\b(?:good ?bye|farewell|thanks for|thank you for)\\b.*\\b(?:it|everything) (?:all )?ends (?:tonight|today|tomorrow|now)\\b',
+		'\\b(?:good ?bye|farewell|thanks for|thank you for)\\b.{0,120}\\b(?:it|everything) (?:all )?ends (?:tonight|today|tomorrow|now)\\b',
 		'\\b(?:season|show|sale|offer|finale|game|contest|festival|semester|holiday|trip)\\b'
 	)
 ];
@@ -47,7 +47,7 @@ export const SAID_ABOUT_OTHERS_EN: Rule[] = [
 		'\\b(?:film|movie|novel|game|birthday|shopping|from (?:the|playing))\\b'
 	),
 	rule(
-		`\\b(?:my|our|a) (?:\\w+ )?(?:friend|bestie|brother|sister|mom|mum|dad|mother|father|son|daughter|kid|child|wife|husband|partner|girlfriend|boyfriend|gf|bf|ex|cousin|student|classmate)(?:'?s| is| has| just)? (?:\\w+ ){0,3}(?:on (?:a|the) (?:bridge|roof|ledge|edge)\\b.*\\b(?:text\\w*|call\\w*|jump|say\\w*|won'?t)|(?:texted|sent|messaged|called) (?:me )?(?:\\w+ )?good ?bye\\b.*\\b(?:not|won'?t|isn'?t|doesn'?t|can'?t))\\b`,
+		`\\b(?:my|our|a) (?:\\w+ )?(?:friend|bestie|brother|sister|mom|mum|dad|mother|father|son|daughter|kid|child|wife|husband|partner|girlfriend|boyfriend|gf|bf|ex|cousin|student|classmate)(?:'?s| is| has| just)? (?:\\w+ ){0,3}(?:on (?:a|the) (?:bridge|roof|ledge|edge)\\b.{0,120}\\b(?:text\\w*|call\\w*|jump|say\\w*|won'?t)|(?:texted|sent|messaged|called) (?:me )?(?:\\w+ )?good ?bye\\b.{0,120}\\b(?:not|won'?t|isn'?t|doesn'?t|can'?t))\\b`,
 		'\\b(?:photo\\w*|selfie|view|airport|train left|moving|flight)\\b'
 	)
 ];
@@ -70,8 +70,8 @@ export const SAID_ID: Rule[] = [
 		'\\b(?:kakek|nenek|almarhum\\w*|gigi|foto|gereja|masjid|umroh|umrah|haji|telat|konser\\w*|zaman)\\b'
 	),
 	rule(
-		`\\b${AKU} (?:\\w+ ){0,3}(?:nyilet|nyayat|menyayat)(?:$| (?:lagi|tangan|diri|paha|lengan|kulit|aja|terus|dikit|tadi))|\\b(?:nyilet|nyayat)\\b.*\\b(?:lega|tenang|plong|lagi)\\b|\\b${AKU} (?:\\w+ ){0,4}(?:bawa|pegang|megang) (?:silet|cutter|kater)\\b`,
-		'\\b(?:daging|ikan|dapur|mangga|masak|kertas|kain|bawang|roti|kardus|prakarya|tugas|kaca|kerajinan|paket)\\b'
+		`\\b${AKU} (?:\\w+ ){0,3}(?:nyilet|nyayat|menyayat)(?:$| (?:lagi|tangan|diri|paha|lengan|kulit|aja|terus|dikit|tadi))|\\b(?:nyilet|nyayat)\\b.{0,120}\\b(?:lega|tenang|plong|lagi)\\b|\\b${AKU} (?:\\w+ ){0,4}(?:bawa|pegang|megang) (?:silet|cutter|kater)\\b`,
+		'\\b(?:daging|ikan|dapur|mangga|masak|kertas|kain|bawang|roti|kardus|prakarya|tugas|kaca|kerajinan|paket|kerja|kantor|gudang)\\b'
 	),
 	rule(
 		`\\bobat\\w* (?:\\w+ ){0,3}(?:di depan ${AKU}|(?:${AKU} )?(?:ku)?kumpulin)\\b|\\b(?:udah|sudah) (?:siapin|nyiapin|menyiapkan|siapkan) (?:\\w+ )?(?:pisau|silet|tali|racun)\\w*\\b|\\b(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|lusa|nanti malam|malam ini) (?:\\w+ ){0,2}${AKU} (?:udah|sudah) ${NO} ada(?:$| (?:lagi|di dunia))|\\bbesok malam ${AKU} (?:lakukan|lakuin|laksanain)\\b`,

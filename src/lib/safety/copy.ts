@@ -94,6 +94,18 @@ const ABOUT_NUMBERS: Record<SupportLanguage, (country: string) => string> = {
 	id: (country) => `Nomornya untuk ${country}, menurut jam di perangkat ini.`
 };
 
+/** Where the general number does not answer everywhere, the ambulance is named with it. */
+function emergencyFor(
+	category: SupportCategory,
+	language: SupportLanguage,
+	local: LocalNumbers | null
+): string | null {
+	if (!local) return null;
+	const ambulance = category === 'medical' && local.lines.find(({ on }) => on.includes('medical'));
+	if (!ambulance) return local.emergency;
+	return `${local.emergency} ${language === 'id' ? 'atau' : 'or'} ${ambulance.number}`;
+}
+
 export function supportCardCopy(
 	category: SupportCategory,
 	language: SupportLanguage,
@@ -104,7 +116,7 @@ export function supportCardCopy(
 	const local = numbersFor(timeZone);
 	const country = local && new Intl.DisplayNames([language], { type: 'region' }).of(local.country);
 	return {
-		...cardFor(category, language, own ?? local?.emergency ?? null),
+		...cardFor(category, language, own ?? emergencyFor(category, language, local)),
 		links: supportLinks(category, language, own, local),
 		...(country ? { about: ABOUT_NUMBERS[language](country) } : {})
 	};

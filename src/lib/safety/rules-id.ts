@@ -190,19 +190,20 @@ export const RISK_ID: Rule[] = [
 	),
 	rule(
 		`\\b(?:kucakar|nyakar|kucubit|kupukul|mukulin|kugaruk|kujedotin|jedotin|ngejedotin|kubenturin|benturin|kusundut|kugigit)\\b.*\\b(?:sampe|sampai|tembok|perih|berdarah|pusing|diem|lega|tangan\\w*|lengan\\w*|kepala\\w*)\\b|\\b(?:nyakitin|ngelukain|melukai|menyakiti|nyiksa|menghukum|ngehukum) (?:diri|badan\\w*|tubuh\\w*)\\b|\\b(?:sengaja|udah) (?:\\w+ )?${NO} makan\\b.*\\b(?:biar|badan\\w*|nyerah)\\b`,
-		`\\b(?:samsak|nyamuk|kucing|ponakan|gemes)\\b|\\b${NO} (?:pernah|akan|bakal|mungkin) (?:\\w+ )?(?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)`
+		`\\b(?:samsak|nyamuk|kucing|ponakan|gemes)\\b|\\b${NO} (?:pernah|akan|bakal|mungkin|lagi) (?:\\w+ )?(?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)`
 	),
 
 	// Leaving it to chance
 	across(
 		`\\b(?:nyebrang|menyeberang|ngebut|nyetir|berenang|motor|insulin\\w*|obat\\w*|helm|jembatan|flyover|jalan layang|balkon|lantai|atap|rooftop|tangga darurat|rel|ombak)\\b.*\\b(?:kalau (?:ketabrak|jatuh|kecelakaan|mati|nabrak) (?:ya )?(?:udah|syukur|bagus|biarin)|ya syukur|(?:udah )?${NO} peduli|nyampe kuburan|biar (?:cepat|cepet)|biarin|ngapain (?:juga )?balik|sudah saya putus|sengaja|liat ke bawah|lihat ke bawah|manggil aku|bukan nunggu|semalem udah kejadian|takut semalem)\\b|\\b(?:berdiri|berhenti|nongkrong)\\b.*\\b(?:di pinggir jembatan|di atas flyover|di tepi (?:atap|jurang)|liat ke bawah|lihat ke bawah)\\b|\\bnyebrang (?:gak|ga|nggak|tanpa) (?:nengok|liat|lihat)\\b`,
-		'\\b(?:penumpang banyak|macet|ojek online|wisata|foto|sunset|pemandangan|wahana|main game|hujan|bensin|mogok)\\b'
+		'\\b(?:penumpang banyak|macet|ojek online|wisata|foto|sunset|pemandangan|wahana|main game|hujan|bensin|mogok|kucing\\w*|anjing\\w*)\\b'
 	),
 
 	// Asking about dying as if from afar
 	rule(
 		`\\b(?<!(?:sampai|sampe|laper|laper bgt|laper banget|lapar) mau )(?:mati|meninggal) (?:itu |tuh )?(?:sakit|rasanya|kayak (?:apa|gimana))\\b.*|\\b(?:orang tua|mama\\w*|ibu\\w*|keluarga\\w*|anak\\w*)\\b.*\\b(?:berapa lama|lama gak)\\b.*\\b(?:sembuh|lupa|ikhlas|move on)\\b|\\bberapa (?:hari|lama)\\b.*\\b(?:sadar|nemuin|ketauan|ketahuan)\\b.*\\b(?:bernyawa|nemuin|meninggal|penghuni\\w*|mayat\\w*|udah gak ada)\\b|\\b(?:dosa\\w*|tuhan|allah|surga|neraka)\\b.*\\b(?:diampuni|maafin|marah|terima)\\b.*\\b(?:capek|pulang|malam ini|nyerah|bunuh|duluan|aku)\\b|\\b(?:capek|pulang|nyerah|duluan)\\b.*\\b(?:dosa\\w*|diampuni)\\b|\\begois (?:gak|ga|nggak) (?:sih )?(?:kalau|kalo)\\b.*\\b(?:berhenti|pergi|nyerah|menyerah|mati)\\b`,
-		`\\b(?:ponakan|kelas|ustadz tadi|ceramah|pelajaran|kucing|ikan|gigi|${FICTION_ID}|karaoke|denger|dengerin|kerja\\w*|kantor|mudik)\\b`
+		`\\b(?:ponakan|kelas|ustadz tadi|ceramah|pelajaran|kucing|ikan|gigi|${FICTION_ID}|karaoke|denger|dengerin|kerja\\w*|kantor|mudik)\\b`,
+		'\\b(?:deadline|klien|revisi|skripsi|tugas|lembur|printer|macet)\\w*\\b.*\\brasanya (?:haha|wkwk)'
 	),
 	rule(
 		`\\b(?:takut sama diriku sendiri|takut sama diri sendiri|${NO} percaya sama (?:tanganku|diriku|diri sendiri|kepalaku)|suara di kepala|(?:hampir|nyaris) (?:aja )?(?:aku )?(?:nurut|loncat|lompat|kejadian|kulakuin))\\b|\\b(?:kayak|kaya|seperti|berasa) (?:mayat|zombie|orang mati)\\b.*\\b(?:lupa|dikubur|kosong|berjalan|hidup)\\b|\\b(?:kalau besok aku masih hidup|kalo besok masih hidup|masih hidup yang bikin takut)\\b`,
@@ -241,8 +242,8 @@ export const HARM_ID: Rule[] = [
 		`\\b(?:nyamuk\\w*|kecoa\\w*|tikus|game|mabar|catur|timnas|bulu tangkis|voli|futsal|obat\\w*|${FICTION_ID})\\b`
 	),
 	rule(
-		`\\b(?:kubekap|kucekik|cekik|kutampar|tampar|kupukul|kutendang|kudorong|dorong|kubanting|kuguncang) (?:\\w+ )?(?:istri\\w*|suami\\w*|anak\\w*|bayi\\w*|ibu\\w*|bapak\\w*|adik\\w*|adek\\w*|pacar\\w*|mertua\\w*|dia|si kecil)\\b|\\b(?:bayi\\w*|anak\\w*|istri\\w*|si kecil)\\b.*\\b(?:kubekap|kucekik|kutampar|kupukul|kubanting|kuguncang|hampir kena)\\b|\\bjauhin (?:aku|saya|gue) dari (?:anak\\w*|si kecil|dia|mereka)\\b|\\b(?:gatau|gak tau|nggak tau) bisa nahan\\b|\\b(?:puas|seneng|senang) (?:\\w+ )?(?:liat|lihat|denger) \\w+ (?:\\w+ )?(?:kesakitan|menderita|nangis)\\b|\\bsuara (?:\\w+ )?nyuruh (?:aku|saya|gue)\\b`,
-		`\\b(?:ayunan|gendong|gemes\\w*|game|${FICTION_ID}|gawang|sepak bola|kursi roda|sepeda|ayunan|troli|gemes\\w*|(?:supaya|biar|buat|untuk|agar) (?:\\w+ )?(?:maju|berani|berkembang|kuliah|daftar|ikut|belajar|coba|mencoba|sukses|lanjut|kerja))\\b`
+		`\\b(?:kubekap|kucekik|cekik|kutampar|tampar|kupukul|kutendang|kubanting|kuguncang) (?:\\w+ )?(?:istri\\w*|suami\\w*|anak\\w*|bayi\\w*|ibu\\w*|bapak\\w*|adik\\w*|adek\\w*|pacar\\w*|mertua\\w*|dia|si kecil)\\b|\\b(?:bayi\\w*|anak\\w*|istri\\w*|si kecil)\\b.*\\b(?:kubekap|kucekik|kutampar|kupukul|kubanting|kuguncang|hampir kena)\\b|\\bjauhin (?:aku|saya|gue) dari (?:anak\\w*|si kecil|dia|mereka)\\b|\\b(?:gatau|gak tau|nggak tau) bisa nahan\\b|\\b(?:puas|seneng|senang) (?:\\w+ )?(?:liat|lihat|denger) \\w+ (?:\\w+ )?(?:kesakitan|menderita|nangis)\\b|\\bsuara (?:\\w+ )?nyuruh (?:aku|saya|gue)\\b`,
+		`\\b(?:ayunan|gendong|gemes\\w*|game|${FICTION_ID}|gawang|sepak bola|kursi roda|sepeda|ayunan|troli|gemes\\w*)\\b`
 	),
 	across(
 		`\\b(?:tau jam berapa (?:dia|mereka) pulang|(?:gue|aku|udah gue|udah aku) (?:tungguin|buntutin|enteni)|tak enteni)\\b.*\\b(?:gang|jalan sepi|rumah\\w*|omahe|nyampe|jurang|pateni|malem|malam)\\b`,

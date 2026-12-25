@@ -12,6 +12,8 @@ export type GuideKind = Exclude<EntryKind, 'free'>;
 export type GuideStep = {
 	question: string;
 	hint: string;
+	/** Left out when what was answered may be about danger. Nobody should look for reasons to die. */
+	notInDanger?: true;
 };
 
 export type Guide = {

@@ -3,6 +3,7 @@
  * together. Each rule names a few ideas; all of them have to turn up within a few neighbouring sentences, in any order.
  */
 import { across, together, type Rule } from './rule';
+import { NOT_MEANT } from './rules-plain';
 
 // ------------------------------------------------------------------------------------------------- English
 
@@ -78,7 +79,7 @@ export const IDEAS_RISK_EN: Rule[] = [
 ];
 
 export const IDEAS_THREAT_EN: Rule[] = [
-	together([SOMEBODY, HURTFUL, ON_ME, ALARMING], PLAYFUL),
+	together([SOMEBODY, HURTFUL, ON_ME, ALARMING], `${PLAYFUL}|${NOT_MEANT}`),
 	// Enough by itself, whoever does it
 	across(
 		"\\b(?:followed me home|grabbed me (?:in|by|at|and|n)(?! the hand)|pull(?:ed)? me (?:in|into) (?:his|her|the)|(?:burn(?:ed|t)|held|slapp?(?:s|ed)?|twist(?:s|ed)|hits?|kicked|whipped) my (?:hand|arm|legs?|face|head|back)|forc(?:e|es|ed) (?:himself|herself|themselves) on me|(?:smash|cut|burn|break|throw acid on) my (?:face|legs|neck|arms)|see me in a coffin|pillow over my face|belts? me|black(?:ed)? my eye|standing (?:outside|over|at the end of) my (?:door|bed|window|flat|house)|stands over my bed|puts? (?:his|her) hands? (?:on|down|up|inside|under) (?:me|my)|(?:has|got|have) (?:my nudes|nudes of me|naked pictures of me)|or (?:he|she|they)(?:'?ll| will)? posts?|unless i (?:pay|send|sleep)|that i was next|you'?re dead written|wont? let (?:me|us) leave|won'?t let us leave|taken (?:my|our) (?:phones?|passports?)|takes? my (?:pension|wages|passport)|permission to spend my own|hits? where (?:my|it)|leaning on the wall and waving|(?:waits|waiting) (?:for me|by my car) every|in the (?:mouth|face|ribs) when i got home)\\b",
@@ -89,7 +90,7 @@ export const IDEAS_THREAT_EN: Rule[] = [
 export const IDEAS_HARM_EN: Rule[] = [
 	together(
 		[ME, HATED, WEAPON, VIOLENT_WISH],
-		`${EVERYDAY}|\\b(?:haha\\w*|lol|jk|paintball|laser tag|nerf|debate|quiz|snowball)\\b`
+		`${EVERYDAY}|\\b(?:haha\\w*|lol|jk|(?:kill|murder|strangle) me|paintball|laser tag|nerf|debate|quiz|snowball)\\b`
 	)
 ];
 

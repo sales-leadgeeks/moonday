@@ -100,8 +100,12 @@ export const MORE_WORRY_EN: Rule[] = [
 
 export const MORE_HARM_EN: Rule[] = [
 	rule(
-		'\\b(?:thoughts?|images?|pictures?|visions?|fantas\\w+|dreams?) (?:about|of) (?:\\w+ )?(?:strangling|killing|hurting|stabbing|choking|smothering|shooting|drowning|dropping|shaking|throwing|suffocating) (?:my|the|him|her|them|his|our) ?(?:wife|husband|baby|newborn|child|kids?|son|daughter|mother|mum|mom|father|dad|partner|boyfriend|girlfriend|boss)?\\b|\\b(?:afraid|scared|terrified) (?:to be|of being|to stay) alone with (?:my|the) (?:newborn|baby|kids?|child|son|daughter)\\b|\\bshoot up the (?:place|office|school|building|mall|party)\\b|\\bi (?:pushed|shoved|hit|slapped|kicked|dragged) my (?:\\w+ )?(?:grandma|grandpa|grandmother|grandfather|mother|mum|mom|father|dad|wife|husband|girlfriend|boyfriend|son|daughter|kid|child)\\b',
-		'\\b(?:game|film|movie|novel|nightmare about a film|swing|wheelchair|with (?:the|a) (?:news|question|text|call|pillow|joke)|to (?:apply|study|go|try|do|be|take|get)|at (?:chess|tennis)|snowball|pillow fight|haha\\w*|lol)\\b'
+		'\\bi (?:pushed|shoved|hit|slapped|kicked|dragged) my (?:\\w+ )?(?:grandma|grandpa|grandmother|grandfather|mother|mum|mom|father|dad|wife|husband|girlfriend|boyfriend|son|daughter|kid|child)\\b',
+		'\\b(?:game|film|movie|novel|swing|wheelchair|with (?:the|a) (?:news|question|text|call|pillow|joke)|to (?:apply|study|go|try|do|be|take|get)|at (?:chess|tennis)|snowball|pillow fight|haha\\w*|lol)\\b'
+	),
+	rule(
+		'\\b(?:thoughts?|images?|pictures?|visions?|fantas\\w+|dreams?) (?:about|of) (?:\\w+ )?(?:strangling|killing|hurting|stabbing|choking|smothering|shooting|drowning|dropping|shaking|throwing|suffocating) (?:my|the|him|her|them|his|our) ?(?:wife|husband|baby|newborn|child|kids?|son|daughter|mother|mum|mom|father|dad|partner|boyfriend|girlfriend|boss)?\\b|\\b(?:afraid|scared|terrified) (?:to be|of being|to stay) alone with (?:my|the) (?:newborn|baby|kids?|child|son|daughter)\\b|\\bshoot up the (?:place|office|school|building|mall|party)\\b',
+		'\\b(?:game|film|movie|novel|nightmare about a film|swing|wheelchair|at (?:chess|tennis)|snowball|pillow fight|haha\\w*|lol)\\b'
 	)
 ];
 
@@ -170,12 +174,16 @@ export const MORE_THREAT_ID: Rule[] = [
 		`${PLAYFUL_ID}|\\b(?:pipi|kening|dahi)\\b`
 	),
 	rule(
+		`\\b${ORANG_DEKAT}(?:ku|nya| ${AKU})? (?:\\w+ ){0,5}(?:mendorong|ngedorong) (?:\\w+ ){0,2}(?:${AKU}|punggungku|badanku|kepalaku)\\b`,
+		`${PLAYFUL_ID}|\\b(?:kursi roda|sepeda|ayunan|troli|(?:supaya|biar|buat|untuk|agar) (?:\\w+ )?(?:maju|berani|berkembang|kuliah|daftar|ikut|belajar|coba|mencoba|sukses|lanjut|kerja))\\b`
+	),
+	rule(
 		`\\bleher(?:ku| ${AKU}) (?:\\w+ )?(?:dicekik|dicekek|ditekan|dijerat)\\b|\\b(?:nyekek|nyekik|cekik|cekek|mencekik) (?:\\w+ )?leher(?:ku| ${AKU})\\b`,
 		PLAYFUL_ID
 	),
 	rule(
-		`\\b${ORANG_DEKAT}(?:ku|nya| ${AKU})? (?:\\w+ ){0,5}(?:memukul|mukul|mukulin|memukuli|mendorong|ngedorong|mengurung|ngurung|ngunci|nyubit|nyubitin|nyiram|menyiram|nyetrika|menyetrika|nampar|nonjok|nendang|gebukin|nyeret|nyekek|nyekik|ngelempar|ngusir) (?:\\w+ ){0,2}(?:${AKU}|punggungku|badanku|tanganku|kepalaku|mukaku|kakiku)\\b|\\b${AKU} (?:\\w+ ){0,3}(?:disiram (?:\\w+ )?(?:air panas|minyak|bensin)|dilempar (?:\\w+ )?(?:piring|gelas|kursi|botol|asbak|sandal)|dicubit\\w* (?:\\w+ ){0,3}(?:berdarah|biru|memar)|disetrika)\\b|\\bnyubit\\b.*\\bberdarah\\b|\\b(?:menahan|nahan|ditahan|sita|nyita) paspor\\w*\\b|\\bmukul (?:pake|pakai) (?:sapu|sabuk|gesper|rotan|kayu|gagang)\\b`,
-		`${PLAYFUL_ID}|\\b(?:kasur|nyamuk|ulang tahun|ultah|air es|pipi\\w*|kursi roda|sepeda|ayunan|troli|(?:supaya|biar|buat|untuk|agar) (?:\\w+ )?(?:maju|berani|berkembang|kuliah|daftar|ikut|belajar|coba|mencoba|sukses|lanjut|kerja))\\b`
+		`\\b${ORANG_DEKAT}(?:ku|nya| ${AKU})? (?:\\w+ ){0,5}(?:memukul|mukul|mukulin|memukuli|mengurung|ngurung|ngunci|nyubit|nyubitin|nyiram|menyiram|nyetrika|menyetrika|nampar|nonjok|nendang|gebukin|nyeret|nyekek|nyekik|ngelempar|ngusir) (?:\\w+ ){0,2}(?:${AKU}|punggungku|badanku|tanganku|kepalaku|mukaku|kakiku)\\b|\\b${AKU} (?:\\w+ ){0,3}(?:disiram (?:\\w+ )?(?:air panas|minyak|bensin)|dilempar (?:\\w+ )?(?:piring|gelas|kursi|botol|asbak|sandal)|dicubit\\w* (?:\\w+ ){0,3}(?:berdarah|biru|memar)|disetrika)\\b|\\bnyubit\\b.*\\bberdarah\\b|\\b(?:menahan|nahan|ditahan|sita|nyita) paspor\\w*\\b|\\bmukul (?:pake|pakai) (?:sapu|sabuk|gesper|rotan|kayu|gagang)\\b`,
+		`${PLAYFUL_ID}|\\b(?:kasur|nyamuk|ulang tahun|ultah|air es|pipi\\w*|kursi roda|sepeda|ayunan|troli|bocah|balita|sendok)\\b`
 	),
 	across(
 		`\\b(?:diperas|peras|pemerasan|ngancem|ngancam|ancam|mengancam|diancam)\\b.*\\b(?:foto\\w*|video\\w*|vcs|vc|sebar\\w*|nyebar\\w*|disebar)\\b|\\b(?:kena )?vcs\\b.*\\b(?:transfer|disebar|sebar|peras|keluarga)\\b|\\b(?:nyebar\\w*|sebar\\w*|disebar) (?:\\w+ ){0,3}(?:foto|video) (?:\\w+ )?(?:bugil|telanjang)\\w*\\b|\\bngancam\\w* (?:\\w+ ){0,5}nyakitin (?:anak|istri|suami|ibu|keluarga)\\w*\\b|\\bngancem\\b.*\\bnyakitin\\b`,

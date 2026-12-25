@@ -34,6 +34,8 @@
 	);
 
 	async function go(to: number) {
+		const direction = to < index ? -1 : 1;
+		while (support && guide.steps[to]?.notInDanger) to += direction;
 		index = to;
 		await tick();
 		// So that a screen reader reads the new question, and Tab goes on from there.

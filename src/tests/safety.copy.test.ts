@@ -195,6 +195,11 @@ describe('supportCardCopy', () => {
 			'Call 119, ambulance'
 		);
 		expect(supportCardCopy('self', 'en', null, 'Europe/Berlin').links[0].href).toBe('tel:112');
+		// Both at once, because 112 is not answered everywhere there.
+		expect(supportCardCopy('medical', 'id', null, 'Asia/Jakarta').steps[0]).toContain(
+			'112 atau 119'
+		);
+		expect(supportCardCopy('medical', 'en', '118', 'Asia/Jakarta').steps[0]).toContain('(118)');
 		// What somebody has set comes first, and the rest is still there.
 		expect(
 			supportCardCopy('self', 'en', '110', 'Asia/Jakarta').links.map(({ href }) => href)

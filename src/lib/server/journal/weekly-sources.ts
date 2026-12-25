@@ -3,7 +3,10 @@ import { startOfDay } from '../../time/day';
 import { anyIsAboutDanger } from '../chat/safety';
 import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
+import { getUserMessagesInRange } from '../db/queries/messages';
 import type { WeeklySource } from './weekly';
+
+const MESSAGES_LOOKED_AT = 100;
 
 /** What the week's draft is built from: check-ins, daily reflections and the user's goals. */
 export async function loadWeeklySources(
@@ -47,10 +50,17 @@ export async function loadWeeklySources(
 			.orderBy(desc(memories.updatedAt))
 			.limit(3)
 	]);
+	/** The latest of the week. Each takes a few milliseconds. */
+	const said = (
+		await getUserMessagesInRange(userId, startOfDay(weekStart, timeZone), new Date())
+	).slice(-MESSAGES_LOOKED_AT);
 	const isDark =
 		// A reflection on a day that was about danger points to helplines, in either language (`daily.ts`).
 		reflections.some(({ suggestedFocus }) => suggestedFocus?.includes('findahelpline.com')) ||
-		(await anyIsAboutDanger(checkIns.map(({ note }) => ({ role: 'user', content: note ?? '' }))));
+		(await anyIsAboutDanger([
+			...checkIns.map(({ note }) => ({ role: 'user', content: note ?? '' })),
+			...said
+		]));
 	const moods = checkIns.map(({ moodScore, stressLevel, createdAt }) => ({
 		moodScore,
 		stressLevel,

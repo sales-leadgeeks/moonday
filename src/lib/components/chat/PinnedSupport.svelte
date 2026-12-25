@@ -19,9 +19,8 @@
 			.slice(-FOR_MESSAGES)
 			.findLast((message) => supportForMessage(message, settingsStore.responseLanguage))
 	);
-	let putAway = $state<string>();
 	const support = $derived(
-		meant && meant.content !== putAway
+		meant && !chatStore.supportPutAway.has(meant.id)
 			? supportForMessage(meant, settingsStore.responseLanguage)
 			: null
 	);
@@ -69,7 +68,7 @@
 		</button>
 		<button
 			type="button"
-			onclick={() => (putAway = meant?.content)}
+			onclick={() => meant && chatStore.supportPutAway.add(meant.id)}
 			aria-label={t.support.putAway}
 			title={t.support.putAway}
 			class="-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white"

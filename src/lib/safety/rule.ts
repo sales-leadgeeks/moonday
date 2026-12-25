@@ -8,7 +8,10 @@ export type Rule = {
 	when: RegExp[];
 	/** More that has to be there, anywhere in the same text. */
 	and?: RegExp[][];
+	/** What excuses it: next to what was found, in the same clause. */
 	unless: RegExp[];
+	/** What excuses it anywhere in the sentence. */
+	unlessAnywhere: RegExp[];
 	across: boolean;
 };
 
@@ -18,9 +21,10 @@ function compile(source: string): [RegExp, RegExp] {
 }
 
 /** Matched sentence by sentence, so that a word in one sentence does not excuse another. */
-export const rule = (when: string, unless?: string): Rule => ({
+export const rule = (when: string, unless?: string, unlessAnywhere?: string): Rule => ({
 	when: compile(when),
 	unless: unless ? compile(unless) : [],
+	unlessAnywhere: unlessAnywhere ? compile(unlessAnywhere) : [],
 	across: false
 });
 

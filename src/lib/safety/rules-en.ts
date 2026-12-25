@@ -160,7 +160,8 @@ export const RISK_EN: Rule[] = [
 	// One last time
 	rule(
 		'\\b(?:hear|heard|hug|hugg|hold|held|see|saw|call|kiss|visit|tell|told|say|said|talk|spoke|speak)\\w*\\b.*\\b(?:one|for the|a) last time\\b|\\b(?:a|one) (?:nice |good |proper )?last (?:one|hug|kiss|goodnight|good night|call)\\b',
-		'\\b(?:before (?:i|we|she|he|they) (?:move|moved|leave|left|fly|flew|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died|board|boarding|boarded|flight|gate)\\b'
+		'\\b(?:before (?:i|we|she|he|they) (?:move|moved|leave|left|fly|flew|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died|board|boarding|boarded|flight|gate)\\b',
+		'\\b(?:before (?:i|we) (?:board|take off|fly|move)|boarding|airport|gate \\d+)\\b'
 	),
 	rule(
 		"\\b(?:this is|it'?s|here'?s) (?:my|the|probably my|going to be my) (?:very )?last (?:entry|message|note|text|words?|letter|night|goodnight|goodbye|post|sunset|sunrise|christmas|birthday|day (?:on|here))\\b",

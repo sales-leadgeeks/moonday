@@ -40,6 +40,7 @@ export const GUIDES_EN: readonly Guide[] = [
 			},
 			{
 				question: 'What speaks for it?',
+				notInDanger: true,
 				hint: 'Only what you know, not what you fear.'
 			},
 			{

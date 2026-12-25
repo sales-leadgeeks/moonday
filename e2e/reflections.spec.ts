@@ -68,3 +68,16 @@ test('a worrying answer is met with support, and nothing needs to be saved for i
 	await page.goto('/journal/reflect/nonsense');
 	await expect(page.getByText('This reflection does not exist.')).toBeVisible();
 });
+
+test('nobody is asked for reasons to die', async ({ page }) => {
+	await page.goto('/journal/reflect/reframe');
+	await page.getByRole('textbox').fill('Everyone would be better off if I was dead');
+	await expect(page.getByRole('note', { name: 'Support options' })).toBeVisible();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page.getByRole('heading', { name: /What speaks against it/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Back' }).click();
+	await expect(page.getByRole('heading', { name: /What is the thought/ })).toBeVisible();
+	await page.getByRole('textbox').fill('I never finish anything');
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page.getByRole('heading', { name: 'What speaks for it?' })).toBeVisible();
+});
