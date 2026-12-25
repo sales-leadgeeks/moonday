@@ -15,8 +15,8 @@ things in [ROADMAP.md](ROADMAP.md).
 
 ## Before the staging server is used again
 
-- [ ] A step in `Deploy staging` that joins the tailnet, and the changed deploy script installed on the host
-      ([runbook](docs/deployment/vps-staging.md)).
+- [ ] A step in `Deploy staging` that joins the tailnet, and the changed scripts for deploying and rolling back installed on the
+      host ([runbook](docs/deployment/vps-staging.md)).
 
 ## Later, when there is a reason
 

@@ -435,7 +435,7 @@ first and resumes at **Next**.
     `checkConfiguredProviderHealth`, `configureEmbeddingRuntime`, `readPipedStdin`, `readFileContext`,
     `readStoredThemePreference`, `assertInputSourceAllowed`, `isToolRequestAllowed`; CSS `--animate-float`,
     `--animate-pulse-glow`; texts `journal.notLoaded`, `journal.partNotLoaded`, `support.title`, `support.close`.
-- [ ] 7.2 Audit two
+- [ ] 7.2 Audit two: five fresh reviewers, each in a clone of their own, without the first list
 - [ ] 7.3 Report
 
 ## Decisions
@@ -491,14 +491,26 @@ first and resumes at **Next**.
   speaks about how somebody feels is worse than one that has to be asked. Saved settings are kept.
 - 2026-12-24: `@axe-core/playwright` (MPL-2.0) is a development dependency only; nothing of it ships.
 
-## Blocked
-
-Nothing yet.
-
 - 2026-12-25: SvelteKit stays on version 2. The advisories left there concern features MOONDAY does not use, and
   version 3 is a migration of its own.
 - 2026-12-25: Bun stays on 1.3.5, which the mission, CI and the staging host pin, although PGlite is steadier
   under 1.4.2. Moving on is a decision for the owner, because the host has to change at the same moment.
+
+- 2026-12-25: Changing an old message offers to say it in a copy of the conversation, and only deletes what followed
+  when that is chosen. The API still replaces; the choice is the interface's.
+- 2026-12-25: Two versions of a journal entry are shown to the writer. Merging them by itself would invent a text.
+- 2026-12-25: One reply at a time stays. While one is written, another conversation says so instead of queueing.
+- 2026-12-25: Every AI request has a deadline (`ai/deadline.ts`), six times as long for a local model. Until the first
+  word another service may take over; after it, a reply that breaks off is a failure and is not stored.
+- 2026-12-25: Messages that a branch copied are left out of statistics by their time: they are older than the
+  conversation they are in. No column was added for it.
+- 2026-12-25: "Delete everything" and deleting kinds of data rewrite the files of PGlite. A single deletion does not,
+  because it would stop the database for half a second each time; `docs/encryption.md` says so.
+- 2026-12-25: A window without height gets its navigation at the side, on every page.
+
+## Blocked
+
+Nothing. No slice failed three attempts.
 
 ## Needs a human
 
@@ -511,5 +523,6 @@ Nothing yet.
   `src/lib/reflections/guides-id.ts`, `src/lib/safety/copy.ts`), above all those about safety.
 - Smoke tests with real provider keys, and with a real Ollama (`docs/local-ai.md`).
 - Joining the tailnet in `Deploy staging`: the workflow has no step for it, and it depends on the operator's
-  Tailscale account (`docs/deployment/vps-staging.md`). The changed host script has to be installed there again.
+  Tailscale account (`docs/deployment/vps-staging.md`). Both changed host scripts, for deploying and for rolling
+  back, have to be installed there again.
 - Bun 1.4 on the staging host and in CI, if PGlite is to be used in earnest (`docs/local-postgres.md`).
