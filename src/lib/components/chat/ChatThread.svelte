@@ -139,8 +139,9 @@
 				>
 					{chatStore.isLoadingNewer ? t.chat.loadingLater : t.chat.loadLater}
 				</button>
-				<button type="button" onclick={onToNewest} class={pageButtonClass}>{t.chat.toNewest}</button
-				>
+				<button type="button" onclick={onToNewest} class={pageButtonClass}>
+					{t.chat.toNewest}
+				</button>
 			</div>
 		{/if}
 
@@ -171,10 +172,10 @@
 		{#if !settingsStore.answering && !awaitingFirstToken}
 			<NobodyAnswers />
 		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isOpening && !chatStore.loadFailed}
-			<div class="max-w-lg mx-auto w-full px-2 pb-6 pt-3 text-center">
+			<div class="mx-auto w-full max-w-lg px-2 pt-3 pb-6 text-center">
 				<p class="font-display text-sm font-semibold text-pale-silver">{t.chat.needAnOpening}</p>
 				<p class="mt-1 text-xs text-slate-gray">{t.chat.borrowOne}</p>
-				<div class="grid gap-2 mt-4 text-left">
+				<div class="mt-4 grid gap-2 text-left">
 					{#each starterPrompts as prompt (prompt)}
 						<button
 							type="button"
@@ -188,8 +189,9 @@
 						type="button"
 						onclick={onOpenCoViewer}
 						class="w-full cursor-pointer rounded-2xl border border-violet-glow/25 bg-violet-glow/8 px-4 py-3 text-sm text-pale-silver transition-colors hover:bg-violet-glow/15"
-						>{t.chat.bringDrama}</button
 					>
+						{t.chat.bringDrama}
+					</button>
 				</div>
 			</div>
 		{/if}
@@ -197,7 +199,7 @@
 		<!-- Thinking Bubbles -->
 		{#if awaitingFirstToken}
 			<div class="my-4 flex w-full animate-pulse justify-start" aria-live="polite">
-				<div class="max-w-[70%] flex flex-col gap-1">
+				<div class="flex max-w-[70%] flex-col gap-1">
 					<div class="px-1 text-xs text-slate-gray select-none">
 						<span class="font-medium text-moon-amber/90">{activeCompanionName}</span>
 						<span>{t.chat.isThinking}</span>
@@ -205,13 +207,13 @@
 					<div
 						class="dark-section flex items-center gap-1 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-gray"
 					>
-						<span class="w-2 h-2 rounded-full bg-slate-gray/40 animate-bounce"></span>
+						<span class="h-2 w-2 animate-bounce rounded-full bg-slate-gray/40"></span>
 						<span
-							class="w-2 h-2 rounded-full bg-slate-gray/40 animate-bounce"
+							class="h-2 w-2 animate-bounce rounded-full bg-slate-gray/40"
 							style="animation-delay: 0.15s"
 						></span>
 						<span
-							class="w-2 h-2 rounded-full bg-slate-gray/40 animate-bounce"
+							class="h-2 w-2 animate-bounce rounded-full bg-slate-gray/40"
 							style="animation-delay: 0.3s"
 						></span>
 					</div>

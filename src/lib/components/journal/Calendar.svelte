@@ -147,9 +147,9 @@
 											/>
 										</span>
 									{/if}
-									<span class={about?.feeling ? 'text-[0.65rem] leading-tight' : ''}
-										>{Number(day.slice(8))}</span
-									>
+									<span class={about?.feeling ? 'text-[0.65rem] leading-tight' : ''}>
+										{Number(day.slice(8))}
+									</span>
 									{#if about && (about.entries > 0 || about.talked || about.reflected)}
 										<span class="mt-0.5 flex gap-0.5" aria-hidden="true">
 											{#if about.entries > 0}

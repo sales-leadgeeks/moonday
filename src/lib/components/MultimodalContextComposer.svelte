@@ -3,14 +3,17 @@
 	import { createContextAttachments } from '$lib/chat/context-attachments.svelte';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
-	let { onReady, onClose } = $props<{
+	let {
+		onReady,
+		onClose
+	}: {
 		onReady: (context: {
 			images: ImageAttachment[];
 			videos: VideoAttachment[];
 			urlContext?: UrlContext;
 		}) => void;
 		onClose: () => void;
-	}>();
+	} = $props();
 
 	const attachments = createContextAttachments();
 	let url = $state('');
@@ -29,8 +32,9 @@
 			type="button"
 			onclick={onClose}
 			class="rounded-lg px-2 py-1 text-xs text-slate-gray hover:text-pale-silver"
-			>{t.common.close}</button
 		>
+			{t.common.close}
+		</button>
 	</div>
 
 	<div class="mt-3 flex flex-wrap gap-2">
@@ -46,8 +50,9 @@
 			type="button"
 			onclick={() => fileInput?.click()}
 			class="rounded-lg border border-slate-gray/15 px-3 py-2 text-xs text-pale-silver hover:border-cyan-glow/50"
-			>{t.sharing.addImageOrVideo}</button
 		>
+			{t.sharing.addImageOrVideo}
+		</button>
 		<span class="self-center text-xs text-slate-gray">{t.sharing.mediaLimits}</span>
 	</div>
 	{#if attachments.images.length}
@@ -65,9 +70,10 @@
 						type="button"
 						onclick={() => attachments.removeImage(image.id)}
 						aria-label={t.sharing.removeNamed(image.name)}
-						class="absolute right-1 top-1 rounded bg-deep-navy/80 px-1.5 py-0.5 text-xs text-soft-white"
-						>{t.common.remove}</button
+						class="absolute top-1 right-1 rounded bg-deep-navy/80 px-1.5 py-0.5 text-xs text-soft-white"
 					>
+						{t.common.remove}
+					</button>
 				</div>
 			{/each}
 		</div>
@@ -87,8 +93,10 @@
 							type="button"
 							onclick={() => attachments.removeVideo(video.id)}
 							aria-label={t.sharing.removeNamed(video.name)}
-							class="text-xs text-soft-white">{t.common.remove}</button
+							class="text-xs text-soft-white"
 						>
+							{t.common.remove}
+						</button>
 					</div>
 				</div>
 			{/each}
@@ -96,9 +104,9 @@
 	{/if}
 
 	<div class="mt-4 border-t border-slate-gray/10 pt-3">
-		<label class="text-xs font-semibold text-pale-silver" for="context-url"
-			>{t.sharing.linkPreview}</label
-		>
+		<label class="text-xs font-semibold text-pale-silver" for="context-url">
+			{t.sharing.linkPreview}
+		</label>
 		<div class="mt-1.5 flex gap-2">
 			<input
 				id="context-url"
@@ -111,8 +119,9 @@
 				onclick={() => attachments.fetchPreview(url)}
 				disabled={!url.trim() || attachments.isPreviewing}
 				class="rounded-xl border border-cyan-glow/35 px-3 py-2 text-xs text-cyan-glow disabled:opacity-45"
-				>{attachments.isPreviewing ? t.sharing.fetching : t.sharing.fetchPreview}</button
 			>
+				{attachments.isPreviewing ? t.sharing.fetching : t.sharing.fetchPreview}
+			</button>
 		</div>
 		<p class="mt-1.5 text-xs text-slate-gray">
 			{t.sharing.fetchNote}
@@ -125,8 +134,10 @@
 						type="button"
 						onclick={attachments.removePreview}
 						aria-label={t.sharing.removePreview}
-						class="text-xs text-slate-gray hover:text-pale-silver">{t.common.remove}</button
+						class="text-xs text-slate-gray hover:text-pale-silver"
 					>
+						{t.common.remove}
+					</button>
 				</div>
 				<p class="mt-1 line-clamp-3 text-xs text-slate-gray">{attachments.preview.content}</p>
 			</div>
@@ -134,9 +145,9 @@
 	</div>
 	{#if attachments.error}<p class="mt-2 text-xs text-soft-red">{attachments.error}</p>{/if}
 	<div class="mt-4 flex justify-end gap-2">
-		<button type="button" onclick={onClose} class="rounded-lg px-3 py-2 text-xs text-slate-gray"
-			>{t.common.cancel}</button
-		><button
+		<button type="button" onclick={onClose} class="rounded-lg px-3 py-2 text-xs text-slate-gray">
+			{t.common.cancel}
+		</button><button
 			type="button"
 			onclick={() =>
 				onReady({
@@ -146,7 +157,8 @@
 				})}
 			disabled={!attachments.hasAny}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
-			>{t.sharing.useForNext}</button
 		>
+			{t.sharing.useForNext}
+		</button>
 	</div>
 </div>

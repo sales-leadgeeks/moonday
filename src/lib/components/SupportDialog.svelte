@@ -25,8 +25,9 @@
 				type="button"
 				onclick={cancel}
 				class="min-h-11 rounded-xl px-4 py-2 text-sm font-medium text-pale-silver transition-colors hover:bg-soft-white/5"
-				>{texts.close[language]}</button
 			>
+				{texts.close[language]}
+			</button>
 		</div>
 	{/snippet}
 </Dialog>

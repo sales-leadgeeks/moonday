@@ -3,7 +3,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
 <SettingsSection
@@ -26,7 +26,7 @@
 			onclick={() => settingsStore.toggleMemoryExtraction()}
 			aria-label={t.settings.suggestMemories}
 			aria-pressed={settingsStore.memoryExtractionEnabled}
-			class="w-9 h-5 shrink-0 rounded-full p-0.5 transition-colors {settingsStore.memoryExtractionEnabled
+			class="h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors {settingsStore.memoryExtractionEnabled
 				? 'bg-violet-glow'
 				: 'bg-slate-gray/30'}"
 		>

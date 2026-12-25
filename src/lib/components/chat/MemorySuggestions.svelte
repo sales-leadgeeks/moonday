@@ -64,24 +64,27 @@
 							? t.chat.updateMemory(memory.replaces.title)
 							: t.chat.saveMemory(memory.title)}
 						class="min-h-11 cursor-pointer font-semibold text-cyan-glow hover:text-soft-white md:min-h-7"
-						>{memory.replaces ? t.common.update : t.common.save}</button
 					>
+						{memory.replaces ? t.common.update : t.common.save}
+					</button>
 					{#if memory.replaces}
 						<button
 							type="button"
 							onclick={() => save(memory, { asNew: true })}
 							aria-label={t.chat.keepBothOf(memory.replaces.title, memory.title)}
 							class="min-h-11 cursor-pointer text-pale-silver hover:text-soft-white md:min-h-7"
-							>{t.chat.keepBoth}</button
 						>
+							{t.chat.keepBoth}
+						</button>
 					{/if}
 					<button
 						type="button"
 						onclick={() => chatStore.dismissPendingMemory(memory)}
 						aria-label={t.chat.notNowFor(memory.title)}
 						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7"
-						>{t.common.notNow}</button
 					>
+						{t.common.notNow}
+					</button>
 				</div>
 			</li>
 		{/each}

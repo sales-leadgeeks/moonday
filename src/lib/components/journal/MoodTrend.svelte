@@ -101,7 +101,7 @@
 </script>
 
 <div
-	class="bg-soft-dark-blue border border-slate-gray/10 rounded-3xl p-5 md:p-6 space-y-4 shadow-xl"
+	class="space-y-4 rounded-3xl border border-slate-gray/10 bg-soft-dark-blue p-5 shadow-xl md:p-6"
 >
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
@@ -118,7 +118,7 @@
 					type="button"
 					onclick={() => (trendRange = range.value)}
 					aria-pressed={trendRange === range.value}
-					class="min-h-11 rounded-lg px-3 text-sm font-semibold md:min-h-8 transition-colors {trendRange ===
+					class="min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors md:min-h-8 {trendRange ===
 					range.value
 						? 'bg-cyan-glow/15 text-cyan-glow'
 						: 'text-slate-gray hover:text-pale-silver'}"
@@ -142,10 +142,10 @@
 
 	<!-- SVG Line Graph -->
 	<div
-		class="relative w-full overflow-hidden bg-deep-navy/30 rounded-2xl border border-slate-gray/5 p-2"
+		class="relative w-full overflow-hidden rounded-2xl border border-slate-gray/5 bg-deep-navy/30 p-2"
 	>
 		{#if chartPoints.length > 0}
-			<svg viewBox="0 0 {width} {height}" class="w-full h-auto">
+			<svg viewBox="0 0 {width} {height}" class="h-auto w-full">
 				<!-- Helper Grid Lines -->
 				<line
 					x1={padding}
@@ -212,7 +212,7 @@
 							r="8"
 							style="fill: var(--color-cyan-glow)"
 							fill-opacity="0.2"
-							class="scale-0 group-hover/point:scale-100 transition-transform duration-200 origin-center"
+							class="origin-center scale-0 transition-transform duration-200 group-hover/point:scale-100"
 						/>
 						<!-- Inner marker -->
 						<circle
@@ -231,7 +231,7 @@
 							text-anchor="middle"
 							font-size="8"
 							style="fill: var(--color-pale-silver)"
-							class="font-bold opacity-0 group-hover/point:opacity-100 transition-opacity duration-200"
+							class="font-bold opacity-0 transition-opacity duration-200 group-hover/point:opacity-100"
 						>
 							{formatScore(pt.score)}
 						</text>
@@ -276,9 +276,9 @@
 						title="{pt.axisLabel}: {pt.display}"
 					>
 						<AvatarMoonStatic affect={{ label: pt.emotion, confidence: 1 }} class="h-full w-full" />
-						<span class="sr-only"
-							>{t.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}</span
-						>
+						<span class="sr-only">
+							{t.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}
+						</span>
 					</li>
 				{/each}
 			</ol>

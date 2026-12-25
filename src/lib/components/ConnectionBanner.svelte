@@ -45,8 +45,9 @@
 				type="button"
 				onclick={look}
 				class="min-h-11 cursor-pointer font-semibold underline underline-offset-4"
-				>{t.app.lookAgain}</button
 			>
+				{t.app.lookAgain}
+			</button>
 		</div>
 	{/if}
 </div>

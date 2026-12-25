@@ -114,8 +114,9 @@
 	<a
 		href="#content"
 		class="fixed top-2 left-2 z-50 -translate-y-20 rounded-xl bg-cyan-glow px-4 py-3 text-sm font-bold text-deep-navy focus:translate-y-0"
-		>{t.app.skipToContent}</a
 	>
+		{t.app.skipToContent}
+	</a>
 	{#if navigating.to}
 		<div class="nav-progress" role="status" aria-label={t.app.loadingPage}></div>
 	{/if}
@@ -126,9 +127,9 @@
 	>
 		<!-- App Brand Header -->
 		<div class="mb-6 flex items-center gap-2">
-			<span class="font-display text-xl font-extrabold tracking-[0.08em] text-soft-white"
-				>MOONDAY</span
-			>
+			<span class="font-display text-xl font-extrabold tracking-[0.08em] text-soft-white">
+				MOONDAY
+			</span>
 		</div>
 
 		<!-- Global Avatar Space -->
@@ -144,7 +145,7 @@
 				<span class="eyebrow block">{t.common.companion}</span>
 				<span class="text-sm font-bold text-soft-white">{characterStore.activeCharacter.name}</span>
 				<span
-					class="mt-1 flex items-center justify-center gap-1.5 text-xs capitalize text-cyan-glow"
+					class="mt-1 flex items-center justify-center gap-1.5 text-xs text-cyan-glow capitalize"
 				>
 					<span
 						class="h-1.5 w-1.5 rounded-full bg-cyan-glow shadow-[0_0_10px_var(--color-cyan-glow)]"
@@ -167,7 +168,7 @@
 		</button>
 
 		<!-- Navigation Menu -->
-		<nav class="flex-1 space-y-1.5 mt-3" aria-label={t.app.mainNavigation}>
+		<nav class="mt-3 flex-1 space-y-1.5" aria-label={t.app.mainNavigation}>
 			{#each navItems as item (item.href)}
 				{@const isActive = matchesRoute(currentPath, item.href)}
 				{@const isHighlighted =
@@ -195,8 +196,9 @@
 				<a
 					href={resolveRoute('/privacy')}
 					class="underline decoration-slate-gray/40 underline-offset-4 transition-colors hover:text-soft-white"
-					>{t.app.privateByDesign}</a
-				><br />
+				>
+					{t.app.privateByDesign}
+				</a><br />
 				{#if data.account}
 					<span class="text-pale-silver">{t.app.signedInAs(data.account.username)}</span>
 				{:else}
@@ -208,8 +210,9 @@
 					type="button"
 					onclick={leave}
 					class="mt-2 min-h-9 cursor-pointer text-xs font-semibold text-slate-gray underline decoration-slate-gray/40 underline-offset-4 transition-colors hover:text-soft-white"
-					>{t.app.signOut}</button
 				>
+					{t.app.signOut}
+				</button>
 			{/if}
 		</div>
 	</aside>
@@ -219,14 +222,14 @@
 		class="z-40 flex h-14 shrink-0 items-center justify-between border-b border-cyan-glow/10 bg-surface-sunken/90 px-4 backdrop-blur-xl select-none md:hidden"
 	>
 		<div class="flex items-center gap-2">
-			<span class="font-display text-lg font-extrabold tracking-[0.08em] text-soft-white"
-				>MOONDAY</span
-			>
+			<span class="font-display text-lg font-extrabold tracking-[0.08em] text-soft-white">
+				MOONDAY
+			</span>
 		</div>
 		<div class="flex items-center gap-3">
-			<span class="text-xs font-semibold text-slate-gray capitalize"
-				>{characterStore.activeCharacter.name}</span
-			>
+			<span class="text-xs font-semibold text-slate-gray capitalize">
+				{characterStore.activeCharacter.name}
+			</span>
 			<button
 				type="button"
 				onclick={() => (uiStore.paletteOpen = true)}

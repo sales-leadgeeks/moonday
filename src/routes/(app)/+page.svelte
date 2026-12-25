@@ -70,9 +70,9 @@
 				class="font-display text-2xl font-extrabold tracking-[-0.04em] text-soft-white select-none sm:text-3xl md:text-5xl"
 			>
 				{t.home.headingStart}
-				<span class="bg-gradient-to-r from-cyan-glow to-violet-glow bg-clip-text text-transparent"
-					>{t.home.headingEnd}</span
-				>
+				<span class="bg-gradient-to-r from-cyan-glow to-violet-glow bg-clip-text text-transparent">
+					{t.home.headingEnd}
+				</span>
 			</h1>
 			<p class="mx-auto max-w-lg text-sm leading-relaxed text-slate-gray md:text-base">
 				{greetingMessage}
@@ -133,24 +133,24 @@
 							color={todayMoodDetails.hex}
 						/>
 					</span>
-					<span class="mb-1 text-lg font-bold text-soft-white"
-						>{emotionDisplay(todayMoodDetails.label)}</span
-					>
+					<span class="mb-1 text-lg font-bold text-soft-white">
+						{emotionDisplay(todayMoodDetails.label)}
+					</span>
 
 					<div
 						class="mt-4 grid w-full max-w-xs grid-cols-2 gap-6 border-t border-slate-gray/10 pt-4 text-sm text-slate-gray"
 					>
 						<div class="text-center">
 							<span class="mb-1 block text-sm text-slate-gray">{t.mood.energy}</span>
-							<span class="font-semibold text-cyan-glow tabular-nums"
-								>{todayLog.energyLevel} / 5</span
-							>
+							<span class="font-semibold text-cyan-glow tabular-nums">
+								{todayLog.energyLevel} / 5
+							</span>
 						</div>
 						<div class="text-center">
 							<span class="mb-1 block text-sm text-slate-gray">{t.mood.stress}</span>
-							<span class="font-semibold text-soft-red tabular-nums"
-								>{todayLog.stressLevel} / 5</span
-							>
+							<span class="font-semibold text-soft-red tabular-nums">
+								{todayLog.stressLevel} / 5
+							</span>
 						</div>
 					</div>
 

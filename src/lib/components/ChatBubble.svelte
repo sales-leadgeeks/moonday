@@ -42,11 +42,11 @@
 		message,
 		characterName = 'MOONDAY',
 		isLastAssistant = false
-	} = $props<{
+	}: {
 		message: ChatMessage;
 		characterName?: string;
 		isLastAssistant?: boolean;
-	}>();
+	} = $props();
 
 	let isEditing = $state(false);
 	let editedContent = $state('');
@@ -259,8 +259,8 @@
 				<div
 					class="rounded-3xl px-5 py-4 text-base leading-[1.65] transition-all duration-300 {message.role ===
 					'user'
-						? 'bubble-user rounded-tr-lg border border-violet-glow/25 text-soft-white font-semibold'
-						: 'bubble-assistant rounded-tl-lg border border-cyan-glow/10 border-l-[3px] border-l-moon-amber/60 text-soft-white'} {isLastAssistant &&
+						? 'bubble-user rounded-tr-lg border border-violet-glow/25 font-semibold text-soft-white'
+						: 'bubble-assistant rounded-tl-lg border border-l-[3px] border-cyan-glow/10 border-l-moon-amber/60 text-soft-white'} {isLastAssistant &&
 					(chatStore.isThinking || chatStore.isStreaming)
 						? 'opacity-80'
 						: ''}"
@@ -329,13 +329,13 @@
 									{:else}
 										<LinkIcon size={12} class="shrink-0" aria-hidden="true" />
 									{/if}
-									<span class="sr-only"
-										>{item.kind === 'link'
+									<span class="sr-only">
+										{item.kind === 'link'
 											? t.chat.link
 											: item.kind === 'video'
 												? t.chat.video
-												: t.chat.image}:</span
-									>
+												: t.chat.image}:
+									</span>
 									<span class="truncate">{item.label}</span>
 								</li>
 							{/each}
@@ -345,8 +345,10 @@
 							type="button"
 							onclick={() => chatStore.hideSharedContext(message.id)}
 							class="message-action min-h-11 md:min-h-7"
-							aria-label={t.chat.hideSharedContext}>{t.common.hide}</button
+							aria-label={t.chat.hideSharedContext}
 						>
+							{t.common.hide}
+						</button>
 					</div>
 				{/if}
 

@@ -12,14 +12,16 @@
 			href="/api/export?format=json"
 			download
 			class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 md:min-h-9"
-			>{t.privacy.downloadJson}</a
 		>
+			{t.privacy.downloadJson}
+		</a>
 		<a
 			href="/api/export?format=markdown"
 			download
 			class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 md:min-h-9"
-			>{t.privacy.downloadMarkdown}</a
 		>
+			{t.privacy.downloadMarkdown}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 </div>

@@ -78,8 +78,9 @@
 					type="button"
 					onclick={takeBack}
 					class="min-h-11 cursor-pointer px-1 underline underline-offset-4 hover:text-soft-white md:min-h-8"
-					>{t.common.undo}</button
 				>
+					{t.common.undo}
+				</button>
 			</p>
 		{/if}
 
@@ -132,15 +133,18 @@
 									type="button"
 									onclick={() => (keeping = insight.key)}
 									aria-label={t.patterns.keepNamed(words.claim)}
-									class={buttonClass}>{t.patterns.keep}</button
+									class={buttonClass}
 								>
+									{t.patterns.keep}
+								</button>
 								<button
 									type="button"
 									onclick={() => dismiss(insight)}
 									aria-label={t.patterns.notMeNamed(words.claim)}
 									class="{buttonClass} border-transparent text-slate-gray"
-									>{t.patterns.notMe}</button
 								>
+									{t.patterns.notMe}
+								</button>
 							</div>
 						{/if}
 					</li>

@@ -238,7 +238,11 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		expect((await guess(PASSWORD, own)).status).toBe(200);
 		// Nobody can make such a cookie up, or use one that was made for another name.
 		const forged = new CookieJar();
-		forged.set('moonday_device', own.get('moonday_device')!.replace(/^./, 'x'), {});
+		forged.set(
+			'moonday_device',
+			own.get('moonday_device')!.replace(/^./, (first) => (first === 'x' ? 'y' : 'x')),
+			{}
+		);
 		expect((await guess(PASSWORD, forged)).status).toBe(429);
 		await makeAccount('budi', 'member');
 		const other = await signedIn('budi');

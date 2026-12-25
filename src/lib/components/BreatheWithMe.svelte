@@ -108,7 +108,7 @@
 		</div>
 
 		<p
-			class="font-display min-h-8 text-2xl font-semibold text-soft-white tabular-nums"
+			class="min-h-8 font-display text-2xl font-semibold text-soft-white tabular-nums"
 			aria-hidden={!done}
 			role={done ? 'status' : undefined}
 		>

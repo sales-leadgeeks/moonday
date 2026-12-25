@@ -277,12 +277,12 @@
 					>
 						<option value={null}>{t.journal.aboutNothing}</option>
 						{#each about.checkIns as { id: moodId, moodLabel, createdAt } (moodId)}
-							<option value={moodId}
-								>{isEmotionLabel(moodLabel) ? emotionDisplay(moodLabel) : moodLabel} · {formatDate(
+							<option value={moodId}>
+								{isEmotionLabel(moodLabel) ? emotionDisplay(moodLabel) : moodLabel} · {formatDate(
 									createdAt,
 									{ timeStyle: 'short' }
-								)}</option
-							>
+								)}
+							</option>
 						{/each}
 					</select>
 				</label>
@@ -310,14 +310,16 @@
 				onclick={finish}
 				disabled={isFinishing}
 				class="min-h-11 cursor-pointer rounded-xl bg-cyan-glow px-5 text-sm font-bold text-deep-navy hover:bg-cyan-glow/90 disabled:opacity-50"
-				>{t.journal.done}</button
 			>
+				{t.journal.done}
+			</button>
 			<button
 				type="button"
 				onclick={() => (deleteOpen = true)}
 				class="min-h-11 cursor-pointer px-2 text-sm text-slate-gray hover:text-soft-red"
-				>{t.common.delete}</button
 			>
+				{t.common.delete}
+			</button>
 			{#if autosave.state === 'failed'}
 				<p role="alert" class="text-sm text-soft-red">
 					{describeError(autosave.failure, t.journal.notSavedYet)}
@@ -327,8 +329,10 @@
 							changed();
 							void autosave.flush();
 						}}
-						class="min-h-11 cursor-pointer underline underline-offset-4">{t.common.tryAgain}</button
+						class="min-h-11 cursor-pointer underline underline-offset-4"
 					>
+						{t.common.tryAgain}
+					</button>
 				</p>
 			{:else}
 				<!-- Not announced: it would interrupt somebody who listens while they write. -->

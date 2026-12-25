@@ -253,11 +253,11 @@
 
 	<!-- Filter and Search Toolbar -->
 	<div class="ambient-panel space-y-4 rounded-3xl p-5 shadow-xl md:p-6">
-		<div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+		<div class="flex flex-col items-center justify-between gap-4 md:flex-row">
 			<!-- Search Bar -->
-			<div class="w-full md:flex-1 relative">
+			<div class="relative w-full md:flex-1">
 				<span
-					class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-gray"
+					class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-gray"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -265,7 +265,7 @@
 						viewBox="0 0 24 24"
 						stroke-width="2.5"
 						stroke="currentColor"
-						class="w-4 h-4"
+						class="h-4 w-4"
 					>
 						<path
 							stroke-linecap="round"
@@ -279,7 +279,7 @@
 					bind:value={searchQuery}
 					placeholder={t.memories.searchPlaceholder}
 					aria-label={t.memories.search}
-					class="w-full min-h-11 pl-10 pr-4 py-2.5 text-sm rounded-xl bg-deep-navy border border-slate-gray/10 text-soft-white placeholder-slate-gray focus:border-violet-glow/30 transition-all duration-300"
+					class="min-h-11 w-full rounded-xl border border-slate-gray/10 bg-deep-navy py-2.5 pr-4 pl-10 text-sm text-soft-white placeholder-slate-gray transition-all duration-300 focus:border-violet-glow/30"
 				/>
 			</div>
 
@@ -303,13 +303,13 @@
 	{#if recentlyDeleted}
 		<div
 			role="status"
-			class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 px-4 py-3 rounded-2xl bg-soft-dark-blue border border-violet-glow/30 shadow-2xl text-sm text-pale-silver"
+			class="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-violet-glow/30 bg-soft-dark-blue px-4 py-3 text-sm text-pale-silver shadow-2xl md:bottom-6"
 		>
 			<span>{t.memories.forgotten}</span>
 			<button
 				type="button"
 				onclick={undoDelete}
-				class="min-h-11 px-2 font-bold text-violet-glow hover:text-soft-white cursor-pointer md:min-h-8"
+				class="min-h-11 cursor-pointer px-2 font-bold text-violet-glow hover:text-soft-white md:min-h-8"
 			>
 				{t.common.undo}
 			</button>
@@ -370,20 +370,20 @@
 				/>
 			{:else}
 				<div
-					class="col-span-1 md:col-span-2 bg-soft-dark-blue/40 border border-dashed border-slate-gray/10 rounded-3xl p-10 text-center text-slate-gray select-none py-16"
+					class="col-span-1 rounded-3xl border border-dashed border-slate-gray/10 bg-soft-dark-blue/40 p-10 py-16 text-center text-slate-gray select-none md:col-span-2"
 				>
 					{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
 					{#if selectedType === 'ongoing' && !searchQuery.trim()}
 						<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
-						<p class="text-sm max-w-sm mx-auto mt-1">
+						<p class="mx-auto mt-1 max-w-sm text-sm">
 							{t.memories.nothingWaitingNote}
 						</p>
 					{:else if searchQuery.trim() || selectedType !== 'all'}
 						<p class="text-sm font-semibold text-pale-silver">{t.memories.noMatch}</p>
-						<p class="text-sm max-w-sm mx-auto mt-1">{t.memories.noMatchNote}</p>
+						<p class="mx-auto mt-1 max-w-sm text-sm">{t.memories.noMatchNote}</p>
 					{:else}
 						<p class="text-sm font-semibold text-pale-silver">{t.memories.none}</p>
-						<p class="text-sm max-w-sm mx-auto mt-1">
+						<p class="mx-auto mt-1 max-w-sm text-sm">
 							{t.memories.noneNote}
 						</p>
 						<a
@@ -401,8 +401,9 @@
 				type="button"
 				onclick={() => (shown += PAGE_SIZE)}
 				class="min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
-				>{t.memories.showMore(filteredMemories.length - shown)}</button
 			>
+				{t.memories.showMore(filteredMemories.length - shown)}
+			</button>
 		{/if}
 	{/if}
 

@@ -22,7 +22,7 @@
 </script>
 
 <div class="space-y-3">
-	<p class="text-xs font-semibold text-slate-gray uppercase tracking-wider select-none">
+	<p class="text-xs font-semibold tracking-wider text-slate-gray uppercase select-none">
 		{t.settings.whoAnswers}
 	</p>
 	{#if localOnly}

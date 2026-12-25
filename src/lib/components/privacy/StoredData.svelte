@@ -7,11 +7,14 @@
 	import type { DataSection } from '$lib/types/backup';
 	import type { Deletable, PrivacyReport } from '$lib/types/privacy';
 
-	let { report, ondeleted } = $props<{
+	let {
+		report,
+		ondeleted
+	}: {
 		report: PrivacyReport;
 		/** The server has deleted something; everything on screen may be out of date. */
 		ondeleted: () => Promise<void>;
-	}>();
+	} = $props();
 
 	const KINDS: Array<{
 		kind: Deletable;
@@ -138,8 +141,9 @@
 				}}
 				aria-label={t.privacy.deleteKind(item.label.toLowerCase())}
 				class="min-h-11 shrink-0 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:border-slate-gray/15 disabled:text-slate-gray disabled:hover:bg-transparent md:min-h-9"
-				>{deleting === item.kind ? t.privacy.deleting : t.common.delete}</button
 			>
+				{deleting === item.kind ? t.privacy.deleting : t.common.delete}
+			</button>
 		</li>
 	{/each}
 </ul>

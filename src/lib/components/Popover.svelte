@@ -13,7 +13,7 @@
 		trigger,
 		placement = 'bottom-start',
 		side = 'top'
-	} = $props<{
+	}: {
 		open?: boolean;
 		children: Snippet;
 		trigger: Snippet<
@@ -28,7 +28,7 @@
 		placement?: 'bottom-start' | 'bottom-end';
 		/** Which side of the trigger the content opens on, if there is room. */
 		side?: 'top' | 'bottom';
-	}>();
+	} = $props();
 
 	let triggerRef = $state<HTMLDivElement | null>(null);
 	let contentRef = $state<HTMLDivElement | null>(null);

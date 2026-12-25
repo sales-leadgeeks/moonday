@@ -9,7 +9,7 @@
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
-	let { onSelect } = $props<{ onSelect?: (id: string) => void }>();
+	let { onSelect }: { onSelect?: (id: string) => void } = $props();
 
 	let toDelete = $state<Character | null>(null);
 	let confirmOpen = $state(false);
@@ -74,12 +74,13 @@
 						</span>
 						<span
 							class="shrink-0 rounded border border-slate-gray/10 bg-deep-navy/50 px-2 py-0.5 text-xs font-semibold tracking-wider text-slate-gray uppercase"
-							>{character.mood ?? t.characters.yours}</span
 						>
+							{character.mood ?? t.characters.yours}
+						</span>
 					</span>
-					<span class="mb-4 flex-1 text-sm leading-relaxed text-pale-silver"
-						>{character.description}</span
-					>
+					<span class="mb-4 flex-1 text-sm leading-relaxed text-pale-silver">
+						{character.description}
+					</span>
 					<span
 						class="block w-full space-y-1.5 border-t border-slate-gray/10 pt-3 text-xs text-slate-gray"
 					>
@@ -87,9 +88,9 @@
 							{@const level = dots(character.traits[trait])}
 							<span class="flex items-center justify-between">
 								<span>{label}</span>
-								<span class={color} aria-hidden="true"
-									>{'●'.repeat(level)}{'○'.repeat(5 - level)}</span
-								>
+								<span class={color} aria-hidden="true">
+									{'●'.repeat(level)}{'○'.repeat(5 - level)}
+								</span>
 								<span class="sr-only">{t.characters.levelOf(level)}</span>
 							</span>
 						{/each}

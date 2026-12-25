@@ -23,11 +23,11 @@
 		activeCompanionName,
 		historyPanelOpen = $bindable(true),
 		// Write-only here, like `breatheOpen`: the page shows the drawer.
-		// eslint-disable-next-line no-useless-assignment
+
 		historyDrawerOpen = $bindable(false),
 		drawerOpen = $bindable(false),
 		// Write-only here: the page reads it to open BreatheWithMe.
-		// eslint-disable-next-line no-useless-assignment
+
 		breatheOpen = $bindable(false),
 		onSummary
 	}: {
@@ -52,7 +52,7 @@
 	<div class="row-span-2 h-11 w-11 shrink-0 md:h-14 md:w-14">
 		<AvatarMoon detail="compact" />
 	</div>
-	<h1 class="font-display min-w-0 truncate text-base font-semibold text-soft-white md:text-lg">
+	<h1 class="min-w-0 truncate font-display text-base font-semibold text-soft-white md:text-lg">
 		{activeConv?.title || t.chat.chattingWith(activeCompanionName)}
 	</h1>
 	<div class="flex shrink-0 items-center justify-end gap-1">

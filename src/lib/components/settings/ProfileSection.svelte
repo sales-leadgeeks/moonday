@@ -12,20 +12,34 @@
 	} from '$lib/settings/communicationStyle';
 	import SettingsSection from './SettingsSection.svelte';
 
+	type Fields = Record<'name' | 'bio' | 'occupation' | 'communicationStyle', string>;
+	type Profile = {
+		name: string | null;
+		bio: string | null;
+		occupation: string | null;
+		communicationStyle: unknown;
+	};
+	/** What the server said about the last attempt to save. */
+	type ProfileForm = {
+		success?: boolean;
+		error?: { _form?: string } & Partial<Record<keyof Fields, string[]>>;
+		values?: Fields;
+	} | null;
+
 	let {
 		open = $bindable(false),
 		profile,
 		form,
 		isSubmitting = $bindable(false)
-	} = $props<{
+	}: {
 		open?: boolean;
-		profile: unknown;
-		form: { success?: boolean; error?: unknown; values?: unknown } | null;
+		profile: Profile;
+		form: ProfileForm;
 		isSubmitting?: boolean;
-	}>();
+	} = $props();
 
 	// Initialize local states from profile.communicationStyle or form values or defaults
-	const commStyle = $derived.by(() => {
+	const commStyle = $derived.by((): Record<string, unknown> => {
 		if (form?.values?.communicationStyle) {
 			try {
 				return JSON.parse(form.values.communicationStyle);
@@ -33,7 +47,7 @@
 				console.error('Failed to parse form communicationStyle value:', e);
 			}
 		}
-		return profile.communicationStyle || {};
+		return (profile.communicationStyle ?? {}) as Record<string, unknown>;
 	});
 
 	let tone = $state<string>(DEFAULT_TONE);
@@ -182,7 +196,7 @@
 
 	{#if form?.success}
 		<div
-			class="p-3 bg-calm-green/10 border border-calm-green/20 rounded-xl text-xs text-calm-green flex items-center gap-2"
+			class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
 		>
 			<CircleCheck size={16} aria-hidden="true" />
 			<span>{t.settings.profileSaved}</span>
@@ -191,7 +205,7 @@
 
 	{#if form?.error?._form}
 		<div
-			class="p-3 bg-soft-red/10 border border-soft-red/20 rounded-xl text-xs text-soft-red flex items-center gap-2"
+			class="flex items-center gap-2 rounded-xl border border-soft-red/20 bg-soft-red/10 p-3 text-xs text-soft-red"
 		>
 			<TriangleAlert size={16} aria-hidden="true" />
 			<span>{form.error._form}</span>
@@ -209,42 +223,42 @@
 		}}
 		class="space-y-4 pt-2"
 	>
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 			<!-- Name Field -->
 			<div class="flex flex-col gap-1.5">
-				<label for="name" class="text-xs font-semibold text-pale-silver"
-					>{t.settings.yourName}</label
-				>
+				<label for="name" class="text-xs font-semibold text-pale-silver">
+					{t.settings.yourName}
+				</label>
 				<input
 					type="text"
 					id="name"
 					name="name"
 					disabled={isSubmitting}
 					value={form?.values?.name ?? profile.name}
-					class="w-full p-3 text-xs bg-surface-raised border border-border-subtle rounded-xl text-soft-white focus:outline-none focus:ring-2 focus:ring-violet-glow/50 focus:border-violet-glow disabled:opacity-55 transition-all"
+					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.namePlaceholder}
 				/>
 				{#if form?.error?.name}
-					<span class="text-xs text-soft-red font-semibold">{form.error.name[0]}</span>
+					<span class="text-xs font-semibold text-soft-red">{form.error.name[0]}</span>
 				{/if}
 			</div>
 
 			<!-- Occupation Field -->
 			<div class="flex flex-col gap-1.5">
-				<label for="occupation" class="text-xs font-semibold text-pale-silver"
-					>{t.settings.occupation}</label
-				>
+				<label for="occupation" class="text-xs font-semibold text-pale-silver">
+					{t.settings.occupation}
+				</label>
 				<input
 					type="text"
 					id="occupation"
 					name="occupation"
 					disabled={isSubmitting}
 					value={form?.values?.occupation ?? profile.occupation ?? ''}
-					class="w-full p-3 text-xs bg-surface-raised border border-border-subtle rounded-xl text-soft-white focus:outline-none focus:ring-2 focus:ring-violet-glow/50 focus:border-violet-glow disabled:opacity-55 transition-all"
+					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.occupationPlaceholder}
 				/>
 				{#if form?.error?.occupation}
-					<span class="text-xs text-soft-red font-semibold">{form.error.occupation[0]}</span>
+					<span class="text-xs font-semibold text-soft-red">{form.error.occupation[0]}</span>
 				{/if}
 			</div>
 		</div>
@@ -258,16 +272,16 @@
 				rows="3"
 				disabled={isSubmitting}
 				value={form?.values?.bio ?? profile.bio ?? ''}
-				class="w-full p-3 text-xs bg-surface-raised border border-border-subtle rounded-xl text-soft-white focus:outline-none focus:ring-2 focus:ring-violet-glow/50 focus:border-violet-glow disabled:opacity-55 transition-all resize-none"
+				class="w-full resize-none rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 				placeholder={t.settings.bioPlaceholder}></textarea>
 			{#if form?.error?.bio}
-				<span class="text-xs text-soft-red font-semibold">{form.error.bio[0]}</span>
+				<span class="text-xs font-semibold text-soft-red">{form.error.bio[0]}</span>
 			{/if}
 		</div>
 
 		<!-- Communication Style GUI Form -->
-		<div class="space-y-4 p-4 bg-deep-navy/30 border border-slate-gray/5 rounded-2xl">
-			<h3 class="text-xs font-bold text-soft-white uppercase tracking-wider">
+		<div class="space-y-4 rounded-2xl border border-slate-gray/5 bg-deep-navy/30 p-4">
+			<h3 class="text-xs font-bold tracking-wider text-soft-white uppercase">
 				{t.settings.communicationStyle}
 			</h3>
 
@@ -297,7 +311,7 @@
 				{/each}
 			</div>
 
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 				<!-- Tone Dropdown -->
 				<div class="flex flex-col gap-1.5">
 					<label for="tone" class="text-xs font-semibold text-pale-silver">{t.settings.tone}</label>
@@ -315,9 +329,9 @@
 
 				<!-- Formality Dropdown -->
 				<div class="flex flex-col gap-1.5">
-					<label for="formality" class="text-xs font-semibold text-pale-silver"
-						>{t.settings.formality}</label
-					>
+					<label for="formality" class="text-xs font-semibold text-pale-silver">
+						{t.settings.formality}
+					</label>
 					<select
 						id="formality"
 						bind:value={formality}
@@ -332,10 +346,10 @@
 
 				<!-- Sarcasm Level Slider -->
 				<div class="flex flex-col gap-1.5">
-					<div class="flex justify-between items-center">
-						<label for="sarcasmLevelRange" class="text-xs font-semibold text-pale-silver"
-							>{t.settings.sarcasmLevel}</label
-						>
+					<div class="flex items-center justify-between">
+						<label for="sarcasmLevelRange" class="text-xs font-semibold text-pale-silver">
+							{t.settings.sarcasmLevel}
+						</label>
 						<span class="text-xs font-bold text-violet-glow">{sarcasmLabel}</span>
 					</div>
 					<div class="flex items-center gap-3 py-1">
@@ -348,12 +362,12 @@
 							bind:value={sarcasmLevelNum}
 							class="range-dark flex-1"
 						/>
-						<span class="text-xs text-slate-gray font-semibold">{t.settings.levelBrutal}</span>
+						<span class="text-xs font-semibold text-slate-gray">{t.settings.levelBrutal}</span>
 					</div>
 				</div>
 			</div>
 
-			<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-1">
+			<div class="grid grid-cols-1 gap-x-6 gap-y-4 pt-1 sm:grid-cols-2">
 				{#each [{ id: 'warmth', label: t.settings.warmth, value: warmth }, { id: 'directness', label: t.settings.directness, value: directness }, { id: 'humor', label: t.settings.humor, value: humor }, { id: 'responseLength', label: t.settings.responseLength, value: responseLength }, { id: 'questionFrequency', label: t.settings.questions, value: questionFrequency }, { id: 'curiosity', label: t.settings.curiosity, value: curiosity }] as control (control.id)}
 					<div class="flex flex-col gap-1.5">
 						<div class="flex items-center justify-between text-xs">
@@ -385,7 +399,7 @@
 			</div>
 
 			<div class="rounded-xl border border-violet-glow/20 bg-violet-glow/5 p-3">
-				<p class="text-xs font-bold uppercase tracking-wider text-violet-glow">
+				<p class="text-xs font-bold tracking-wider text-violet-glow uppercase">
 					{t.settings.livePreview}
 				</p>
 				<p class="mt-1.5 text-xs leading-relaxed text-pale-silver">“{previewResponse}”</p>
@@ -409,7 +423,7 @@
 			/>
 
 			{#if form?.error?.communicationStyle}
-				<span class="text-xs text-soft-red font-semibold">{form.error.communicationStyle[0]}</span>
+				<span class="text-xs font-semibold text-soft-red">{form.error.communicationStyle[0]}</span>
 			{/if}
 		</div>
 
@@ -418,7 +432,7 @@
 			<button
 				type="submit"
 				disabled={isSubmitting}
-				class="py-2.5 px-4 rounded-xl border border-violet-glow/20 text-violet-glow bg-violet-glow/5 hover:bg-violet-glow/15 disabled:bg-slate-gray/10 disabled:text-slate-gray disabled:border-slate-gray/15 text-xs font-semibold tracking-wide transition-all duration-300 cursor-pointer flex items-center gap-2"
+				class="flex cursor-pointer items-center gap-2 rounded-xl border border-violet-glow/20 bg-violet-glow/5 px-4 py-2.5 text-xs font-semibold tracking-wide text-violet-glow transition-all duration-300 hover:bg-violet-glow/15 disabled:border-slate-gray/15 disabled:bg-slate-gray/10 disabled:text-slate-gray"
 			>
 				{#if isSubmitting}
 					<span>{t.common.saving}</span>

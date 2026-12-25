@@ -48,8 +48,9 @@
 		type="submit"
 		disabled={isWorking}
 		class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-		>{isWorking ? t.privacy.encrypting : t.privacy.downloadBackup}</button
 	>
+		{isWorking ? t.privacy.encrypting : t.privacy.downloadBackup}
+	</button>
 	<p
 		role="status"
 		class="text-xs {status ? '' : 'sr-only'} {status?.failed

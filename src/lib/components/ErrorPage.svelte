@@ -51,7 +51,7 @@
 		</div>
 
 		<span class="eyebrow">{copy.eyebrow}</span>
-		<h1 class="font-display mt-2 text-2xl font-bold text-soft-white">{copy.title}</h1>
+		<h1 class="mt-2 font-display text-2xl font-bold text-soft-white">{copy.title}</h1>
 		<p class="mt-3 text-sm leading-relaxed text-slate-gray">{copy.body}</p>
 
 		<div class="mt-7 flex flex-col gap-2.5 sm:flex-row sm:justify-center">

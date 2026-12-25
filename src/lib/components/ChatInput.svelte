@@ -21,8 +21,9 @@
 		onToggleDoNotRemember,
 		onAddContext,
 		onAddCoViewer
-	} = $props<{
-		onSend: (text: string) => void;
+	}: {
+		/** Resolves `false` when nothing took the message. */
+		onSend: (text: string) => unknown;
 		isThinking?: boolean;
 		/** What goes with the next message, in words. It can be sent without any others. */
 		attached?: string | null;
@@ -31,7 +32,7 @@
 		onToggleDoNotRemember?: () => void;
 		onAddContext?: () => void;
 		onAddCoViewer?: () => void;
-	}>();
+	} = $props();
 
 	const canResearch = $derived(Boolean(settingsStore.answering?.searchesWeb));
 
@@ -134,7 +135,7 @@
 </script>
 
 <div
-	class="relative rounded-3xl border border-cyan-glow/12 composer-shell p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow"
+	class="composer-shell relative rounded-3xl border border-cyan-glow/12 p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow"
 >
 	<VoiceStatus onDiscard={discardTranscript} />
 	{#if attached}
@@ -149,8 +150,9 @@
 				type="button"
 				onclick={onDetach}
 				class="min-h-11 shrink-0 cursor-pointer rounded-lg px-3 font-semibold text-pale-silver hover:bg-soft-white/6 hover:text-soft-white"
-				>{t.common.remove}</button
 			>
+				{t.common.remove}
+			</button>
 		</div>
 	{/if}
 
@@ -260,7 +262,7 @@
 				type="button"
 				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
 				disabled={!isThinking && !canSend}
-				class="flex h-11 w-11 items-center justify-center rounded-full md:h-10 md:w-10 send-button border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none"
+				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none md:h-10 md:w-10"
 				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 			>

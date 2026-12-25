@@ -4,12 +4,12 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
 <SettingsSection bind:open title={t.settings.appearance}>
-	<label class="block text-xs text-slate-gray"
-		>{t.settings.theme}
+	<label class="block text-xs text-slate-gray">
+		{t.settings.theme}
 		<select
 			value={settingsStore.theme}
 			onchange={(event) =>

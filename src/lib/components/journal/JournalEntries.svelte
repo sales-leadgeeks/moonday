@@ -43,9 +43,9 @@
 						class="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-dashed border-cyan-glow/30 px-4 py-2 text-sm text-pale-silver hover:border-cyan-glow/60 hover:text-soft-white"
 					>
 						<span class="truncate">{beginning(draft)}</span>
-						<span class="shrink-0 text-xs text-slate-gray"
-							>{formatDate(`${draft.day}T00:00:00`)}</span
-						>
+						<span class="shrink-0 text-xs text-slate-gray">
+							{formatDate(`${draft.day}T00:00:00`)}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -73,8 +73,9 @@
 				type="button"
 				onclick={() => (shown += SHOWN_AT_ONCE)}
 				class="mt-3 min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
-				>{t.journal.moreEntries}</button
 			>
+				{t.journal.moreEntries}
+			</button>
 		{/if}
 	{/if}
 </section>

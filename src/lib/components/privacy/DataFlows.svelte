@@ -2,7 +2,7 @@
 	import { formatList, t } from '$lib/i18n';
 	import type { ExternalServices } from '$lib/types/privacy';
 
-	let { services } = $props<{ services: ExternalServices }>();
+	let { services }: { services: ExternalServices } = $props();
 
 	const NO_AI = t.privacy.nobodyAi;
 	const NO_VISION = t.privacy.nobodyVision;

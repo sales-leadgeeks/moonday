@@ -135,7 +135,7 @@
 		format(`${day}T00:00:00`, { weekday: 'long', month: 'short', day: 'numeric' });
 </script>
 
-<div class="bg-soft-dark-blue border border-violet-glow/20 rounded-3xl p-5 md:p-6 shadow-xl">
+<div class="rounded-3xl border border-violet-glow/20 bg-soft-dark-blue p-5 shadow-xl md:p-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
 			<h2 class="text-sm font-bold text-soft-white">{t.journal.weeklyEyebrow}</h2>
@@ -148,12 +148,13 @@
 			onclick={generateWeeklyReflection}
 			disabled={weeklyLoading}
 			class="min-h-11 rounded-xl bg-violet-glow px-4 text-sm font-semibold text-deep-navy disabled:opacity-50 md:min-h-9"
-			>{weeklyLoading
+		>
+			{weeklyLoading
 				? t.journal.generating
 				: weekly
 					? t.journal.refreshWeekly
-					: t.journal.generateWeekly}</button
-		>
+					: t.journal.generateWeekly}
+		</button>
 	</div>
 	{#if weekly && weekly.status !== 'dismissed'}
 		<div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -161,19 +162,19 @@
 				<p class="font-semibold text-pale-silver">{weekly.summary}</p>
 			</div>
 			<div class="rounded-2xl border border-slate-gray/10 p-3">
-				<p class="text-xs font-bold uppercase tracking-wide text-cyan-glow">
+				<p class="text-xs font-bold tracking-wide text-cyan-glow uppercase">
 					{t.journal.helped}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.whatHelped}</p>
 			</div>
 			<div class="rounded-2xl border border-slate-gray/10 p-3">
-				<p class="text-xs font-bold uppercase tracking-wide text-moon-yellow">
+				<p class="text-xs font-bold tracking-wide text-moon-yellow uppercase">
 					{t.journal.heavy}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.whatFeltHeavy}</p>
 			</div>
 			<div class="rounded-2xl border border-violet-glow/20 bg-violet-glow/5 p-3 sm:col-span-2">
-				<p class="text-xs font-bold uppercase tracking-wide text-violet-glow">
+				<p class="text-xs font-bold tracking-wide text-violet-glow uppercase">
 					{t.journal.suggestedFocus}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.suggestedFocus}</p>
@@ -187,14 +188,16 @@
 				type="button"
 				onclick={() => (showCorrection = !showCorrection)}
 				class="min-h-11 rounded-lg border border-slate-gray/15 px-3 text-slate-gray hover:text-pale-silver md:min-h-9"
-				>{t.journal.correctThis}</button
 			>
+				{t.journal.correctThis}
+			</button>
 			<button
 				type="button"
 				onclick={() => giveWeeklyFeedback('dismiss')}
 				class="min-h-11 rounded-lg px-3 text-slate-gray hover:text-soft-red md:min-h-9"
-				>{t.journal.dismissInsight}</button
 			>
+				{t.journal.dismissInsight}
+			</button>
 			<span class="ml-auto text-xs text-slate-gray">{t.journal.weekOf(formatDate(weekStart))}</span>
 		</div>
 		{#if showCorrection}
@@ -209,8 +212,9 @@
 					type="button"
 					onclick={() => giveWeeklyFeedback('correct')}
 					class="min-h-11 rounded-xl bg-cyan-glow px-3 text-sm font-semibold text-deep-navy md:min-h-9"
-					>{t.journal.saveCorrection}</button
 				>
+					{t.journal.saveCorrection}
+				</button>
 			</div>
 		{/if}
 	{:else if weekly?.status === 'dismissed'}
@@ -239,12 +243,12 @@
 				</h3>
 				{#if emotionSummary.averageMood !== null}
 					<p class="flex items-center gap-1.5 text-sm text-pale-silver">
-						<span
-							>{t.journal.averageMood}
-							<span class="tabular-nums font-semibold"
-								>{formatScore(emotionSummary.averageMood)}</span
-							></span
-						>
+						<span>
+							{t.journal.averageMood}
+							<span class="font-semibold tabular-nums">
+								{formatScore(emotionSummary.averageMood)}
+							</span>
+						</span>
 						{#if moodTrend}
 							{@const TrendIcon = moodTrend.icon}
 							<span class="flex items-center gap-1 text-slate-gray">
@@ -307,8 +311,9 @@
 					onclick={reflectDeeper}
 					disabled={narrativeLoading}
 					class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
-					>{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}</button
 				>
+					{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}
+				</button>
 			</div>
 			<p class="mt-3 text-xs text-slate-gray">
 				{t.journal.basedOn}

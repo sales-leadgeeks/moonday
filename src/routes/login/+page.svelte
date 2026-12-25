@@ -68,7 +68,7 @@
 		<div class="mx-auto mb-5 h-20 w-20">
 			<AvatarMoonStatic />
 		</div>
-		<h1 class="font-display text-center text-2xl font-bold">
+		<h1 class="text-center font-display text-2xl font-bold">
 			{mustChoose ? t.login.oneMoreStep : t.login.welcomeBack}
 		</h1>
 
@@ -97,8 +97,9 @@
 					type="submit"
 					disabled={isWorking || !password || !newPassword}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
-					>{isWorking ? t.common.saving : t.login.saveAndContinue}</button
 				>
+					{isWorking ? t.common.saving : t.login.saveAndContinue}
+				</button>
 			</form>
 		{:else if data.hasOwner}
 			<form onsubmit={submit} class="mt-6 space-y-4">
@@ -134,8 +135,9 @@
 					type="submit"
 					disabled={isWorking}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
-					>{isWorking ? t.login.signingIn : t.login.signIn}</button
 				>
+					{isWorking ? t.login.signingIn : t.login.signIn}
+				</button>
 			</form>
 			<p class="mt-5 text-center text-xs text-slate-gray">
 				{t.login.lostPassword}
@@ -149,8 +151,9 @@
 			</p>
 			<code
 				class="mt-4 block rounded-xl border border-slate-gray/15 bg-deep-navy/60 px-3 py-2 text-center text-xs text-cyan-glow"
-				>bun run account password</code
 			>
+				bun run account password
+			</code>
 		{/if}
 	</div>
 	<label class="mx-auto mt-6 block w-full max-w-sm text-xs text-slate-gray" for="login-language">

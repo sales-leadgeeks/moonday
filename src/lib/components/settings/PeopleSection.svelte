@@ -7,7 +7,7 @@
 	import { MIN_PASSWORD_LENGTH, type AccountSummary } from '$lib/types/account';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	let accounts = $state.raw<AccountSummary[] | null>(null);
 	let username = $state('');
@@ -102,8 +102,9 @@
 						<p class="min-w-0 text-sm font-semibold break-all text-soft-white">
 							{account.username}
 							{#if account.role === 'owner'}
-								<span class="ml-1 text-xs font-medium text-cyan-glow">{t.settings.youTheOwner}</span
-								>
+								<span class="ml-1 text-xs font-medium text-cyan-glow">
+									{t.settings.youTheOwner}
+								</span>
 							{/if}
 						</p>
 						{#if account.role === 'member'}
@@ -118,8 +119,9 @@
 									aria-expanded={resetting?.userId === account.userId}
 									aria-label={t.settings.newPasswordFor(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver transition-colors hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-									>{t.settings.newPassword}</button
 								>
+									{t.settings.newPassword}
+								</button>
 								<button
 									type="button"
 									disabled={busy}
@@ -129,8 +131,9 @@
 									}}
 									aria-label={t.settings.removeSomeone(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-									>{t.common.remove}</button
 								>
+									{t.common.remove}
+								</button>
 							</div>
 						{/if}
 					</div>
@@ -147,8 +150,9 @@
 								type="submit"
 								disabled={busy || !resetPassword}
 								class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-								>{t.settings.setPassword}</button
 							>
+								{t.settings.setPassword}
+							</button>
 						</form>
 					{/if}
 				</li>
@@ -183,8 +187,9 @@
 			type="submit"
 			disabled={busy || !username || !password}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>{t.settings.addAccount}</button
 		>
+			{t.settings.addAccount}
+		</button>
 	</form>
 	<p
 		role="status"

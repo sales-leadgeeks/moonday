@@ -19,7 +19,7 @@
 		summary,
 		icon,
 		children
-	} = $props<{
+	}: {
 		open?: boolean;
 		/** Optional id on the `<details>` element (anchor target). */
 		id?: string;
@@ -36,7 +36,7 @@
 		/** Replaces the default chevron icon inside `<summary>`. */
 		icon?: Snippet;
 		children: Snippet;
-	}>();
+	} = $props();
 
 	const titleColor = $derived(
 		titleClass ?? (surface === 'danger' ? 'text-soft-red' : 'text-soft-white')
@@ -47,19 +47,19 @@
 <details
 	{id}
 	bind:open
-	class="settings-section {surfaceClasses[surface as Surface]} rounded-3xl p-5 md:p-6 shadow-xl"
+	class="settings-section {surfaceClasses[surface as Surface]} rounded-3xl p-5 shadow-xl md:p-6"
 >
-	<summary class="flex items-center justify-between gap-3 cursor-pointer">
+	<summary class="flex cursor-pointer items-center justify-between gap-3">
 		{#if summary}
 			{@render summary()}
 		{:else}
-			<h2 class="text-sm font-bold {titleColor} uppercase tracking-wider">{title}</h2>
+			<h2 class="text-sm font-bold {titleColor} tracking-wider uppercase">{title}</h2>
 		{/if}
 		{#if icon}
 			{@render icon()}
 		{:else}
 			<svg
-				class="settings-chevron w-4 h-4 {chevronColor}"
+				class="settings-chevron h-4 w-4 {chevronColor}"
 				viewBox="0 0 20 20"
 				fill="none"
 				aria-hidden="true"

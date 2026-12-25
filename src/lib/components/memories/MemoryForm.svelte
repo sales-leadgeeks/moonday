@@ -80,9 +80,9 @@
 			</select>
 		</div>
 		<div class="space-y-1">
-			<label for="{id}-importance" class={labelClass}
-				>{t.memories.importanceField(fields.importance)}</label
-			>
+			<label for="{id}-importance" class={labelClass}>
+				{t.memories.importanceField(fields.importance)}
+			</label>
 			<input
 				id="{id}-importance"
 				type="range"
@@ -101,13 +101,15 @@
 			type="button"
 			onclick={onCancel}
 			class="min-h-11 cursor-pointer rounded-lg border border-slate-gray/10 px-3 text-sm font-semibold text-pale-silver hover:bg-slate-gray/10 md:min-h-9"
-			>{t.common.cancel}</button
 		>
+			{t.common.cancel}
+		</button>
 		<button
 			type="submit"
 			disabled={isSaving}
 			class="primary-action min-h-11 cursor-pointer rounded-lg px-4 text-sm font-bold disabled:opacity-60 md:min-h-9"
-			>{isSaving ? t.common.saving : saveLabel}</button
 		>
+			{isSaving ? t.common.saving : saveLabel}
+		</button>
 	</div>
 </form>

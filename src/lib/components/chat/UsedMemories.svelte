@@ -37,8 +37,9 @@
 					<a
 						href={resolveRoute('/memories') + '?focus=' + encodeURIComponent(memory.id)}
 						class="font-semibold text-cyan-glow hover:text-soft-white hover:underline"
-						>{memory.title}<span class="sr-only"> {t.chat.editOrForget}</span></a
 					>
+						{memory.title}<span class="sr-only"> {t.chat.editOrForget}</span>
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					<span>{reason(memory)}</span>
 				</p>
@@ -47,8 +48,9 @@
 					onclick={() => chatStore.markMemoryNotRelevant(memory.id)}
 					aria-label={t.chat.notRelevantTo(memory.title)}
 					class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-soft-white md:min-h-7"
-					>{t.chat.notRelevantHere}</button
 				>
+					{t.chat.notRelevantHere}
+				</button>
 			</li>
 		{/each}
 	</ul>

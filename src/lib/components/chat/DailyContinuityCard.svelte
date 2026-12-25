@@ -37,23 +37,24 @@
 	</h2>
 	<p class="mt-1 text-xs text-slate-gray">{words.prompt}</p>
 	<div class="mt-3 flex flex-wrap justify-center gap-2 text-xs">
-		<button type="button" onclick={() => onSend(words.reply)} class={buttonClass}
-			>{t.common.continue}</button
-		>
+		<button type="button" onclick={() => onSend(words.reply)} class={buttonClass}>
+			{t.common.continue}
+		</button>
 		{#if memoryId}
-			<button type="button" onclick={() => complete(memoryId)} class={buttonClass}
-				>{t.chat.thatIsDone}</button
-			>
+			<button type="button" onclick={() => complete(memoryId)} class={buttonClass}>
+				{t.chat.thatIsDone}
+			</button>
 		{:else}
-			<button type="button" onclick={() => onSend(t.chat.reflectOnYesterday)} class={buttonClass}
-				>{t.chat.reflect}</button
-			>
+			<button type="button" onclick={() => onSend(t.chat.reflectOnYesterday)} class={buttonClass}>
+				{t.chat.reflect}
+			</button>
 		{/if}
 		<button
 			type="button"
 			onclick={onDismiss}
 			class="min-h-11 cursor-pointer rounded-lg px-3 text-slate-gray hover:text-pale-silver md:min-h-8"
-			>{t.chat.startFresh}</button
 		>
+			{t.chat.startFresh}
+		</button>
 	</div>
 </section>

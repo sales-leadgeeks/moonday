@@ -49,8 +49,9 @@
 		<div class="flex items-start justify-between gap-2">
 			<span
 				class="rounded-full border border-violet-glow/15 bg-violet-glow/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-violet-glow uppercase"
-				>{memoryTypeLabel(memory.type)}</span
 			>
+				{memoryTypeLabel(memory.type)}
+			</span>
 			<div class="flex items-center gap-1.5">
 				<button
 					bind:this={editButton}
@@ -97,17 +98,17 @@
 		<div
 			class="flex flex-wrap items-center gap-2 border-t border-slate-gray/10 pt-3 text-xs tabular-nums"
 		>
-			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-glow"
-				>{t.memories.importance(memory.importance)}</span
-			>
-			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-glow"
-				>{t.memories.confidence(Math.round(memory.confidence * 100))}</span
-			>
-			<span class="ml-auto text-slate-gray"
-				>{memory.completedAt
+			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-glow">
+				{t.memories.importance(memory.importance)}
+			</span>
+			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-glow">
+				{t.memories.confidence(Math.round(memory.confidence * 100))}
+			</span>
+			<span class="ml-auto text-slate-gray">
+				{memory.completedAt
 					? t.memories.doneOn(date(memory.completedAt))
-					: t.memories.savedOn(date(memory.createdAt))}</span
-			>
+					: t.memories.savedOn(date(memory.createdAt))}
+			</span>
 		</div>
 	{/if}
 </div>

@@ -69,8 +69,9 @@
 				type="button"
 				onclick={load}
 				class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold text-soft-white hover:border-violet-glow/50 md:min-h-9"
-				>{t.common.tryAgain}</button
 			>
+				{t.common.tryAgain}
+			</button>
 		</div>
 	{:else}
 		<Waiting />
@@ -183,8 +184,9 @@
 			disabled={isDeleting}
 			onclick={() => (deleteOpen = true)}
 			class="min-h-11 cursor-pointer rounded-xl border border-soft-red/30 bg-soft-red/5 px-4 text-xs font-semibold tracking-wide text-soft-red transition-colors hover:bg-soft-red/15 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>{isDeleting ? t.privacy.deleting : t.privacy.deleteEverything}</button
 		>
+			{isDeleting ? t.privacy.deleting : t.privacy.deleteEverything}
+		</button>
 	</section>
 </div>
 

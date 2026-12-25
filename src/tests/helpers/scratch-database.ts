@@ -1,6 +1,6 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { env } from '$env/dynamic/private';
 import { sql, type SQL } from 'drizzle-orm';
@@ -33,6 +33,21 @@ export function scratchEngine(): 'postgres' | 'pglite' {
 }
 
 /**
+ * PGlite used to write the zone of the machine into a new data directory, and still goes by what is written
+ * there. Since 0.5.17 it writes UTC, so a directory from before is made by hand.
+ */
+async function directoryFromAnotherZone(timeZone: string): Promise<string> {
+	const directory = join(mkdtempSync(join(tmpdir(), 'moonday-zone-')), 'test');
+	await (await createDatabase(`pglite:${directory}`, { schema, quiet: true })).close();
+	const file = join(directory, 'postgresql.conf');
+	const settings = readFileSync(file, 'utf8');
+	const changed = settings.replace(/^timezone = .*$/m, `timezone = '${timeZone}'`);
+	if (changed === settings) throw new Error('The data directory names no time zone.');
+	writeFileSync(file, changed);
+	return directory;
+}
+
+/**
  * An empty, unmigrated database that nothing else uses: a throwaway `..._test_scratch_...`
  * database on the configured Postgres server, or a private in-memory PGlite.
  */
@@ -42,17 +57,18 @@ export async function createScratchDatabase(
 	timeZone?: string
 ): Promise<ScratchDatabase> {
 	if (engine === 'pglite') {
-		const previous = process.env.TZ;
-		if (timeZone) process.env.TZ = timeZone;
-		const handle = await createDatabase('pglite:memory', { schema, quiet: true });
-		if (timeZone) {
-			if (previous === undefined) delete process.env.TZ;
-			else process.env.TZ = previous;
-		}
+		const directory = timeZone ? directoryFromAnotherZone(timeZone) : undefined;
+		const handle = await createDatabase(directory ? `pglite:${await directory}` : 'pglite:memory', {
+			schema,
+			quiet: true
+		});
 		return {
 			handle,
 			rows: (query) => readRows(handle, query),
-			drop: () => handle.close()
+			drop: async () => {
+				await handle.close();
+				if (directory) rmSync(dirname(await directory), { recursive: true });
+			}
 		};
 	}
 

@@ -4,7 +4,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	let notificationsAvailable = $state(false);
 	let reminderBlocked = $state(false);
@@ -56,7 +56,7 @@
 			onclick={() => settingsStore.toggleProactiveCheckIns()}
 			aria-label={t.settings.toggleDailyCheckIns}
 			aria-pressed={settingsStore.proactiveCheckInsEnabled}
-			class="w-9 h-5 rounded-full p-0.5 transition-colors {settingsStore.proactiveCheckInsEnabled
+			class="h-5 w-9 rounded-full p-0.5 transition-colors {settingsStore.proactiveCheckInsEnabled
 				? 'bg-violet-glow'
 				: 'bg-slate-gray/30'}"
 		>
@@ -80,7 +80,7 @@
 				onclick={toggleReminders}
 				aria-label={t.settings.toggleReminders}
 				aria-pressed={settingsStore.checkInRemindersEnabled}
-				class="w-9 h-5 rounded-full p-0.5 transition-colors {settingsStore.checkInRemindersEnabled
+				class="h-5 w-9 rounded-full p-0.5 transition-colors {settingsStore.checkInRemindersEnabled
 					? 'bg-violet-glow'
 					: 'bg-slate-gray/30'}"
 			>
@@ -93,8 +93,8 @@
 	{/if}
 	{#if settingsStore.proactiveCheckInsEnabled}
 		<div class="grid gap-3 sm:grid-cols-2">
-			<label class="text-xs text-slate-gray"
-				>{t.settings.frequency}
+			<label class="text-xs text-slate-gray">
+				{t.settings.frequency}
 				<select
 					value={settingsStore.proactiveCheckInFrequency}
 					onchange={(event) =>
@@ -103,13 +103,13 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="daily">{t.settings.everyDay}</option><option value="weekdays"
-						>{t.settings.weekdaysOnly}</option
-					>
+					<option value="daily">{t.settings.everyDay}</option><option value="weekdays">
+						{t.settings.weekdaysOnly}
+					</option>
 				</select>
 			</label>
-			<label class="text-xs text-slate-gray"
-				>{t.settings.preferredTime}
+			<label class="text-xs text-slate-gray">
+				{t.settings.preferredTime}
 				<select
 					value={settingsStore.proactiveCheckInTime}
 					onchange={(event) =>
@@ -119,9 +119,9 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="morning">{t.settings.morning}</option><option value="afternoon"
-						>{t.settings.afternoon}</option
-					><option value="evening">{t.settings.evening}</option>
+					<option value="morning">{t.settings.morning}</option><option value="afternoon">
+						{t.settings.afternoon}
+					</option><option value="evening">{t.settings.evening}</option>
 				</select>
 			</label>
 		</div>

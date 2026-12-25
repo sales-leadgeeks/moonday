@@ -35,7 +35,7 @@
 	class="w-screen bg-surface-raised sm:w-80"
 >
 	<div class="flex h-full flex-col p-6">
-		<div class="flex justify-between items-center pb-4 border-b border-slate-gray/10 mb-6">
+		<div class="mb-6 flex items-center justify-between border-b border-slate-gray/10 pb-4">
 			<h2 class="font-display font-bold text-soft-white">{t.chat.companionContext}</h2>
 			<button
 				type="button"
@@ -49,20 +49,22 @@
 		</div>
 
 		<!-- Drawer Scrollable Content -->
-		<div class="flex-1 overflow-y-auto space-y-6 pr-1">
+		<div class="flex-1 space-y-6 overflow-y-auto pr-1">
 			<!-- Recalled Memories Panel -->
 			<div class="space-y-3">
 				<div
-					class="flex items-center justify-between text-xs font-bold text-slate-gray uppercase tracking-wider"
+					class="flex items-center justify-between text-xs font-bold tracking-wider text-slate-gray uppercase"
 				>
 					<span>{t.chat.savedMemories(memoryStore.list.length)}</span>
 					<a
 						href={resolveRoute('/memories')}
-						class="text-xs text-cyan-glow hover:underline normal-case">{t.common.manage}</a
+						class="text-xs text-cyan-glow normal-case hover:underline"
 					>
+						{t.common.manage}
+					</a>
 				</div>
 
-				<div class="space-y-2 max-h-[220px] overflow-y-auto">
+				<div class="max-h-[220px] space-y-2 overflow-y-auto">
 					{#if memoryStore.failed}
 						<Trouble text={t.errors.memoriesNotShown} onRetry={() => memoryStore.loadMemories()} />
 					{:else if !memoryStore.loaded}
@@ -70,13 +72,14 @@
 					{/if}
 					{#each memoryStore.list as memory (memory.id)}
 						<div
-							class="p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl text-xs space-y-1"
+							class="space-y-1 rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3 text-xs"
 						>
-							<div class="flex justify-between items-center">
-								<span class="font-bold text-pale-silver truncate max-w-[120px]">{memory.title}</span
-								>
+							<div class="flex items-center justify-between">
+								<span class="max-w-[120px] truncate font-bold text-pale-silver">
+									{memory.title}
+								</span>
 								<span
-									class="rounded bg-slate-gray/10 px-1 text-xs uppercase tracking-wide text-slate-gray"
+									class="rounded bg-slate-gray/10 px-1 text-xs tracking-wide text-slate-gray uppercase"
 								>
 									{memoryTypeLabel(memory.type)}
 								</span>
@@ -95,16 +98,18 @@
 			</div>
 
 			<!-- AI Settings (Provider & active character specs) -->
-			<div class="space-y-4 pt-4 border-t border-slate-gray/10">
+			<div class="space-y-4 border-t border-slate-gray/10 pt-4">
 				<!-- Provider Selector -->
 				<ProviderSelector />
 
 				<!-- Response language: lives in the header on md+, here on mobile -->
 				<div class="space-y-1 md:hidden">
 					<label
-						class="block text-xs font-semibold text-slate-gray uppercase tracking-wider"
-						for="response-language-drawer">{t.chat.responseLanguage}</label
+						class="block text-xs font-semibold tracking-wider text-slate-gray uppercase"
+						for="response-language-drawer"
 					>
+						{t.chat.responseLanguage}
+					</label>
 					<select
 						id="response-language-drawer"
 						value={settingsStore.responseLanguage}
@@ -122,30 +127,30 @@
 
 				<!-- Quick companion info -->
 				<div class="space-y-1">
-					<p class="block text-xs font-semibold text-slate-gray uppercase tracking-wider">
+					<p class="block text-xs font-semibold tracking-wider text-slate-gray uppercase">
 						{t.chat.activeCompanion}
 					</p>
 					<div
-						class="p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl flex items-center justify-between"
+						class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"
 					>
 						<span class="text-xs font-bold text-pale-silver">{activeCompanionName}</span>
-						<a href={resolveRoute('/settings')} class="text-xs text-cyan-glow hover:underline"
-							>{t.common.change}</a
-						>
+						<a href={resolveRoute('/settings')} class="text-xs text-cyan-glow hover:underline">
+							{t.common.change}
+						</a>
 					</div>
 				</div>
 
 				<!-- Per-conversation memory switch -->
 				<div
-					class="flex items-center justify-between p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl"
+					class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"
 				>
 					<div class="flex flex-col">
 						<span class="text-xs font-semibold text-pale-silver">{t.chat.suggestFromThisChat}</span>
-						<span class="text-xs text-slate-gray"
-							>{activeConv?.memoryExtractionEnabled === false
+						<span class="text-xs text-slate-gray">
+							{activeConv?.memoryExtractionEnabled === false
 								? t.chat.suggestFromThisChatOff
-								: t.chat.suggestFromThisChatOn}</span
-						>
+								: t.chat.suggestFromThisChatOn}
+						</span>
 					</div>
 					<button
 						onclick={() =>
@@ -157,7 +162,7 @@
 						aria-label={t.chat.toggleMemories}
 						aria-pressed={activeConv?.memoryExtractionEnabled !== false}
 						disabled={!activeConv}
-						class="w-11 h-6 shrink-0 rounded-full p-0.5 transition-colors duration-300 cursor-pointer disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
+						class="h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
 						false
 							? 'bg-cyan-glow'
 							: 'bg-slate-gray/30'}"
@@ -172,10 +177,10 @@
 		</div>
 
 		<!-- Drawer Footer Action -->
-		<div class="pt-4 border-t border-slate-gray/10 mt-4">
+		<div class="mt-4 border-t border-slate-gray/10 pt-4">
 			<button
 				onclick={onClearChat}
-				class="min-h-11 w-full py-2 px-3 border border-soft-red/20 text-soft-red hover:bg-soft-red/10 rounded-xl text-xs font-semibold transition-all duration-300 cursor-pointer"
+				class="min-h-11 w-full cursor-pointer rounded-xl border border-soft-red/20 px-3 py-2 text-xs font-semibold text-soft-red transition-all duration-300 hover:bg-soft-red/10"
 			>
 				{t.chat.clearHistory}
 			</button>

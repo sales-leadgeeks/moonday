@@ -62,13 +62,13 @@
 			{/if}
 		</p>
 		{#if isDictating}
-			<button type="button" onclick={() => dictation.cancel()} class={buttonClass}
-				>{t.common.cancel}</button
-			>
+			<button type="button" onclick={() => dictation.cancel()} class={buttonClass}>
+				{t.common.cancel}
+			</button>
 		{:else if speech.isBusy}
-			<button type="button" onclick={() => speech.stop()} class={buttonClass}
-				>{t.chat.stopSpeaking}</button
-			>
+			<button type="button" onclick={() => speech.stop()} class={buttonClass}>
+				{t.chat.stopSpeaking}
+			</button>
 		{:else}
 			<button type="button" onclick={onDiscard} class={buttonClass}>{t.common.discard}</button>
 		{/if}
@@ -86,9 +86,9 @@
 		</p>
 		<div class="ml-auto flex">
 			{#if dictation.canRetry}
-				<button type="button" onclick={() => dictation.retry()} class={buttonClass}
-					>{t.common.tryAgain}</button
-				>
+				<button type="button" onclick={() => dictation.retry()} class={buttonClass}>
+					{t.common.tryAgain}
+				</button>
 			{/if}
 			<button
 				type="button"
@@ -97,8 +97,10 @@
 					speech.errorMessage = null;
 				}}
 				aria-label={dictation.canRetry ? undefined : t.chat.dismissVoiceError}
-				class={buttonClass}>{dictation.canRetry ? t.common.discard : t.common.close}</button
+				class={buttonClass}
 			>
+				{dictation.canRetry ? t.common.discard : t.common.close}
+			</button>
 		</div>
 	</div>
 {/if}

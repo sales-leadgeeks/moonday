@@ -29,29 +29,33 @@
 {#if chatStore.error}
 	<div
 		role="alert"
-		class="mb-3 flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-soft-red/10 border border-soft-red/20 text-xs text-soft-red"
+		class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-soft-red/20 bg-soft-red/10 px-3 py-2.5 text-xs text-soft-red"
 	>
 		<div class="min-w-0">
 			<span>{chatStore.error}</span>
 			{#if chatStore.errorSource !== 'action'}
 				<div class="mt-2 flex flex-wrap gap-2">
-					<button type="button" onclick={onRetry} class="font-semibold hover:text-soft-white"
-						>{t.common.retry}</button
-					>
+					<button type="button" onclick={onRetry} class="font-semibold hover:text-soft-white">
+						{t.common.retry}
+					</button>
 					{#if chatStore.errorSource === 'reply'}
 						{#if other}
 							<button
 								type="button"
 								onclick={() => onSwitchProvider(other.name)}
-								class="font-semibold hover:text-soft-white">{t.chat.tryInstead(other.label)}</button
+								class="font-semibold hover:text-soft-white"
 							>
+								{t.chat.tryInstead(other.label)}
+							</button>
 						{/if}
 						{#if chatStore.isWebSearchEnabled}
 							<button
 								type="button"
 								onclick={onRetryWithoutWebSearch}
-								class="font-semibold hover:text-soft-white">{t.chat.withoutResearch}</button
+								class="font-semibold hover:text-soft-white"
 							>
+								{t.chat.withoutResearch}
+							</button>
 						{/if}
 					{/if}
 				</div>

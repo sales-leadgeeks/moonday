@@ -29,8 +29,9 @@
 				<a
 					href={resolve(`/journal/day/${entry.day}`)}
 					class="text-xs font-bold text-violet-glow tabular-nums underline-offset-4 hover:underline"
-					>{day}</a
 				>
+					{day}
+				</a>
 			{/if}
 			{#if entry.isDraft}
 				<p class="text-xs font-semibold text-cyan-glow">{t.journal.notFinished}</p>

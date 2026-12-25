@@ -48,7 +48,7 @@
 	<div>
 		<p class="eyebrow">{t.common.companion}</p>
 		<h1
-			class="font-display mt-2 text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl"
+			class="mt-2 font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl"
 		>
 			{isNew ? t.characters.newHeading : t.characters.editHeading}
 		</h1>
@@ -65,9 +65,9 @@
 	{:else}
 		<p class="text-sm text-pale-silver">
 			{t.characters.gone}
-			<a class="underline underline-offset-4" href={resolve('/settings')}
-				>{t.characters.backToSettings}</a
-			>
+			<a class="underline underline-offset-4" href={resolve('/settings')}>
+				{t.characters.backToSettings}
+			</a>
 		</p>
 	{/if}
 </div>

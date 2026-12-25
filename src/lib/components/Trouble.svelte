@@ -24,6 +24,7 @@
 		type="button"
 		onclick={onRetry}
 		class="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-soft-white underline underline-offset-4 hover:bg-soft-white/5"
-		>{t.common.tryAgain}</button
 	>
+		{t.common.tryAgain}
+	</button>
 </div>

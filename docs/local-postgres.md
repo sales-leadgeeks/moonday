@@ -39,7 +39,7 @@ Stop that process and retry. A lock left behind by a crashed process is detected
 ### Limits and caveats
 
 - `db:push` and `db:studio` work on PostgreSQL only. `db:generate` needs no database. A future option for Studio or `psql` against PGlite is the separate `@electric-sql/pglite-socket` daemon; it is not set up here.
-- PGlite has been verified on Bun 1.4.2 and Node 24. Under Bun 1.3.5 it crashed intermittently in tests, so use the local Bun (1.4.2 or newer) for PGlite scripts.
+- Under Bun 1.3.5, the version this project pins, PGlite can now and then fail to start with `RuntimeError: Unreachable code` or `Out of bounds memory access`: once in several hundred starts here. It is a known fault of that Bun's WebAssembly engine, not of the data. Start MOONDAY again. Bun 1.4.2 and Node 24 did not show it; PostgreSQL is not affected.
 - With `NODE_ENV=production` or `APP_ENV=staging`, `db:seed`, `db:reset` and the test suite refuse PGlite URLs. Staging and production installs (`bun install --production`) do not include `@electric-sql/pglite-pgvector`, so PGlite cannot run there.
 - `db:migrate` runs `src/lib/server/db/migrate.ts` for both drivers. For PGlite it uses the factory's own migration runner. It checks `MIGRATION_DATABASE_URL` before `DATABASE_URL`, so pass `MIGRATION_DATABASE_URL=` explicitly when you switch databases on the command line.
 

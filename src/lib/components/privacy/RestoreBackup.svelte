@@ -16,7 +16,7 @@
 	} from '$lib/types/backup';
 	import PasswordField from '$lib/components/PasswordField.svelte';
 
-	let { onrestored } = $props<{ onrestored: () => Promise<void> }>();
+	let { onrestored }: { onrestored: () => Promise<void> } = $props();
 
 	const MODES: Array<{ value: RestoreMode; label: string; detail: string }> = [
 		{
@@ -159,7 +159,7 @@
 			<div class="overflow-x-auto rounded-xl border border-slate-gray/10">
 				<table class="w-full text-left text-xs text-pale-silver">
 					<caption class="sr-only">{t.privacy.previewCaption}</caption>
-					<thead class="whitespace-nowrap bg-deep-navy/35 text-slate-gray">
+					<thead class="bg-deep-navy/35 whitespace-nowrap text-slate-gray">
 						<tr>
 							<th scope="col" class="px-3 py-2 font-semibold">{t.privacy.kind}</th>
 							<th scope="col" class="px-3 py-2 text-right font-semibold">{t.privacy.inFile}</th>
@@ -171,9 +171,9 @@
 						{#each DATA_SECTIONS as section (section)}
 							<tr class="border-t border-slate-gray/10">
 								<th scope="row" class="px-3 py-2 font-medium">{t.sections[section]}</th>
-								<td class="px-3 py-2 text-right tabular-nums"
-									>{preview.sections[section].inBackup}</td
-								>
+								<td class="px-3 py-2 text-right tabular-nums">
+									{preview.sections[section].inBackup}
+								</td>
 								<td class="px-3 py-2 text-right tabular-nums">{preview.sections[section].added}</td>
 								<td class="px-3 py-2 text-right tabular-nums">{lastColumn.of(section)}</td>
 							</tr>
@@ -198,16 +198,18 @@
 					'replace'
 						? 'border border-soft-red/40 bg-soft-red/10 text-soft-red hover:bg-soft-red/20'
 						: 'bg-cyan-glow/90 text-deep-navy hover:bg-cyan-glow'}"
-					>{busy === 'restore' ? t.privacy.restoring : t.privacy.restoreThis}</button
 				>
+					{busy === 'restore' ? t.privacy.restoring : t.privacy.restoreThis}
+				</button>
 			{:else if !preview}
 				<button
 					type="button"
 					disabled={busy !== null || (file.encrypted && !passphrase)}
 					onclick={() => run('preview')}
 					class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-					>{busy === 'preview' ? t.privacy.readingFile : t.privacy.previewIt}</button
 				>
+					{busy === 'preview' ? t.privacy.readingFile : t.privacy.previewIt}
+				</button>
 				<p class="text-xs text-slate-gray">{t.privacy.nothingYet}</p>
 			{/if}
 		</div>

@@ -8,11 +8,11 @@
 		category,
 		language,
 		emergencyNumber = null
-	} = $props<{
+	}: {
 		category: SupportCategory;
 		language: SupportLanguage;
 		emergencyNumber?: string | null;
-	}>();
+	} = $props();
 
 	let copy = $derived(supportCardCopy(category, language, emergencyNumber));
 </script>
@@ -40,17 +40,19 @@
 					{#each copy.links as link (link.href)}
 						<li>
 							{#if link.href.startsWith('/')}
-								<a class="underline underline-offset-2" href={resolveRoute('/settings#safety')}
-									>{link.label}</a
-								>
+								<a class="underline underline-offset-2" href={resolveRoute('/settings#safety')}>
+									{link.label}
+								</a>
 							{:else}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- external helpline directory, opens in a new tab -->
 								<a
 									class="underline underline-offset-2"
 									href={link.href}
 									target="_blank"
-									rel="noopener noreferrer">{link.label}</a
+									rel="noopener noreferrer"
 								>
+									{link.label}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{/if}
 						</li>

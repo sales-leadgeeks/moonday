@@ -18,5 +18,6 @@
 	aria-haspopup="dialog"
 	onclick={() => (uiStore.supportOpen = true)}
 	class="cursor-pointer underline underline-offset-4 transition-colors {className}"
-	>{MESSAGES.support.needAPerson[language]}</button
 >
+	{MESSAGES.support.needAPerson[language]}
+</button>

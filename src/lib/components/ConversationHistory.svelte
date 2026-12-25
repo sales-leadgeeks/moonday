@@ -123,7 +123,7 @@
 						data-conversation={conversation.id}
 						class="block w-full pr-12 text-left [@media(hover:none)]:pr-24"
 					>
-						<span class="line-clamp-2 text-sm font-semibold leading-5 text-pale-silver">
+						<span class="line-clamp-2 text-sm leading-5 font-semibold text-pale-silver">
 							{conversation.title}
 						</span>
 						<span class="mt-1 line-clamp-1 text-xs leading-5 text-slate-gray">
@@ -140,12 +140,12 @@
 					</button>
 
 					<div
-						class="absolute right-2 top-2 flex gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+						class="absolute top-2 right-2 flex gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
 					>
 						<button
 							type="button"
 							onclick={() => startRename(conversation)}
-							class="icon-button h-11 w-11 text-slate-gray md:h-7 md:w-7 hover:text-cyan-glow"
+							class="icon-button h-11 w-11 text-slate-gray hover:text-cyan-glow md:h-7 md:w-7"
 							title={t.history.rename}
 							aria-label={t.history.renameNamed(conversation.title)}
 						>
@@ -158,7 +158,7 @@
 									toDelete = conversation;
 									deleteOpen = true;
 								}}
-								class="icon-button h-11 w-11 text-slate-gray md:h-7 md:w-7 hover:text-soft-red"
+								class="icon-button h-11 w-11 text-slate-gray hover:text-soft-red md:h-7 md:w-7"
 								title={t.history.deleteOne}
 								aria-label={t.history.deleteNamed(conversation.title)}
 							>
@@ -192,8 +192,9 @@
 				type="button"
 				onclick={() => (shown += PAGE_SIZE)}
 				class="min-h-11 w-full cursor-pointer rounded-xl text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
-				>{t.journal.moreEntries}</button
 			>
+				{t.journal.moreEntries}
+			</button>
 		{/if}
 	</div>
 </div>

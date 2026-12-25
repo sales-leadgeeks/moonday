@@ -159,9 +159,9 @@
 			<div class="mt-2 grid gap-4 sm:grid-cols-2">
 				{#each SLIDERS as { trait, label, low, high } (trait)}
 					<div>
-						<label for="trait-{trait}" class="text-sm text-slate-gray"
-							>{label} <span class="tabular-nums">({draft.traits[trait]})</span></label
-						>
+						<label for="trait-{trait}" class="text-sm text-slate-gray">
+							{label} <span class="tabular-nums">({draft.traits[trait]})</span>
+						</label>
 						<input
 							id="trait-{trait}"
 							type="range"
@@ -198,9 +198,9 @@
 		class="ambient-panel space-y-3 rounded-3xl p-5 shadow-xl md:p-6"
 	>
 		<h2 id="try-heading" class="text-sm font-bold text-soft-white">{t.characters.hearIt}</h2>
-		<label for="character-sample" class="block text-sm text-slate-gray"
-			>{t.characters.samplePrivacy}</label
-		>
+		<label for="character-sample" class="block text-sm text-slate-gray">
+			{t.characters.samplePrivacy}
+		</label>
 		<div class="flex flex-col gap-2 sm:flex-row">
 			<input
 				id="character-sample"
@@ -214,8 +214,9 @@
 				onclick={tryOut}
 				disabled={isTrying || !sample.trim()}
 				class="min-h-11 cursor-pointer rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow hover:bg-cyan-glow/10 disabled:cursor-default disabled:opacity-60"
-				>{isTrying ? t.characters.listening : t.characters.tryIt}</button
 			>
+				{isTrying ? t.characters.listening : t.characters.tryIt}
+			</button>
 		</div>
 		<div aria-live="polite">
 			{#if support}
@@ -239,12 +240,14 @@
 			type="submit"
 			disabled={isSaving}
 			class="primary-action min-h-11 cursor-pointer rounded-xl px-5 text-sm font-bold disabled:opacity-60"
-			>{isSaving ? t.common.saving : id ? t.common.saveChanges : t.characters.saveAndChoose}</button
 		>
+			{isSaving ? t.common.saving : id ? t.common.saveChanges : t.characters.saveAndChoose}
+		</button>
 		<a
 			href={resolve('/settings')}
 			class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-gray hover:text-pale-silver"
-			>{t.common.cancel}</a
 		>
+			{t.common.cancel}
+		</a>
 	</div>
 </form>

@@ -1,7 +1,7 @@
 <script lang="ts">
+	import type { PageProps } from './$types';
 	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
-	import type { SignedInAccount } from '$lib/auth/session';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
 	import CompanionSection from '$lib/components/settings/CompanionSection.svelte';
 	import SafetySection from '$lib/components/settings/SafetySection.svelte';
@@ -14,10 +14,7 @@
 	import PeopleSection from '$lib/components/settings/PeopleSection.svelte';
 	import DataSection from '$lib/components/settings/DataSection.svelte';
 
-	let { data, form } = $props<{
-		data: { profile: unknown; account: SignedInAccount | null };
-		form: { success?: boolean; error?: unknown; values?: unknown } | null;
-	}>();
+	let { data, form }: PageProps = $props();
 
 	let isSubmitting = $state(false);
 	let expandedSections = $state({

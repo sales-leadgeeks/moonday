@@ -68,8 +68,9 @@
 									onclick={() => onForget(other)}
 									class="min-h-11 cursor-pointer self-start rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10 md:min-h-9"
 									aria-label={t.memories.keepOnlyNamed(memory.title, memory.content)}
-									>{t.memories.keepOnly}</button
 								>
+									{t.memories.keepOnly}
+								</button>
 							</div>
 						{/each}
 					</div>
@@ -77,8 +78,9 @@
 						type="button"
 						onclick={() => keepBoth(pair)}
 						class="mt-3 min-h-11 cursor-pointer text-sm text-slate-gray underline underline-offset-4 hover:text-pale-silver md:min-h-9"
-						>{t.chat.keepBoth}</button
 					>
+						{t.chat.keepBoth}
+					</button>
 				</li>
 			{/each}
 		</ul>

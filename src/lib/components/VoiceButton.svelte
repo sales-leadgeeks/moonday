@@ -6,9 +6,11 @@
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { Mic, Square } from 'lucide-svelte';
 
-	let { onTranscript } = $props<{
+	let {
+		onTranscript
+	}: {
 		onTranscript?: (text: string) => void;
-	}>();
+	} = $props();
 
 	const isAvailable = $derived(dictation.isSupported && settingsStore.offer.dictation);
 	let whyNotOpen = $state(false);
@@ -55,7 +57,7 @@
 		class="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all duration-300 md:h-10 md:w-10 {!isAvailable
 			? 'bg-soft-dark-blue/50 text-slate-gray opacity-60'
 			: dictation.isListening
-				? 'shadow-cyan-glow bg-cyan-glow text-deep-navy'
+				? 'bg-cyan-glow text-deep-navy shadow-cyan-glow'
 				: 'bg-soft-dark-blue text-slate-gray hover:bg-slate-gray/10 hover:text-pale-silver'}"
 		title={isAvailable ? label : whyNot}
 		aria-label={label}

@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-6.5 Dependency and Actions audit.
+6.6 README and documents, then a fresh clone.
 
 ## Environment notes
 
@@ -364,7 +364,16 @@ first and resumes at **Next**.
   - `bun run drill`, on PGlite and PostgreSQL: dump, loss, restore, every row compared, wrong key refused, the
     Privacy page's file taken to another installation. It notices a changed value, a lost row and a damaged text
     (tried). `-- --dump=<file>` checks a real dump.
-- [ ] 6.5 Dependency and Actions audit
+- [x] 6.5 Dependency and Actions audit
+  - `bun audit`: 53 advisories before, 5 after, none of them in code MOONDAY uses (SvelteKit remote functions,
+    prerendering and form redirects; esbuild's own development server). They end with SvelteKit 3, a major version.
+  - Nothing younger than a week is installed (`bunfig.toml`). All overrides but `cookie` are gone.
+  - `@huggingface/transformers` 4.3.2 brings its own ONNX runtime. The real runtime is tested now, with a model
+    without weights (`src/tests/fixtures/tiny-model`).
+  - Actions are pinned to commits, Bun comes from npm, the workflows can only read. CI in two jobs, run step by
+    step here: 3 and 5½ minutes, with a limit of ten.
+  - The deployment script demands a backup when the schema differs from the release that is running. Before, only
+    the newest commit counted.
 - [ ] 6.6 README and documents rewritten, fresh-clone run
 
 ### Phase 7: Final audits
@@ -429,6 +438,10 @@ first and resumes at **Next**.
 ## Blocked
 
 Nothing yet.
+- 2026-12-25: SvelteKit stays on version 2. The advisories left there concern features MOONDAY does not use, and
+  version 3 is a migration of its own.
+- 2026-12-25: Bun stays on 1.3.5, which the mission, CI and the staging host pin, although PGlite is steadier
+  under 1.4.2. Moving on is a decision for the owner, because the host has to change at the same moment.
 
 ## Needs a human
 
@@ -440,3 +453,6 @@ Nothing yet.
 - A native reader for the Indonesian texts (`src/lib/i18n/messages/`, `src/lib/server/messages/`,
   `src/lib/reflections/guides-id.ts`, `src/lib/safety/copy.ts`), above all those about safety.
 - Smoke tests with real provider keys, and with a real Ollama (`docs/local-ai.md`).
+- Joining the tailnet in `Deploy staging`: the workflow has no step for it, and it depends on the operator's
+  Tailscale account (`docs/deployment/vps-staging.md`). The changed host script has to be installed there again.
+- Bun 1.4 on the staging host and in CI, if PGlite is to be used in earnest (`docs/local-postgres.md`).

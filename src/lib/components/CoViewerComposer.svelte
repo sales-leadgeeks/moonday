@@ -10,14 +10,17 @@
 	import { linkHost, linkLabel } from '$lib/chat/shared-context';
 	import { Image as ImageIcon, Link as LinkIcon, X } from 'lucide-svelte';
 
-	let { onSubmit, onClose } = $props<{
+	let {
+		onSubmit,
+		onClose
+	}: {
 		/**
 		 * Send the submission. The composer stays mounted (attachments intact) until
 		 * the parent closes it, so a rejected send can be fixed and resent.
 		 */
 		onSubmit: (submission: CoViewerSubmission) => Promise<void> | void;
 		onClose: () => void;
-	}>();
+	} = $props();
 
 	const attachments = createContextAttachments({ allowVideo: false });
 	let content = $state('');
@@ -70,8 +73,9 @@
 			type="button"
 			onclick={onClose}
 			class="rounded-lg px-2 py-1 text-xs text-slate-gray hover:text-pale-silver"
-			>{t.common.close}</button
 		>
+			{t.common.close}
+		</button>
 	</div>
 
 	<textarea
@@ -134,8 +138,9 @@
 				onclick={addLink}
 				disabled={!url.trim() || attachments.isPreviewing}
 				class="rounded-xl border border-violet-glow/35 px-3 py-2 text-xs text-pale-silver disabled:opacity-45"
-				>{attachments.isPreviewing ? t.sharing.fetching : t.sharing.addPreview}</button
 			>
+				{attachments.isPreviewing ? t.sharing.fetching : t.sharing.addPreview}
+			</button>
 		</div>
 		<p class="mt-1.5 text-xs text-slate-gray">
 			{t.sharing.fetchNote}
@@ -148,7 +153,7 @@
 				{#if attachments.preview}
 					{@const label = linkLabel(attachments.preview)}
 					<li
-						class="flex max-w-full items-center gap-1.5 rounded-lg border border-slate-gray/15 bg-deep-navy/60 py-1 pl-2 pr-1 text-xs text-pale-silver"
+						class="flex max-w-full items-center gap-1.5 rounded-lg border border-slate-gray/15 bg-deep-navy/60 py-1 pr-1 pl-2 text-xs text-pale-silver"
 					>
 						<LinkIcon size={13} class="shrink-0 text-slate-gray" aria-hidden="true" />
 						<span class="min-w-0 truncate">
@@ -167,7 +172,7 @@
 				{/if}
 				{#each attachments.images as image (image.id)}
 					<li
-						class="flex max-w-full items-center gap-1.5 rounded-lg border border-slate-gray/15 bg-deep-navy/60 py-1 pl-1 pr-1 text-xs text-pale-silver"
+						class="flex max-w-full items-center gap-1.5 rounded-lg border border-slate-gray/15 bg-deep-navy/60 py-1 pr-1 pl-1 text-xs text-pale-silver"
 					>
 						<img
 							src={image.dataUrl}
@@ -192,8 +197,9 @@
 					type="button"
 					onclick={attachments.clear}
 					class="min-h-11 rounded-lg px-2 text-xs text-slate-gray hover:text-pale-silver md:min-h-8"
-					>{t.sharing.clearShared}</button
 				>
+					{t.sharing.clearShared}
+				</button>
 			</div>
 		</div>
 	{/if}
@@ -211,8 +217,10 @@
 				class="rounded-lg border px-2.5 py-1.5 text-xs transition-colors {mode === key
 					? 'border-violet-glow/60 bg-violet-glow/15 text-pale-silver'
 					: 'border-slate-gray/15 text-slate-gray hover:border-slate-gray/35 hover:text-pale-silver'}"
-				title={t.coViewing[`${key}_note`]}>{t.coViewing[key]}</button
+				title={t.coViewing[`${key}_note`]}
 			>
+				{t.coViewing[key]}
+			</button>
 		{/each}
 	</div>
 	<p class="mt-2 text-xs text-slate-gray">{t.coViewing[`${mode}_note`]}</p>
@@ -221,14 +229,16 @@
 			type="button"
 			onclick={onClose}
 			class="rounded-lg px-3 py-2 text-xs text-slate-gray hover:text-pale-silver"
-			>{t.common.cancel}</button
 		>
+			{t.common.cancel}
+		</button>
 		<button
 			type="button"
 			onclick={submit}
 			disabled={!canSubmit}
 			class="rounded-lg bg-violet-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
-			>{submitting ? t.sharing.sending : t.sharing.askMoonday}</button
 		>
+			{submitting ? t.sharing.sending : t.sharing.askMoonday}
+		</button>
 	</div>
 </div>

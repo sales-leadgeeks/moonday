@@ -61,8 +61,9 @@
 			{#if today}<a
 					href={resolve(`/journal/day/${today}`)}
 					class="flex min-h-11 items-center rounded-xl border border-slate-gray/20 px-4 text-sm font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
-					>{t.journal.today}</a
-				>{/if}
+				>
+					{t.journal.today}
+				</a>{/if}
 		</div>
 	</div>
 
@@ -86,12 +87,13 @@
 					<a
 						href={resolve(`/journal/day/${reflection.date}`)}
 						class="text-xs font-bold text-violet-glow tabular-nums underline-offset-4 hover:underline"
-						>{formatDate(`${reflection.date}T00:00:00`, {
+					>
+						{formatDate(`${reflection.date}T00:00:00`, {
 							weekday: 'long',
 							month: 'short',
 							day: 'numeric'
-						})}</a
-					>
+						})}
+					</a>
 				{/snippet}
 			</ReflectionCard>
 		{/each}

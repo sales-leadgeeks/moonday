@@ -21,14 +21,14 @@
 		strokeWidth = 1.8,
 		class: className = '',
 		color
-	} = $props<{
+	}: {
 		name: MoodIconName;
 		size?: number;
 		strokeWidth?: number;
 		class?: string;
 		/** Optional palette hex (see `$lib/emotion/palette`); defaults to currentColor. */
 		color?: string;
-	}>();
+	} = $props();
 
 	const icons = {
 		happy: Laugh,

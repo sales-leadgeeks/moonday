@@ -186,9 +186,9 @@
 							<div class="min-w-0 flex-1 text-sm">
 								<p class="text-soft-white">
 									<span class="font-semibold">{feelingOf(checkIn)}</span>
-									<span class="text-slate-gray tabular-nums"
-										>{formatScore(checkIn.moodScore)} · {timeOf(checkIn)}</span
-									>
+									<span class="text-slate-gray tabular-nums">
+										{formatScore(checkIn.moodScore)} · {timeOf(checkIn)}
+									</span>
 								</p>
 								{#if checkIn.energyLevel !== null || checkIn.stressLevel !== null}
 									<p class="text-xs text-slate-gray">
@@ -208,8 +208,9 @@
 								<a
 									href={resolve(`/journal/write?day=${day}&mood=${checkIn.id}`)}
 									class="inline-flex min-h-11 items-center text-xs font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-8"
-									>{t.journal.writeAboutMood}</a
 								>
+									{t.journal.writeAboutMood}
+								</a>
 							</div>
 							<button
 								type="button"
@@ -218,7 +219,7 @@
 									confirmOpen = true;
 								}}
 								aria-label={t.journal.deleteCheckIn(feelingOf(checkIn), timeOf(checkIn))}
-								class="icon-button inline-flex h-11 w-11 items-center justify-center shrink-0 text-slate-gray hover:text-soft-red"
+								class="icon-button inline-flex h-11 w-11 shrink-0 items-center justify-center text-slate-gray hover:text-soft-red"
 							>
 								<Trash2 size={16} aria-hidden="true" />
 							</button>
@@ -253,9 +254,9 @@
 							>
 								<MessageCircle size={16} class="shrink-0 text-cyan-glow" aria-hidden="true" />
 								<span class="min-w-0 flex-1 truncate">{talk.title ?? t.palette.conversation}</span>
-								<span class="shrink-0 text-xs text-slate-gray"
-									>{t.sections.messages_count(talk.count)}</span
-								>
+								<span class="shrink-0 text-xs text-slate-gray">
+									{t.sections.messages_count(talk.count)}
+								</span>
 							</a>
 						</li>
 					{/each}
@@ -276,12 +277,13 @@
 							onclick={reflect}
 							disabled={isReflecting || !settingsStore.answering}
 							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
-							>{isReflecting
+						>
+							{isReflecting
 								? t.journal.reflecting
 								: about.reflection
 									? t.journal.reflectAgain
-									: t.journal.reflectOnDay}</button
-						>
+									: t.journal.reflectOnDay}
+						</button>
 					{/if}
 					{#if about.reflection}
 						<button
@@ -291,8 +293,9 @@
 								confirmOpen = true;
 							}}
 							class="min-h-11 cursor-pointer px-2 text-sm text-slate-gray hover:text-soft-red"
-							>{t.common.delete}</button
 						>
+							{t.common.delete}
+						</button>
 					{/if}
 				</div>
 				{#if canReflect}

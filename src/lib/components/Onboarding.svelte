@@ -67,22 +67,26 @@
 			<a
 				href={resolveRoute('/privacy')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
-				>{copy.privacyLink}</a
 			>
+				{copy.privacyLink}
+			</a>
 		{:else if step.id === 'memory'}
 			<a
 				href={resolveRoute('/memories')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
-				>{copy.memoriesLink}</a
 			>
+				{copy.memoriesLink}
+			</a>
 		{:else if step.id === 'setup'}
 			<div class="space-y-4 pt-1">
 				<MoodCheckIn />
 				<div class="space-y-2">
 					<label
 						class="block text-sm font-semibold text-slate-gray"
-						for="onboarding-emergency-number">{copy.emergencyLabel}</label
+						for="onboarding-emergency-number"
 					>
+						{copy.emergencyLabel}
+					</label>
 					<input
 						id="onboarding-emergency-number"
 						type="text"

@@ -3,7 +3,7 @@
 	import CharacterSelector from '$lib/components/CharacterSelector.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false) } = $props<{ open?: boolean }>();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
 <SettingsSection bind:open title={t.settings.companionTitle} surface="tinted">

@@ -75,7 +75,7 @@
 		<h1
 			bind:this={heading}
 			tabindex="-1"
-			class="font-display mt-2 text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
+			class="mt-2 font-display text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
 		>
 			{text ? t.reflect.whatYouFound : t.reflect.youLooked}
 		</h1>
@@ -92,8 +92,9 @@
 									onclick={() => go(answered)}
 									aria-label={t.reflect.changeAnswer(question)}
 									class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-pale-silver md:min-h-0"
-									>{t.common.change}</button
 								>
+									{t.common.change}
+								</button>
 							</dt>
 							<dd class="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-pale-silver">
 								{answers[answered].trim()}
@@ -110,7 +111,7 @@
 			bind:this={heading}
 			id="reflection-question"
 			tabindex="-1"
-			class="font-display mt-1 text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
+			class="mt-1 font-display text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
 		>
 			{step.question}
 		</h1>
@@ -134,23 +135,24 @@
 	<div class="mt-6 flex flex-wrap items-center gap-2">
 		{#if isAtEnd}
 			{#if text}
-				<button type="button" onclick={save} disabled={isSaving} class={mainButton}
-					>{isSaving ? t.common.saving : t.reflect.saveToJournal}</button
-				>
-				<button type="button" onclick={talk} class={quietButton}>{t.reflect.talkWithMoonday}</button
-				>
+				<button type="button" onclick={save} disabled={isSaving} class={mainButton}>
+					{isSaving ? t.common.saving : t.reflect.saveToJournal}
+				</button>
+				<button type="button" onclick={talk} class={quietButton}>
+					{t.reflect.talkWithMoonday}
+				</button>
 			{/if}
-			<a href={resolve('/journal')} class={quietButton}
-				>{text ? t.reflect.keepNothing : t.onboarding.back}</a
-			>
+			<a href={resolve('/journal')} class={quietButton}>
+				{text ? t.reflect.keepNothing : t.onboarding.back}
+			</a>
 		{:else}
-			<button type="button" onclick={() => go(index + 1)} class={mainButton}
-				>{index === guide.steps.length - 1 ? t.reflect.lookBack : t.onboarding.next}</button
-			>
+			<button type="button" onclick={() => go(index + 1)} class={mainButton}>
+				{index === guide.steps.length - 1 ? t.reflect.lookBack : t.onboarding.next}
+			</button>
 			{#if index > 0}
-				<button type="button" onclick={() => go(index - 1)} class={quietButton}
-					>{t.onboarding.back}</button
-				>
+				<button type="button" onclick={() => go(index - 1)} class={quietButton}>
+					{t.onboarding.back}
+				</button>
 			{/if}
 			<a href={resolve('/journal')} class="{quietButton} ml-auto">{t.reflect.leave}</a>
 		{/if}

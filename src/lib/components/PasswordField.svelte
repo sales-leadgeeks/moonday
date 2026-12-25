@@ -6,13 +6,13 @@
 		hint,
 		autocomplete = 'off',
 		disabled = false
-	} = $props<{
+	}: {
 		value?: string;
 		label: string;
 		hint?: string;
 		autocomplete?: 'off' | 'new-password' | 'current-password';
 		disabled?: boolean;
-	}>();
+	} = $props();
 
 	const id = $props.id();
 	let visible = $state(false);
@@ -37,8 +37,9 @@
 			aria-pressed={visible}
 			aria-controls={id}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver transition-colors hover:border-violet-glow/50"
-			>{visible ? t.common.hide : t.common.show}</button
 		>
+			{visible ? t.common.hide : t.common.show}
+		</button>
 	</div>
 	{#if hint}
 		<p id="{id}-hint" class="text-xs text-slate-gray">{hint}</p>

@@ -196,8 +196,9 @@
 					type="button"
 					onclick={() => (uiStore.paletteOpen = false)}
 					class="min-h-11 shrink-0 cursor-pointer px-2 text-xs font-semibold text-slate-gray hover:text-soft-white"
-					>{t.common.close}</button
 				>
+					{t.common.close}
+				</button>
 			</div>
 
 			<div
@@ -242,14 +243,16 @@
 									<span class="font-semibold text-cyan-glow">{t.palette.further}</span>
 								{:else}
 									<span class="min-w-0 flex-1">
-										<span class="block truncate text-xs text-slate-gray"
-											>{whereabouts(option.hit)}</span
-										>
-										<span class="line-clamp-2 break-words"
-											>{#each segments(option.hit) as { text, isMatch }, part (part)}{#if isMatch}<mark
-														class="rounded bg-moon-yellow/25 text-soft-white">{text}</mark
-													>{:else}{text}{/if}{/each}</span
-										>
+										<span class="block truncate text-xs text-slate-gray">
+											{whereabouts(option.hit)}
+										</span>
+										<span class="line-clamp-2 break-words">
+											{#each segments(option.hit) as { text, isMatch }, part (part)}{#if isMatch}<mark
+														class="rounded bg-moon-yellow/25 text-soft-white"
+													>
+														{text}
+													</mark>{:else}{text}{/if}{/each}
+										</span>
 									</span>
 								{/if}
 							</div>

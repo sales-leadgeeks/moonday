@@ -6,7 +6,7 @@
 	import { MIN_PASSWORD_LENGTH } from '$lib/types/account';
 	import SettingsSection from './SettingsSection.svelte';
 
-	let { open = $bindable(false), username } = $props<{ open?: boolean; username: string }>();
+	let { open = $bindable(false), username }: { open?: boolean; username: string } = $props();
 
 	let current = $state('');
 	let next = $state('');
@@ -69,8 +69,9 @@
 			type="submit"
 			disabled={busy !== null || !current || !next}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-			>{busy === 'password' ? t.settings.changing : t.settings.changePassword}</button
 		>
+			{busy === 'password' ? t.settings.changing : t.settings.changePassword}
+		</button>
 	</form>
 	<p
 		role="status"
@@ -87,8 +88,9 @@
 				disabled={busy !== null}
 				onclick={() => leave(choice.everywhere)}
 				class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
-				>{choice.label}</button
 			>
+				{choice.label}
+			</button>
 		{/each}
 	</div>
 </SettingsSection>

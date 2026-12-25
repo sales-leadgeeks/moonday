@@ -6,9 +6,11 @@
 	import MoodIcon from './MoodIcon.svelte';
 	import { ChevronDown } from 'lucide-svelte';
 
-	let { onCheckedIn } = $props<{
+	let {
+		onCheckedIn
+	}: {
 		onCheckedIn?: () => void;
-	}>();
+	} = $props();
 
 	// Unique per instance: the welcome tour embeds this form while the home page
 	// may render its own copy underneath.
@@ -51,7 +53,7 @@
 	</div>
 
 	<div
-		class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+		class="-mx-4 flex [scrollbar-width:thin] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
 		role="group"
 		aria-label={t.mood.mood}
 	>
@@ -107,8 +109,9 @@
 				<div class="space-y-2">
 					<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
 						<label for="{uid}-mood-energy">{t.mood.energy}</label>
-						<span class="font-bold text-cyan-glow tabular-nums">{checkInState.energyLevel} / 5</span
-						>
+						<span class="font-bold text-cyan-glow tabular-nums">
+							{checkInState.energyLevel} / 5
+						</span>
 					</div>
 					<input
 						id="{uid}-mood-energy"
@@ -145,9 +148,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="{uid}-reflection-note" class="block text-sm font-semibold text-slate-gray"
-					>{t.mood.note}</label
-				>
+				<label for="{uid}-reflection-note" class="block text-sm font-semibold text-slate-gray">
+					{t.mood.note}
+				</label>
 				<textarea
 					id="{uid}-reflection-note"
 					bind:value={moodStore.currentCheckIn.note}

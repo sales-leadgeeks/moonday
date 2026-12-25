@@ -1,0 +1,4 @@
+[install]
+# A release that turns out to be compromised is usually found and withdrawn within days, so nothing younger than a
+# week is chosen when packages are added or updated. What the lockfile pins is installed as it is.
+minimumReleaseAge = 604800

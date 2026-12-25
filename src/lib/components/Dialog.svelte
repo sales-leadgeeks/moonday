@@ -16,7 +16,7 @@
 		children,
 		footer,
 		trigger
-	} = $props<{
+	}: {
 		open?: boolean;
 		title: string;
 		description?: string;
@@ -43,7 +43,7 @@
 				}
 			]
 		>;
-	}>();
+	} = $props();
 
 	const uid = $props.id();
 

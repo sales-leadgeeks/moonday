@@ -41,8 +41,9 @@
 			<a
 				href="{resolveRoute('/memories')}?show=ongoing"
 				class="inline-flex min-h-11 items-center text-sm text-slate-gray underline underline-offset-4 hover:text-pale-silver md:min-h-0"
-				>{items.length > SHOWN ? t.goals.seeAll : t.goals.changeThese}</a
 			>
+				{items.length > SHOWN ? t.goals.seeAll : t.goals.changeThese}
+			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 		<ul class="mt-2 divide-y divide-slate-gray/10">
