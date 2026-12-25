@@ -293,10 +293,12 @@ export class AIRouter {
 				failedProvider = providerName;
 				tracker.end(ending(error));
 				if (this.isAbort(error, options.signal)) throw error;
-				if (
-					!this.isRetryableProviderError(error, providerName, mergedOptions.model) ||
-					providerName === candidates.at(-1)
-				) {
+				// A reply says what is wrong with a key or a model, so that somebody can put it right. Nobody sees that the
+				// tone was never read, so there the next service takes over whatever the reason.
+				const mayGoOn =
+					this.isRetryableProviderError(error, providerName, mergedOptions.model) ||
+					(taskType !== 'daily_chat' && isAIProviderError(error));
+				if (!mayGoOn || providerName === candidates.at(-1)) {
 					throw error;
 				}
 				logWarn('ai.provider_fallback', {

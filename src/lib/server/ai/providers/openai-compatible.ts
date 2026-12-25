@@ -44,6 +44,12 @@ function addUsage(total: Usage, usage: CompletionChunk['usage']) {
 	total.outputTokens = (total.outputTokens ?? 0) + (usage.completion_tokens ?? 0);
 }
 
+/**
+ * Many models think before they answer, and that counts towards the limit. With no more than a short title was asked for,
+ * they would be cut off before the first word of it.
+ */
+const ROOM_TO_THINK = 1_000;
+
 /** Reads a stream line by line, whatever pieces it arrives in, and lets go of it when nobody reads on. */
 export async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
 	const reader = body.getReader();
@@ -86,9 +92,9 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 
 	constructor(protected readonly config: MoondayConfig = getConfig()) {}
 
-	/** Fields that only this service knows. */
-	protected extraFields(options: GenerateChatOptions): Record<string, unknown> {
-		void options;
+	/** Fields that only this service, or this model of it, knows. */
+	protected extraFields(options: GenerateChatOptions, model: string): Record<string, unknown> {
+		void [options, model];
 		return {};
 	}
 
@@ -176,10 +182,10 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 				model,
 				messages: messages.map((message) => this.toRequestMessage(message)),
 				temperature: options.temperature ?? 0.7,
-				max_tokens: options.maxTokens ?? 2048,
+				max_tokens: options.maxTokens ? options.maxTokens + ROOM_TO_THINK : 2048,
 				...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
 				...(tools ? { tools } : {}),
-				...this.extraFields(options)
+				...this.extraFields(options, model)
 			})
 		});
 		if (!response.ok) throw await providerErrorFromResponse(this.name, model, response);

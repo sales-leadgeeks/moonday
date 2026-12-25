@@ -55,10 +55,10 @@ describe('fake AI provider', () => {
 				...ask('[[fake:error=rate_limit]] hi'),
 				stream: true
 			})
-		).rejects.toMatchObject({ category: 'rate_limit', status: 429 });
+		).rejects.toMatchObject({ category: 'rate_limit' });
 		await expect(
 			router().generateChat('daily_chat', ask('[[fake:error=authentication]] hi'))
-		).rejects.toMatchObject({ category: 'authentication', status: 401 });
+		).rejects.toMatchObject({ category: 'authentication' });
 	});
 
 	it('lets the router fall back when one provider is down', async () => {

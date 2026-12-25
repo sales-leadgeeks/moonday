@@ -465,7 +465,7 @@ first and resumes at **Next**.
     inherit settings from `.env`; `eval --json` writes held-out texts; [ ] AGENTS.md, DESIGN.md, CLAUDE.md, README,
     co-viewer and ADR 0006 state superseded things; [ ] unused texts and `GET /api/feedback`; [ ] no licence, changelog
     or version (for the owner).
-  - Server (critical): [x] an edit from a device with an old view deletes what another device wrote since; [ ] Claude
+  - Server (critical): [x] an edit from a device with an old view deletes what another device wrote since; [x] Claude
     requests carry a `temperature` its current models refuse, thinking comes as the first block, and the conversation
     begins with the assistant; tone and reflection do not fall back on a 4xx; (major) [x] a reroll does not say which
     message it means and can replace the wrong reply; an edit with the same words during a reply leaves two; [x] Ctrl+C
@@ -565,6 +565,9 @@ first and resumes at **Next**.
   nobody was guessed at, and the first person to need a number was the one who had none.
 - 2026-12-25: Every reply knows which message it answers (`messages.reply_to_id`). Copies in a branch and restored
   replies do not: it only matters while somebody goes on in two places at once.
+- 2026-12-25: Claude gets no temperature, because its current models refuse one; a character's manner there comes from
+  its prompt alone. DeepSeek is asked not to think first, because it would ignore the temperature. `gpt-oss` is asked to
+  think briefly. All from the documentation of December 2026, none of it tried with a real key.
 - 2026-12-25: The terminal asks for no memory suggestions, because there is nowhere to look at them there.
 - 2026-12-25: A conversation brings its character with it on every device. One that was chosen by hand answers next.
 - 2026-12-25: A medical emergency is a kind of danger with a card of its own. It names no condition and gives no remedy.

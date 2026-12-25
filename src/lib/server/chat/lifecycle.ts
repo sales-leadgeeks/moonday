@@ -176,23 +176,20 @@ export async function persistCompletedAssistantTurn({
 			throw new ConversationChangedError();
 		}
 
-		const repliesThat = (isMeant: SQL) =>
+		const repliesThat = (isMeant?: SQL) =>
 			tx
 				.select({ id: messages.id, createdAt: messages.createdAt })
 				.from(messages)
 				.where(
-					and(
-						eq(messages.conversationId, conversationId),
-						eq(messages.role, 'assistant'),
-						isMeant,
-						sentAfter(answeredMessageId)
-					)
+					and(eq(messages.conversationId, conversationId), eq(messages.role, 'assistant'), isMeant)
 				)
 				.orderBy(desc(messages.createdAt), desc(messages.id));
 		let replaced = await repliesThat(eq(messages.replyToId, answeredMessageId));
 		if (!replaced.length && replaceReplies) {
 			// Of two messages sent at once, the reply to the earlier one also comes after the later one.
-			replaced = await repliesThat(isNull(messages.replyToId)).limit(1);
+			replaced = await repliesThat(
+				and(isNull(messages.replyToId), sentAfter(answeredMessageId))
+			).limit(1);
 		}
 		let place: Date | undefined;
 		if (replaced.length) {

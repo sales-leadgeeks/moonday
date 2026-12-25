@@ -1,5 +1,5 @@
 import { say } from '$lib/server/messages';
-import { isAIProviderError } from '../ai/errors';
+import { isAIProviderError, type AIProviderError } from '../ai/errors';
 import { classifyDatabaseError } from '../db/errors';
 import { safeErrorMessage } from '../security/redaction';
 
@@ -9,6 +9,38 @@ interface ErrorLike {
 	message?: string;
 	status?: number;
 	code?: string;
+}
+
+const TOO_LARGE =
+	/request too large|context length|maximum context|context window|too many tokens|reduce your message|prompt is too long/i;
+
+/** By what kind of failure it was. Not every one has a status: time ran out here, or a stream broke off. */
+function classifyProviderError({
+	category,
+	status,
+	detail = ''
+}: AIProviderError): Omit<ChatTurnError, 'detail'> {
+	if (status === 413 || (category === 'invalid_request' && TOO_LARGE.test(detail))) {
+		return { code: 'CONTEXT_TOO_LARGE', message: say.refusals.tooLargeForModel };
+	}
+	switch (category) {
+		case 'not_configured':
+		case 'authentication':
+			return { code: 'PROVIDER_AUTH_ERROR', message: say.refusals.providerAuth };
+		case 'billing':
+			return { code: 'PROVIDER_BILLING_ERROR', message: say.refusals.providerBilling };
+		case 'model_unavailable':
+			return { code: 'MODEL_UNAVAILABLE', message: say.refusals.modelNotFound };
+		case 'rate_limit':
+			return { code: 'AI_PROVIDER_RATE_LIMIT', message: say.refusals.providerRateLimit };
+		case 'timeout':
+			return { code: 'AI_PROVIDER_TIMEOUT', message: say.refusals.providerTimeout };
+		case 'invalid_request':
+			return { code: 'AI_PROVIDER_REJECTED', message: say.refusals.providerRejected };
+		case 'provider_unavailable':
+		case 'unknown':
+			return { code: 'AI_PROVIDER_UNAVAILABLE', message: say.refusals.providerUnavailable };
+	}
 }
 
 /** Turns any failure of a turn into a stable code and a message that is safe to show. */
@@ -58,6 +90,7 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 			detail
 		};
 	}
+	if (isAIProviderError(error)) return { ...classifyProviderError(error), detail };
 	// Prefer provider status codes over free-form response text. A provider can
 	// mention an unavailable model in an auth or billing response, but the status
 	// is the more reliable classification signal.
@@ -103,11 +136,7 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 			detail
 		};
 	}
-	if (
-		/request too large|context length|maximum context|context window|too many tokens|reduce your message/i.test(
-			message
-		)
-	) {
+	if (TOO_LARGE.test(message)) {
 		return {
 			code: 'CONTEXT_TOO_LARGE',
 			message: say.refusals.tooLargeForModel,
@@ -192,6 +221,8 @@ export function httpStatusForChatTurnError(code: string): number {
 		case 'AI_PROVIDER_UNAVAILABLE':
 		case 'DATABASE_UNAVAILABLE':
 			return 503;
+		case 'AI_PROVIDER_REJECTED':
+			return 502;
 		case 'AI_PROVIDER_TIMEOUT':
 			return 504;
 		default:

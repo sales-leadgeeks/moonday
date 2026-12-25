@@ -43,16 +43,6 @@ const ERROR_CATEGORIES: readonly ProviderErrorCategory[] = [
 	'unknown'
 ];
 
-const CATEGORY_STATUS: Partial<Record<ProviderErrorCategory, number>> = {
-	authentication: 401,
-	billing: 402,
-	model_unavailable: 404,
-	rate_limit: 429,
-	timeout: 504,
-	provider_unavailable: 503,
-	invalid_request: 400
-};
-
 const EMOTION_WORDS: ReadonlyArray<[label: string, moodScore: number, words: RegExp]> = [
 	['overwhelmed', -3, /overwhelm|too much|kewalahan/i],
 	['anxious', -2, /anxious|worried|nervous|cemas|khawatir/i],
@@ -285,8 +275,7 @@ export class FakeProvider implements AIProvider {
 		throw createProviderError({
 			provider: this.name,
 			model: options.model,
-			category,
-			status: CATEGORY_STATUS[category]
+			category
 		});
 	}
 
@@ -294,8 +283,7 @@ export class FakeProvider implements AIProvider {
 		return createProviderError({
 			provider: this.name,
 			model,
-			category: 'provider_unavailable',
-			status: 503
+			category: 'provider_unavailable'
 		});
 	}
 }

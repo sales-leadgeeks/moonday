@@ -11,7 +11,7 @@ import {
 type StreamEvent = {
 	type?: string;
 	message?: { usage?: { input_tokens?: number } };
-	delta?: { text?: string };
+	delta?: { text?: string; stop_reason?: string };
 	usage?: { output_tokens?: number };
 	error?: { type?: string; message?: string };
 };
@@ -24,6 +24,61 @@ function parseEvent(json: string): StreamEvent | null {
 		return null;
 	}
 }
+
+/** Up to 4.5 a model does not know `effort`. The later ones do, and most of them think without being told to. */
+const knowsEffort = (model: string) =>
+	!/^claude-(?:[23]|instant|\w+-4(?:-[0-5])?(?:-\d{8})?$)/.test(model);
+/** What it thinks counts towards `max_tokens`; without room for that, nothing is left for the answer. */
+const ROOM_TO_THINK = 8_000;
+
+/**
+ * A character's `temperature` stays out: the later models refuse a request that names one. The system prompt has a field
+ * of its own, and the first message has to be the user's.
+ */
+function requestBody(
+	model: string,
+	{ messages, maxTokens = 4096, task, stream }: GenerateChatOptions
+) {
+	const system = messages.filter(({ role }) => role === 'system').map(({ content }) => content);
+	const said = messages
+		.filter(({ role }) => role !== 'system')
+		.map(({ role, content, images = [] }) => ({
+			role: role as 'user' | 'assistant',
+			content: images.length
+				? [
+						...images.map(({ mediaType, data }) => ({
+							type: 'image' as const,
+							source: { type: 'base64' as const, media_type: mediaType, data }
+						})),
+						{ type: 'text' as const, text: content }
+					]
+				: content
+		}));
+	// Every conversation begins with a greeting, and a recap may end right before a reply.
+	if (said[0]?.role === 'assistant') said.unshift({ role: 'user', content: '[You speak first.]' });
+	return {
+		model,
+		messages: said,
+		...(system.length ? { system: system.join('\n\n') } : {}),
+		...(knowsEffort(model)
+			? {
+					max_tokens: maxTokens + ROOM_TO_THINK,
+					// Somebody is waiting. A look back at a day may take longer.
+					output_config: { effort: task === 'reflection_deep' ? 'medium' : 'low' }
+				}
+			: { max_tokens: maxTokens }),
+		...(stream ? { stream: true } : {})
+	};
+}
+
+/** The service answers with 200 and says that it will not. What it said until then is no answer. */
+const declined = (model: string) =>
+	createProviderError({
+		provider: 'claude',
+		model,
+		category: 'provider_unavailable',
+		detail: 'The model declined to answer.'
+	});
 
 export class ClaudeProvider implements AIProvider {
 	name = 'claude' as const;
@@ -47,54 +102,20 @@ export class ClaudeProvider implements AIProvider {
 		}
 
 		const model = options.model || providerConfig.model;
-
-		// Claude API requires system prompt as a separate field, not in messages array
-		const systemMessage = options.messages.find((m) => m.role === 'system');
-		const apiMessages = options.messages
-			.filter((m) => m.role !== 'system')
-			.map((m) => ({
-				role: m.role as 'user' | 'assistant',
-				content: m.images?.length
-					? [
-							...m.images.map((image) => ({
-								type: 'image' as const,
-								source: { type: 'base64' as const, media_type: image.mediaType, data: image.data }
-							})),
-							{ type: 'text' as const, text: m.content }
-						]
-					: m.content
-			}));
-
 		const startTime = Date.now();
+		const response = await fetchProvider('claude', model, `${providerConfig.baseUrl}/v1/messages`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'x-api-key': apiKey,
+				'anthropic-version': '2023-06-01'
+			},
+			signal: options.signal,
+			body: JSON.stringify(requestBody(model, options))
+		});
+		if (!response.ok) throw await providerErrorFromResponse('claude', model, response);
 
 		if (options.stream) {
-			const response = await fetchProvider(
-				'claude',
-				model,
-				`${providerConfig.baseUrl}/v1/messages`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'x-api-key': apiKey,
-						'anthropic-version': '2023-06-01'
-					},
-					signal: options.signal,
-					body: JSON.stringify({
-						model,
-						messages: apiMessages,
-						system: systemMessage?.content,
-						temperature: options.temperature ?? 0.7,
-						max_tokens: options.maxTokens ?? 4096,
-						stream: true
-					})
-				}
-			);
-
-			if (!response.ok) {
-				throw await providerErrorFromResponse('claude', model, response);
-			}
-
 			if (!response.body) {
 				throw createProviderError({
 					provider: 'claude',
@@ -107,41 +128,22 @@ export class ClaudeProvider implements AIProvider {
 			return this.readStream(response.body, model, startTime);
 		}
 
-		const response = await fetchProvider('claude', model, `${providerConfig.baseUrl}/v1/messages`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'x-api-key': apiKey,
-				'anthropic-version': '2023-06-01'
-			},
-			signal: options.signal,
-			body: JSON.stringify({
-				model,
-				messages: apiMessages,
-				system: systemMessage?.content,
-				temperature: options.temperature ?? 0.7,
-				max_tokens: options.maxTokens ?? 4096
-			})
-		});
-
-		if (!response.ok) {
-			throw await providerErrorFromResponse('claude', model, response);
-		}
-
 		const data = (await response.json()) as {
-			content?: Array<{ text: string }>;
+			content?: Array<{ type: string; text?: string }>;
+			stop_reason?: string;
 			usage?: { input_tokens?: number; output_tokens?: number };
 		};
-		const latencyMs = Date.now() - startTime;
-		const content = data.content?.[0]?.text || '';
-
+		if (data.stop_reason === 'refusal') throw declined(model);
 		return {
-			content,
+			// What it thought comes first, in blocks of its own.
+			content: (data.content ?? [])
+				.flatMap(({ type, text }) => (type === 'text' && text ? [text] : []))
+				.join(''),
 			provider: 'claude',
 			model,
 			inputTokens: data.usage?.input_tokens,
 			outputTokens: data.usage?.output_tokens,
-			latencyMs
+			latencyMs: Date.now() - startTime
 		};
 	}
 
@@ -168,6 +170,7 @@ export class ClaudeProvider implements AIProvider {
 					}
 					break;
 				case 'message_delta':
+					if (event.delta?.stop_reason === 'refusal') throw declined(model);
 					outputTokens = event.usage?.output_tokens ?? outputTokens;
 					break;
 				case 'message_stop':

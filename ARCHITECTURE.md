@@ -124,7 +124,10 @@ complete assistant response even when the transport receives no terminal event.
 Every request to a provider is recorded with its outcome, error category and timing,
 never with content ([ADR 0009](docs/adr/0009-provider-attempt-log.md)).
 
-Failures returned to the browser use structured, non-sensitive errors. Provider fallback is limited to retryable availability failures.
+Failures returned to the browser use structured, non-sensitive errors. For a reply, provider fallback is limited to
+retryable availability failures, so that a wrong key or model is seen and put right. Work around a reply (tone, title,
+recap, suggestions) and reflections go to the next service whatever the reason. A service that was chosen, and a local
+model, are never replaced.
 
 ## Data model
 

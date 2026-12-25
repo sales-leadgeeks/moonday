@@ -112,6 +112,10 @@ export const refusals = messages({
 		en: 'The selected AI provider is temporarily unavailable. Check your connection, then retry or choose another provider.',
 		id: 'Layanan AI yang dipilih sedang tidak tersedia. Periksa koneksimu, lalu coba lagi atau pilih layanan lain.'
 	},
+	providerRejected: {
+		en: 'The AI service did not accept this request. Try another service or model.',
+		id: 'Layanan AI tidak menerima permintaan ini. Coba layanan atau model lain.'
+	},
 	tooLargeForModel: {
 		en: 'The input is too large for the model. Reduce the piped input or file size and try again.',
 		id: 'Isinya terlalu besar untuk model ini. Perkecil masukan atau berkasnya, lalu coba lagi.'
