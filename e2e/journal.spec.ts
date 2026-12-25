@@ -76,6 +76,92 @@ test('leaving in the middle of a sentence saves it first', async ({ page }, info
 	).toBeVisible();
 });
 
+test('words written on two devices both survive', async ({ page }, info) => {
+	const text = `On the train ${unique(info)}`;
+	await page.goto('/journal/write');
+	await words(page).fill(text);
+	await expect(page).toHaveURL(/\/journal\/write\/[0-9a-f-]{36}$/);
+	const id = page.url().split('/').at(-1)!;
+	const elsewhere = async (content: string) =>
+		expect((await page.request.put('/api/journal/entries', { data: { id, content } })).ok()).toBe(
+			true
+		);
+	const question = page.getByRole('alert').filter({ hasText: 'also changed somewhere else' });
+
+	// The laptop goes on with it while this page is open.
+	await elsewhere(`${text}, and three paragraphs at home`);
+	await words(page).fill(`${text}, one word`);
+	await expect(question).toContainText('and three paragraphs at home');
+	await question.getByRole('button', { name: 'Keep both' }).click();
+	await expect(words(page)).toHaveValue(
+		`${text}, and three paragraphs at home\n\n${text}, one word`
+	);
+	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+
+	// Words that never arrived meet a newer version when the page is opened again.
+	await page.route('**/api/journal/entries', (route) => route.abort());
+	await words(page).fill(`${text}, lost in a tunnel`);
+	await expect(page.getByRole('alert')).toContainText('only on this page');
+	await page.goto('about:blank');
+	await page.unroute('**/api/journal/entries');
+	await elsewhere(`${text}, finished at home`);
+	await page.goto(`/journal/write/${id}`);
+	await expect(question).toContainText('finished at home');
+	await expect(words(page)).toHaveValue(`${text}, lost in a tunnel`);
+	await question.getByRole('button', { name: 'Only the other one' }).click();
+	await expect(words(page)).toHaveValue(`${text}, finished at home`);
+	await page.reload();
+	await expect(words(page)).toHaveValue(`${text}, finished at home`);
+	await expect(question).toBeHidden();
+});
+
+test('an entry survives a closed page while the server does not answer, and is there once', async ({
+	page
+}, info) => {
+	const text = `Nobody answers ${unique(info)}`;
+	await page.goto('/journal/write');
+	await expect(page.getByText('Saves by itself while you write.')).toBeVisible();
+	// It arrives, but the answer never comes back.
+	await page.route('**/api/journal/entries', async (route) => {
+		await route.fetch();
+	});
+	const sent = page.waitForRequest('**/api/journal/entries');
+	await words(page).fill(text);
+	await sent;
+	await page.goto('about:blank');
+	await page.unroute('**/api/journal/entries');
+	await page.goto('/journal/write');
+	await expect(words(page)).toHaveValue(text);
+	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+	const entries = (await (await page.request.get('/api/journal/entries')).json()) as {
+		content: string;
+	}[];
+	expect(entries.filter(({ content }) => content === text)).toHaveLength(1);
+});
+
+test('"Write" always begins an empty page, and going back goes back', async ({ page }, info) => {
+	const text = `The first one ${unique(info)}`;
+	await page.goto('/journal');
+	await page.getByRole('link', { name: 'Write', exact: true }).first().click();
+	await words(page).fill(text);
+	await expect(page).toHaveURL(/\/journal\/write\/[0-9a-f-]{36}$/);
+	await page.keyboard.press('Control+k');
+	await page.getByRole('combobox').fill('write');
+	await page
+		.getByRole('option', { name: /^Write/ })
+		.first()
+		.click();
+	await expect(page).toHaveURL(/\/journal\/write$/);
+	await expect(words(page)).toHaveValue('');
+
+	await words(page).fill(`${text}, and a second`);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/journal\/write\/[0-9a-f-]{36}$/);
+	await expect(words(page)).toHaveValue(text);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/journal$/);
+});
+
 test('a day brings together how it felt, what was said and what was written', async ({
 	page
 }, info) => {

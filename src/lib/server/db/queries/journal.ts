@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { EntryKind } from '../../../types/journal';
 import { db } from '../client';
 import { conversations, journalEntries, moodLogs } from '../schema';
@@ -79,21 +79,55 @@ export async function getEntry(userId: string, id: string) {
 	return row ? { ...row.entry, mood: row.mood, conversation: row.conversation } : null;
 }
 
-export async function createEntry(userId: string, input: EntryInput) {
+/** The entry has been changed since whoever writes now last saw it. */
+export const ENTRY_CHANGED = 'changed';
+
+/**
+ * Stores a new entry. With an ID, repeating the request does not make another one: the answer to the first may have
+ * got lost on its way. When the entry has other words by now, or the ID is somebody else's, it is `ENTRY_CHANGED`.
+ */
+export async function createEntry(userId: string, input: EntryInput & { id?: string }) {
 	const [entry] = await db
 		.insert(journalEntries)
 		.values({ ...(await ownLinks(userId, input)), userId })
+		.onConflictDoNothing({ target: journalEntries.id })
 		.returning();
-	return entry;
+	if (entry) return entry;
+	const [existing] = await db
+		.select()
+		.from(journalEntries)
+		.where(owned(userId, input.id!))
+		.limit(1);
+	const isTheSame = existing?.content === input.content && existing.title === (input.title ?? null);
+	return isTheSame ? existing : ENTRY_CHANGED;
 }
 
-export async function updateEntry(userId: string, id: string, changes: Partial<EntryInput>) {
+/**
+ * Changes an entry. `basedOn` is when the version was saved that the writer had before them. Two devices may have the
+ * same entry open, and the one that comes second must not silently replace what the other wrote.
+ */
+export async function updateEntry(
+	userId: string,
+	id: string,
+	changes: Partial<EntryInput>,
+	basedOn?: Date
+) {
+	const isStillTheSame = basedOn
+		? // The database keeps finer times than a JavaScript date.
+			sql`date_trunc('milliseconds', ${journalEntries.updatedAt}) = ${sql.param(basedOn, journalEntries.updatedAt)}`
+		: undefined;
 	const [entry] = await db
 		.update(journalEntries)
 		.set({ ...(await ownLinks(userId, changes)), updatedAt: new Date() })
-		.where(owned(userId, id))
+		.where(and(owned(userId, id), isStillTheSame))
 		.returning();
-	return entry ?? null;
+	if (entry || !basedOn) return entry ?? null;
+	const [existing] = await db
+		.select({ id: journalEntries.id })
+		.from(journalEntries)
+		.where(owned(userId, id))
+		.limit(1);
+	return existing ? ENTRY_CHANGED : null;
 }
 
 export async function deleteEntry(userId: string, id: string) {

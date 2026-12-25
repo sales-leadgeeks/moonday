@@ -204,6 +204,10 @@ export const refusals = messages({
 		id: 'Entri jurnalmu tidak bisa dimuat.'
 	},
 	writeFirst: { en: 'Write something first', id: 'Tulis sesuatu dulu' },
+	entryChanged: {
+		en: 'This entry was changed somewhere else in the meantime.',
+		id: 'Entri ini sudah diubah di tempat lain.'
+	},
 	entryNotSaved: { en: 'The entry could not be saved.', id: 'Entrinya tidak bisa disimpan.' },
 	entryNotDeleted: { en: 'The entry could not be deleted.', id: 'Entrinya tidak bisa dihapus.' },
 	charactersNotLoaded: {

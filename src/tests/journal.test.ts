@@ -77,6 +77,45 @@ describe.skipIf(!databaseAvailable)('journal entries over the API', () => {
 		expect((await call(DELETE, 'DELETE', { id })).status).toBe(404);
 	});
 
+	it('makes one entry of a request that is repeated because its answer got lost', async () => {
+		const id = crypto.randomUUID();
+		const first = await call(POST, 'POST', { ...entry, id });
+		const again = await call(POST, 'POST', { ...entry, id });
+		expect(first.body.id).toBe(id);
+		expect(again).toEqual(first);
+		// Not when the entry has gone on since.
+		await call(PUT, 'PUT', { id, content: 'More words.' });
+		expect((await call(POST, 'POST', { ...entry, id })).status).toBe(409);
+	});
+
+	it('never lets one device silently replace what another one wrote', async () => {
+		const { body: opened } = await call(POST, 'POST', entry);
+		const onLaptop = await call(PUT, 'PUT', {
+			id: opened.id,
+			basedOn: opened.updatedAt,
+			content: 'A quiet morning, and three more paragraphs.'
+		});
+		expect(onLaptop.status).toBe(200);
+		// The phone still has the version from before.
+		const onPhone = await call(PUT, 'PUT', {
+			id: opened.id,
+			basedOn: opened.updatedAt,
+			content: 'A quiet morning!'
+		});
+		expect(onPhone).toMatchObject({ status: 409, body: { error: { code: 'ENTRY_CHANGED' } } });
+		const goesOn = await call(PUT, 'PUT', {
+			id: opened.id,
+			basedOn: onLaptop.body.updatedAt,
+			content: 'A quiet morning, three more paragraphs, and this.'
+		});
+		expect(goesOn.status).toBe(200);
+	});
+
+	it('takes the longest entry in every script', async () => {
+		const content = '\u{1f319}'.repeat(MAX_ENTRY_LENGTH / 2);
+		expect((await call(POST, 'POST', { ...entry, content })).status).toBe(201);
+	});
+
 	it('lets a draft be empty, and nothing else', async () => {
 		expect((await call(POST, 'POST', { ...entry, content: '  ' })).status).toBe(400);
 		const draft = await call(POST, 'POST', { ...entry, content: '', isDraft: true });

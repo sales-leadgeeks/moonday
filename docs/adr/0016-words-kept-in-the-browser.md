@@ -13,7 +13,7 @@ Losing such words hurts more than most data loss, because nobody writes them the
 ## Decision
 
 - **Only what has not reached the server is kept, and only for that.** What is being typed to a conversation, a
-  message that could not be sent, and a journal entry that could not be saved. The moment it is sent, saved,
+  message that could not be sent, and a journal entry from the first letter until the server confirms it. The moment it is sent, saved,
   cleared or thrown away, it is removed from the browser.
 - **It ends in any case.** After seven days it is dropped. Signing out, a different person signing in, deleting
   the conversations or the journal, and deleting everything remove it as well.
@@ -25,6 +25,10 @@ Losing such words hurts more than most data loss, because nobody writes them the
   page. What is shown without a server comes from the open page or from the words above.
 - **A message is never sent by itself.** When the server is back, MOONDAY says so, and the person decides. Before
   sending again it asks the server whether the message had arrived after all.
+
+- **What was written meanwhile elsewhere is not replaced.** A kept journal entry remembers which saved version it
+  goes on from. When the server has a newer one, the page shows both and the person decides; the server refuses
+  (409) to overwrite a version the writer has not seen.
 
 ## Consequences
 

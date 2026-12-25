@@ -156,10 +156,18 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				conversationId: theirs.conversation
 			},
 			status: 201
+		},
+		{
+			body: { id: theirs.entry, kind: 'free', day: '2026-10-03', content: 'Mine' },
+			status: 409
 		}
 	],
 	'PUT /api/journal/entries': (theirs) => [
-		{ body: { id: theirs.entry, content: 'Mine now' }, status: 404 }
+		{ body: { id: theirs.entry, content: 'Mine now' }, status: 404 },
+		{
+			body: { id: theirs.entry, content: 'Mine now', basedOn: '2026-10-01T08:00:00.000Z' },
+			status: 404
+		}
 	],
 	'DELETE /api/journal/entries': (theirs) => [{ body: { id: theirs.entry }, status: 404 }],
 	'GET /api/insights': () => [{ status: 200 }],

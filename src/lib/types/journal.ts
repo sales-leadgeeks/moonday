@@ -70,4 +70,6 @@ export type CalendarDay = {
 	reflected: boolean;
 };
 
+/** The error code when an entry was changed on another device or in another tab. */
+export const ENTRY_CHANGED_CODE = 'ENTRY_CHANGED';
 export const MAX_ENTRY_LENGTH = 50_000;

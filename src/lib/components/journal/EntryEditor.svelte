@@ -16,7 +16,12 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { dayIn, localTimeZone } from '$lib/time/day';
-	import { MAX_ENTRY_LENGTH, type JournalDay, type JournalEntry } from '$lib/types/journal';
+	import {
+		ENTRY_CHANGED_CODE,
+		MAX_ENTRY_LENGTH,
+		type JournalDay,
+		type JournalEntry
+	} from '$lib/types/journal';
 
 	/**
 	 * A place to write. What is written is saved by itself, as a draft until the user says it is done, and no
@@ -33,7 +38,12 @@
 	const timeZone = localTimeZone();
 	const today = dayIn(timeZone);
 	// svelte-ignore state_referenced_locally
-	let entryId = $state(id);
+	let isStored = $state(id !== null);
+	/** Chosen here for a new entry, so that saving it twice, because an answer got lost, makes one. */
+	// svelte-ignore state_referenced_locally
+	let entryId = id ?? crypto.randomUUID();
+	/** When the version was saved that this one goes on from. */
+	let basedOn: string | undefined;
 	// svelte-ignore state_referenced_locally
 	let phase = $state<'loading' | 'ready' | 'failed' | 'gone'>(id ? 'loading' : 'ready');
 	// svelte-ignore state_referenced_locally
@@ -49,7 +59,7 @@
 	let about = $state.raw<JournalDay | null>(null);
 	/** A conversation from another day stays selectable. */
 	let linked = $state.raw<JournalEntry['conversation']>(null);
-	let leaving = $state.raw<URL | null>(null);
+	let leaving: (() => void) | null = null;
 	let leaveOpen = $state(false);
 	let deleteOpen = $state(false);
 	let isFinishing = $state(false);
@@ -62,49 +72,108 @@
 		...(about?.conversations ?? [])
 	]);
 
-	const autosave = new Autosave<typeof fields>(async (version) => {
+	type Fields = typeof fields;
+	/** The same entry as it was saved by another device or tab meanwhile. Until the writer decides, nothing is saved. */
+	let other = $state.raw<JournalEntry | null>(null);
+	/** What was written last, whether or not it has been saved. */
+	let newest: Fields | null = null;
+
+	const autosave = new Autosave<Fields>(async (version) => {
 		const { title, content } = version;
 		const body = { ...version, title: title.trim() || null };
-		if (entryId) {
-			// An entry without words is not one; the draft waits for the next.
-			await apiSend('/api/journal/entries', {
-				method: 'PUT',
-				body: { id: entryId, ...body, isDraft: version.isDraft || !content.trim() }
-			});
+		try {
+			let saved: JournalEntry;
+			if (isStored) {
+				// An entry without words is not one; the draft waits for the next.
+				saved = await apiJson<JournalEntry>('/api/journal/entries', {
+					method: 'PUT',
+					body: { id: entryId, basedOn, ...body, isDraft: version.isDraft || !content.trim() }
+				});
+			} else if (content.trim() || title.trim()) {
+				saved = await apiJson<JournalEntry>('/api/journal/entries', {
+					method: 'POST',
+					body: { id: entryId, kind: 'free', ...body }
+				});
+			} else {
+				forget(keptName());
+				return;
+			}
 			forget(keptName());
-		} else if (content.trim() || title.trim()) {
-			const { id: created } = await apiJson<JournalEntry>('/api/journal/entries', {
-				method: 'POST',
-				body: { kind: 'free', ...body }
-			});
-			forget(keptName());
-			entryId = created;
-			// A reload comes back to it.
-			replaceState(resolve(`/journal/write/${created}`), {});
+			basedOn = saved.updatedAt;
+			if (!isStored) {
+				isStored = true;
+				// A reload comes back to it.
+				replaceState(resolve(`/journal/write/${entryId}`), {});
+			}
+			if (newest !== version) keepNewest();
+		} catch (error) {
+			if (!(error instanceof ApiRequestError) || error.code !== ENTRY_CHANGED_CODE) throw error;
+			await meetOther();
 		}
 	});
-	const changed = () => autosave.change($state.snapshot(fields));
 
-	/** Where the words are kept while the server cannot take them. */
-	const keptName = () => `entry/${entryId ?? 'new'}`;
-	$effect(() => {
-		if (autosave.state === 'failed') keep(keptName(), $state.snapshot(fields));
-	});
+	/**
+	 * Every change stays in this browser until the server has it: the page may be closed before the next save, or
+	 * while a request hangs.
+	 */
+	const keptName = () => `entry/${isStored ? entryId : 'new'}`;
+	type Kept = { id: string; basedOn?: string; fields: Fields };
+	function keepNewest() {
+		if (newest) keep(keptName(), { id: entryId, basedOn, fields: newest } satisfies Kept);
+	}
+	function changed() {
+		newest = $state.snapshot(fields);
+		keepNewest();
+		if (!other) autosave.change(newest);
+	}
 	/** Nothing of it is wanted any more, here or anywhere. */
 	function giveUp() {
 		autosave.discard();
 		forget(keptName());
 	}
-	/** An earlier visit could not save them, so they are newer than what the server has. */
+	/** An earlier visit could not save them. */
 	function takeBackKept() {
-		const kept = recall<typeof fields>(keptName());
-		if (!kept) return;
-		fields = { ...fields, ...kept };
+		const kept = recall<Kept>(keptName());
+		if (!kept?.fields) return;
+		if (!isStored) entryId = kept.id;
+		// If somebody went on with it elsewhere since, saving says so and the writer decides.
+		else basedOn = kept.basedOn;
+		fields = { ...fields, ...kept.fields };
+		changed();
+	}
+
+	/** Gets the version that is on the server now, and lets the writer decide. */
+	async function meetOther() {
+		const current = await apiJson<JournalEntry>(`/api/journal/entries/${entryId}`);
+		isStored = true;
+		const isTheSame =
+			current.content === fields.content && (current.title ?? '') === fields.title.trim();
+		if (isTheSame) {
+			basedOn = current.updatedAt;
+			return;
+		}
+		other = current;
+		autosave.discard();
+		keepNewest();
+	}
+	function decide(choice: 'both' | 'this' | 'other') {
+		if (!other) return;
+		const { title, content, day, moodLogId, conversationId, isDraft, updatedAt } = other;
+		basedOn = updatedAt;
+		other = null;
+		if (choice === 'other') {
+			fields = { title: title ?? '', content, day, moodLogId, conversationId, isDraft };
+			return giveUp();
+		}
+		if (choice === 'both') {
+			fields.title = fields.title.trim() || title || '';
+			fields.content = [content, fields.content].filter((text) => text.trim()).join('\n\n');
+		}
 		changed();
 	}
 
 	onMount(async () => {
-		if (entryId) await load();
+		if (isStored) await load();
 		if (phase === 'ready') takeBackKept();
 		await loadDay();
 	});
@@ -116,6 +185,7 @@
 			const { title, content, day, moodLogId, conversationId, isDraft } = entry;
 			fields = { title: title ?? '', content, day, moodLogId, conversationId, isDraft };
 			linked = entry.conversation;
+			basedOn = entry.updatedAt;
 			phase = 'ready';
 		} catch (error) {
 			phase =
@@ -153,7 +223,7 @@
 			}
 			fields.isDraft = false;
 			changed();
-			if (await autosave.flush()) await goto(resolve(`/journal/day/${fields.day}`));
+			if ((await autosave.flush()) && !other) await goto(resolve(`/journal/day/${fields.day}`));
 			else fields.isDraft = true;
 		} finally {
 			isFinishing = false;
@@ -164,7 +234,7 @@
 		try {
 			// A save that is under way would bring it back.
 			await autosave.flush();
-			if (entryId)
+			if (isStored)
 				await apiSend('/api/journal/entries', { method: 'DELETE', body: { id: entryId } });
 			giveUp();
 			await goto(resolve('/journal'));
@@ -173,16 +243,17 @@
 		}
 	}
 
-	beforeNavigate(({ cancel, to, willUnload }) => {
+	beforeNavigate(({ cancel, to, willUnload, type, delta }) => {
 		if (autosave.state === 'saved') return;
 		// When the whole page goes, the browser asks; there is no time for more.
 		cancel();
 		if (willUnload || !to) return;
 		const { url } = to;
+		// Going back has to be a step back, or the next one would lead here again.
+		leaving = type === 'popstate' && delta ? () => history.go(delta) : () => void leave(url);
 		void autosave.flush().then((isSafe) => {
-			if (isSafe) return leave(url);
-			leaving = url;
-			leaveOpen = true;
+			if (isSafe) leaving?.();
+			else leaveOpen = true;
 		});
 	});
 	// The address comes from a navigation that was already under way.
@@ -225,6 +296,35 @@
 	{:else if phase === 'failed'}
 		<Trouble text={t.journal.entryNotLoaded} onRetry={load} class="mt-3" />
 	{:else}
+		{#if other}
+			<section
+				role="alert"
+				class="space-y-3 rounded-2xl border border-moon-yellow/40 bg-moon-yellow/5 p-4 text-sm text-pale-silver"
+			>
+				<p>{t.journal.changedElsewhere}</p>
+				<blockquote class="max-h-48 overflow-y-auto border-l-2 border-moon-yellow/40 pl-3">
+					<p class="text-xs font-semibold text-slate-gray">
+						{t.journal.otherVersion} · {formatDate(other.updatedAt, {
+							dateStyle: 'medium',
+							timeStyle: 'short'
+						})}
+					</p>
+					{#if other.title}<p class="mt-1 font-semibold text-soft-white">{other.title}</p>{/if}
+					<p class="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">{other.content}</p>
+				</blockquote>
+				<div class="flex flex-wrap gap-2">
+					{#each [['both', t.journal.keepBoth], ['this', t.journal.keepThis], ['other', t.journal.takeOther]] as const as [choice, label] (choice)}
+						<button
+							type="button"
+							onclick={() => decide(choice)}
+							class="min-h-11 cursor-pointer rounded-xl border border-slate-gray/25 px-4 font-semibold text-soft-white hover:border-cyan-glow/50"
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+			</section>
+		{/if}
 		<div class="space-y-3">
 			<label class="block">
 				<span class="sr-only">{t.journal.titleOptional}</span>
@@ -338,7 +438,7 @@
 				<!-- Not announced: it would interrupt somebody who listens while they write. -->
 				<p class="text-xs text-slate-gray">
 					{autosave.state === 'saved'
-						? entryId
+						? isStored
 							? t.journal.savedByItself
 							: t.journal.savesByItself
 						: t.common.saving}
@@ -366,6 +466,6 @@
 	cancelLabel={t.journal.stayHere}
 	onconfirm={() => {
 		giveUp();
-		if (leaving) void leave(leaving);
+		leaving?.();
 	}}
 />

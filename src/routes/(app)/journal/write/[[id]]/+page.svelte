@@ -1,16 +1,31 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { browser } from '$app/environment';
+	import { afterNavigate } from '$app/navigation';
 	import EntryEditor from '$lib/components/journal/EntryEditor.svelte';
 	import { t } from '$lib/i18n';
 
 	let { data } = $props();
+	/**
+	 * Every way here is another editor. A new entry gets its address while it is being written, without a navigation,
+	 * so "Write" from there leads to an address that looks the same and has to be empty.
+	 */
+	let visit = $state(0);
+	let isHere = false;
+	afterNavigate(() => {
+		if (isHere) visit++;
+		isHere = true;
+	});
+	/** For SvelteKit an entry that got its address that way is still the page without one; the browser knows. */
+	const idHere = () =>
+		data.id ??
+		(browser && /\/journal\/write\/([0-9a-f-]{36})$/.exec(window.location.pathname)?.[1]) ??
+		null;
 </script>
 
 <svelte:head>
 	<title>{t.journal.write} · MOONDAY</title>
 </svelte:head>
 
-<!-- Another entry, or a new one, is another editor. -->
-{#key `${data.id} ${data.id ? '' : page.url.search}`}
-	<EntryEditor id={data.id} start={data.start} />
+{#key visit}
+	<EntryEditor id={idHere() || null} start={data.start} />
 {/key}

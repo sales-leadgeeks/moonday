@@ -155,6 +155,14 @@ export const journal = messages({
 		en: 'What you were looking for is no longer there.',
 		id: 'Yang kamu cari sudah tidak ada.'
 	},
+	changedElsewhere: {
+		en: 'This entry was also changed somewhere else, on another device or in another tab. Nothing is lost; what should stay?',
+		id: 'Entri ini juga diubah di tempat lain, di perangkat atau tab lain. Tidak ada yang hilang; mana yang mau disimpan?'
+	},
+	otherVersion: { en: 'The other version', id: 'Versi yang lain' },
+	keepBoth: { en: 'Keep both', id: 'Simpan keduanya' },
+	keepThis: { en: 'Only what is here', id: 'Hanya yang di sini' },
+	takeOther: { en: 'Only the other one', id: 'Hanya yang lain' },
 	entryGone: { en: 'That entry is not there any more.', id: 'Entri itu sudah tidak ada.' },
 	sameAsLast: { en: 'about the same as last week', id: 'kurang lebih sama dengan minggu lalu' },
 	lighterThanLast: {

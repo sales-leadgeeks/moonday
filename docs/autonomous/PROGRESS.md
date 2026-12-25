@@ -411,24 +411,24 @@ first and resumes at **Next**.
     ARCHITECTURE.md, ADR 0002/0005/README, installable-app, kokoro, runbook, performance.md, this file; [ ] variables
     missing in `.env.example`; [ ] `context/budget.ts` disagrees with the chat window.
   - Server (critical): [x] a provider stream that ends early or with an error event is stored as a finished reply, and a
-    reroll then deletes the good one; [ ] two devices with the same journal entry overwrite each other; (major)
+    reroll then deletes the good one; [x] two devices with the same journal entry overwrite each other; (major)
     [x] a decimal mood score stops the reply; [x] AI requests have no deadline; [ ] a conversation forgets a character
     that was changed, the terminal always speaks as Friendly; [ ] a title given during the first reply is replaced;
     (minor) [ ] rerolling with interleaved replies removes another one; [ ] an edit during a reply leaves two answers;
-    [ ] a journal entry is created twice when the answer gets lost; [ ] long entries in other scripts exceed the body
+    [x] a journal entry is created twice when the answer gets lost; [x] long entries in other scripts exceed the body
     limit; [ ] branches count messages again; [ ] branching more than 7,000 messages fails; [ ] editing in a deleted
     conversation leaves an empty one; [ ] the terminal scatters messages after a deletion elsewhere; [ ] UTC instead
     of the user's day in the terminal and in the prompt.
   - Browser (critical): [ ] editing an old message silently deletes what came after; [ ] the edited text is lost when the
     edit fails, and Retry answers something else; [ ] a sent message or entry that hangs is not kept when the tab
-    closes; [ ] kept journal words overwrite newer ones from another device; [ ] chat unreadable at 200 % zoom, large
+    closes; [x] kept journal words overwrite newer ones from another device; [ ] chat unreadable at 200 % zoom, large
     text and phone landscape; (major) [ ] Retry, "thinking", used memories and announcements of one conversation act
-    in another; [ ] the address keeps the wrong conversation; [ ] "Write" reopens the previous entry; [ ] a failed
+    in another; [ ] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [ ] a failed
     profile save discards the form; [ ] too long messages get stuck; [ ] long links cut off, long words scroll Home and
     Memories sideways; [ ] focus lost to `<body>` in ten places, Escape in the edit form, contrast of its Cancel;
     [ ] phones lack web research and "no suggestions"; (minor) [ ] text lost while conversations cannot load;
     [ ] phone Search button 18 px outside chat; [ ] deleting during a reply silently ignored; [ ] double "Send again"
-    leaves an error; [ ] popover past the screen; [ ] tour links behind the tour; [ ] Back from an unsaved entry;
+    leaves an error; [ ] popover past the screen; [ ] tour links behind the tour; [x] Back from an unsaved entry;
     [ ] theme command with system theme; [ ] character card reads another trait; [ ] "profile saved" not announced;
     [ ] two tabs replying in one conversation.
   - Dead code: [ ] `vitest-examples/`, `lib/index.ts`, `server/ai/index.ts`, `checkProviderHealthFromEnvironment`,
