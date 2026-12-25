@@ -11,7 +11,13 @@ import {
 	MIN_WINDOW_MESSAGES,
 	tokensOf
 } from '../conversations/window';
+import { MAX_MESSAGE_LENGTH } from '../../chat/composer';
 import { db } from '../db';
+import { isDiskFull } from '../db/client';
+import { isMissingParent } from '../db/errors';
+import { ApiError } from '../http/errors';
+import { say } from '../messages';
+import { ConversationChangedError } from './lifecycle';
 import { conversations, messages, userProfiles } from '../db/schema';
 import {
 	getConversation,
@@ -114,10 +120,19 @@ export async function recordEmotion(
 
 /** Stores the user's message, before anything that can fail or be cancelled, so it is never silently lost. */
 export async function storeUserMessage(conversationId: string, content: string): Promise<Message> {
+	// The routes ask this before; the terminal comes straight here.
+	if (content.length > MAX_MESSAGE_LENGTH) {
+		throw new ApiError(400, 'MESSAGE_TOO_LONG', say.refusals.messageTooLong);
+	}
+	if (isDiskFull()) throw new ApiError(507, 'DISK_FULL', say.refusals.diskFull);
 	const [message] = await db
 		.insert(messages)
 		.values({ conversationId, role: 'user', content })
-		.returning();
+		.returning()
+		.catch((error: unknown) => {
+			// It was deleted, or replaced by a backup, since it was looked for.
+			throw isMissingParent(error) ? new ConversationChangedError() : error;
+		});
 	// It belongs at the top of the list, also when no reply follows.
 	await db
 		.update(conversations)

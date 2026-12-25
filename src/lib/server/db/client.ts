@@ -59,8 +59,11 @@ const ANSWERS_WITHIN_MS = 15_000;
 export const withinReach = <T>(question: Promise<T>): Promise<T> =>
 	databaseKind === 'postgres' ? orUnreachable(question, ANSWERS_WITHIN_MS) : question;
 
-/** Where the files are ours: whether the disk has so little left that writing more would harm them. */
-export const isDiskFull = (): boolean => handle.isDiskFull?.() ?? false;
+/** Where the files are ours: whether the disk has so little left that writing `more` bytes would harm them. */
+export const isDiskFull = (more = 0): boolean => handle.isDiskFull?.(more) ?? false;
+
+/** Where the files are ours: they grow with every change until this was done. */
+export const tidyUp = async (): Promise<void> => handle.tidyUp?.();
 
 /** Where the files are ours, nothing that was deleted stays in them. */
 export const forgetDeleted = async (): Promise<void> => handle.forgetDeleted?.();

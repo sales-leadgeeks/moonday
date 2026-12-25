@@ -146,13 +146,14 @@ export class AIRouter {
 		// deeper emotional reasoning). The configured default is a fallback policy,
 		// not a reason to silently replace every task route. Keep the routed provider
 		// in the list even when it has no key so provider mocks and local adapters can
-		// still exercise the route when no configured provider is available.
+		// still exercise the route when no configured provider is available. A local model that nobody set up is not
+		// what is missing.
 		return [
 			...new Set<AIProviderName>([
 				routeProvider,
 				preferred,
 				...available,
-				...PROVIDER_FALLBACK_ORDER
+				...PROVIDER_FALLBACK_ORDER.filter((provider) => provider !== LOCAL_PROVIDER)
 			])
 		];
 	}

@@ -296,6 +296,33 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 	);
 
 	it(
+		'uses the room again that earlier versions of a row took',
+		async () => {
+			const handle = await createDatabase(`pglite:${join(root, 'moonday_test_tidy')}`, { schema });
+			const rewrite = async (rounds: number) => {
+				for (let round = 0; round < rounds; round++) {
+					await handle.db.execute(sql`update entry set words = repeat(md5(random()::text), 120)`);
+				}
+				const [entry] = await handle.db
+					.select({ size: sql<number>`pg_total_relation_size('entry')::int` })
+					.from(sql`entry`);
+				return entry.size;
+			};
+			try {
+				await handle.db.execute(sql`create table entry as select repeat('a', 1900) as words`);
+				await handle.db.execute(sql`alter table entry alter column words set storage external`);
+				const grown = await rewrite(120);
+				await handle.tidyUp!();
+				// Without it, twice as much.
+				expect(await rewrite(120)).toBeLessThan(grown * 1.3);
+			} finally {
+				await handle.close();
+			}
+		},
+		OPEN_TIMEOUT
+	);
+
+	it(
 		'shares one instance per directory, migrates once, and releases the sibling lock on close',
 		async () => {
 			const dataDir = join(root, 'moonday_test');

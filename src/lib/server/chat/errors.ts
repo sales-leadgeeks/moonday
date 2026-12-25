@@ -72,6 +72,9 @@ export function classifyChatTurnError(error: unknown): ChatTurnError {
 			message: say.refusals.conversationChanged
 		};
 	}
+	// A refusal of our own (`http/errors.ts`, which builds on this file) is worded for whoever reads it.
+	if (error instanceof Error && error.name === 'ApiError' && e.code)
+		return { code: e.code, message };
 	const detail = safeErrorMessage(error);
 	if (isAIProviderError(error) && error.advice) {
 		return { code: 'LOCAL_MODEL_UNAVAILABLE', message: error.advice, detail };

@@ -77,6 +77,10 @@ export function classifyDatabaseError(error: unknown): DatabaseErrorKind | null 
 	return unreachable ? 'unreachable' : 'query';
 }
 
+/** What a new row belongs to is not there any more. */
+export const isMissingParent = (error: unknown): boolean =>
+	[...errorChain(error)].some(({ code }) => code === '23503');
+
 /** No such table, no such column. */
 const MISSING_IN_SCHEMA = new Set(['42P01', '42703']);
 

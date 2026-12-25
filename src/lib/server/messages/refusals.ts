@@ -97,8 +97,8 @@ export const refusals = messages({
 		id: 'Layanan AI menolak permintaan ini (saldo atau tagihan). Coba layanan lain.'
 	},
 	modelNotFound: {
-		en: 'The configured model or provider endpoint was not found. Check the model setting or override with --model.',
-		id: 'Model atau alamat layanan yang diatur tidak ditemukan. Periksa pengaturan model atau ganti dengan --model.'
+		en: 'The configured model or provider endpoint was not found. Check the model settings in your .env file.',
+		id: 'Model atau alamat layanan yang diatur tidak ditemukan. Periksa pengaturan model di berkas .env.'
 	},
 	providerRateLimit: {
 		en: 'AI provider rate limit reached. Please wait a moment before trying again.',
@@ -125,8 +125,8 @@ export const refusals = messages({
 		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi dengan yang lebih singkat, atau mulai percakapan baru.'
 	},
 	modelUnavailable: {
-		en: 'The configured model is unavailable. Check DEFAULT_AI_MODEL, or override with --model.',
-		id: 'Model yang diatur tidak tersedia. Periksa DEFAULT_AI_MODEL, atau ganti dengan --model.'
+		en: 'The configured model is unavailable. Check DEFAULT_AI_MODEL in your .env file.',
+		id: 'Model yang diatur tidak tersedia. Periksa DEFAULT_AI_MODEL di berkas .env.'
 	},
 	embeddingFailed: {
 		en: 'Failed to generate embedding for vector search. Please try again.',

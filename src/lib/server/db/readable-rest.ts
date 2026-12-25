@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { logInfo, logWarn } from '../logging';
-import { databaseKind, db, forgetDeleted, rewriteIsDue } from './client';
+import { databaseKind, db, forgetDeleted, rewriteIsDue, tidyUp } from './client';
 import type { MoondayDatabase } from './connect';
 import { isKeyVerified } from './key-check';
 import { encryptedColumns, reencryptColumn } from './reencrypt';
@@ -50,8 +50,10 @@ export async function encryptReadableRest(database: MoondayDatabase = db): Promi
  */
 export async function lookAfterReadableRest(): Promise<void> {
 	if (!isKeyVerified()) return;
-	if (databaseKind === 'pglite') await encryptReadableRest();
-	else if ((await columnsWithARest(db)).length > 0) {
+	if (databaseKind === 'pglite') {
+		await encryptReadableRest();
+		await tidyUp();
+	} else if ((await columnsWithARest(db)).length > 0) {
 		logWarn('database.readable_values_found', { operation: 'bun_run_db:encrypt' });
 	}
 }

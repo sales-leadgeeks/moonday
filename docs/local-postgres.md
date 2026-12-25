@@ -132,6 +132,11 @@ DATABASE_URL=postgres://moonday:moonday@localhost:5433/moonday_dev
 
 `db:migrate` runs drizzle-orm's migrator and reads `MIGRATION_DATABASE_URL` before `DATABASE_URL`, so keep it empty (as above) unless you mean to migrate that database. Re-run `db:migrate` against each database after pulling new migrations.
 
+When the database is on another machine, a connection can die without anybody noticing, for example in a tunnel or after a
+computer has slept. MOONDAY then answers after 15 seconds that the database cannot be reached. Closed and refused
+connections are replaced within two seconds; ones that only went silent are given up when the operating system does, which can take a
+quarter of an hour. Restarting MOONDAY helps at once.
+
 Safety rails:
 
 - Unit tests read nothing from `.env`. They run on a database in memory unless `DATABASE_URL` names one whose name matches `(^|_)test($|_)`, such as `moonday_test`; `CI=true` lifts that check, because CI runs against a fresh database named `moonday`.

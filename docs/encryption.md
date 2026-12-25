@@ -57,7 +57,7 @@ keeps old values until their place is needed: `VACUUM FULL`, by the owner of the
 2. In `.env`, move the current key to `ENCRYPTION_KEY_PREVIOUS` and put a new one in `ENCRYPTION_KEY`. To
    generate one: `openssl rand -base64 24`.
 3. Restart MOONDAY. New data uses the new key; old data stays readable.
-4. Run `bun run db:encrypt`.
+4. Run `bun run db:encrypt`. With the embedded database, stop MOONDAY for that: only one program can have it open.
 5. When `bun run db:encrypt -- --check` reports that everything is up to date, remove
    `ENCRYPTION_KEY_PREVIOUS` and restart.
 

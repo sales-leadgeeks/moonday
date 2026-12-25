@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -119,7 +120,7 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 	)
 );
 
-import { toHistoryRecord } from '../lib/server/chat/context';
+import { storeUserMessage, toHistoryRecord } from '../lib/server/chat/context';
 import { classifyChatTurnError } from '../lib/server/chat/errors';
 import { extractActionItems } from '$lib/server/conversations/action-items';
 import { runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
@@ -241,6 +242,14 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		const events = await collectEvents(runChatTurn({ message: 'both at once' }));
 		expect(events.at(-1)?.type).toBe('done');
 		expect(memoryState.retrieveCalls).toBe(1);
+	});
+
+	it('stores no message that is too long, or whose conversation is gone', async () => {
+		const [tooLong] = await collectEvents(runChatTurn({ message: 'a'.repeat(5_001) }));
+		expect(tooLong).toMatchObject({ type: 'error', error: { code: 'MESSAGE_TOO_LONG' } });
+		await expect(storeUserMessage(randomUUID(), 'Anybody there?')).rejects.toMatchObject({
+			code: 'CONVERSATION_CHANGED'
+		});
 	});
 
 	it('persists both messages and generates a title', async () => {

@@ -137,14 +137,22 @@ describe('backup file', () => {
 			[
 				'profile.communicationStyle',
 				(file) => Object.assign(file.profile, { communicationStyle: { tone: 'half \ud83c' } })
-			],
-			['memories.0.title', (file) => Object.assign(file.memories[0]!, { title: 'Te\0a' })]
+			]
 		];
 		for (const [place, damage] of damaged) {
 			const file = copy(VERSION_1) as unknown as Record<string, unknown[]>;
 			damage(file);
 			expect(() => readBackup(file), place).toThrow(new RegExp(place.replaceAll('.', '\\.')));
 		}
+	});
+
+	it('takes words with a character that nobody can see, which can be stored because words are encrypted', () => {
+		const file = copy(VERSION_1) as unknown as UserBackup;
+		Object.assign(file.memories[0], { title: 'Te\0a', content: 'Half \ud83c an emoji' });
+		file.conversations[0].messages[1].content = 'de\0nition';
+		const { conversations, memories } = readBackup(file);
+		expect(memories[0]).toMatchObject({ title: 'Tea', content: 'Half \ufffd an emoji' });
+		expect(conversations[0].messages[1].content).toBe('denition');
 	});
 
 	it('names the damaged place but never its content', () => {

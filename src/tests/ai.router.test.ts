@@ -177,6 +177,16 @@ describe('AI Router Routing Rules', () => {
 		expect(result).toEqual(mockResult);
 	});
 
+	it('says that a key is missing, and does not ask for a local model that nobody set up', async () => {
+		const router = new AIRouter(undefined, loadConfig({}));
+		const asked = vi.spyOn(router['providers'].ollama, 'generateChat');
+		const failure = await router
+			.generateChat('reflection_deep', { messages: [{ role: 'user', content: 'Hello' }] })
+			.catch((error: unknown) => error);
+		expect(failure).toMatchObject({ category: 'not_configured' });
+		expect(asked).not.toHaveBeenCalled();
+	});
+
 	it('retries a transient provider failure using the configured fallback order', async () => {
 		const router = createRouter();
 		vi.spyOn(router, 'isProviderAvailable').mockReturnValue(true);

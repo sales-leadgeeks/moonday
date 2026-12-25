@@ -43,7 +43,9 @@ export interface DatabaseHandle {
 	 */
 	forgetDeleted?(): Promise<void>;
 	/** Whether the disk has less left than the database needs to go on (see `NEEDED_ON_DISK`). */
-	isDiskFull?(): boolean;
+	isDiskFull?(more?: number): boolean;
+	/** Makes the room of what was changed or deleted usable again. */
+	tidyUp?(): Promise<void>;
 	/** Whether `forgetDeleted` was asked for and has not been finished, also by a process before this one. */
 	rewriteIsDue?(mark?: true): boolean;
 }
@@ -367,10 +369,11 @@ const NEEDED_ON_DISK = 64 * 1024 * 1024;
 
 function leftOnDisk(dataDir: string): number {
 	try {
-		const { bavail, bsize } = statfsSync(dataDir);
-		return bavail * bsize;
+		const { bavail, blocks, bsize } = statfsSync(dataDir);
+		// Not every file system says, and one without any blocks says nothing.
+		return blocks === 0 ? Infinity : bavail * bsize;
 	} catch {
-		// Not every file system says. Nobody is kept from writing for that.
+		// Nobody is kept from writing for that.
 		return Infinity;
 	}
 }
@@ -399,7 +402,12 @@ function rewriting(pg: PGliteInstance, dataDir: string) {
 		await rewritePgliteFiles(pg, dataDir);
 		rmSync(note, { force: true });
 	};
-	return { forgetDeleted, rewriteIsDue, isDiskFull: () => leftOnDisk(dataDir) < NEEDED_ON_DISK };
+	const isDiskFull = (more = 0) => leftOnDisk(dataDir) < NEEDED_ON_DISK + more;
+	// Every change leaves the row as it was before. A server clears that away by itself; here nobody else does.
+	const tidyUp = async () => {
+		if (!isDiskFull()) await pg.exec('VACUUM');
+	};
+	return { forgetDeleted, rewriteIsDue, isDiskFull, tidyUp };
 }
 
 async function rewritePgliteFiles(pg: PGliteInstance, dataDir: string): Promise<void> {

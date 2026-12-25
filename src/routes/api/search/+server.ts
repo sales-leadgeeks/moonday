@@ -10,6 +10,7 @@ export const POST = userRoute(
 	{
 		operation: 'search.everything',
 		rateLimit: 'search',
+		onlyReads: true,
 		body: z.object({
 			query: z.string().trim().min(MIN_QUERY_LENGTH).max(MAX_QUERY_LENGTH),
 			after: z.uuid().optional()

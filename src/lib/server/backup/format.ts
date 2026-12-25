@@ -24,7 +24,7 @@ export const BACKUP_VERSION = 3;
 /** In the form the database gives them back, or a comparison would take one ID for two. */
 const id = z.uuid().toLowerCase();
 const time = z.iso.datetime();
-/** What PostgreSQL cannot store: a character with the code zero, and half an emoji. */
+/** What PostgreSQL cannot store in a plain column: a character with the code zero, and half an emoji. */
 const isStorable = (value: string) => !value.includes('\0') && value.isWellFormed();
 function isStorableThroughout(value: unknown): boolean {
 	let isFine = true;
@@ -34,7 +34,14 @@ function isStorableThroughout(value: unknown): boolean {
 	});
 	return isFine;
 }
-const text = z.string().max(200_000).refine(isStorable, 'Unreadable characters');
+/**
+ * What people wrote. It is stored encrypted, so such a character can be in there, for example from another program. It means
+ * nothing and nobody sees it; for its sake no backup is refused.
+ */
+const text = z
+	.string()
+	.max(200_000)
+	.transform((value) => value.replaceAll('\0', '').toWellFormed());
 const optionalText = text.nullable();
 const score = z.number().int().min(-5).max(5);
 const level = z.number().int().min(1).max(5).nullable();

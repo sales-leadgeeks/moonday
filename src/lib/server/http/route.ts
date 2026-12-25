@@ -117,8 +117,10 @@ export function userRoute<Body = undefined, Query = undefined, Params = undefine
 		true,
 		async (context) => {
 			const { method } = context.event.request;
-			// Deleting makes room.
-			if (!options.onlyReads && method !== 'GET' && method !== 'DELETE' && isDiskFull()) {
+			// Deleting makes room. What comes in is written to the log, to the tables and to their indexes.
+			const size = Number(context.event.request.headers.get('content-length')) || 0;
+			const makesRoom = options.onlyReads || method === 'GET' || method === 'DELETE';
+			if (!makesRoom && isDiskFull(size * 3)) {
 				throw new ApiError(507, 'DISK_FULL', say.refusals.diskFull);
 			}
 			return { ...context, user: await currentUser(context.event) };
