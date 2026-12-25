@@ -85,7 +85,11 @@ function hasTlsSetting(parsed: URL | undefined): boolean {
 	if (!parsed) return false;
 	// The driver checks a certificate against a name. For an address it would accept any that is valid.
 	if (isIP(parsed.hostname.replace(/^\[|\]$/g, ''))) return false;
-	const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
+	// Said twice, the driver would take the last word.
+	const [sslMode, ...more] = parsed.searchParams
+		.getAll('sslmode')
+		.map((mode) => mode.toLowerCase());
+	if (more.length > 0) return false;
 	if (sslMode !== undefined) return ['verify-ca', 'verify-full'].includes(sslMode);
 	return ['true', '1'].includes(parsed.searchParams.get('ssl')?.toLowerCase() ?? '');
 }

@@ -20,9 +20,9 @@ let verified = false;
  * before the next thing that needs a user.
  */
 export async function assertKeyMatchesData(): Promise<void> {
-	let values: string[];
+	let samples: Awaited<ReturnType<typeof sampleStoredValues>>;
 	try {
-		values = await promiseWithTimeout(
+		samples = await promiseWithTimeout(
 			sampleStoredValues(),
 			CHECK_TIMEOUT_MS,
 			'Key check timed out.'
@@ -31,6 +31,7 @@ export async function assertKeyMatchesData(): Promise<void> {
 		logWarn('database.key_check_skipped', { operation: 'key_check' });
 		return;
 	}
+	const { values, unknown } = samples;
 
 	let opened = 0;
 	let unreadable = 0;
@@ -49,11 +50,18 @@ export async function assertKeyMatchesData(): Promise<void> {
 				'To change keys, keep the old one as ENCRYPTION_KEY_PREVIOUS and run `bun run db:encrypt`.'
 		);
 	}
-	verified = true;
+	// A table that cannot be read, for want of a right or a migration, says nothing about the key.
+	verified = unknown === 0;
+	if (!verified) {
+		logWarn('database.key_check_incomplete', { operation: 'key_check', count: unknown });
+	}
 	if (unreadable > 0) {
 		logWarn('database.unreadable_values', { operation: 'key_check', count: unreadable });
 	}
 }
+
+/** Whether the key is known to belong to the data. Until then nothing that is there may be encrypted with it. */
+export const isKeyVerified = (): boolean => verified;
 
 /** For everything that is about to read or write a user's data, in the server and the terminal client. */
 export async function ensureKeyMatchesData(): Promise<void> {
@@ -61,17 +69,19 @@ export async function ensureKeyMatchesData(): Promise<void> {
 }
 
 /** By ID, which is random, so the sample is spread out and does not depend on what was written last. */
-async function sampleStoredValues(): Promise<string[]> {
-	const samples: string[] = [];
-	// One after the other: when the database is not there, the first says so, and not twenty that all try again.
-	for (const { table, id, column } of encryptedColumns()) {
-		const rows = await db
-			.select({ raw: sql<string>`${column}` })
-			.from(table)
-			.where(isNotNull(column))
-			.orderBy(asc(id))
-			.limit(SAMPLES_PER_COLUMN);
-		samples.push(...rows.map(({ raw }) => raw));
-	}
-	return samples;
+async function sampleStoredValues(): Promise<{ values: string[]; unknown: number }> {
+	// When the database is not there, one question says so, and not twenty that all try again.
+	await db.execute(sql`select 1`);
+	const samples = await Promise.allSettled(
+		encryptedColumns().map(({ table, id, column }) =>
+			db
+				.select({ raw: sql<string>`${column}` })
+				.from(table)
+				.where(isNotNull(column))
+				.orderBy(asc(id))
+				.limit(SAMPLES_PER_COLUMN)
+		)
+	);
+	const read = samples.flatMap((sample) => (sample.status === 'fulfilled' ? [sample.value] : []));
+	return { values: read.flat().map(({ raw }) => raw), unknown: samples.length - read.length };
 }

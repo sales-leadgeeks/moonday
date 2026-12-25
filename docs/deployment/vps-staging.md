@@ -173,8 +173,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO moonday_runtime;
 ```
 
-Without that a release is not ready: `/api/health/ready` looks at every table, and the deployment puts back what ran
-before.
+Without that a release is not ready: `/api/health/ready` asks for the right to read and write every table, and the
+deployment puts back what ran before.
 
 Apply migrations before the new release becomes current. Migrations must be
 backward-compatible with the currently running release so a failed application
@@ -308,8 +308,9 @@ profile as readable text. This is the order for the first deployment after it:
    server outside UTC wrote in its own zone. Four tables are new, `accounts`,
    `sessions`, `journal_entries` and `dismissed_patterns`: if the runtime role
    does not own the schema, grant it the same rights on them as on the others, or it is not ready.
-4. The service encrypts what earlier releases left readable by itself after it starts. To
-   look at it, or to do it again; the service may keep running:
+4. Once the new release has proved itself, encrypt what earlier releases left
+   readable. After this the older release can no longer read the data, so do not
+   hurry. The service may keep running, and the command can be repeated:
 
    ```sh
    sudo systemd-run --pipe --wait -p User=moonday \

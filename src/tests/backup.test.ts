@@ -552,6 +552,11 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 
 		await restoreBackup(userId, backup, { mode: 'replace' });
 		expect((await preview('replace')).profile).toEqual([]);
+
+		// Also the name others see, when the file has none.
+		await db.update(users).set({ displayName: 'Mira' }).where(eq(users.id, userId));
+		backup.profile.name = '';
+		expect((await preview('replace')).profile).toContain('name');
 	});
 
 	it('changes nothing at all when it fails halfway', async () => {

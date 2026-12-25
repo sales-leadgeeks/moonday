@@ -5,7 +5,9 @@ import {
 	mkdirSync,
 	openSync,
 	readFileSync,
+	rmSync,
 	unlinkSync,
+	writeFileSync,
 	writeSync
 } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -37,6 +39,8 @@ export interface DatabaseHandle {
 	 * needed. Only where the files are ours: a PostgreSQL server looks after its own (`docs/encryption.md`).
 	 */
 	forgetDeleted?(): Promise<void>;
+	/** Whether `forgetDeleted` was asked for and has not been finished, also by a process before this one. */
+	rewriteIsDue?(mark?: true): boolean;
 }
 
 export interface CreateDatabaseOptions {
@@ -346,6 +350,21 @@ function keepToOwner(dataDir: string): void {
 	}
 }
 
+/** A note next to the directory says that it is due, until it is done. */
+function rewriting(pg: PGliteInstance, dataDir: string) {
+	const note = `${dataDir}.rewrite-due`;
+	const rewriteIsDue = (mark?: true) => {
+		if (mark) writeFileSync(note, '');
+		return existsSync(note);
+	};
+	const forgetDeleted = async () => {
+		rewriteIsDue(true);
+		await rewritePgliteFiles(pg);
+		rmSync(note, { force: true });
+	};
+	return { forgetDeleted, rewriteIsDue };
+}
+
 async function rewritePgliteFiles(pg: PGliteInstance): Promise<void> {
 	await pg.exec('VACUUM FULL');
 	// What was deleted is still in the log. A new one begins, and the checkpoint removes the old.
@@ -461,7 +480,7 @@ export async function createPgliteDatabase(
 		kind: 'pglite',
 		close: () => closePgliteInstance(record, dataDir, opened),
 		migrate,
-		...(dataDir === null ? {} : { forgetDeleted: () => rewritePgliteFiles(record.pg) })
+		...(dataDir === null ? {} : rewriting(record.pg, dataDir))
 	};
 }
 

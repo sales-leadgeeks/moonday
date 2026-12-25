@@ -318,7 +318,9 @@ describe.skipIf(!databaseAvailable)('startup key check', () => {
 			return [{ raw: rows.raw }];
 		};
 		const chain = { from: () => chain, where: () => chain, orderBy: () => chain, limit };
-		vi.doMock('../lib/server/db/client', () => ({ db: { select: () => chain } }));
+		vi.doMock('../lib/server/db/client', () => ({
+			db: { select: () => chain, execute: limit }
+		}));
 		const encryption = await import('../lib/server/db/encryption');
 		const { ensureKeyMatchesData } = await import('../lib/server/db/key-check');
 		encryption.setTestKeyOverride(OLD_KEY);
@@ -335,7 +337,7 @@ describe.skipIf(!databaseAvailable)('startup key check', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		vi.doMock('../lib/server/db/client', () => ({
 			db: {
-				select: () => {
+				execute: async () => {
 					throw new Error('connect ECONNREFUSED');
 				}
 			}

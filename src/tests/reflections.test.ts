@@ -3,6 +3,12 @@ import { eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 
 const model = vi.hoisted(() => ({ answer: '{}', prompt: '' }));
+/** A small one, so that a long day needs few words. */
+const BUDGET = 500;
+vi.mock('../lib/server/conversations/window', async (original) => ({
+	...(await original<typeof import('../lib/server/conversations/window')>()),
+	historyBudget: () => BUDGET
+}));
 vi.mock('$lib/server/ai/router', () => ({
 	aiRouter: {
 		generateChat: async (_task: string, { messages }: { messages: Array<{ content: string }> }) => {
@@ -12,7 +18,6 @@ vi.mock('$lib/server/ai/router', () => ({
 	}
 }));
 
-import { getConfig } from '../lib/server/config';
 import { estimateTokens } from '../lib/server/conversations/window';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { reviewWeeklyReflection, saveWeeklyReflection } from '../lib/server/db/queries/reflections';
@@ -60,11 +65,11 @@ describe.skipIf(!databaseAvailable)('looking back', () => {
 	});
 
 	it('sends no more of a long day than a model can read, and says so', async () => {
-		await say(120, (index) => `Message ${index}. ${'And so on, and so on. '.repeat(30)}`);
+		await say(30, (index) => `Message ${index}. ${'And so on, and so on. '.repeat(5)}`);
 		model.answer = '{"moodSummary": "A long day."}';
 		await reflectOnDay(userId, DAY, 'UTC');
-		expect(estimateTokens(model.prompt)).toBeLessThan(getConfig().chat.historyTokens * 1.2);
-		expect(model.prompt).toContain('Message 119.');
+		expect(estimateTokens(model.prompt)).toBeLessThan(BUDGET * 1.2);
+		expect(model.prompt).toContain('Message 29.');
 		expect(model.prompt).not.toContain('Message 0.');
 		expect(model.prompt).toMatch(/\(\d+ earlier ones left out\)/);
 	});

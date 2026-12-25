@@ -77,7 +77,10 @@ validate_archive_members() {
 		esac
 	done < <(tar -tzf "$1")
 	# A release has only files and directories. Links could point anywhere, and are followed later with more rights.
-	if tar -tvzf "$1" | grep -qv '^[-d]'; then die 'release archive contains a link or a special file'; fi
+	# Read to the end: with `grep -q`, tar would be cut off, fail, and with it the whole question.
+	local others
+	others="$(tar -tvzf "$1" | grep -v '^[-d]' || true)"
+	[[ -z "$others" ]] || die 'release archive contains a link or a special file'
 }
 
 # The rollback goes back only to a release that has answered. One that failed stays behind as a directory, too.

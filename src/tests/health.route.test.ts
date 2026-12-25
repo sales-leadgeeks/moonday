@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDatabaseReadiness } from '../lib/server/health/readiness';
 
-/** Stands in for `db.select().from(table).limit(0)`. */
-const read = vi.hoisted(() => vi.fn());
+/** What the database says to the one question about every table. */
+const ask = vi.hoisted(() => vi.fn());
 
 vi.mock('$env/dynamic/private', () => ({
 	env: {
@@ -12,7 +12,12 @@ vi.mock('$env/dynamic/private', () => ({
 }));
 
 vi.mock('$lib/server/db', () => ({
-	db: { select: () => ({ from: () => ({ limit: read }) }) }
+	db: {
+		// With fields it is the question itself; without, a part of it.
+		select: (fields?: unknown) => ({
+			from: () => (fields ? ask() : { limit: () => ({ getSQL: () => 'select 1' }) })
+		})
+	}
 }));
 
 import { GET as liveGET } from '../routes/api/health/live/+server';
@@ -20,7 +25,7 @@ import { GET as readyGET } from '../routes/api/health/ready/+server';
 
 describe('health endpoints', () => {
 	beforeEach(() => {
-		read.mockReset();
+		ask.mockReset();
 	});
 
 	it('returns liveness without touching the database', async () => {
@@ -33,24 +38,22 @@ describe('health endpoints', () => {
 			release: 'test-release-sha'
 		});
 		expect(response.headers.get('cache-control')).toBe('no-store');
-		expect(read).not.toHaveBeenCalled();
+		expect(ask).not.toHaveBeenCalled();
 	});
 
 	it('returns ready after a successful database probe', async () => {
-		read.mockResolvedValue([]);
+		ask.mockResolvedValue([{ ready: true }]);
 
 		const response = await readyGET({} as never);
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ status: 'ready', release: 'test-release-sha' });
 		expect(response.headers.get('cache-control')).toBe('no-store');
-		// Every table, and no row of any.
-		expect(read.mock.calls.length).toBeGreaterThan(10);
-		expect(read.mock.calls.every(([rows]) => rows === 0)).toBe(true);
+		expect(ask).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns a generic 503 when the database probe fails', async () => {
-		read.mockRejectedValueOnce(
+		ask.mockRejectedValueOnce(
 			new Error('DATABASE_URL=postgresql://secret:password@example.test/moonday')
 		);
 
@@ -62,6 +65,11 @@ describe('health endpoints', () => {
 		expect(response.headers.get('cache-control')).toBe('no-store');
 		expect(body).not.toContain('secret');
 		expect(body).not.toContain('password');
+	});
+
+	it('is not ready for a role that may read but not write', async () => {
+		ask.mockResolvedValue([{ ready: false }]);
+		expect((await readyGET({} as never)).status).toBe(503);
 	});
 
 	it('returns false when a probe exceeds the configured bound', async () => {

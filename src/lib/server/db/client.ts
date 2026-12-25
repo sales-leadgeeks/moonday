@@ -44,6 +44,8 @@ export const databaseKind: DatabaseKind = handle.kind;
 
 /** Where the files are ours, nothing that was deleted stays in them. */
 export const forgetDeleted = async (): Promise<void> => handle.forgetDeleted?.();
+/** Whether that still has to be done, also after a restart; with `true`, from now on. */
+export const rewriteIsDue = (mark?: true): boolean => handle.rewriteIsDue?.(mark) ?? false;
 
 /** Closes the database once the work that still uses it has ended. */
 export async function closeDatabase(options?: { timeout?: number }): Promise<void> {

@@ -75,7 +75,9 @@ export async function reencryptColumn(
 			.limit(batchSize)) as Array<{ id: string; raw: string }>;
 		if (rows.length === 0) return report;
 
-		for (const row of rows) {
+		for (const [index, row] of rows.entries()) {
+			// The embedded database works in this process, where somebody may be waiting for a page.
+			if (index % 10 === 9) await new Promise((resolve) => setImmediate(resolve));
 			let value: ReturnType<typeof inspect>;
 			try {
 				value = inspect(row.raw);

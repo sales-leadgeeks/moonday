@@ -35,8 +35,10 @@ is already there. That prevents two keys from being mixed in one database by acc
 
 ## Encrypting data from earlier releases
 
-Releases before 2026-12-24 encrypted only messages and memory content. MOONDAY encrypts the rest by itself, in the
-background after it starts, and goes on at the next start if it was interrupted. To do it by hand, or to look:
+Releases before 2026-12-24 encrypted only messages and memory content. With the embedded database MOONDAY encrypts the
+rest by itself, in the background after it starts, and goes on at the next start if it was interrupted. It does so only
+once it is sure that the key belongs to the data. A PostgreSQL server is changed only by commands, so that a new release
+can be taken back first; the log says when there is something to do. To do it by hand, or to look:
 
 ```sh
 bun run db:encrypt -- --check   # counts what is not up to date; changes nothing

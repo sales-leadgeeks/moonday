@@ -232,7 +232,11 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 
 			await handle.db.delete(aiProviderLogs).where(sql`model = 'lighthousekeeper'`);
 			expect(filesWith('lighthousekeeper')).not.toEqual([]);
+			// A process that is stopped now leaves a note for the next one.
+			expect(handle.rewriteIsDue!()).toBe(false);
+			expect(handle.rewriteIsDue!(true)).toBe(true);
 			await handle.forgetDeleted!();
+			expect(handle.rewriteIsDue!()).toBe(false);
 			expect(filesWith('lighthousekeeper')).toEqual([]);
 			expect(filesWith('somebody-else')).not.toEqual([]);
 			await handle.close();

@@ -120,6 +120,8 @@ describe('staging deployment configuration validation', () => {
 		'db.example.test/moonday?sslmode=require',
 		'db.example.test/moonday?ssl=true&sslmode=prefer',
 		'db.example.test/moonday',
+		// The driver takes the last one.
+		'db.example.test/moonday?sslmode=verify-full&sslmode=require',
 		// The driver has no name to compare the certificate with.
 		'203.0.113.7/moonday?sslmode=verify-full',
 		'[2001:db8::7]/moonday?sslmode=verify-full'

@@ -390,8 +390,10 @@ class Restore {
 				.insert(userProfiles)
 				.values({ id: this.userId, ...profile })
 				.onConflictDoUpdate({ target: userProfiles.id, set: profile });
-			await this.nameUser(profile.name || DEFAULT_DISPLAY_NAME);
-			return whatChanges(current, profile);
+			const isRenamed = await this.nameUser(profile.name || DEFAULT_DISPLAY_NAME);
+			const changes = whatChanges(current, profile);
+			if (isRenamed && !changes.profile.includes('name')) changes.profile.unshift('name');
+			return changes;
 		}
 		// Only the empty fields. Writing back the others would replace a text that cannot be read right now
 		// with the placeholder that stands in for it.
@@ -407,11 +409,17 @@ class Restore {
 		return whatChanges(current, { ...current, ...missing });
 	}
 
-	private async nameUser(displayName: string): Promise<void> {
+	/** The name others see where people sign in. Tells whether it was another one. */
+	private async nameUser(displayName: string): Promise<boolean> {
+		const [before] = await this.tx
+			.select({ displayName: users.displayName })
+			.from(users)
+			.where(eq(users.id, this.userId));
 		await this.tx
 			.update(users)
 			.set({ displayName, updatedAt: new Date() })
 			.where(eq(users.id, this.userId));
+		return before?.displayName !== displayName;
 	}
 }
 
