@@ -1,17 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { defineConfig, devices } from '@playwright/test';
-import { e2eDatabaseUrl } from './e2e/helpers/database';
+import { e2eDatabaseUrl, OWN_DATABASE_URL } from './e2e/helpers/database';
 import { LOCAL_ONLY_BASE_URL, OLLAMA_PORT } from './e2e/helpers/local-only-server';
 import { OWNER_PASSWORD, SIGN_IN_BASE_URL } from './e2e/helpers/sign-in-server';
 
 // Not the port of `bun run dev`: the tests start a server of their own, and must never meet a running one.
 const playwrightPort = process.env.PLAYWRIGHT_PORT || '5181';
 const playwrightBaseUrl = `http://127.0.0.1:${playwrightPort}`;
+/** Two browsers on one database would find each other's memories and settings. */
+const mobilePort = String(Number(playwrightPort) + 60);
+const mobileBaseUrl = `http://127.0.0.1:${mobilePort}`;
+const mobileDatabase = `.pglite/e2e-mobile-${mobilePort}`;
 
 const signInDatabase = `.pglite/e2e-sign-in-${new URL(SIGN_IN_BASE_URL).port}`;
 
 const localOnlyDatabase = `.pglite/e2e-local-only-${new URL(LOCAL_ONLY_BASE_URL).port}`;
+
+/** Ours to empty, unless another one was named. */
+const ownDatabase =
+	e2eDatabaseUrl() === OWN_DATABASE_URL ? OWN_DATABASE_URL.replace('pglite:./', '') : null;
 
 const DELETES_DATA = /privacy\.spec\.ts$/;
 
@@ -20,6 +28,8 @@ const UNSET = Object.fromEntries(
 	Object.keys(parseEnv(readFileSync('.env.example', 'utf8')))
 		.filter((name) => !['ENCRYPTION_KEY', 'HOST'].includes(name))
 		.map((name) => [name, ''])
+		// No test fetches the model that finds memories by meaning: it is large, and somebody else's machine.
+		.concat([['ENABLE_VECTOR_SEARCH', 'false']])
 );
 
 /**
@@ -63,20 +73,22 @@ export default defineConfig({
 		{
 			name: 'mobile-chrome',
 			testIgnore: DELETES_DATA,
-			use: { ...devices['Pixel 5'] }
+			use: { ...devices['Pixel 5'], baseURL: mobileBaseUrl }
 		},
 		{
-			// All specs share one server, so the ones that delete everything wait for the others.
+			// They share the server of the first project, so they wait until it is done.
 			name: 'deletion',
 			testMatch: DELETES_DATA,
-			dependencies: ['chromium', 'mobile-chrome'],
+			dependencies: ['chromium'],
 			use: { ...devices['Desktop Chrome'] }
 		}
 	],
 	webServer: [
 		{
 			// The built server, so specs exercise what is shipped. `bun run test:e2e` builds it first.
-			command: 'bun run start',
+			command: ownDatabase
+				? `rm -rf ${ownDatabase} ${ownDatabase}.lock && bun run start`
+				: 'bun run start',
 			url: playwrightBaseUrl,
 			reuseExistingServer: false,
 			env: {
@@ -84,6 +96,18 @@ export default defineConfig({
 				DATABASE_URL: e2eDatabaseUrl(),
 				PORT: playwrightPort,
 				// Scripted replies: specs that reach the real chat path need no key and no network.
+				MOONDAY_FAKE_AI: '1'
+			},
+			timeout: 120000
+		},
+		{
+			command: `rm -rf ${mobileDatabase} ${mobileDatabase}.lock && bun run start`,
+			url: mobileBaseUrl,
+			reuseExistingServer: false,
+			env: {
+				...UNSET,
+				DATABASE_URL: `pglite:./${mobileDatabase}`,
+				PORT: mobilePort,
 				MOONDAY_FAKE_AI: '1'
 			},
 			timeout: 120000

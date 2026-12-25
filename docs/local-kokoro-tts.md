@@ -65,7 +65,7 @@ This installs Kokoro's GPU ONNX runtime extra, exposes the GPU, and selects `CUD
 
 ## MOONDAY configuration
 
-The environment template includes these values for the later application integration:
+The environment template includes these values:
 
 ```env
 KOKORO_TTS_URL="http://127.0.0.1:8880"

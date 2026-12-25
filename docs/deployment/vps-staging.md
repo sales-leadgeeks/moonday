@@ -248,7 +248,7 @@ rm -- "$key_file"
 Paste the value into the protected VPS environment through the provider's
 secret mechanism or a root-only editor. Do not put it in GitHub Actions,
 issues, logs, shell history, screenshots, or the repository. Losing it makes
-everything personal in the database unrecoverable, even from a backup.
+everything written in words unrecoverable, even from a backup.
 
 The GitHub environment may contain only deployment metadata and access
 material: the Tailscale workload identity, deploy SSH private key, pinned
@@ -301,14 +301,18 @@ profile as readable text. This is the order for the first deployment after it:
 
 1. Take a database backup and keep its reference. The older release cannot read
    what the newer one writes, so going back means restoring this backup.
-2. Check that `ENCRYPTION_KEY` in the environment file is the one in use. The
+2. Install the unit, the wrapper, the rollback script and the sudo policy of the
+   new release on the host, as in the section on the host above. The old wrapper
+   does not know what to check. When the certificate of the database comes from a
+   private authority, set `NODE_EXTRA_CA_CERTS` in both environment files.
+3. Check that `ENCRYPTION_KEY` in the environment file is the one in use. The
    service no longer starts without a key, or with one that opens nothing.
-3. Deploy. The deployment runs the migrations (`0011` to the newest) before it
+4. Deploy. The deployment runs the migrations (`0011` to the newest) before it
    switches the release. Existing rows are kept; `0013` moves times that a
    server outside UTC wrote in its own zone. Four tables are new, `accounts`,
    `sessions`, `journal_entries` and `dismissed_patterns`: if the runtime role
    does not own the schema, grant it the same rights on them as on the others, or it is not ready.
-4. Once the new release has proved itself, encrypt what earlier releases left
+5. Once the new release has proved itself, encrypt what earlier releases left
    readable. After this the older release can no longer read the data, so do not
    hurry. The service may keep running, and the command can be repeated:
 
@@ -319,7 +323,7 @@ profile as readable text. This is the order for the first deployment after it:
      /usr/local/bin/bun run db:encrypt
    ```
 
-5. Run the same command with `db:encrypt -- --check`. It should report that
+6. Run the same command with `db:encrypt -- --check`. It should report that
    everything is up to date. Then run `VACUUM FULL` as the migration role, or the
    readable text stays in the files of the server for a while.
 

@@ -46,7 +46,9 @@ function pageFor(svg: string, { size, artwork }: IconSpec): string {
 
 async function main() {
 	const svg = await readFile(source, 'utf8');
-	const browser = await chromium.launch();
+	const browser = await chromium.launch({
+		executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined
+	});
 	try {
 		for (const icon of ICONS) {
 			const page = await browser.newPage({

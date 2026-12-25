@@ -13,7 +13,7 @@ MOONDAY does not passively watch the user’s feeds, optimize engagement, or inf
 ## Core user flow
 
 1. The user chooses **Bring something you saw** in chat.
-2. They paste text, a link, or upload/share a screenshot in a future iteration.
+2. They paste text, a link, or add up to two screenshots.
 3. They choose a response mode, or leave it on **Read the room**.
 4. MOONDAY responds in the user’s selected language and personality style.
 5. The user can steer the response: shorter, more practical, go deeper, speak, or save a reflection.

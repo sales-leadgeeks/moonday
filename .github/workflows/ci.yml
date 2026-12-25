@@ -54,6 +54,8 @@ jobs:
       fail-fast: false
       matrix:
         project: [chromium, mobile-chrome]
+        # In halves, so that no job comes near its limit.
+        shard: [1, 2]
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -78,7 +80,7 @@ jobs:
       - run: bun run db:migrate:runtime
       - run: bun run build
       - run: bun run test:e2e:install
-      - run: bunx playwright test --project=${{ matrix.project }}
+      - run: bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
       # The specs that delete everything need the server to themselves.
       - run: bunx playwright test --project=deletion --no-deps
-        if: matrix.project == 'chromium'
+        if: matrix.project == 'chromium' && matrix.shard == 1

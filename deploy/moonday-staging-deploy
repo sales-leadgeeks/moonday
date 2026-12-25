@@ -181,7 +181,8 @@ if [[ -e "$release_root" ]]; then
 		die 'release SHA already exists; use a new immutable release'
 	rm -rf -- "$release_root"
 fi
-rm -rf -- "$temporary_root"
+# Also what a deployment of another release left behind when it failed; the workflow runs one at a time.
+find "$RELEASE_ROOT" -mindepth 1 -maxdepth 1 -type d -name '.incoming-*' -exec rm -rf -- {} +
 install -d -o moonday -g moonday -m 0750 "$temporary_root"
 # Keep archive extraction unprivileged. The wrapper still validates the
 # checksum and member names as root, but an uploaded archive must never be
@@ -217,10 +218,12 @@ fi
 chown -R moonday:moonday "$temporary_root"
 install -d -o moonday -g moonday -m 0750 /var/lib/moonday /var/cache/moonday/bun /var/cache/moonday/transformers
 
+# Copied, not hard-linked: the release is given to root below, and with links the cache would be too. The next
+# deployment could then not use it any more.
 (
 	cd "$temporary_root"
 	runuser -u moonday -- env HOME=/var/lib/moonday BUN_INSTALL_CACHE_DIR=/var/cache/moonday/bun \
-		"$BUN" install --frozen-lockfile --production --ignore-scripts
+		"$BUN" install --frozen-lockfile --production --ignore-scripts --backend=copyfile
 )
 
 # Both validators read only safe issue codes. The migration environment is
