@@ -52,7 +52,7 @@ bun run db:generate         # generate a migration from schema changes
 bun run db:push             # push schema directly (dev); Postgres only, not PGlite
 bun run db:studio           # Drizzle Studio; Postgres only, not PGlite
 bun run db:seed             # src/lib/server/db/seed.ts
-bun run db:reset            # TRUNCATE ... CASCADE on all tables — does not drop the database
+bun run db:reset -- --yes   # TRUNCATE ... CASCADE on all tables — does not drop the database
 bun run db:encrypt          # encrypts everything under the current ENCRYPTION_KEY; `-- --check` only reports
 bun run db:report           # response feedback and per-provider usage; read-only on Postgres, but on PGlite it opens (and migrates) the data directory
 bun run db:report -- --days=90   # defaults to the last 30 days
@@ -227,10 +227,10 @@ including `src/**/*.{test,spec}.{js,ts}` and excluding `*.svelte.{test,spec}.*`.
   `DATABASE_URL=postgres://…/moonday_test bun run test`.
 
 Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs that erase shared data, with snapshots in
-`e2e/visual.spec.ts-snapshots/`. Two things to know:
+`e2e/visual.spec.ts-snapshots/`. What to know:
 
-- `PLAYWRIGHT_PORT` defaults to **5180**, the same port as `bun run dev`, and `reuseExistingServer` is
-  on outside CI — so an already-running dev server will be used instead of the built one.
+- The tests start servers of their own from port **5181** and never use a running one. They write to `.pglite/e2e`, or to a
+  `DATABASE_URL` whose name contains `test` or `e2e` (`e2e/helpers/database.ts`), never to the one in `.env`.
 - `MOONDAY_FAKE_AI=1` puts scripted replies behind every provider. `e2e/live-chat.spec.ts` uses it to
   drive the real API and database; `[[fake:…]]` directives in a message ask for failures.
 - `PLAYWRIGHT_CHROMIUM_PATH` points at a preinstalled browser when the pinned one cannot be downloaded.

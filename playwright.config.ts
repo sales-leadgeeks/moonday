@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { e2eDatabaseUrl } from './e2e/helpers/database';
 import { LOCAL_ONLY_BASE_URL, OLLAMA_PORT } from './e2e/helpers/local-only-server';
 import { OWNER_PASSWORD, SIGN_IN_BASE_URL } from './e2e/helpers/sign-in-server';
 
-const playwrightPort = process.env.PLAYWRIGHT_PORT || '5180';
+// Not the port of `bun run dev`: the tests start a server of their own, and must never meet a running one.
+const playwrightPort = process.env.PLAYWRIGHT_PORT || '5181';
 const playwrightBaseUrl = `http://127.0.0.1:${playwrightPort}`;
 
 const signInDatabase = `.pglite/e2e-sign-in-${new URL(SIGN_IN_BASE_URL).port}`;
@@ -67,12 +69,9 @@ export default defineConfig({
 			// The built server, so specs exercise what is shipped. `bun run test:e2e` builds it first.
 			command: 'bun run start',
 			url: playwrightBaseUrl,
-			// Local runs default to their own PGlite directory so e2e never touches .pglite/dev;
-			// CI passes its Postgres URL through the environment. With reuseExistingServer, a dev
-			// server already running on the port is reused with whatever database it opened.
-			reuseExistingServer: !process.env.CI,
+			reuseExistingServer: false,
 			env: {
-				DATABASE_URL: process.env.DATABASE_URL ?? 'pglite:./.pglite/e2e',
+				DATABASE_URL: e2eDatabaseUrl(),
 				PORT: playwrightPort,
 				// Scripted replies: specs that reach the real chat path need no key and no network.
 				MOONDAY_FAKE_AI: '1'

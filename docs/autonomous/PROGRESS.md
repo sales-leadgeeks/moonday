@@ -397,22 +397,22 @@ first and resumes at **Next**.
     mengingat ini"; [x] "chat with MOONDAY" as a focus; [x] check-in notes in the web app show a card already (Home).
   - Security (major): [ ] unescaped HTML when `marked` throws; [ ] deleted data stays in PGlite's files; [ ] Docker
     databases listen on every interface; [ ] PGlite files writable by other users of the machine; (minor) [ ] staging
-    accepts `sslmode=require`; [ ] terminal sets passwords without having them changed; [ ] SearXNG asked although not
+    accepts `sslmode=require`; [ ] terminal sets passwords without having them changed; [x] SearXNG asked although not
     set up; [ ] quoted "> URL:" counts as the user's; [ ] control characters reach the terminal; [ ] cookies outlive
     "delete everything"; [ ] no `handleError` hook.
-  - Operations and documents (critical): [ ] without Node, `test:e2e` takes `DATABASE_URL` from `.env` and deletes the
+  - Operations and documents (critical): [x] without Node, `test:e2e` takes `DATABASE_URL` from `.env` and deletes the
     diary; a running dev server is reused with its database; (major) [ ] README's Ollama and Claude setup keeps the
     Groq model name; [ ] terminal client cannot start on staging (`$lib` needs `.svelte-kit/tsconfig.json`);
     [ ] rollback can pick a failed release; [ ] runbook names two new tables of four; [ ] a repeated `cp -R` backup
     goes stale; [ ] `bun link` works only inside the repository; [ ] `doctor` ignores the fallback; [ ] `search:up`
     needs a missing `settings.yml`; [ ] runbook expects no log for failed turns; [ ] `ENABLE_VOICE_FEATURES`,
     `APP_NAME` do nothing, `ENABLE_VECTOR_SEARCH=false` turns off all recall; [ ] key snippet deletes the key;
-    [ ] `db:reset` wipes the everyday database without asking; (minor) [ ] stale statements in CLAUDE.md,
+    [x] `db:reset` wipes the everyday database without asking; (minor) [ ] stale statements in CLAUDE.md,
     ARCHITECTURE.md, ADR 0002/0005/README, installable-app, kokoro, runbook, performance.md, this file; [ ] variables
     missing in `.env.example`; [ ] `context/budget.ts` disagrees with the chat window.
-  - Server (critical): [ ] a provider stream that ends early or with an error event is stored as a finished reply, and a
+  - Server (critical): [x] a provider stream that ends early or with an error event is stored as a finished reply, and a
     reroll then deletes the good one; [ ] two devices with the same journal entry overwrite each other; (major)
-    [x] a decimal mood score stops the reply; [ ] AI requests have no deadline; [ ] a conversation forgets a character
+    [x] a decimal mood score stops the reply; [x] AI requests have no deadline; [ ] a conversation forgets a character
     that was changed, the terminal always speaks as Friendly; [ ] a title given during the first reply is replaced;
     (minor) [ ] rerolling with interleaved replies removes another one; [ ] an edit during a reply leaves two answers;
     [ ] a journal entry is created twice when the answer gets lost; [ ] long entries in other scripts exceed the body

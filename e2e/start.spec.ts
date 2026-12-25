@@ -8,7 +8,7 @@ test('starts with nothing but the settings of .env.example and a key', async ({
 	request
 }, info) => {
 	test.skip(info.project.name !== 'chromium', 'the same server for every browser');
-	const port = String(Number(process.env.PLAYWRIGHT_PORT || 5180) + 40);
+	const port = String(Number(process.env.PLAYWRIGHT_PORT || 5181) + 40);
 	const server = spawn('bun', ['server.mjs'], {
 		env: {
 			PATH: process.env.PATH,

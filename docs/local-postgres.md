@@ -24,7 +24,7 @@ To wipe the local database, stop anything using it and delete the data directory
 rm -rf .pglite/dev .pglite/dev.lock
 ```
 
-The Playwright end-to-end tests use `.pglite/e2e` unless `DATABASE_URL` is set. Playwright reuses a dev server that is already running on the same port, and that server keeps whatever database it opened.
+The Playwright end-to-end tests use `.pglite/e2e` and empty it. They take another database only when its name contains `test` or `e2e`, whatever `.env` says, and always start a server of their own, on port 5181.
 
 ### One process per data directory
 
@@ -137,5 +137,5 @@ DATABASE_URL=postgres://moonday:moonday@localhost:5433/moonday_dev
 Safety rails:
 
 - Unit tests read nothing from `.env`. They run on a database in memory unless `DATABASE_URL` names one whose name matches `(^|_)test($|_)`, such as `moonday_test`; `CI=true` lifts that check, because CI runs against a fresh database named `moonday`.
-- `db:seed` and `db:reset` refuse database names that do not match `(^|_)(test|dev)($|_)`, in CI as well.
+- `db:seed` and `db:reset` refuse database names that do not match `(^|_)(test|dev)($|_)`, in CI as well. `db:reset` also asks for `-- --yes` unless the name says that it is for tests, because `dev` is what everybody has who follows the README.
 - Set `MOONDAY_ALLOW_NON_TEST_DB=1` to override either check deliberately.

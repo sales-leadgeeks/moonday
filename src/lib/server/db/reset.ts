@@ -3,7 +3,12 @@ import { sql } from 'drizzle-orm';
 import { seed } from './seed';
 import { safeErrorMessage } from '../security/redaction';
 import { createDatabase } from './connect';
-import { assertSafeDatabase, DEV_OR_TEST_DB_NAME } from './db-guard';
+import {
+	assertSafeDatabase,
+	databaseNameFromUrl,
+	DEV_OR_TEST_DB_NAME,
+	isTestDatabase
+} from './db-guard';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -17,6 +22,13 @@ async function reset() {
 		exemptInCi: false,
 		purpose: 'db:reset'
 	});
+	// `dev` is also the database that somebody has who follows the README, with their diary in it.
+	if (!isTestDatabase(connectionString) && !process.argv.includes('--yes')) {
+		throw new Error(
+			`This deletes every conversation, memory and journal entry in "${databaseNameFromUrl(connectionString!)}". ` +
+				'To go on, run `bun run db:reset -- --yes`.'
+		);
+	}
 	console.log('Resetting database...');
 	// One handle for truncate and seed: closing any handle on a file-backed PGlite directory
 	// closes the single instance this process shares for it, so close exactly once.
