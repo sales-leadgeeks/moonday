@@ -3,6 +3,8 @@ import { SvelteDate } from 'svelte/reactivity';
 import { MOOD_SCORES } from '$lib/emotion/moods';
 import { emotionHex, isEmotionLabel, type EmotionLabel } from '$lib/emotion/palette';
 import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
+import { dayIn, localTimeZone } from '$lib/time/day';
+import { today } from '$lib/time/today.svelte';
 import { uiStore } from './ui.svelte';
 
 export interface MoodLog {
@@ -31,6 +33,8 @@ const LEGACY_CACHE_KEY = 'moonday_mood_logs';
 
 const NOT_GIVEN = { energyLevel: null, stressLevel: null, note: '' };
 
+const isOn = (day: string, moment: string) => dayIn(localTimeZone(), new Date(moment)) === day;
+
 /** Check-ins as the server has them. Nothing is cached in the browser. */
 export class MoodStore {
 	logs = $state<MoodLog[]>([]);
@@ -38,11 +42,9 @@ export class MoodStore {
 	ready = $state(false);
 	private loading: Promise<boolean> | null = null;
 
-	checkedInToday = $derived.by(() => {
-		if (this.logs.length === 0) return false;
-		const todayStr = new SvelteDate().toDateString();
-		return this.logs.some((log) => new SvelteDate(log.createdAt).toDateString() === todayStr);
-	});
+	/** The latest one of today. */
+	todayLog = $derived(this.logs.find(({ createdAt }) => isOn(today.day, createdAt)) ?? null);
+	checkedInToday = $derived(this.todayLog !== null);
 
 	/** Energy, stress and the note are only what somebody gave; `null` is not a value in the middle. */
 	currentCheckIn = $state<

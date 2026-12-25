@@ -4,6 +4,8 @@ import { ChatStore, type ChatMessage } from '$lib/stores/chat.svelte';
 import { uiStore } from '$lib/stores/ui.svelte';
 import type { ImageAttachment, UrlContext } from '$lib/types/multimodal';
 import { installFakeRaf, mockFetchStreaming, type StartEmotion } from './helpers/chat-stream';
+// The store loads it when it is first needed, which could be after the last test here.
+import '$lib/safety/crisis';
 
 const SHORT_TOKENS = ['I ', 'hear ', 'you', '.'];
 const SHORT_REPLY = SHORT_TOKENS.join('');

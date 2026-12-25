@@ -49,7 +49,8 @@
 	bind:open
 	class="settings-section {surfaceClasses[surface as Surface]} rounded-3xl p-5 shadow-xl md:p-6"
 >
-	<summary class="flex cursor-pointer items-center justify-between gap-3">
+	<!-- The whole head of the card can be pressed. -->
+	<summary class="-m-5 flex cursor-pointer items-center justify-between gap-3 p-5 md:-m-6 md:p-6">
 		{#if summary}
 			{@render summary()}
 		{:else}

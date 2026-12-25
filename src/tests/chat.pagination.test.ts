@@ -37,9 +37,13 @@ describe('chat history pagination', () => {
 		]);
 		expect(store.hasOlderMessages['conversation-1']).toBe(false);
 		expect(fetchSpy).toHaveBeenCalledWith(
-			expect.stringContaining('before=2026-07-29T10%3A00%3A00.000Z')
+			expect.stringContaining('before=2026-07-29T10%3A00%3A00.000Z'),
+			expect.anything()
 		);
-		expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('beforeId=existing-1'));
+		expect(fetchSpy).toHaveBeenCalledWith(
+			expect.stringContaining('beforeId=existing-1'),
+			expect.anything()
+		);
 	});
 
 	it('does not request another page after reaching the beginning', async () => {

@@ -7,6 +7,8 @@ import {
 	sseBody,
 	type SseOptions
 } from './helpers/chat-stream';
+// The store loads it when it is first needed, which could be after the last test here.
+import '$lib/safety/crisis';
 
 const AT = '2026-01-01T00:00:00.000Z';
 const TOKENS = ['I ', 'hear ', 'you.'];
@@ -298,7 +300,7 @@ describe('chat recovery', () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 		const store = newStore();
 		await store.sendMessage('I want to end my life');
-		expect(uiStore.gentle).toBe(true);
+		await vi.waitFor(() => expect(uiStore.gentle).toBe(true));
 		// The card comes from the message itself, which stays on screen.
 		expect(thread(store)).toEqual(['user: I want to end my life']);
 	});

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openNewConversation, savedMessages, send } from './helpers/live-chat';
+import { lastBubble, openNewConversation, savedMessages, send } from './helpers/live-chat';
 import { mockSettingsApi, seedSettings } from './helpers/settings-seed';
 
 const conversation = {
@@ -203,4 +203,28 @@ test('a new day is begun where the conversation opens', async ({ page }) => {
 	);
 	await page.goto(`/chat?conversation=${id}`);
 	await expect(page.getByRole('region', { name: 'A new day, a gentle choice' })).toBeInViewport();
+});
+
+test('whoever scrolls up while a reply is written stays there', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 640 });
+	await openNewConversation(page);
+	const long = Array.from({ length: 60 }, (_, index) => `Line ${index} of a long message.`);
+	await send(page, `[[fake:slow=60]] ${long.join('\n')}`);
+	await expect(lastBubble(page)).toContainText('I hear');
+	const thread = page.locator('#chat-thread');
+	const fromTheEnd = () =>
+		thread.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
+	await expect.poll(fromTheEnd).toBeLessThan(5);
+	await thread.hover();
+	// Small steps, as a wheel or a finger makes them: each of them is still near the end.
+	for (let step = 0; step < 8; step++) {
+		await page.mouse.wheel(0, -40);
+		await page.waitForTimeout(60);
+	}
+	await expect(page.getByRole('button', { name: 'Stop this reply' })).toBeVisible();
+	expect(await fromTheEnd()).toBeGreaterThan(200);
+	// Back at the end it follows again.
+	await page.mouse.wheel(0, 5_000);
+	await page.waitForTimeout(700);
+	expect(await fromTheEnd()).toBeLessThan(80);
 });

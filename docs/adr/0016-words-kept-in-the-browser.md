@@ -14,7 +14,7 @@ Losing such words hurts more than most data loss, because nobody writes them the
 
 - **Only what has not reached the server is kept, and only for that.** What is being typed to a conversation, a
   message from the moment it is sent until the server has it, and a journal entry from its first letter until it is
-  saved. The moment it is sent, saved, cleared or thrown away, it is removed from the browser.
+  saved. A guided reflection is kept from the moment somebody presses "Save", never before. The moment it is sent, saved, cleared or thrown away, it is removed from the browser.
 - **It ends in any case.** After seven days it is dropped, the next time MOONDAY is opened in that browser. Signing out, a different person signing in, deleting
   the conversations or the journal, and deleting everything remove it as well.
 - **It is plain text in this browser's storage, and MOONDAY says so.** Encrypting it with a key that lies next to

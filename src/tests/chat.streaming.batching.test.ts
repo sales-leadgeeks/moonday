@@ -8,6 +8,8 @@ import {
 	mockFetchStreaming,
 	type StartEmotion
 } from './helpers/chat-stream';
+// The store loads it when it is first needed, which could be after the last test here.
+import '$lib/safety/crisis';
 
 describe('streamed token batching', () => {
 	beforeEach(() => {

@@ -4,6 +4,8 @@ import { uiStore } from '$lib/stores/ui.svelte';
 import { buildCoViewerPayload } from '$lib/chat/co-viewer-payload';
 import type { ImageAttachment, UrlContext } from '$lib/types/multimodal';
 import { installFakeRaf, mockFetchStreaming } from './helpers/chat-stream';
+// The store loads it when it is first needed, which could be after the last test here.
+import '$lib/safety/crisis';
 
 const STALE = '2020-01-01T00:00:00.000Z';
 const LINK: UrlContext = { url: 'https://example.com/a', title: 'A post', content: 'Text.' };

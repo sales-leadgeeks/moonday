@@ -109,6 +109,7 @@ export class ConversationStore {
 		});
 		connection.onReturn(() => {
 			if (this.loadFailed) void this.reload();
+			else if (this.activeId && this.messages[this.activeId]) void this.lookAgain(this.activeId);
 			else void this.loadOpen();
 		});
 	}
@@ -204,6 +205,19 @@ export class ConversationStore {
 			this.fail('connection', describeError(error, t.errors.conversationsNotShown));
 		} finally {
 			this.isLoading = false;
+		}
+	}
+
+	/** The server is back. A reply that was cut off here may have been written to its end there. */
+	private async lookAgain(id: string) {
+		const isAnswered = () => {
+			const last = this.messages[id]?.at(-1);
+			return last?.role === 'assistant' && last.persisted && !last.interrupted;
+		};
+		// Something else may have failed, such as changing a message. That stays as it is said.
+		if (isAnswered()) return void this.refreshConversation(id);
+		if ((await this.refreshConversation(id)) && this.activeId === id && isAnswered()) {
+			this.error = null;
 		}
 	}
 

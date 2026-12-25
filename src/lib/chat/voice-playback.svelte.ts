@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { chatStore } from '$lib/stores/chat.svelte';
 import { settingsStore } from '$lib/stores/settings.svelte';
 import { dictation } from '$lib/voice/dictation.svelte';
@@ -13,38 +14,18 @@ export function createVoicePlayback() {
 		if (!settingsStore.voiceOutputEnabled) speech.stop();
 	});
 
-	// Speak only a completed assistant response. Streaming first adds an empty shell, so counting
-	// messages would otherwise attempt synthesis before any text has arrived.
-	let voiceConversationId = $state<string | null>(null);
-	let lastSpokenAssistantId = $state<string | null>(null);
+	// Only what this page has seen being written is read aloud, and only once: never the last reply of a conversation that
+	// is opened, or one that another tab has asked for.
+	let considered = untrack(() => chatStore.justAnswered);
 	$effect(() => {
-		const messages = chatStore.activeMessages;
-		const activeConv = chatStore.activeConversation;
-		const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
-
-		// Establish a baseline after server hydration or conversation switching. Old history must not
-		// suddenly be read aloud when the user opens a chat.
-		if (voiceConversationId !== activeConv?.id) {
-			voiceConversationId = activeConv?.id || null;
-			lastSpokenAssistantId = latestAssistant?.id || null;
-			return;
-		}
-
-		if (
-			latestAssistant?.persisted &&
-			latestAssistant.content.trim() &&
-			latestAssistant.id !== lastSpokenAssistantId &&
-			!chatStore.isThinkingHere &&
-			!chatStore.isStreamingHere &&
-			settingsStore.voiceOutputEnabled
-		) {
-			lastSpokenAssistantId = latestAssistant.id;
-			// Whoever is speaking just now is not talked over.
-			if (dictation.state !== 'idle') return;
-			void speech.speak(latestAssistant.content, {
-				isAutomatic: true,
-				subject: latestAssistant.id
-			});
-		}
+		const id = chatStore.justAnswered;
+		if (!id || id === considered || chatStore.isThinkingHere || chatStore.isStreamingHere) return;
+		considered = id;
+		// Whoever has gone somewhere else does not hear it from there, nor when they come back.
+		const reply = untrack(() => chatStore.activeMessages.find((message) => message.id === id));
+		if (!reply?.content.trim() || !settingsStore.voiceOutputEnabled) return;
+		// Whoever is speaking just now is not talked over.
+		if (dictation.state !== 'idle') return;
+		void speech.speak(reply.content, { isAutomatic: true, subject: id });
 	});
 }

@@ -12,11 +12,12 @@
 	import WeeklyCard from '$lib/components/journal/WeeklyCard.svelte';
 	import GuideList from '$lib/components/reflections/GuideList.svelte';
 	import { formatDate, t } from '$lib/i18n';
-	import { dayIn, localTimeZone } from '$lib/time/day';
+	import { today as theDay } from '$lib/time/today.svelte';
 	import type { DailyReflection } from '$lib/types/journal';
 
 	/** Only the browser knows which day it is where the user is. */
-	let today = $state('');
+	let isHere = $state(false);
+	const today = $derived(isHere ? theDay.day : '');
 	const SHOWN_REFLECTIONS = 3;
 
 	/** The newest daily reflections; all of them are in the calendar. `null` until they are here. */
@@ -24,7 +25,7 @@
 	let reflectionsFailed = $state(false);
 
 	onMount(() => {
-		today = dayIn(localTimeZone());
+		isHere = true;
 		void loadReflections();
 	});
 	async function loadReflections() {

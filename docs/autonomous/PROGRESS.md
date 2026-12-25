@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything found in audits one to three is fixed. Audit four from scratch with fresh reviewers, and a separate review of
-`ba24f17..e314e63`; then audit five. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to four is fixed. Audit five from scratch with fresh reviewers at the newest
+commit, with a separate review of `f00793b..HEAD`; then audit six. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -513,7 +513,21 @@ first and resumes at **Next**.
     documents say so; the weekly narrative does not follow a local model chosen on one device only (it sends numbers);
     a check-in card cannot be put away before the day is over; `searxng:latest` and the Kokoro models are not pinned; the
     deploy workflow builds and connects in one job.
-- [ ] 7.2 Audit four, then five: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit four (2026-12-25, five fresh reviewers and one for the changes alone, at `f00793b`): three critical, all of them
+      brought by the fixes for audit three, and 15 major (the pasted lines three times); about 60 minor. Fixed:
+  - Critical: [x] local-only mode sent words through a proxy that it used to refuse (`2027d24`), [x] the wrong card after "I
+    found out … and I want to kill myself", [x] excuses that silenced whole rules (`81eda9e`).
+  - Safety: [x] excuses anywhere in a message, [x] a call for an ambulance over old illnesses and losses, [x] kinds of danger
+    without rules, [x] victims answered as witnesses, [x] a card for "I tried it a few days ago", [x] "What speaks for it?"
+    in the guided reflection about wanting to die.
+  - Terminal: [x] only the first of several pasted lines was sent (`317a7aa`).
+  - Browser: [x] old replies read aloud, [x] no way up while a reply is written, [x] a reflection lost although "Save" was
+    pressed, [x] a communication style that only looked saved, [x] a silent server that nobody could leave.
+  - Operations: [x] staging stayed down after a release that crashed (`bcef470`).
+  - Left as they are: the deploy workflow still builds and connects in one job, because no second action could be looked up and
+    pinned from here; a database behind a relay that hangs up lets a page wait until it is up; after "Stop" and a reload the page
+    says that a reply may still come; at 320 px with text at 200 % pages scroll sideways.
+- [ ] 7.2 Audit five, then six: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -614,6 +628,17 @@ first and resumes at **Next**.
 ## Blocked
 
 Nothing. No slice failed three attempts.
+
+- 2026-12-25: A service on this machine is not asked through a proxy, with or without local-only mode: MOONDAY refuses and
+  names the setting. Bun has no way around a proxy for one request, and a setting changed after its start is not read.
+- 2026-12-25: What excuses a danger rule counts only in the same clause, and a laugh does not count next to violence. That
+  shows a card a little more often to people who are joking about something serious.
+- 2026-12-25: Requests of the browser have no time limit of their own, because a reply or a restore may take minutes. The
+  server is asked for a sign of life instead, and only without one the waiting ends.
+- 2026-12-25: Only a reply that this page has seen being written is read aloud. One that finished while the page was closed
+  is not, because nobody can know who is in the room by then.
+- 2026-12-25: A guided reflection is kept in the browser from the moment somebody presses "Save", and the journal lists it.
+  Before that the page still promises to keep nothing.
 
 ## Needs a human
 

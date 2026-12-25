@@ -206,6 +206,7 @@
 							help: 'If someone might be in danger right now, contact your local emergency services, and call someone you trust.',
 							helpline: 'Find a helpline in your country (findahelpline.com)',
 							call: 'Call ',
+							isBack: 'You can go on',
 							back: 'MOONDAY is back. What you wrote is waiting in the message field.',
 							openBack: 'Open MOONDAY'
 						},
@@ -220,6 +221,7 @@
 							help: 'Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat, dan telepon seseorang yang kamu percaya.',
 							helpline: 'Cari layanan bantuan di negaramu (findahelpline.com)',
 							call: 'Telepon ',
+							isBack: 'Kamu bisa lanjut',
 							back: 'MOONDAY sudah kembali. Tulisanmu menunggu di kolom pesan.',
 							openBack: 'Buka MOONDAY'
 						}
@@ -307,6 +309,7 @@
 								isBack = true;
 								// Nobody is pulled out of a sentence.
 								if (!words.value.trim() && document.activeElement !== words) return go();
+								by('title').textContent = text.isBack;
 								by('lead').textContent = text.back;
 								by('open').textContent = text.openBack;
 							},

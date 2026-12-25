@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { enhance } from '$app/forms';
 	import { Check, CircleCheck, TriangleAlert } from 'lucide-svelte';
@@ -50,12 +51,6 @@
 		bio: form?.values?.bio ?? profile.bio ?? ''
 	});
 
-	const FIELDS = ['name', 'occupation', 'bio'] as const;
-	/** Compared with what the server has; after saving, that is this. */
-	const isChanged = $derived(
-		!isSubmitting && FIELDS.some((field) => typed[field].trim() !== (profile[field] ?? '').trim())
-	);
-
 	// Initialize local states from profile.communicationStyle or form values or defaults
 	const commStyle = $derived.by((): Record<string, unknown> => {
 		if (form?.values?.communicationStyle) {
@@ -77,7 +72,7 @@
 	let responseLength = $state(2);
 	let questionFrequency = $state(2);
 	let curiosity = $state(3);
-	let selectedPreset = $state<string | null>(null);
+	let selectedPreset = $state<Style['preset']>(null);
 
 	const companionPresets = [
 		{
@@ -124,30 +119,70 @@
 		}
 	] as const;
 
+	type Style = Record<'tone' | 'formality', string> &
+		Record<
+			| 'sarcasmLevelNum'
+			| 'warmth'
+			| 'directness'
+			| 'humor'
+			| 'responseLength'
+			| 'questionFrequency'
+			| 'curiosity',
+			number
+		> & { preset: string | null };
+
+	const numberOr = (value: unknown, usual: number) =>
+		value !== null && value !== undefined && Number.isFinite(Number(value)) ? Number(value) : usual;
+
+	/** A stored style as the form shows it: lowercase seeds and aliases become an <option>, and what is missing the default. */
+	function readStyle(style: Record<string, unknown>): Style {
+		const sarcasm = normalizeSarcasm(style.sarcasmLevel);
+		return {
+			tone: style.tone ? normalizeTone(style.tone) : DEFAULT_TONE,
+			formality: style.formality ? normalizeFormality(style.formality) : DEFAULT_FORMALITY,
+			sarcasmLevelNum: sarcasm ? [0, 2, 4, 5][SARCASM_LEVELS.indexOf(sarcasm)] : 1,
+			warmth: numberOr(style.warmth, 4),
+			directness: numberOr(style.directness, 3),
+			humor: numberOr(style.humor, 2),
+			responseLength: numberOr(style.responseLength, 2),
+			questionFrequency: numberOr(style.questionFrequency, 2),
+			curiosity: numberOr(style.curiosity, 3),
+			// The chosen preset is saved alongside the style, so its card stays marked.
+			preset: companionPresets.find(({ id }) => id === style.preset)?.id ?? null
+		};
+	}
+	const toStore = ({ sarcasmLevelNum: level, ...style }: Style) =>
+		JSON.stringify({ ...style, sarcasmLevel: normalizeSarcasm(level) });
+
 	// Synchronize when commStyle changes
 	$effect(() => {
-		const style = commStyle;
-		// Stored values may be lowercase seeds or aliases; map them onto an <option> value.
-		if (style.tone) tone = normalizeTone(style.tone);
-		if (style.formality) formality = normalizeFormality(style.formality);
-		// The chosen preset is saved alongside the style; restore it so the card stays marked.
-		selectedPreset = companionPresets.some((preset) => preset.id === style.preset)
-			? (style.preset as string)
-			: null;
-		const sarcasm = normalizeSarcasm(style.sarcasmLevel);
-		if (sarcasm) sarcasmLevelNum = [0, 2, 4, 5][SARCASM_LEVELS.indexOf(sarcasm)];
-		if (Number.isFinite(Number(style.warmth))) warmth = Number(style.warmth);
-		if (Number.isFinite(Number(style.directness))) directness = Number(style.directness);
-		if (Number.isFinite(Number(style.humor))) humor = Number(style.humor);
-		if (Number.isFinite(Number(style.responseLength)))
-			responseLength = Number(style.responseLength);
-		if (Number.isFinite(Number(style.questionFrequency)))
-			questionFrequency = Number(style.questionFrequency);
-		if (Number.isFinite(Number(style.curiosity))) curiosity = Number(style.curiosity);
+		const style = readStyle(commStyle);
+		({ tone, formality, sarcasmLevelNum, warmth, directness, humor } = style);
+		({ responseLength, questionFrequency, curiosity, preset: selectedPreset } = style);
 	});
+	const styleNow = $derived(
+		toStore({
+			tone,
+			formality,
+			sarcasmLevelNum,
+			warmth,
+			directness,
+			humor,
+			responseLength,
+			questionFrequency,
+			curiosity,
+			preset: selectedPreset
+		})
+	);
 
-	// Derived Sarcasm Level string descriptor for storing in JSON
-	let sarcasmLevel = $derived(normalizeSarcasm(sarcasmLevelNum));
+	const FIELDS = ['name', 'occupation', 'bio'] as const;
+	/** Compared with what the server has; after saving, that is this. */
+	const isChanged = $derived(
+		!isSubmitting &&
+			(FIELDS.some((field) => typed[field].trim() !== (profile[field] ?? '').trim()) ||
+				styleNow !==
+					toStore(readStyle((profile.communicationStyle ?? {}) as Record<string, unknown>)))
+	);
 
 	// Pretty label for the UI
 	let sarcasmLabel = $derived.by(() => {
@@ -201,17 +236,6 @@
 		{t.settings.profileIntro}
 	</p>
 
-	<div role="status">
-		{#if form?.success}
-			<div
-				class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
-			>
-				<CircleCheck size={16} aria-hidden="true" />
-				<span>{t.settings.profileSaved}</span>
-			</div>
-		{/if}
-	</div>
-
 	{#if form?.error?._form}
 		<div
 			role="alert"
@@ -225,12 +249,18 @@
 	<form
 		method="POST"
 		use:enhance={() => {
+			const hadFocus =
+				document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			uiStore.clearNotice();
 			isSubmitting = true;
 			return async ({ update, result }) => {
 				isSubmitting = false;
 				// It never got there, or something broke. The error page would take what was typed with it.
 				if (result.type === 'error') uiStore.setNotice(t.settings.profileNotSaved, 'error');
 				else await update({ reset: false });
+				await tick();
+				// To what has to be put right, or back to where it was: a field that is switched off for a moment loses it.
+				(document.querySelector<HTMLElement>('[aria-invalid="true"]') ?? hadFocus)?.focus();
 			};
 		}}
 		class="space-y-4 pt-2"
@@ -429,22 +459,7 @@
 				<p class="mt-1.5 text-xs leading-relaxed text-pale-silver">“{previewResponse}”</p>
 			</div>
 
-			<input
-				type="hidden"
-				name="communicationStyle"
-				value={JSON.stringify({
-					tone,
-					formality,
-					sarcasmLevel,
-					warmth,
-					directness,
-					humor,
-					responseLength,
-					questionFrequency,
-					curiosity,
-					preset: selectedPreset
-				})}
-			/>
+			<input type="hidden" name="communicationStyle" value={styleNow} />
 
 			{#if form?.error?.communicationStyle}
 				<span class="text-xs font-semibold text-soft-red">{form.error.communicationStyle[0]}</span>
@@ -452,7 +467,7 @@
 		</div>
 
 		<!-- Submit Button -->
-		<div class="pt-2">
+		<div class="flex flex-wrap items-center gap-3 pt-2">
 			<button
 				type="submit"
 				disabled={isSubmitting}
@@ -464,6 +479,16 @@
 					<span>{t.settings.saveProfile}</span>
 				{/if}
 			</button>
+			<div role="status">
+				{#if form?.success && !isSubmitting}
+					<div
+						class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
+					>
+						<CircleCheck size={16} aria-hidden="true" />
+						<span>{t.settings.profileSaved}</span>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</form>
 </SettingsSection>

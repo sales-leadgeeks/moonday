@@ -39,6 +39,10 @@ export const app = messages({
 	skipToContent: { en: 'Skip to the content', id: 'Langsung ke isi' },
 	mainNavigation: { en: 'Main', id: 'Utama' },
 	serverLost: {
+		en: 'MOONDAY cannot be reached right now. Leave this page open until it is back.',
+		id: 'MOONDAY sedang tidak bisa dihubungi. Biarkan halaman ini terbuka sampai tersambung lagi.'
+	},
+	serverLostWriting: {
 		en: 'MOONDAY cannot be reached right now. Go on writing; it stays in this browser.',
 		id: 'MOONDAY sedang tidak bisa dihubungi. Teruslah menulis; tulisanmu tetap di browser ini.'
 	},

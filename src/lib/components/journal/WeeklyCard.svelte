@@ -206,6 +206,7 @@
 			<div class="mt-3 flex gap-2">
 				<input
 					bind:value={correction}
+					{@attach (field) => field.focus()}
 					maxlength="1000"
 					placeholder={t.journal.correctionPlaceholder}
 					aria-label={t.journal.yourCorrection}

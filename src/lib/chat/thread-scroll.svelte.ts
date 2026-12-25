@@ -24,8 +24,11 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	// messages retain the gentler smooth behavior.
 	let hasCompletedInitialScroll = false;
 	let scrollFrame: number | null = null;
-	/** Until when a scroll is this code's own and says nothing about the reader. */
-	let ownScrollUntil = 0;
+	/** Where the thread stood last. Only somebody who reads moves it up; more words only make it longer. */
+	let lastTop = 0;
+	/** Until when somebody is on their way up. Near the end they are only beginning to. */
+	let goingUpUntil = 0;
+	const GOING_UP_MS = 300;
 
 	function isNearBottom() {
 		const scrollContainer = getContainer();
@@ -40,13 +43,25 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	const newest = (scrollContainer: HTMLElement) =>
 		chatStore.activeMessages.some(({ role }) => role === 'user') ? scrollContainer.scrollHeight : 0;
 
+	function pin(scrollContainer: HTMLElement) {
+		scrollContainer.scrollTop = newest(scrollContainer);
+		lastTop = scrollContainer.scrollTop;
+	}
+
 	function handleMessagesScroll() {
 		if (scrollFrame !== null) return;
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = null;
-			if (performance.now() < ownScrollUntil && !isNearBottom()) return;
+			const top = getContainer()?.scrollTop ?? 0;
+			const wentUp = top < lastTop;
+			lastTop = top;
+			if (performance.now() < goingUpUntil) return;
 			// The end of what is loaded is not the end of the conversation.
-			stickToBottom = isNearBottom() && !chatStore.hasNewerMessages[chatStore.activeId ?? ''];
+			if (isNearBottom()) {
+				stickToBottom = !chatStore.hasNewerMessages[chatStore.activeId ?? ''];
+			} else if (wentUp) {
+				stickToBottom = false;
+			}
 		});
 	}
 
@@ -97,9 +112,8 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 				if (behavior === 'auto' || reduceMotion) {
 					// Directly assigning scrollTop is deterministic even when a late
 					// child render changes scrollHeight between layout passes.
-					scrollContainer.scrollTop = newest(scrollContainer);
+					pin(scrollContainer);
 				} else {
-					ownScrollUntil = performance.now() + 1_500;
 					scrollContainer.scrollTo({
 						top: newest(scrollContainer),
 						behavior: 'smooth'
@@ -145,7 +159,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		const observer = new ResizeObserver(() => {
 			const scrollContainer = getContainer();
 			if (stickToBottom && scrollContainer) {
-				scrollContainer.scrollTop = newest(scrollContainer);
+				pin(scrollContainer);
 			}
 		});
 		observer.observe(threadContent);
@@ -153,12 +167,35 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		if (!container) return () => observer.disconnect();
 		// It gets smaller as well: a longer message is typed, a panel opens, a phone is turned.
 		observer.observe(container);
-		const readerScrolls = () => (ownScrollUntil = 0);
-		const signs = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
-		for (const sign of signs) container.addEventListener(sign, readerScrolls, { passive: true });
+		const listening = new AbortController();
+		const on = <Name extends keyof HTMLElementEventMap>(
+			name: Name,
+			listener: (event: HTMLElementEventMap[Name]) => void
+		) => container.addEventListener(name, listener, { passive: true, signal: listening.signal });
+		/** While a reply is written, the end moves on with every word. It must not pull back who wants to read the beginning. */
+		const readerGoesUp = () => {
+			if (container.scrollTop <= 0) return;
+			stickToBottom = false;
+			goingUpUntil = performance.now() + GOING_UP_MS;
+		};
+		let finger = 0;
+		on('wheel', ({ deltaY }) => {
+			if (deltaY < 0) readerGoesUp();
+		});
+		on('touchstart', ({ touches }) => (finger = touches[0].clientY));
+		on('touchmove', ({ touches }) => {
+			const { clientY } = touches[0];
+			if (clientY > finger) readerGoesUp();
+			finger = clientY;
+		});
+		on('keydown', ({ key, target, shiftKey }) => {
+			const isWriting = target instanceof HTMLElement && target.closest('textarea, input');
+			const isUp = /^(?:ArrowUp|PageUp|Home)$/.test(key) || (key === ' ' && shiftKey);
+			if (isUp && !isWriting) readerGoesUp();
+		});
 		return () => {
 			observer.disconnect();
-			for (const sign of signs) container.removeEventListener(sign, readerScrolls);
+			listening.abort();
 		};
 	});
 

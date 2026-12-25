@@ -218,6 +218,10 @@ export const chat = messages({
 		en: (name: string) => `${name} has not answered this yet.`,
 		id: (name) => `${name} belum menjawab ini.`
 	},
+	composerNotLoaded: {
+		en: 'This part of MOONDAY could not be loaded. Trying again loads the page anew; what you typed stays.',
+		id: 'Bagian MOONDAY ini tidak bisa dimuat. Mencoba lagi memuat ulang halaman; tulisanmu tetap ada.'
+	},
 	mayStillCome: {
 		en: (name: string) => `${name} may still be answering…`,
 		id: (name) => `${name} mungkin masih menjawab…`

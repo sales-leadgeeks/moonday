@@ -13,7 +13,8 @@
 	import { formatScore } from '$lib/journal/score';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
-	import { addDays, dayIn, localTimeZone } from '$lib/time/day';
+	import { addDays, localTimeZone } from '$lib/time/day';
+	import { today } from '$lib/time/today.svelte';
 	import type { CheckIn, DailyReflection, JournalDay } from '$lib/types/journal';
 	import EntryList from './EntryList.svelte';
 	import ReflectionCard from './ReflectionCard.svelte';
@@ -28,7 +29,7 @@
 	let toDelete = $state.raw<CheckIn | 'reflection' | null>(null);
 	let confirmOpen = $state(false);
 
-	const isToday = $derived(day === dayIn(timeZone));
+	const isToday = $derived(day === today.day);
 	const isEmpty = $derived(
 		about !== null &&
 			about.checkIns.length + about.entries.length + about.conversations.length === 0 &&

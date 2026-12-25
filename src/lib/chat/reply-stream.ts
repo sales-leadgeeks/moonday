@@ -1,8 +1,9 @@
+import { unlessItArrived } from '$lib/api/client';
 import { t } from '$lib/i18n';
 import { isEmotionLabel, UNKNOWN_CONFIDENCE } from '$lib/emotion/palette';
 import { pulseForToken } from '$lib/moon/mouth';
 import { uiStore } from '$lib/stores/ui.svelte';
-import { CRISIS_CATEGORIES } from '$lib/safety/crisis';
+import { CRISIS_CATEGORIES } from '$lib/safety/categories';
 import type { Support } from '$lib/safety/support';
 import type { UsedMemory } from '$lib/types/memory';
 import type { ChatMessage } from './types';
@@ -198,7 +199,7 @@ async function* readEvents(
 	};
 
 	while (true) {
-		const { done, value } = await reader.read();
+		const { done, value } = await reader.read().catch(unlessItArrived);
 		if (value && !done) buffer += decoder.decode(value, { stream: true });
 		const lines = buffer.split('\n');
 		// The last line may still be growing, unless nothing more will come.

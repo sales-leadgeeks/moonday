@@ -48,7 +48,9 @@ const COPY: Record<Locale, OnboardingCopy> = {
 			{
 				id: 'setup',
 				title: 'Set up',
-				paragraphs: ['Both of these are optional, and you can change them later in Settings.']
+				paragraphs: [
+					'Both of these are optional. You can check in on Home whenever you like, and change the number in Settings.'
+				]
 			}
 		],
 		wordsTitle: 'Who reads what you write',
@@ -88,7 +90,9 @@ const COPY: Record<Locale, OnboardingCopy> = {
 			{
 				id: 'setup',
 				title: 'Persiapan',
-				paragraphs: ['Keduanya pilihan saja, dan bisa kamu ubah nanti di Pengaturan.']
+				paragraphs: [
+					'Keduanya pilihan saja. Suasana hati bisa kamu catat kapan saja di Beranda, dan nomornya bisa diubah di Pengaturan.'
+				]
 			}
 		],
 		wordsTitle: 'Siapa yang membaca tulisanmu',

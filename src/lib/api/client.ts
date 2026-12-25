@@ -52,6 +52,43 @@ async function errorFrom(response: Response): Promise<ApiRequestError> {
 	return new ApiRequestError(code, message, response.status);
 }
 
+const noAnswer = () => new ApiRequestError(NETWORK_ERROR, t.errors.noServer, 0);
+
+/** How long something may take before the server is asked whether it is still there, and how long that may take. */
+const PATIENCE_MS = 8_000;
+const SIGN_OF_LIFE_MS = 6_000;
+
+/**
+ * Some things take their time, so no request has a limit of its own. But a laptop that fell asleep takes a connection and
+ * says nothing more, for ever. While something is waited for, the server is asked for a sign of life; without one, twice in
+ * a row, `onSilence` ends the waiting. Returns how to stop asking.
+ */
+export function watchServer(onSilence: (reason: ApiRequestError) => void): () => void {
+	let isOver = false;
+	let timer = setTimeout(ask, PATIENCE_MS);
+	async function ask() {
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const isAlive = await fetch('/api/health/live', {
+				signal: AbortSignal.timeout(SIGN_OF_LIFE_MS)
+			}).then(
+				() => true,
+				() => false
+			);
+			if (isOver) return;
+			if (isAlive) {
+				timer = setTimeout(ask, PATIENCE_MS);
+				return;
+			}
+		}
+		connection.lost();
+		onSilence(noAnswer());
+	}
+	return () => {
+		isOver = true;
+		clearTimeout(timer);
+	};
+}
+
 export interface ApiRequestOptions {
 	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 	/** Sent as JSON, unless it is form data. */
@@ -61,36 +98,11 @@ export interface ApiRequestOptions {
 
 /** Resolves with a successful response and throws for every other outcome. */
 export async function apiRequest(path: string, options?: ApiRequestOptions): Promise<Response> {
-	let response: Response;
-	try {
-		if (!options) {
-			response = await fetch(path);
-		} else {
-			const { method = 'GET', body, signal } = options;
-			const isForm = body instanceof FormData;
-			response = await fetch(path, {
-				method,
-				...(body === undefined
-					? {}
-					: isForm
-						? { body }
-						: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-				...(signal ? { signal } : {})
-			});
-		}
-	} catch (error) {
-		if (isAbortError(error)) throw error;
-		connection.lost();
-		throw new ApiRequestError(NETWORK_ERROR, t.errors.noServer, 0);
-	}
-	if (!response.ok) throw await errorFrom(response);
-	connection.found();
-	return response;
+	return request(path, options, async (response) => response);
 }
 
 export async function apiJson<T>(path: string, options?: ApiRequestOptions): Promise<T> {
-	const response = await apiRequest(path, options);
-	return (await response.json()) as T;
+	return request(path, options, async (response) => (await response.json()) as T);
 }
 
 /**
@@ -98,8 +110,45 @@ export async function apiJson<T>(path: string, options?: ApiRequestOptions): Pro
  * connection busy, and a browser opens only a handful per host.
  */
 export async function apiSend(path: string, options: ApiRequestOptions): Promise<void> {
-	const response = await apiRequest(path, options);
-	await response.arrayBuffer?.();
+	await request(path, options, async (response) => void (await response.arrayBuffer?.()));
+}
+
+async function request<T>(
+	path: string,
+	{ method = 'GET', body, signal }: ApiRequestOptions = {},
+	read: (response: Response) => Promise<T>
+): Promise<T> {
+	const ending = new AbortController();
+	const end = () => ending.abort(signal?.reason);
+	if (signal?.aborted) end();
+	// It stays, because an answer may still be read bit by bit after this.
+	signal?.addEventListener('abort', end, { once: true });
+	const stopWatching = watchServer((reason) => ending.abort(reason));
+	try {
+		const response = await fetch(path, {
+			method,
+			...(body === undefined
+				? {}
+				: body instanceof FormData
+					? { body }
+					: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+			signal: ending.signal
+		}).catch(unlessItArrived);
+		if (!response.ok) throw await errorFrom(response);
+		connection.found();
+		return await read(response).catch(unlessItArrived);
+	} finally {
+		stopWatching();
+	}
+}
+
+/** What the browser says about a broken connection is meant for nobody, and is in English only. */
+export function unlessItArrived(error: unknown): never {
+	// `fetch` and everything that reads an answer throw one of these when the connection is gone.
+	const isBroken = error instanceof TypeError || isNetworkError(error);
+	if (!isBroken) throw error;
+	connection.lost();
+	throw noAnswer();
 }
 
 /**

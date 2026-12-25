@@ -15,6 +15,12 @@ function safeUrl(rawUrl: string | null | undefined) {
 	return null;
 }
 
+/** Another website opens beside the conversation and not in its place. */
+function linkTo(url: string, label: string, attributes = '') {
+	const target = /^https?:/i.test(url) ? ' target="_blank"' : '';
+	return `<a href="${escapeHtml(url)}"${attributes}${target} rel="noreferrer noopener">${label}</a>`;
+}
+
 const renderer = new marked.Renderer();
 
 // Assistant responses are untrusted model output. Keep Markdown formatting,
@@ -25,14 +31,14 @@ renderer.link = function ({ href, title, tokens }) {
 	const url = safeUrl(href);
 	if (!url) return label;
 	const titleAttribute = title ? ` title="${escapeHtml(title)}"` : '';
-	return `<a href="${escapeHtml(url)}"${titleAttribute} rel="noreferrer noopener">${label}</a>`;
+	return linkTo(url, label, titleAttribute);
 };
 // Loading a remote image would tell its server that, and when, a private reply was read. The policy in
 // `vite.config.ts` blocks it as well; a link leaves the choice to the user.
 renderer.image = ({ href, text }) => {
 	const url = safeUrl(href);
 	const label = escapeHtml(text || 'image');
-	return url ? `<a href="${escapeHtml(url)}" rel="noreferrer noopener">${label}</a>` : label;
+	return url ? linkTo(url, label) : label;
 };
 
 /** `marked` takes time that grows with the square of a line like `- - - - …`. Three of them draw the same line. */

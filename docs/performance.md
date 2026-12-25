@@ -11,7 +11,7 @@ They are enforced where they do not depend on the machine:
 
 | What                                                              |                Limit | Where                                  |
 | ----------------------------------------------------------------- | -------------------: | -------------------------------------- |
-| Script a page loads, compressed                                   | 205 to 254 KB a page | `e2e/budgets.spec.ts`                  |
+| Script a page loads, compressed                                   | 143 to 254 KB a page | `e2e/budgets.spec.ts`                  |
 | Server-only packages in the browser's files                       |                 none | `e2e/budgets.spec.ts`                  |
 | Elements on the memories page with 5,000 memories                 |                4,000 | `e2e/budgets.spec.ts`                  |
 | Messages of one conversation on screen at once                    |                  200 | `src/tests/chat.window.test.ts`        |
@@ -49,8 +49,9 @@ What helped:
   took about 200 MB of memory. The first word of a reply then came after 210 ms instead of 180. The first start
   ever also downloads the real one.
 - Real phones, and real AI services.
-- The rules that notice danger are about 52 KB of what every page loads. They have to work without a server and without
-  an AI service. When they grew by 23 KB, and once more by 9 KB, on 2026-12-25, the limits grew with them.
-- Both languages of the interface are in the same files (36 KB compressed). Splitting them would save half of
+- The rules that notice danger are 69 KB, compressed. They have to work without a server and without an AI service, so every
+  page on which somebody can write or read their own words loads them; Settings and Privacy do not. Twice the limits grew
+  with them. The third time, the texts of single pages were taken out of what every page loads instead.
+- Both languages of the interface are in the same files (28 KB compressed). Splitting them would save half of
   that on every page, at the price of a build step; it did not seem worth it for an app that is served from the
   same house.

@@ -63,7 +63,11 @@
 	}
 
 	async function handleRenameKeyDown(event: KeyboardEvent) {
-		if (event.key === 'Enter') await saveRename();
+		if (event.key === 'Enter') {
+			// The focus goes to the conversation below, and the same key press must not open it.
+			event.preventDefault();
+			await saveRename();
+		}
 		if (event.key !== 'Escape') return;
 		// The drawer around it stays open.
 		event.preventDefault();
@@ -99,6 +103,15 @@
 		</div>
 	</div>
 
+	<!-- In the drawer, the page with its messages is behind this. -->
+	{#if closeControl && chatStore.error && chatStore.errorSource === 'action'}
+		<p
+			role="alert"
+			class="mb-3 rounded-xl border border-soft-red/20 bg-soft-red/10 p-3 text-xs text-soft-red"
+		>
+			{chatStore.error}
+		</p>
+	{/if}
 	<div bind:this={list} class="flex-1 space-y-2 overflow-y-auto pr-1">
 		{#each chatStore.conversations.slice(0, shown) as conversation (conversation.id)}
 			{@const isActive = chatStore.activeId === conversation.id}

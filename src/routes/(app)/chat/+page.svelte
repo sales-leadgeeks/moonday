@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { apiJson } from '$lib/api/client';
+	import { catchFocus } from '$lib/focus';
 	import { createThreadScroll } from '$lib/chat/thread-scroll.svelte';
 	import { createVoicePlayback } from '$lib/chat/voice-playback.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -22,6 +23,7 @@
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
+	import Trouble from '$lib/components/Trouble.svelte';
 	import ChatHeader from '$lib/components/chat/ChatHeader.svelte';
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
 	import ChatThread from '$lib/components/chat/ChatThread.svelte';
@@ -205,6 +207,12 @@
 		});
 	}
 
+	/** Whoever closed it with the keyboard goes on where they opened it. */
+	function closePanel() {
+		multimodalOpen = coViewerOpen = false;
+		void catchFocus('#add-something');
+	}
+
 	type Attached = { images: ImageAttachment[]; videos: VideoAttachment[]; urlContext?: UrlContext };
 	/** Goes with the next message, and with that one only. */
 	let attached = $state.raw<Attached | null>(null);
@@ -219,7 +227,7 @@
 	);
 	function attach(context: Attached) {
 		attached = context;
-		multimodalOpen = false;
+		closePanel();
 	}
 
 	async function switchProvider(provider: ProviderName) {
@@ -307,20 +315,20 @@
 			<!-- Loaded when they are first wanted. -->
 			{#if multimodalOpen}
 				{#await import('$lib/components/MultimodalContextComposer.svelte') then { default: Composer }}
-					<Composer
-						bind:this={multimodal}
-						onReady={attach}
-						onClose={() => (multimodalOpen = false)}
-					/>
+					<Composer bind:this={multimodal} onReady={attach} onClose={closePanel} />
+				{:catch}
+					<Trouble text={t.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
 			{#if coViewerOpen}
 				{#await import('$lib/components/CoViewerComposer.svelte') then { default: Composer }}
 					<Composer
 						onSubmit={handleCoViewerSubmit}
-						onClose={() => (coViewerOpen = false)}
+						onClose={closePanel}
 						isWaiting={chatStore.isBusy}
 					/>
+				{:catch}
+					<Trouble text={t.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
 			<PinnedSupport />

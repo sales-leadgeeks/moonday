@@ -38,9 +38,11 @@
 		uiStore.tour = { step: stepIndex, awayOn: path };
 	};
 
-	function next(confirm: () => void) {
+	let checkIn = $state<ReturnType<typeof MoodCheckIn> | null>(null);
+	async function next(confirm: () => void) {
 		if (isLast) {
-			confirm();
+			// A feeling that was chosen here was meant to be said.
+			if ((await checkIn?.saveChosen()) !== false) confirm();
 			return;
 		}
 		stepIndex += 1;
@@ -89,7 +91,7 @@
 			</a>
 		{:else if step.id === 'setup'}
 			<div class="space-y-4 pt-1">
-				<MoodCheckIn />
+				<MoodCheckIn bind:this={checkIn} />
 				<div class="space-y-2">
 					<label
 						class="block text-sm font-semibold text-slate-gray"

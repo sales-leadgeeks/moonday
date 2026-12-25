@@ -44,6 +44,9 @@
 
 	const menuItemClass =
 		'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-pale-silver hover:bg-soft-white/6 disabled:opacity-50';
+
+	/** What MOONDAY does in another conversation is not said about this one. */
+	const activity = $derived(chatStore.isAnsweringElsewhere ? 'idle' : uiStore.activity);
 </script>
 
 <header
@@ -237,9 +240,9 @@
 			aria-hidden="true"
 		></span>
 		<!-- The name ellipsizes first so the activity label always stays visible. -->
-		<span class="flex min-w-0 {uiStore.activity === 'speaking' ? 'text-moon-amber' : ''}">
+		<span class="flex min-w-0 {activity === 'speaking' ? 'text-moon-amber' : ''}">
 			<span class="truncate">{activeCompanionName}</span>
-			<span class="shrink-0 whitespace-pre">{` · ${uiStore.activityLabel}`}</span>
+			<span class="shrink-0 whitespace-pre">{` · ${t.moon[activity]}`}</span>
 		</span>
 	</p>
 	<div class="hidden justify-self-end md:block short:hidden">

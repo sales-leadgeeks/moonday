@@ -241,12 +241,14 @@
 	const EARLIEST = '1900-01-01';
 	/** While a date is typed, the field is empty or in the year 20 for a moment. That is no choice yet. */
 	let isTypingDay = false;
+	let dayField = $state<HTMLInputElement | null>(null);
 	function takeDay(field: HTMLInputElement) {
 		isTypingDay = false;
 		const { value } = field;
 		if (value === fields.day) return;
 		if (!value || value < EARLIEST || value > today) {
 			field.value = fields.day;
+			if (value > today) uiStore.setNotice(t.journal.notYet);
 			return;
 		}
 		fields.day = value;
@@ -290,7 +292,12 @@
 		}
 	}
 
+	/** A server that has gone silent keeps nobody here. The words are in this browser. */
+	const LEAVING_MS = 4_000;
+	const waitAWhile = () =>
+		new Promise<false>((resolve) => setTimeout(() => resolve(false), LEAVING_MS));
 	beforeNavigate(({ cancel, to, willUnload, type, delta }) => {
+		if (isTypingDay && dayField) takeDay(dayField);
 		if (autosave.state === 'saved') return;
 		// When the whole page goes, the browser asks; there is no time for more.
 		cancel();
@@ -298,7 +305,7 @@
 		const { url } = to;
 		// Going back has to be a step back, or the next one would lead here again.
 		leaving = type === 'popstate' && delta ? () => history.go(delta) : () => void leave(url);
-		void autosave.flush().then((isSafe) => {
+		void Promise.race([autosave.flush(), waitAWhile()]).then((isSafe) => {
 			if (isSafe) leaving?.();
 			else leaveOpen = true;
 		});
@@ -316,6 +323,7 @@
 	onkeydown={(event) => {
 		if (event.key !== 's' || !(event.ctrlKey || event.metaKey)) return;
 		event.preventDefault();
+		if (isTypingDay && dayField) takeDay(dayField);
 		void autosave.flush();
 	}}
 />
@@ -403,6 +411,7 @@
 				<input
 					type="date"
 					required
+					bind:this={dayField}
 					min={EARLIEST}
 					max={today}
 					value={fields.day}

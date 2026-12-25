@@ -26,7 +26,7 @@
 			onclick={() => settingsStore.toggleMemoryExtraction()}
 			aria-label={t.settings.suggestMemories}
 			aria-pressed={settingsStore.memoryExtractionEnabled}
-			class="h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors {settingsStore.memoryExtractionEnabled
+			class="relative h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors after:absolute after:-inset-3 {settingsStore.memoryExtractionEnabled
 				? 'bg-violet-glow'
 				: 'bg-slate-gray/30'}"
 		>

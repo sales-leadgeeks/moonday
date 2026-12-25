@@ -42,16 +42,19 @@
 		uiStore.setAffect({ label: mood.label, confidence: 1, moodScore: mood.score }, { force: true });
 	}
 
-	async function handleSubmit(event: Event) {
-		event.preventDefault();
-		if (!picked || saving) return;
+	/** Saves what was chosen. Resolves `false` if that did not work, and `true` also when there is nothing to save. */
+	export async function saveChosen(): Promise<boolean> {
+		if (!picked) return true;
+		if (saving) return false;
 		saving = true;
 		const written = typed;
 		try {
-			if (!(await moodStore.submitCheckIn())) return;
+			if (!(await moodStore.submitCheckIn())) return false;
+			picked = null;
 			saved = written;
 			uiStore.setNotice(t.mood.saved);
 			onCheckedIn?.();
+			return true;
 		} finally {
 			saving = false;
 		}
@@ -91,7 +94,14 @@
 	</div>
 {/snippet}
 
-<form onsubmit={handleSubmit} class="space-y-4" aria-labelledby="{uid}-mood-check-in-heading">
+<form
+	onsubmit={(event) => {
+		event.preventDefault();
+		void saveChosen();
+	}}
+	class="space-y-4"
+	aria-labelledby="{uid}-mood-check-in-heading"
+>
 	<div class="space-y-1">
 		<h2 id="{uid}-mood-check-in-heading" class="font-display text-lg font-bold text-soft-white">
 			{t.mood.howAreYou}

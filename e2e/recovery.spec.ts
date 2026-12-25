@@ -299,3 +299,51 @@ test('a double click sends, and does not stop', async ({ page }) => {
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 	await expect.poll(() => roles(page, id)).toEqual(['assistant', 'user', 'assistant']);
 });
+
+test('a reflection that could not be saved is in the journal, also after a reload', async ({
+	page
+}, info) => {
+	await seedSettings(page);
+	const words = `A heron by the canal ${info.workerIndex}${Date.now()}`;
+	await page.goto('/journal/reflect/gratitude');
+	await page.getByRole('textbox').fill(words);
+	const next = page.getByRole('button', { name: 'Next' });
+	while (await next.isVisible()) await next.click();
+	await page.getByRole('button', { name: 'Look back' }).click();
+	await page.route('**/api/**', (route) => route.abort());
+	await page.getByRole('button', { name: 'Save to my journal' }).click();
+	await expect(page.getByText('It could not be saved yet.')).toBeVisible();
+	await expect(page.getByText('Leave this page open until it is back')).toBeVisible();
+
+	await page.unrouteAll();
+	await page.goto('/journal');
+	await page.getByRole('link', { name: /only in this browser so far/ }).click();
+	await expect(page.locator('textarea').first()).toHaveValue(new RegExp(words));
+	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+});
+
+test('a server that has fallen asleep does not hold on to anybody who writes', async ({ page }) => {
+	await seedSettings(page);
+	await page.goto('/journal/write');
+	// It takes the request and never answers.
+	await page.route('**/api/journal/entries', () => {});
+	await page.locator('textarea').fill('Written while the laptop sleeps');
+	await expect(page.getByText('Saving…')).toBeVisible();
+	await page.getByRole('link', { name: 'Home' }).first().click();
+	const question = page.getByRole('alertdialog');
+	await expect(question).toContainText('stay in this browser', { timeout: 10_000 });
+	await page.getByRole('button', { name: 'Leave' }).click();
+	await expect(page).toHaveURL('/');
+});
+
+test('a chosen way of speaking is not lost without a question', async ({ page }) => {
+	await seedSettings(page);
+	await page.goto('/settings');
+	const head = page.getByRole('heading', { name: 'Your profile' });
+	await head.scrollIntoViewIfNeeded();
+	const preset = page.getByRole('button', { name: /Dryly Witty Observer/ });
+	if (!(await preset.isVisible())) await head.click();
+	await preset.click();
+	await page.getByRole('link', { name: 'Home' }).first().click();
+	await expect(page.getByRole('alertdialog')).toContainText('Leave without saving?');
+});

@@ -171,3 +171,25 @@ test('a sample in the settings says who reads', async ({ page }) => {
 	await sample.click();
 	await expect(page.getByText('That was “Voice en-US”, a voice of your browser.')).toBeVisible();
 });
+
+test('an old reply is never read aloud by itself', async ({ page }) => {
+	await pretendDevices(page);
+	const aloud = { voiceOutputEnabled: true };
+	const older = await openNewConversation(page, 'en', aloud);
+	await send(page, 'A private word about the garden.');
+	await expect(lastBubble(page)).toContainText('small next step');
+	await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(0);
+	await openNewConversation(page, 'en', aloud);
+
+	// By its address, by a reload, and from the list.
+	const isThere = () => expect(lastBubble(page)).toContainText('small next step');
+	await page.goto(`/chat?conversation=${older}`);
+	await isThere();
+	await page.reload();
+	await isThere();
+	await page.waitForTimeout(500);
+	expect(await spoken(page)).toEqual([]);
+	// A new one is.
+	await send(page, 'And now?');
+	await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(0);
+});

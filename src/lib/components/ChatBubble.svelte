@@ -150,7 +150,11 @@
 		textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 	}
 
+	let isSavingReply = false;
 	async function saveReflection() {
+		// The second click of a double click.
+		if (isSavingReply) return;
+		isSavingReply = true;
 		const saved = await memoryStore.saveSuggestion({
 			type: 'reflection',
 			title: t.chat.savedReplyTitle(formatDate(message.createdAt)),
@@ -160,6 +164,7 @@
 			sourceConversationId: chatStore.activeId || undefined,
 			sourceMessageId: message.persisted ? message.id : undefined
 		});
+		isSavingReply = false;
 		if (saved) uiStore.setNotice(t.chat.savedToMemories);
 	}
 
@@ -916,6 +921,12 @@
 	}
 	:global(.markdown-content p:last-child) {
 		margin-bottom: 0;
+	}
+	:global(.markdown-content a) {
+		color: var(--color-cyan-ink);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		overflow-wrap: anywhere;
 	}
 	:global(.markdown-content ul) {
 		list-style-type: disc;

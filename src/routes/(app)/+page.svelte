@@ -17,13 +17,7 @@
 
 	onMount(() => void moodStore.load());
 
-	let todayLog = $derived.by(() => {
-		if (moodStore.logs.length === 0) return null;
-		const todayStr = new Date().toDateString();
-		return (
-			moodStore.logs.find((log) => new Date(log.createdAt).toDateString() === todayStr) || null
-		);
-	});
+	const todayLog = $derived(moodStore.todayLog);
 
 	let todayMoodDetails = $derived.by(() => {
 		if (!todayLog) return null;

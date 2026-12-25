@@ -7,7 +7,8 @@ import {
 	apiSend,
 	describeError,
 	isAbortError,
-	isNetworkError
+	isNetworkError,
+	watchServer
 } from '$lib/api/client';
 import { arrived, forgetUnsent, keepUnsent } from '$lib/chat/unsent';
 import { ConversationStore, pickSessionFields } from '$lib/chat/conversation-store.svelte';
@@ -22,7 +23,6 @@ import {
 import { sharedContextFor } from '$lib/chat/shared-context';
 import type { ChatMessage, PendingMemory, SendMessageOptions } from '$lib/chat/types';
 import { uiStore } from '$lib/stores/ui.svelte';
-import { detectCrisisSignals } from '$lib/safety/crisis';
 import { localTimeZone } from '$lib/time/day';
 import { characterStore } from './character.svelte';
 import { settingsStore } from './settings.svelte';
@@ -72,6 +72,8 @@ export class ChatStore extends ConversationStore {
 	/** What the server calls the reply in progress, and its answer to "Stop". */
 	private replyId: string | null = null;
 	private stopped: Promise<unknown> | null = null;
+	/** The reply that this page has just seen being written to its end. */
+	justAnswered = $state.raw<string | null>(null);
 	/** Messages whose support bar was put away. The card under each of them stays. */
 	readonly supportPutAway = new SvelteSet<string>();
 	/** A message is on its way to its conversation, which may still be loading. */
@@ -507,6 +509,8 @@ export class ChatStore extends ConversationStore {
 		const conversationId = this.activeId;
 		if (!conversationId || this.isCheckingArrival) return;
 		const saved = await this.findArrived(conversationId, message);
+		// Another conversation was opened meanwhile. There this message has no place, and here it stays as it is.
+		if (this.activeId !== conversationId) return;
 		if (saved === undefined) return this.fail('connection', t.errors.messageKept, conversationId);
 		if (saved) {
 			// Only its answer got lost.
@@ -541,7 +545,8 @@ export class ChatStore extends ConversationStore {
 		message: ChatMessage
 	): Promise<ChatMessage | null | undefined> {
 		if (!message.mayHaveArrived) return null;
-		const before = this.activeMessages.slice(0, this.activeMessages.indexOf(message));
+		const known = this.messages[conversationId] ?? [];
+		const before = known.slice(0, known.indexOf(message));
 		const after = before.findLast(({ persisted }) => persisted)?.id ?? null;
 		this.isCheckingArrival = true;
 		const isUpToDate = await this.refreshConversation(conversationId);
@@ -625,11 +630,13 @@ export class ChatStore extends ConversationStore {
 		this.usedMemories = [];
 		this.usedIn = null;
 		uiStore.setActivity('thinking');
-		if (detectCrisisSignals(String(flow.body.message ?? ''))) uiStore.setGentle(SAFETY_GENTLE_MS);
+		void calmDownFor(String(flow.body.message ?? ''));
 
 		let accepted = false;
 		let refused = false;
 		let ending: Ending = 'cut';
+		// Also while it is written: a server that has gone silent will not finish it.
+		const stopWatching = watchServer((reason) => controller.abort(reason));
 		try {
 			const response = await apiRequest('/api/chat', {
 				method: 'POST',
@@ -661,6 +668,7 @@ export class ChatStore extends ConversationStore {
 				}
 			}
 		} finally {
+			stopWatching();
 			this.isThinking = false;
 			this.replyController = null;
 			const settledId = this.replyConversationId ?? conversationId;
@@ -827,6 +835,7 @@ export class ChatStore extends ConversationStore {
 						conversation.lastMoodScore = message?.moodScore;
 						conversation.updatedAt = new SvelteDate().toISOString();
 					}
+					this.justAnswered = data.assistantMessageId ?? assistantMsgId;
 					onStored();
 				},
 				onDone: (data) => flow.onDone?.(data, streamConversationId),
@@ -860,6 +869,15 @@ export class ChatStore extends ConversationStore {
 		}
 		return completed ? 'done' : hasFailed ? 'failed' : 'cut';
 	}
+}
+
+/**
+ * No sparkles after a message about danger. The rules are large, and this store is part of every page; where somebody can
+ * write a message they are there already.
+ */
+async function calmDownFor(message: string) {
+	const { detectCrisisSignals } = await import('$lib/safety/crisis');
+	if (detectCrisisSignals(message)) uiStore.setGentle(SAFETY_GENTLE_MS);
 }
 
 /** For the server to say that a stopped reply has ended. */

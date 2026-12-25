@@ -116,10 +116,10 @@
 	let sentAt = 0;
 	/** The conversation it goes to is still being looked for. Until then the words stay in the field, and are kept. */
 	let isHandingOver = $state(false);
-	async function handleSend() {
+	async function handleSend({ timeStamp }: Event) {
 		if (!canSend || isThinking || isHandingOver) return;
 		const text = textValue;
-		sentAt = Date.now();
+		sentAt = timeStamp;
 		isHandingOver = true;
 		try {
 			await onSend(text, (conversationId) => {
@@ -135,17 +135,20 @@
 		}
 	}
 
-	/** The button that sends turns into the one that stops, so the second half of a double click means nothing. */
+	/**
+	 * The button that sends turns into the one that stops, so the second half of a double click means nothing. What counts
+	 * is when it was clicked: a slow device may come round to it much later.
+	 */
 	const DOUBLE_CLICK_MS = 500;
-	function handleStop() {
-		if (Date.now() - sentAt > DOUBLE_CLICK_MS) chatStore.stopReply();
+	function handleStop({ timeStamp }: Event) {
+		if (timeStamp - sentAt > DOUBLE_CLICK_MS) chatStore.stopReply();
 	}
 
 	// Submit on Enter key (without Shift)
 	function handleKeyDown(event: KeyboardEvent) {
 		if (shouldSubmitOnEnter(event)) {
 			event.preventDefault();
-			handleSend();
+			void handleSend(event);
 		}
 	}
 
@@ -201,6 +204,7 @@
 				})}
 					<button
 						type="button"
+						id="add-something"
 						{onclick}
 						aria-haspopup={ariaHasPopup}
 						aria-expanded={ariaExpanded}

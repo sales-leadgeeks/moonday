@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { apiJson, describeError } from '$lib/api/client';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import { forget, keep } from '$lib/kept';
 	import { composeEntry, type Guide } from '$lib/reflections/guides';
 	import { supportFor } from '$lib/safety/support';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -23,6 +24,8 @@
 	let answers = $state<string[]>(guide.steps.map(() => ''));
 	let index = $state(0);
 	let isSaving = $state(false);
+	/** Chosen here, so that saving it twice, because an answer got lost, makes one. */
+	const entryId = crypto.randomUUID();
 	let heading = $state<HTMLHeadingElement | null>(null);
 
 	const isAtEnd = $derived(index === guide.steps.length);
@@ -45,11 +48,20 @@
 	async function save() {
 		if (isSaving) return;
 		isSaving = true;
+		const { title } = guide;
+		const day = dayIn(localTimeZone());
+		// Whoever says "save" wants to keep it, also when the server is gone or the session has ended. The journal lists it
+		// among what is not finished, and saves it from there.
+		keep(`entry/${entryId}`, {
+			id: entryId,
+			fields: { title, content: text, day, moodLogId: null, conversationId: null, isDraft: false }
+		});
 		try {
 			await apiJson<JournalEntry>('/api/journal/entries', {
 				method: 'POST',
-				body: { kind: guide.kind, day: dayIn(localTimeZone()), title: guide.title, content: text }
+				body: { id: entryId, kind: guide.kind, day, title, content: text }
 			});
+			forget(`entry/${entryId}`);
 			uiStore.setNotice(t.reflect.saved);
 			await goto(resolve('/journal'));
 		} catch (error) {

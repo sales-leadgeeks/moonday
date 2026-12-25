@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOST_ON_SCREEN } from '../lib/chat/conversation-store.svelte';
 import type { ChatMessage, ServerMessage } from '../lib/chat/types';
 import { ChatStore } from '../lib/stores/chat.svelte';
+// The store loads it when it is first needed, which could be after the last test here.
+import '$lib/safety/crisis';
 
 /** A conversation of 1,000 messages on a server that answers like the real one. */
 const TOTAL = 1_000;

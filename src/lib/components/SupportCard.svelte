@@ -36,22 +36,30 @@
 				{/each}
 			</ul>
 			{#if copy.links.length > 0}
-				<ul class="flex flex-col gap-1 text-pale-silver">
+				<!-- On a phone each has room for a finger. -->
+				<ul class="flex flex-col text-pale-silver md:gap-1">
 					{#each copy.links as link (link.label)}
 						<li>
 							{#if link.href.startsWith('tel:')}
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a phone number -->
-								<a class="font-semibold underline underline-offset-2" href={link.href}>
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- a phone number -->
+								<a
+									class="inline-block py-2 font-semibold underline underline-offset-2 md:py-0"
+									href={link.href}
+								>
 									{link.label}
 								</a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else if link.href.startsWith('/')}
-								<a class="underline underline-offset-2" href={resolveRoute('/settings#safety')}>
+								<a
+									class="inline-block py-2 underline underline-offset-2 md:py-0"
+									href={resolveRoute('/settings#safety')}
+								>
 									{link.label}
 								</a>
 							{:else}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- external helpline directory, opens in a new tab -->
 								<a
-									class="underline underline-offset-2"
+									class="inline-block py-2 underline underline-offset-2 md:py-0"
 									href={link.href}
 									target="_blank"
 									rel="noopener noreferrer"

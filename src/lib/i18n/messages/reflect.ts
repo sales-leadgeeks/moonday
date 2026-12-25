@@ -8,8 +8,8 @@ export const reflect = messages({
 	},
 	saved: { en: 'Saved to your journal.', id: 'Tersimpan di jurnalmu.' },
 	notSaved: {
-		en: 'It could not be saved. Your answers are still here.',
-		id: 'Tidak bisa disimpan. Jawabanmu masih ada di sini.'
+		en: 'It could not be saved yet. Your answers are still here, and the journal keeps them in this browser under “Not finished yet”.',
+		id: 'Belum bisa disimpan. Jawabanmu masih ada di sini, dan jurnal menyimpannya di browser ini di bagian “Belum selesai”.'
 	},
 	talkAbout: {
 		en: (text: string) => `I would like to talk about this.\n\n${text}`,

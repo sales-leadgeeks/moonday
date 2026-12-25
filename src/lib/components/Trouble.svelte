@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { CloudMoon } from 'lucide-svelte';
+	import { onMount } from 'svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { t } from '$lib/i18n';
 
 	/** Something could not be loaded: what it was, and another try. Nothing of it is gone. */
@@ -12,6 +14,9 @@
 		onRetry: () => void;
 		class?: string;
 	} = $props();
+
+	/** Often it was the server, and nobody should have to ask for each part of a page by hand. */
+	onMount(() => connection.onReturn(() => onRetry()));
 </script>
 
 <div

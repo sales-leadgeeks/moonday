@@ -16,8 +16,13 @@ const BUTTONS = {
 	id: { start: 'Mulai percakapan baru', history: 'Buka riwayat percakapan' }
 };
 
-export async function openNewConversation(page: Page, language: keyof typeof BUTTONS = 'en') {
-	await seedSettings(page, { proactiveCheckInsEnabled: false, voiceOutputEnabled: false });
+export async function openNewConversation(
+	page: Page,
+	language: keyof typeof BUTTONS = 'en',
+	settings: Record<string, unknown> = {}
+) {
+	const quiet = { proactiveCheckInsEnabled: false, voiceOutputEnabled: false };
+	await seedSettings(page, { ...quiet, ...settings });
 	// The page is server-rendered; its own first request proves that handlers are attached.
 	const hydrated = page.waitForResponse(isConversationsRequest('GET'));
 	await page.goto('/chat');

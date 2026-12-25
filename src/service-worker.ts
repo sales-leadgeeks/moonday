@@ -43,9 +43,14 @@ async function cacheFirst(request: Request): Promise<Response> {
 	return cached ?? fetch(request);
 }
 
+/** A computer that fell asleep takes the request and never answers. Then the page with the numbers to call is better than nothing. */
+const PATIENCE_MS = 12_000;
+const tooLong = () =>
+	new Promise<never>((_, reject) => setTimeout(() => reject(new Error('No answer.')), PATIENCE_MS));
+
 async function networkFirstNavigation(request: Request): Promise<Response> {
 	try {
-		return await fetch(request);
+		return await Promise.race([fetch(request), tooLong()]);
 	} catch {
 		const offline = await caches.match(OFFLINE_URL);
 		return offline ?? Response.error();

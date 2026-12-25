@@ -26,7 +26,8 @@ describe('API client', () => {
 		expect(fetchSpy).toHaveBeenCalledWith('/api/mood', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: '{"a":1}'
+			body: '{"a":1}',
+			signal: expect.any(AbortSignal)
 		});
 	});
 
@@ -34,7 +35,11 @@ describe('API client', () => {
 		const fetchSpy = respond({}, 200);
 		const body = new FormData();
 		await apiRequest('/api/transcribe', { method: 'POST', body });
-		expect(fetchSpy).toHaveBeenCalledWith('/api/transcribe', { method: 'POST', body });
+		expect(fetchSpy).toHaveBeenCalledWith('/api/transcribe', {
+			method: 'POST',
+			body,
+			signal: expect.any(AbortSignal)
+		});
 	});
 
 	it('turns a refusal into the server’s code and message', async () => {
@@ -79,5 +84,58 @@ describe('API client', () => {
 
 		fetchSpy.mockRejectedValue(new DOMException('Aborted', 'AbortError'));
 		await expect(apiRequest('/api/mood')).rejects.toMatchObject({ name: 'AbortError' });
+	});
+
+	describe('a server that takes the connection and says nothing more', () => {
+		afterEach(() => vi.useRealTimers());
+		/** Never answers, but ends when it is told to, as `fetch` does. */
+		const silence = (signal?: AbortSignal | null) =>
+			new Promise<Response>((_, reject) =>
+				signal?.addEventListener('abort', () => reject(signal.reason))
+			);
+
+		it('is not waited for longer than it gives a sign of life', async () => {
+			vi.useFakeTimers();
+			vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+				const controller = new AbortController();
+				setTimeout(() => controller.abort(new DOMException('Too late', 'TimeoutError')), ms);
+				return controller.signal;
+			});
+			let isAlive = true;
+			vi.spyOn(globalThis, 'fetch').mockImplementation((path, options) =>
+				path === '/api/health/live' && isAlive
+					? Promise.resolve(new Response('{}'))
+					: silence(options?.signal)
+			);
+			let ended: unknown;
+			void apiJson('/api/journal/entries').catch((error: unknown) => (ended = error));
+			// Slow is not gone: a whole day may be reflected on.
+			await vi.advanceTimersByTimeAsync(120_000);
+			expect(ended).toBeUndefined();
+			isAlive = false;
+			await vi.advanceTimersByTimeAsync(20_000);
+			expect(isNetworkError(ended)).toBe(true);
+			expect(connection.isLost).toBe(true);
+			connection.found();
+		});
+
+		it('ends at once when somebody does not want the answer any more', async () => {
+			vi.spyOn(globalThis, 'fetch').mockImplementation((_, options) => silence(options?.signal));
+			const controller = new AbortController();
+			const asked = apiJson('/api/search', { signal: controller.signal }).catch((error) => error);
+			controller.abort();
+			expect(await asked).toMatchObject({ name: 'AbortError' });
+			expect(connection.isLost).toBe(false);
+		});
+
+		it('does not show what the browser says about a connection that broke', async () => {
+			const broken = new ReadableStream({
+				start: (controller) => controller.error(new TypeError('network error'))
+			});
+			vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(broken));
+			const error = await apiJson('/api/mood').catch((reason: unknown) => reason);
+			expect(describeError(error, 'Not loaded.')).toBe('Not loaded.');
+			connection.found();
+		});
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CloudOff } from 'lucide-svelte';
+	import { page } from '$app/state';
 	import { apiSend } from '$lib/api/client';
 	import { connection } from '$lib/connection.svelte';
 	import { t } from '$lib/i18n';
@@ -7,6 +8,8 @@
 	/** Says that the server cannot be reached, and looks for it until it is back. */
 	const RETRY_MS = [2_000, 5_000, 10_000, 30_000];
 	let isLooking = $state(false);
+	/** Only these two pages keep what is being written. */
+	const isKept = $derived(/^\/(?:chat|journal\/write)(?:\/|$)/.test(page.url.pathname));
 
 	async function look() {
 		if (isLooking) return;
@@ -40,7 +43,9 @@
 			class="flex flex-wrap items-center gap-x-3 border-b border-moon-yellow/25 bg-[color-mix(in_srgb,var(--color-moon-yellow)_12%,var(--color-surface))] px-4 text-sm text-soft-white"
 		>
 			<CloudOff size={16} class="shrink-0 text-moon-yellow" aria-hidden="true" />
-			<p class="min-w-0 flex-1 basis-52 py-2.5">{t.app.serverLost}</p>
+			<p class="min-w-0 flex-1 basis-52 py-2.5">
+				{isKept ? t.app.serverLostWriting : t.app.serverLost}
+			</p>
 			<button
 				type="button"
 				onclick={look}
