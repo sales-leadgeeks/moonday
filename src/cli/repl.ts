@@ -46,6 +46,7 @@ const INTERACTIVE_HELP = `Commands:
   /mood [feeling] [..]  Check in, or see today's check-ins
   /goals [add|done ..]  What is still open
   /search <words>       Find words in everything you wrote or kept
+  /support              People and numbers to turn to
   /model [name]         Show or override the model for this session
   /provider [name]      Show or override the provider for this session
   /doctor [options]     Verify provider/model health without generating
@@ -75,26 +76,56 @@ function printHeader(session: ReplSession) {
 	console.log('');
 }
 
-/** Reads one logical line; a trailing backslash continues onto the next line. */
-async function ask(rl: readline.Interface): Promise<string | null> {
-	let buffer = '';
-	let prompt = PROMPT;
-	for (;;) {
-		const line = await new Promise<string | null>((resolve) => {
-			const onClose = () => resolve(null);
-			rl.once('close', onClose);
-			rl.question(prompt, (answer) => {
-				rl.removeListener('close', onClose);
-				resolve(answer);
-			});
+/** Lines that are pasted arrive one right after the other; somebody who types needs longer. */
+const PASTE_MS = 60;
+
+/**
+ * Keeps every line, also those that arrive while nobody asks for one: the rest of something that was pasted, or what is
+ * typed while a reply is still being written. `readline.question` would drop them without a word.
+ */
+export class Lines {
+	private readonly waiting: string[] = [];
+	private isClosed = false;
+	private wake = () => {};
+
+	constructor(private readonly rl: readline.Interface) {
+		rl.on('line', (line) => {
+			this.waiting.push(line);
+			this.wake();
 		});
-		if (line === null) return buffer.length ? buffer : null;
-		if (line.endsWith('\\')) {
-			buffer += `${line.slice(0, -1)}\n`;
-			prompt = CONTINUATION_PROMPT;
-			continue;
+		rl.on('close', () => {
+			this.isClosed = true;
+			this.wake();
+		});
+	}
+
+	private async next(prompt: string): Promise<string | null> {
+		while (this.waiting.length === 0) {
+			if (this.isClosed) return null;
+			this.rl.setPrompt(prompt);
+			this.rl.prompt();
+			await new Promise<void>((resolve) => (this.wake = resolve));
 		}
-		return buffer + line;
+		return this.waiting.shift()!;
+	}
+
+	/** One message: a line, with those that were pasted along with it, or that a backslash at the end asks for. */
+	async ask(): Promise<string | null> {
+		let message = await this.next(PROMPT);
+		if (message === null || message.startsWith('/')) return message;
+		for (;;) {
+			if (message.endsWith('\\')) {
+				const more = await this.next(CONTINUATION_PROMPT);
+				message = message.slice(0, -1);
+				if (more === null) return message;
+				message += `\n${more}`;
+				continue;
+			}
+			await new Promise((resolve) => setTimeout(resolve, PASTE_MS));
+			// A command is one of its own.
+			if (this.waiting.length === 0 || this.waiting[0].startsWith('/')) return message;
+			message += `\n${this.waiting.shift()}`;
+		}
 	}
 }
 
@@ -282,10 +313,11 @@ export async function startRepl(session: ReplSession): Promise<number> {
 	});
 
 	printHeader(session);
+	const lines = new Lines(rl);
 
 	try {
 		for (;;) {
-			const input = await ask(rl);
+			const input = await lines.ask();
 			if (input === null) break; // Ctrl+D — clean exit
 			const trimmed = input.trim();
 			if (!trimmed) continue;
