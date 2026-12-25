@@ -6,6 +6,29 @@ import { parseEnv } from 'node:util';
 const WHERE_WORDS_GO =
 	/^(?:DEEPSEEK|ANTHROPIC|GROQ|KIWI|KIWILLM|OLLAMA|TAVILY|BRAVE_SEARCH|SEARXNG|KOKORO_TTS)_(?:API_KEY|BASE_URL|URL)$/;
 
+type Environment = Readonly<Record<string, string | undefined>>;
+
+/** What the files say, read in Bun's order; `null` where there is none. */
+function readEnvFiles(directory: string, environment: Environment): Record<string, string> | null {
+	const mode = environment.NODE_ENV || 'development';
+	const files = ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`]
+		.map((name) => join(directory, name))
+		.filter((path) => existsSync(path));
+	if (files.length === 0) return null;
+	const found: Record<string, string> = Object.assign(
+		{},
+		...files.map((path) => parseEnv(readFileSync(path, 'utf8')))
+	);
+	// One may name another, `${LIKE_THIS}`, as Bun reads them too.
+	const filled = (value: string) =>
+		value.replace(
+			/\\\$|\$\{(\w+)(?::-([^}]*))?\}|\$(\w+)/g,
+			(whole, name = '', otherwise = '', bare = '') =>
+				whole === '\\$' ? '$' : environment[name || bare] || found[name || bare] || otherwise
+		);
+	return Object.fromEntries(Object.entries(found).map(([name, value]) => [name, filled(value)]));
+}
+
 /**
  * Where there is an `.env`, only it says to which services words may go.
  *
@@ -13,22 +36,29 @@ const WHERE_WORDS_GO =
  * a companion would send its first message to a service, or to a company's address, that nobody chose for it. Whoever means it
  * sets `MOONDAY_ENV_WINS=true`. On a server without the file, the environment is all there is.
  *
- * Returns the names with what counts for them; an empty one is not used. The files are read in Bun's order.
+ * Returns the names with what counts for them; an empty one is not used.
  */
 export function placesInEnvFile(
 	directory: string,
-	environment: Readonly<Record<string, string | undefined>>
+	environment: Environment
 ): Record<string, string> {
-	const files = ['.env', `.env.${environment.NODE_ENV || 'development'}`, '.env.local']
-		.map((name) => join(directory, name))
-		.filter((path) => existsSync(path));
-	if (files.length === 0 || environment.MOONDAY_ENV_WINS === 'true') return {};
+	const chosen =
+		environment.MOONDAY_ENV_WINS === 'true' ? null : readEnvFiles(directory, environment);
+	if (!chosen) return {};
 	const isPlace = ([name]: [string, unknown]) => WHERE_WORDS_GO.test(name);
 	const unused = Object.entries(environment)
 		.filter(isPlace)
 		.map(([name]) => [name, '']);
-	const chosen = files.flatMap((path) =>
-		Object.entries(parseEnv(readFileSync(path, 'utf8'))).filter(isPlace)
+	return Object.fromEntries([...unused, ...Object.entries(chosen).filter(isPlace)]);
+}
+
+/**
+ * The database and the key, where the shell has something else than the file. The shell counts for these, because commands
+ * are told that way which database they are for. But it may be the database of another project.
+ */
+export function overruledByShell(directory: string, environment: Environment): string[] {
+	const chosen = readEnvFiles(directory, environment) ?? {};
+	return ['DATABASE_URL', 'ENCRYPTION_KEY'].filter(
+		(name) => chosen[name] && environment[name] && chosen[name] !== environment[name]
 	);
-	return Object.fromEntries([...unused, ...chosen]);
 }

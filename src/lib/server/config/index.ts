@@ -11,7 +11,7 @@ import {
 } from './constants';
 import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import type { ConfigSource, MoondayConfig } from './types';
-import { getRuntimeEnvironment, overruledByEnvFile } from './runtime';
+import { decidedByShell, getRuntimeEnvironment, overruledByEnvFile } from './runtime';
 import { redactSensitiveText } from '../security/redaction';
 
 export { getRuntimeEnvironment } from './runtime';
@@ -304,7 +304,21 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 export function getConfig(): MoondayConfig {
 	const config = loadConfig(getRuntimeEnvironment());
 	const overruled = overruledByEnvFile();
-	if (overruled.length === 0) return config;
-	const warning = `${overruled.join(', ')} in your shell ${overruled.length > 1 ? 'are' : 'is'} not used, because .env says something else. Change it there, or set MOONDAY_ENV_WINS=true.`;
-	return { ...config, warnings: [...config.warnings, warning] };
+	const decided = decidedByShell();
+	const are = (names: string[]) =>
+		`${names.join(', ')} in your shell ${names.length > 1 ? 'are' : 'is'}`;
+	const warnings = [
+		...config.warnings,
+		...(overruled.length
+			? [
+					`${are(overruled)} not used, because .env says something else. Change it there, or set MOONDAY_ENV_WINS=true.`
+				]
+			: []),
+		...(decided.length
+			? [
+					`${are(decided)} used, and .env says something else. If that belongs to another program, start MOONDAY without it: \`env ${decided.map((name) => `-u ${name}`).join(' ')} …\`.`
+				]
+			: [])
+	];
+	return warnings.length === config.warnings.length ? config : { ...config, warnings };
 }

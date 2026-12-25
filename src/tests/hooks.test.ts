@@ -7,7 +7,8 @@ vi.mock('$lib/server/auth/sessions', () => sessions);
 vi.mock('$lib/server/config/runtime', () => ({
 	getRuntimeEnvironment: () => environment,
 	getRuntimeVariable: (name: string) => environment[name as 'ORIGIN'],
-	overruledByEnvFile: () => []
+	overruledByEnvFile: () => [],
+	decidedByShell: () => []
 }));
 
 import { handle, handleError } from '../hooks.server';

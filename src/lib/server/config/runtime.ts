@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import { placesInEnvFile } from './env-file';
+import { overruledByShell, placesInEnvFile } from './env-file';
 import type { ConfigSource } from './types';
 
 const processEnvironment = (): ConfigSource => (typeof process === 'undefined' ? {} : process.env);
@@ -35,3 +35,10 @@ export function overruledByEnvFile(): string[] {
 		.filter(([name, value]) => environment[name] && environment[name] !== value)
 		.map(([name]) => name);
 }
+
+let fromShell: string[] | undefined;
+/** The database and the key, where the shell has something else than `.env`. What the shell says counts. */
+export const decidedByShell = (): string[] =>
+	(fromShell ??= processEnvironment().VITEST
+		? []
+		: overruledByShell(process.cwd(), processEnvironment()));

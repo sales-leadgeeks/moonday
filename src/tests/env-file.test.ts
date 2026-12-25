@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../lib/server/config';
-import { placesInEnvFile } from '../lib/server/config/env-file';
+import { overruledByShell, placesInEnvFile } from '../lib/server/config/env-file';
 
 describe('where words may go', () => {
 	let folder: string;
@@ -48,6 +48,33 @@ describe('where words may go', () => {
 		rmSync(join(folder, '.env.local'));
 		expect(placesInEnvFile(folder, { NODE_ENV: 'production' }).GROQ_API_KEY).toBe('two');
 		expect(placesInEnvFile(folder, {}).GROQ_API_KEY).toBe('one');
+	});
+
+	it('is read as Bun reads it, with names in values and a file for the mode on this machine', () => {
+		writeFileSync(
+			join(folder, '.env'),
+			'MINE=abc\nGROQ_API_KEY="${MINE}-1"\nTAVILY_API_KEY=$MINE\nKIWILLM_API_KEY=${NONE:-spare}\nBRAVE_SEARCH_API_KEY=a\\$b\n'
+		);
+		expect(placesInEnvFile(folder, {})).toEqual({
+			GROQ_API_KEY: 'abc-1',
+			TAVILY_API_KEY: 'abc',
+			KIWILLM_API_KEY: 'spare',
+			BRAVE_SEARCH_API_KEY: 'a$b'
+		});
+		writeFileSync(join(folder, '.env.local'), 'GROQ_API_KEY=local\n');
+		writeFileSync(join(folder, '.env.development.local'), 'GROQ_API_KEY=last\n');
+		expect(placesInEnvFile(folder, {}).GROQ_API_KEY).toBe('last');
+	});
+
+	it('is a warning when the shell brings another database or key', () => {
+		const other = { ...shell, DATABASE_URL: 'postgres://else', ENCRYPTION_KEY: 'x'.repeat(32) };
+		expect(overruledByShell(folder, other)).toEqual([]);
+		writeFileSync(
+			join(folder, '.env'),
+			`DATABASE_URL="pglite:./.pglite/dev"\nENCRYPTION_KEY="${'x'.repeat(32)}"\n`
+		);
+		expect(overruledByShell(folder, other)).toEqual(['DATABASE_URL']);
+		expect(overruledByShell(folder, shell)).toEqual([]);
 	});
 
 	it('is the environment where there is no .env, as on a server, or when somebody means it', () => {

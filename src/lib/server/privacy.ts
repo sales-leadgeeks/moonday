@@ -37,7 +37,9 @@ export function describeExternalServices(): ExternalServices {
 	/** With its address, where that is not the usual one: a gateway in between reads along. */
 	const labelOf = (name: AIProviderName) => {
 		const { displayName } = PROVIDER_CATALOG[name];
-		const { host, hostname } = new URL(ai.providers[name].baseUrl);
+		const { baseUrl } = ai.providers[name];
+		if (!URL.canParse(baseUrl)) return `${displayName} (${baseUrl})`;
+		const { host, hostname } = new URL(baseUrl);
 		const isHere = /^(?:localhost|127\..*|\[::1\])$/.test(hostname);
 		return isHere || host === new URL(DEFAULT_PROVIDER_BASE_URLS[name]).host
 			? displayName

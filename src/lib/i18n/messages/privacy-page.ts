@@ -48,8 +48,8 @@ export const privacyPage = messages({
 	},
 	whenPhoto: { en: 'When you attach a photo', id: 'Saat kamu melampirkan foto' },
 	whenPhotoDetail: {
-		en: 'The photo, and everything that goes with any message. Where and when a photo was taken is taken out of it first.',
-		id: 'Fotonya, dan semua yang menyertai setiap pesan. Tempat dan waktu pengambilan foto dibuang lebih dulu.'
+		en: 'The photo, and everything that goes with any message. Where and when a photo was taken is taken out of it first; a GIF goes as it is.',
+		id: 'Fotonya, dan semua yang menyertai setiap pesan. Tempat dan waktu pengambilan foto dibuang lebih dulu; GIF dikirim apa adanya.'
 	},
 	whenVideo: { en: 'When you attach a video', id: 'Saat kamu melampirkan video' },
 	whenVideoDetail: {

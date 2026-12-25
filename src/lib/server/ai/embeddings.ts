@@ -1,4 +1,5 @@
-import { isLocalOnly } from '../net/outbound';
+import { isLocalOnly, outboundFetch } from '../net/outbound';
+import { setNativeVariable } from './native-variable';
 
 export const EMBEDDING_MODEL_NAME = 'Xenova/all-MiniLM-L6-v2';
 export const EMBEDDING_DIMENSION = 384;
@@ -63,6 +64,7 @@ type TransformersRuntime = {
 		useFS: boolean;
 		useFSCache: boolean;
 		useBrowserCache: boolean;
+		fetch: (input: string | URL, init?: RequestInit) => Promise<Response>;
 		cacheDir: string | null;
 		backends: { onnx?: { wasm?: { numThreads?: number } } };
 	};
@@ -74,6 +76,11 @@ async function loadTransformers(): Promise<{
 	env: TransformersRuntime['env'];
 	LogLevel: TransformersRuntime['LogLevel'];
 }> {
+	// The ONNX runtime tells Microsoft about every use, over a connection of its own that nothing here would notice. It takes
+	// one variable to stop that, and without it the model stays away: memories are found by their words then.
+	if (!(await setNativeVariable('ORT_DISABLE_TELEMETRY', '1'))) {
+		throw new Error('The telemetry of the ONNX runtime could not be switched off.');
+	}
 	// Keep the native ONNX binding out of SvelteKit/Vitest module evaluation.
 	// It is only needed when an embedding is actually requested.
 	return import('@huggingface/transformers') as Promise<{
@@ -92,6 +99,12 @@ function configureLoadedRuntime(runtime: TransformersRuntime): void {
 	env.useFS = true;
 	env.useFSCache = true;
 	env.useBrowserCache = false;
+	// The model is public. A token that somebody has exported for other programs says who they are.
+	env.fetch = (input, init = {}) => {
+		const headers = new Headers(init.headers);
+		headers.delete('Authorization');
+		return outboundFetch(input, { ...init, headers });
+	};
 
 	if (env.backends.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1;
 
