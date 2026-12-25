@@ -15,6 +15,15 @@ export type Rule = {
 	across: boolean;
 };
 
+/** What the rules of one language are about. `ideas` and `threatIdeas` say less than a sentence with a subject. */
+export type RulesOf = { language: 'en' | 'id' } & Record<
+	'risks' | 'ideas' | 'harm' | 'worries' | 'threats' | 'threatIdeas' | 'medical',
+	Rule[]
+>;
+
+/** Several ways to say the same thing. */
+export const any = (...ways: string[]) => ways.join('|');
+
 function compile(source: string): [RegExp, RegExp] {
 	// A noose would become a nose, and noses run all the time. `o[f]f` stays as it is, for the same reason.
 	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)(?!(?<=n)oose)([a-z])\1/g, '$1'))];

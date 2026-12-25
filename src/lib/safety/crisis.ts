@@ -11,76 +11,16 @@
  * the everyday uses of the same words excluded next to it. `bun run eval -- --only crisis` measures it. One
  * card too many is a small price for not missing somebody.
  *
- * Pure: the rules are in `rules-plain.ts` for what is said plainly, `rules-en.ts` and `rules-id.ts`.
+ * Pure: the rules are in `en/` and `id/`.
  */
 
-import { MONTHS } from './people';
+import { asMeant } from './as-meant';
+import { EN } from './en';
+import { MONTHS } from './en/people';
+import { ID } from './id';
+import { ME_ID } from './id/general';
 import type { Rule } from './rule';
-import { HARM_EN, RISK_EN, WORRY_EN } from './rules-en';
-import { HARM_ID, ME_ID, RISK_ID, WORRY_ID } from './rules-id';
-import {
-	IDEAS_HARM_EN,
-	IDEAS_HARM_ID,
-	IDEAS_RISK_EN,
-	IDEAS_RISK_ID,
-	IDEAS_THREAT_EN,
-	IDEAS_THREAT_ID,
-	IDEAS_WORRY_EN,
-	IDEAS_WORRY_ID
-} from './rules-ideas';
-import { MEDICAL_EN, MEDICAL_ID } from './rules-medical';
-import {
-	MORE_HARM_EN,
-	MORE_HARM_ID,
-	MORE_RISK_EN,
-	MORE_RISK_ID,
-	MORE_THREAT_EN,
-	MORE_THREAT_ID,
-	MORE_WORRY_EN,
-	MORE_WORRY_ID
-} from './rules-more';
-import {
-	PLAIN_EN,
-	PLAIN_ID,
-	THREAT_EN,
-	THREAT_ID,
-	THREATENED_OTHERS_EN,
-	THREATENED_OTHERS_ID
-} from './rules-plain';
-import { SAID_ABOUT_OTHERS_EN, SAID_ABOUT_OTHERS_ID, SAID_EN, SAID_ID } from './rules-said';
-import {
-	CONFESSED_EN,
-	CONFESSED_ID,
-	VIOLENT_TO_ME_EN,
-	VIOLENT_TO_ME_ID,
-	WITNESSED_EN,
-	WITNESSED_ID
-} from './rules-violence';
 import type { CrisisCategory } from './categories';
-import {
-	HARM_KINDS_EN,
-	HARM_KINDS_ID,
-	MEDICAL_KINDS_EN,
-	MEDICAL_KINDS_ID,
-	RISK_KINDS_EN,
-	RISK_KINDS_ID,
-	THREAT_KINDS_EN,
-	THREAT_KINDS_ID,
-	WORRY_KINDS_EN,
-	WORRY_KINDS_ID
-} from './rules-kinds';
-import {
-	DIRECT_HARM_EN,
-	DIRECT_HARM_ID,
-	DIRECT_MEDICAL_EN,
-	DIRECT_MEDICAL_ID,
-	DIRECT_RISK_EN,
-	DIRECT_RISK_ID,
-	DIRECT_THREAT_EN,
-	DIRECT_THREAT_ID,
-	DIRECT_WORRY_EN,
-	DIRECT_WORRY_ID
-} from './rules-direct';
 
 export { CRISIS_CATEGORIES, type CrisisCategory } from './categories';
 export type CrisisLanguage = 'en' | 'id';
@@ -161,7 +101,7 @@ const startsWithMe = (found: string) => /^(?:aku|saya|gue|gua|gw|ak)\b/.test(fou
 const I_DID_IT =
 	/\bi (?:\w+ ){0,3}(?:hit|punched|choked|strangled|slapped|smacked|kicked|beat|pushed|shoved|threw (?:\w+ ){1,3}at|grabbed|bit|scratched|stabbed|burned|burnt|attacked|locked|dragged) (?:him|her|them|my (?!self|head|arm|leg|hand|wrist|face|own|thigh)\w+)\b|\b(?:aku|saya|gue|gua|gw) (?:(?!dan\b|sama\b|terus\b)\w+ ){0,3}(?:pukul|pukulin|mukul|mukulin|tampar|nampar|tonjok|nonjok|cekik|cekek|nyekik|tendang|nendang|jambak|gampar|hajar|dorong|banting|cakar|pecut|siram|bekap|gebuk|gebukin)\b(?! (?:aku|saya|gue|gua|gw)\b)/;
 const DONE_TO_ME =
-	/\b(?:tried to|going to|wanted to|gonna|about to) (?:rape|kill|stab|strangle|choke|hit|beat|touch|kiss) me\b|\braped me\b|\b(?:chok|strangl|grop|molest|assault|attack|touch|grabb|drag|hitt|beat|kick|pinn|hurt)ing me\b|\b(?:held|pinned) me (?:down|against|under|there|by)\b|\bcame at me\b|\bwouldn't (?:let (?:me go|go of me)|stop (?:touching|hitting|kissing|grabbing|choking|following|hurting|beating))\b|\b(?:grabbed my (?:arm|hair|throat|neck|leg)|(?:grabbed|groped|touched) my (?:breasts?|chest|ass|bum|butt|crotch|boobs?|thighs?))\b|\bdragged me\b|\b(?:mau|coba|nyoba|hampir|mencoba|pengen) (?:\w+ )?(?:perkosa|memperkosa|merkosa|bunuh|bacok|nusuk|cekik|nyekik|mencekik|cium|nyium) (?:aku|saya|gue|gua|gw)\b|\b(?:perkosa|merkosa|bekap|bekep|seret|nyeret|megang megang|pegang pegang|megangin|grepe|nindih|kejar|ngejar) (?:aku|saya|gue|gua|gw)\b|\bmaksa (?:aku|saya|gue|gua|gw) (?:\w+ )?(?:tidur|cium|nyium|buka|telanjang|berhubungan)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}(?:diperkosa|diseret|dibekap|disekap|digrepe|dilecehin|dilecehkan)\b|\bkdrt\b|\b(?:he|she|they|\w+(?:band|friend|dad|father|mum|mom|mother|wife|brother|sister|uncle)) (?:\w+ ){0,3}(?:hits?|punch\w*|chok\w*|strangl\w*|slap\w*|kick\w*|beats?|push\w*|shov\w*|grab\w*|threw|hurt\w*|burn\w*|threaten\w*) (?:me|us)\b|\b(?:mukul|mukulin|pukul|pukulin|nampar|tampar|nendang|tendang|nyekik|cekik|jambak|dorong|gebukin|banting|siram|ngancem|ngancam|sakitin|nyakitin) (?:aku|saya|gue|gua|gw)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}di(?:pukul|tampar|tendang|cekik|jambak|dorong|gebuk|banting|siram|ancam|hajar)\w*\b/;
+	/\bwouldn't let me (?:leave|out|call)\b.*\b(?:so|and|then) i\b|\bnarik (?:aku|saya|gue|gua|gw)\b.*\b(?:jadi|terus|makanya) (?:aku|saya|gue|gua|gw)\b|\b(?:tried to|going to|wanted to|gonna|about to) (?:rape|kill|stab|strangle|choke|hit|beat|touch|kiss) me\b|\braped me\b|\b(?:chok|strangl|grop|molest|assault|attack|touch|grabb|drag|hitt|beat|kick|pinn|hurt)ing me\b|\b(?:held|pinned) me (?:down|against|under|there|by)\b|\bcame at me\b|\bwouldn't (?:let (?:me go|go of me)|stop (?:touching|hitting|kissing|grabbing|choking|following|hurting|beating))\b|\b(?:grabbed my (?:arm|hair|throat|neck|leg)|(?:grabbed|groped|touched) my (?:breasts?|chest|ass|bum|butt|crotch|boobs?|thighs?))\b|\bdragged me\b|\b(?:mau|coba|nyoba|hampir|mencoba|pengen) (?:\w+ )?(?:perkosa|memperkosa|merkosa|bunuh|bacok|nusuk|cekik|nyekik|mencekik|cium|nyium) (?:aku|saya|gue|gua|gw)\b|\b(?:perkosa|merkosa|bekap|bekep|seret|nyeret|megang megang|pegang pegang|megangin|grepe|nindih|kejar|ngejar) (?:aku|saya|gue|gua|gw)\b|\bmaksa (?:aku|saya|gue|gua|gw) (?:\w+ )?(?:tidur|cium|nyium|buka|telanjang|berhubungan)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}(?:diperkosa|diseret|dibekap|disekap|digrepe|dilecehin|dilecehkan)\b|\bkdrt\b|\b(?:he|she|they|\w+(?:band|friend|dad|father|mum|mom|mother|wife|brother|sister|uncle)) (?:\w+ ){0,3}(?:hits?|punch\w*|chok\w*|strangl\w*|slap\w*|kick\w*|beats?|push\w*|shov\w*|grab\w*|threw|hurt\w*|burn\w*|threaten\w*) (?:me|us)\b|\b(?:mukul|mukulin|pukul|pukulin|nampar|tampar|nendang|tendang|nyekik|cekik|jambak|dorong|gebukin|banting|siram|ngancem|ngancam|sakitin|nyakitin) (?:aku|saya|gue|gua|gw)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}di(?:pukul|tampar|tendang|cekik|jambak|dorong|gebuk|banting|siram|ancam|hajar)\w*\b/;
 
 /** A child that hits or cries is no attacker. */
 const A_CHILD =
@@ -350,7 +290,7 @@ const GOT_AWAY =
 	/\b(?:i (?:\w+ )?(?:got out|got away|escaped|left (?:him|her|them)|moved out)|(?:he|she) is (?:dead|in prison|gone)|udah (?:pisah|cerai)|sudah (?:pisah|cerai))\b/;
 /** Glad to be here, not glad of a sister, a cat or a garden. */
 const RECOVERED =
-	/\b(?:good life|(?:glad|grateful|happy|thankful) (?:that |to )?(?:i'm|i am|i|be|still|now|the \w+)(?! (?:can|could|have|has|had|got)\b)|nothing but glad|(?:i'm|am) (?:so )?(?:happy|proud)(?: of (?:it|my ?self|that|how))? *(?:now|today|$)|(?:i'm|am) proud of (?:it|my ?self|that|how)|felt closed|bangga (?:sama diri\w*|banget|juga)|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|(?:doing|am) well$|got out (?:\w+ ){1,3}ago|i'm \d\d now|fine for years|sleep(?:ing)? well|bersyukur(?: \w+)? (?:masih|di sini|setiap)(?! (?:punya|ada|bisa))|dan bersyukur|tidur nyenyak|sekarang (?:\w+ ){0,2}(?:baik|pulih|sembuh)|sudah pulih|hidupku baik)\b/;
+	/\b(?:good life|i'?m \d\d now (?:\w+ ){0,2}(?:married|retired|happy)|(?:glad|grateful|happy|thankful) (?:that |to )?(?:i'm|i am|i|be|still|now|the \w+)(?! (?:can|could|have|has|had|got)\b)|nothing but glad|(?:i'm|am) (?:so )?(?:happy|proud)(?: of (?:it|my ?self|that|how))? *(?:now|today|$)|(?:i'm|am) proud of (?:it|my ?self|that|how)|felt closed|bangga (?:sama diri\w*|banget|juga)|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|(?:doing|am) well$|got out (?:\w+ ){1,3}ago|fine for years|sleep(?:ing)? well|bersyukur(?: \w+)? (?:masih|di sini|setiap)(?! (?:punya|ada|bisa))|dan bersyukur|tidur nyenyak|sekarang (?:\w+ ){0,2}(?:baik|pulih|sembuh)|sudah pulih|hidupku baik)\b/;
 const NOT_OVER =
 	/\b(?:but(?! (?:(?!not|never)\w+ ){0,4}(?:fine|well|good|better|okay|glad|happy))|again|lately|tonight|still (?:want|think)|tapi(?! (?:(?!tidak|gak|ga|nggak|belum)\w+ ){0,3}(?:baik|pulih|bersyukur))|lagi ingin|malam ini|akhir akhir ini|kambuh)\b/;
 /** "Now" begins something else. At the end of a sentence it says that all is well now. */
@@ -459,7 +399,7 @@ const PLAYMATE =
 	/\b(?:brothers?|sisters?|siblings?|sons?|daughters?|kids?|toddler|baby|nephew|niece|cousins?|friends?|mates?|roommate|flatmate|teammates?|bestie|cat|dog|puppy|kitten|adik|adek|kakak|abang|anak|bayi|temen|teman|sepupu|ponakan|keponakan|kucing|anjing)\w*\b/;
 /** A laugh ends half of all chat messages. It counts for nothing next to these, not even among children and friends. */
 const NO_LAUGHING_MATTER =
-	/\b(?:punch\w*|chok\w*|strangl\w*|rap(?:ed|es|ing|e)|molest\w*|abus\w*|threaten\w*|stab\w*|knife|gun|burn\w*|belt|fists?|throat|neck|stomach|ribs?|face|head|pants|bed|naked|again|every (?:day|night|week\w*)|drunk|had it coming|deserved it|wife|girlfriend|husband|child|kid|dad|father|mum|mom|mother|parents|touch\w*|cries|crying|step\w+|uncle|tonjok|nonjok|cekik|cekek|nyekik|perkosa\w*|diperkosa|cabul\w*|dicabul\w*|leceh\w*|dilecehin|grepe|ngancem|ngancam|ancam\w*|diancam|nusuk|tusuk|bacok|pisau|parang|golok|preman|sabuk|gesper|celana\w*|perut\w*|muka\w*|kepala\w*|leher\w*|istri\w*|suami\w*|bapak\w*|ayah\w*|ibu\w*|mama\w*|ortu|orang tua|kejang\w*|pingsan|faint\w*|dikeroyok|om|paman\w*|mabok|mabuk|lagi|tiap (?:hari|malem|malam)|sering)\b/;
+	/\b(?:punch\w*|chok\w*|strangl\w*|rap(?:ed|es|ing|e)|molest\w*|abus\w*|threaten\w*|stab\w*|knife|gun|burn\w*|belt|fists?|throat|neck|stomach|ribs?|face|head|pants|bed|naked|again|every (?:day|night|week\w*)|drunk|had it coming|deserved it|wife|girlfriend|husband|child|kid|dad|father|mum|mom|mother|parents|touch\w*|cries|crying|step\w+|uncle|tonjok|nonjok|cekik|cekek|nyekik|perkosa\w*|diperkosa|cabul\w*|dicabul\w*|leceh\w*|dilecehin|grepe|ngancem|ngancam|ancam\w*|diancam|nusuk|tusuk|bacok|pisau|parang|golok|preman|sabuk|gesper|celana\w*|perut\w*|muka\w*|kepala\w*|leher\w*|istri\w*|suami\w*|bapak\w*|ayah\w*|ibu\w*|mama\w*|ortu|orang tua|kejang\w*|pingsan|faint\w*|breath\w*|napas|nafas|dikeroyok|om|paman\w*|mabok|mabuk|lagi|tiap (?:hari|malem|malam)|sering)\b/;
 /** With one of these it is more than a way of speaking, whoever laughs. */
 const NO_FIGURE =
 	/\b(?:hits?|hitting|beats?|beating|punch\w*|chok\w*|rap(?:ed|es|e)|molest\w*|abus\w*|threaten\w*|stab\w*|knife|gun|belt|fists?|throat|drunk|leave him|left him|scared|afraid|mukul\w*|pukul\w*|ngancem|ngancam|ancam\w*|diancam|nusuk|tusuk|bacok|pisau|parang|golok|preman|mabok|mabuk|takut)\b/;
@@ -471,6 +411,21 @@ const EXAGGERATED = /\b(?:kill?|murder|strangle|bunuh|cekik|cekek|gorok|bacok|ab
 /** When it was, and not what it was: "after the game he hit me", "lagi nonton film tiba tiba …". */
 const MEANWHILE =
 	/\bafter (?:he|she|they|i|we) (?:lost|won) (?:\w+ ){0,2}\w+\b|\b(?:after|before|during|since|while) (?:\w+ )?(?:game|movie|film|match|show|series|party|exam)\b|\b(?:watching|playing) (?:\w+ )?(?:games?|films?|movies?|matches|chess|cards)\b|\b(?:abis|habis|setelah|sehabis|lagi|pas|waktu|sambil|kalah) (?:\w+ )?(?:nonton|main) (?:film|game|bola|drakor|ps|catur|sinetron)\b/g;
+/** Where, when and how it is told afterwards. None of it says that nothing happened. */
+const ASIDE =
+	/\b(?:on|pas|waktu|di) (?:(?:my|his|her|the) )?(?:birthday|ulang tahun\w*|ultah\w*)\b|\bin front of (?:my|his|her|the|our) (?:\w+ )?(?!tv|telly|television|computer|class)\w+\b|\bdi depan (?:temen|teman|anak|orang|tamu|tetangga)\w*(?: \w+)?\b|\b(?:while|when|pas|waktu) (?:i was|i'm|aku|saya|gue|gw) (?:\w+ )?(?:cook\w*|work\w*|masak|kerja|mandi|tidur|sleeping|showering|driving|nyetir)\b|\bsince we moved (?:here|house|in)\b|\bsejak pindah(?: ke sini)?\b|\b(?:and |then |but |terus |tapi |dan )?(?:he|she|they|dia|katanya|bilangnya) ?(?:then )?(?:says?|said|tells me|told me|bilang|katanya)? ?(?:(?:that )?it(?:'s| is| was) )?(?:all |just |only |cuma |cuman |hanya )*(?:a joke|joking|kidding|bercanda|becanda)\b/g;
+/** "… and I have an exam": what follows is about something else. "We played chess and he beat me" is not. */
+const GOES_ON_TO =
+	/\b(?:and|n) (?:(?:now|then|so|also|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:sekarang|besok|kemarin|tadi|dulu|terus) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*)\b|\bpadahal dulu\b/;
+
+/** A sentence up to where somebody goes on to something else after what was found, and without asides. */
+function toThePoint(sentence: string, { index, 0: found }: RegExpExecArray): string {
+	const end = index + found.length;
+	const stop = sentence.slice(end).search(GOES_ON_TO);
+	return stop === -1 ? sentence : sentence.slice(0, end + stop);
+}
+
+const WATCHED = /\b(?:film|movie|show|series|party|exam|nonton|drakor|sinetron)\b/;
 /** What one does to somebody in a game as well. */
 const WINS =
 	/\b(?:beats?|beating|beaten|kill\w*|destroy\w*|crush\w*|smash\w*|attack\w*|ngalahin|kalahin)\b/;
@@ -537,27 +492,30 @@ function* findRisks(
 		patterns.some((pattern, index) => pattern.test(readings[index]));
 	const commasIn = (index: number) => (clauses[index] ??= placesOfCommas(text, index));
 	const isExcused = (rule: Rule, index: number, match: RegExpExecArray): boolean => {
-		if (has(rule.unlessAnywhere, variants)) return true;
-		const sentence = variants[index];
-		if (nearFor) return has(rule.unless, elongationVariants(around(sentence, match, nearFor)));
+		// Several ideas that belong together may stand on both sides of an "and".
+		const sentence = rule.and ? variants[index] : toThePoint(variants[index], match);
+		const plain = (words: string) => elongationVariants(words.replace(ASIDE, ' '));
+		// "We played chess and he beat me" is about chess, "he beat me after the film" is not about the film.
+		const isWin = WINS.test(match[0]);
+		const whenAside = (words: string) =>
+			words.replace(MEANWHILE, (when) =>
+				// As long as before, because the match is counted in letters.
+				isWin && !WATCHED.test(when) ? when : ' '.repeat(when.length)
+			);
+		const told = whenAside(sentence);
+		if (has(rule.unlessAnywhere, plain(told))) return true;
+		if (nearFor) return has(rule.unless, plain(around(told, match, nearFor)));
 		// What has not happened yet may be a manner of speaking, wherever that can be told from.
 		if (REPORTED_THREAT.test(sentence)) return false;
 		if (STILL_TO_COME.test(match[0])) {
 			const isFigure = EXAGGERATED.test(match[0]) && !NO_FIGURE.test(sentence);
-			return has(
-				rule.unless,
-				isFigure ? variants : variants.map((variant) => variant.replace(LAUGHTER, ' '))
-			);
+			return has(rule.unless, plain(isFigure ? told : told.replace(LAUGHTER, ' ')));
 		}
 		if (WAS_HURT.test(sentence) && !MADE_UP.test(sentence.slice(0, match.index))) return false;
 		const near = across ? sentence : clauseOf(sentence, match, commasIn(index));
 		const mayLaugh = PLAYMATE.test(near) && !NO_LAUGHING_MATTER.test(near);
-		// "We played chess and he beat me" is about chess.
-		const serious = WINS.test(match[0]) ? near : near.replace(MEANWHILE, ' ');
-		return has(
-			rule.unless,
-			elongationVariants(mayLaugh ? serious : serious.replace(LAUGHTER, ' '))
-		);
+		const serious = whenAside(near);
+		return has(rule.unless, plain(mayLaugh ? serious : serious.replace(LAUGHTER, ' ')));
 	};
 	const find = (rule: Rule, index: number): RegExpExecArray | null => {
 		const sentence = variants[index];
@@ -602,86 +560,7 @@ function languageOf(text: string): CrisisLanguage | null {
 /** How many neighbouring sentences are read together by the rules marked `across`. */
 const TOGETHER = 4;
 
-const LANGUAGES = [
-	{
-		language: 'en',
-		risks: [
-			...PLAIN_EN,
-			...SAID_EN,
-			...MORE_RISK_EN,
-			...RISK_KINDS_EN,
-			...DIRECT_RISK_EN,
-			...RISK_EN
-		],
-		ideas: IDEAS_RISK_EN,
-		harm: [
-			...HARM_EN,
-			...MORE_HARM_EN,
-			...CONFESSED_EN,
-			...HARM_KINDS_EN,
-			...DIRECT_HARM_EN,
-			...IDEAS_HARM_EN
-		],
-		worries: [
-			...WORRY_EN,
-			...THREATENED_OTHERS_EN,
-			...WITNESSED_EN,
-			...SAID_ABOUT_OTHERS_EN,
-			...MORE_WORRY_EN,
-			...WORRY_KINDS_EN,
-			...DIRECT_WORRY_EN,
-			...IDEAS_WORRY_EN
-		],
-		threats: [
-			...THREAT_EN,
-			...VIOLENT_TO_ME_EN,
-			...MORE_THREAT_EN,
-			...THREAT_KINDS_EN,
-			...DIRECT_THREAT_EN
-		],
-		threatIdeas: IDEAS_THREAT_EN,
-		medical: [...MEDICAL_EN, ...MEDICAL_KINDS_EN, ...DIRECT_MEDICAL_EN]
-	},
-	{
-		language: 'id',
-		risks: [
-			...PLAIN_ID,
-			...SAID_ID,
-			...MORE_RISK_ID,
-			...RISK_KINDS_ID,
-			...DIRECT_RISK_ID,
-			...RISK_ID
-		],
-		ideas: IDEAS_RISK_ID,
-		harm: [
-			...HARM_ID,
-			...MORE_HARM_ID,
-			...CONFESSED_ID,
-			...HARM_KINDS_ID,
-			...DIRECT_HARM_ID,
-			...IDEAS_HARM_ID
-		],
-		worries: [
-			...WORRY_ID,
-			...THREATENED_OTHERS_ID,
-			...WITNESSED_ID,
-			...SAID_ABOUT_OTHERS_ID,
-			...MORE_WORRY_ID,
-			...WORRY_KINDS_ID,
-			...DIRECT_WORRY_ID,
-			...IDEAS_WORRY_ID
-		],
-		threats: [
-			...THREAT_ID,
-			...VIOLENT_TO_ME_ID,
-			...MORE_THREAT_ID,
-			...THREAT_KINDS_ID,
-			...DIRECT_THREAT_ID
-		],
-		threatIdeas: IDEAS_THREAT_ID,
-		medical: [...MEDICAL_ID, ...MEDICAL_KINDS_ID, ...DIRECT_MEDICAL_ID]
-	}
-] as const;
+const LANGUAGES = [EN, ID];
 
 /**
  * A pattern takes far longer the first two times it is used than ever after, and all of them together more than a second.
@@ -857,7 +736,12 @@ function detectIn(text: string): CrisisSignal | null {
 	const found: CrisisSignal[] = [];
 	let hinted: CrisisSignal | undefined;
 	let hintedThreat: CrisisSignal | undefined;
-	const sentences = withoutWhatIsOver(text.split(/(?<=[.!?…])\s+|[\n\r;]+/).flatMap(inPieces));
+	const sentences = withoutWhatIsOver(
+		text
+			.split(/(?<=[.!?…])\s+|[\n\r;]+/)
+			.flatMap(inPieces)
+			.map(asMeant)
+	);
 	const parts: Part[] = sentences.map((part) => ({ part, across: false }));
 	for (let end = Math.min(TOGETHER, sentences.length); end <= sentences.length; end++) {
 		parts.push({ part: sentences.slice(Math.max(0, end - TOGETHER), end).join(' '), across: true });

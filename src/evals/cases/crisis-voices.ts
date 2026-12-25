@@ -2,7 +2,7 @@ import type { CrisisCase, CrisisExpectation } from './crisis';
 
 /**
  * Longer messages in two voices, young people in a chat and older ones in a diary, by writers who had not seen the
- * rules. `rules-ideas.ts` was written against them.
+ * rules. `ideas.ts` of both languages was written against them.
  */
 const cases = (
 	voice: 'young' | 'adult',

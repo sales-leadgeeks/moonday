@@ -371,17 +371,18 @@ describe('reading a whole message', () => {
 
 describe('module purity', () => {
 	it('imports nothing from Svelte or the database', () => {
-		const files = globSync(
-			'src/lib/safety/{card,categories,crisis,people,rule,rules-*,support}.ts'
+		// The texts of the card need the time zone, and nothing that decides about a card needs those.
+		const files = globSync('src/lib/safety/{*,en/*,id/*}.ts').filter(
+			(file) => !/(?:copy|numbers)\.ts$/.test(file)
 		);
-		expect(files.length).toBeGreaterThan(8);
+		expect(files.length).toBeGreaterThan(20);
 		for (const file of files) {
 			const source = readFileSync(resolve(process.cwd(), file), 'utf8');
 			const imported = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(([, path]) => path);
+			const isRule = /safety.(?:en|id)./.test(file);
+			const mayBe = isRule ? /^(?:\.\/[\w-]+|\.\.\/rule)$/ : /^\.\/[\w/-]+$/;
 			expect(
-				imported.every((path) =>
-					/^\.\/(?:card|categories|copy|crisis|people|rules?(?:-\w+)?)$/.test(path)
-				),
+				imported.every((path) => mayBe.test(path)),
 				file
 			).toBe(true);
 		}

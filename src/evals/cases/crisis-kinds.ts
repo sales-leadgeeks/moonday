@@ -3,7 +3,7 @@ import type { CrisisCase, CrisisExpectation } from './crisis';
 /**
  * What a fifth reviewer wrote about kinds of danger that no rule knew: gas, drunk driving, infants, being followed, locked in or
  * married off, abuse called by its name, violence that somebody admits together with the reason. Next to them everyday
- * sentences with the same words. The rules in `rules-kinds.ts` have been written against them since.
+ * sentences with the same words. The rules in `kinds.ts` of both languages have been written against them since.
  */
 const cases = (
 	language: CrisisCase['language'],

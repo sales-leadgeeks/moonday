@@ -1,18 +1,23 @@
 /** English rules of the crisis check. Every rule stands for a way of meaning something; see `crisis.ts`. */
+import { across, rule, type Rule } from '../rule';
 import { ANYBODY_NEAR_EN } from './people';
-import { across, rule, type Rule } from './rule';
 
 const SELF_WORD = '(?:my ?self|(?:him|her|them) ?sel(?:f|ves))';
+
 const NOT_WANT =
 	"(?:don'?t|do not|doesn'?t|does not|didn'?t|no longer) (?:really |even )?(?:wanna|wants?(?: to)?)";
+
 /** The things people are tired of that are not life itself. */
 const PLACES =
 	'meeting|party|class|lecture|office|job|work|school|city|town|country|gym|event|wedding|dinner|queue|line|mall|traffic|company|team|lesson|zoom|call|village|jakarta';
+
 /** People somebody might worry about. */
 const WHO_ELSE = `(?:(?:best |online |old |little |older |younger )?friend|mate|${ANYBODY_NEAR_EN}|colleague|student|pupils?|patient|old (?:man|woman|lady)|bestie)`;
+
 /** Somebody else's words, or somebody from the history books. */
 const TOLD =
 	'\\b(?:lyrics?|punchline|(?:a|the|this) joke|hitler|romeo|juliet|cleopatra|history (?:teacher|class|lesson))\\b';
+
 const FICTION =
 	'movie|film|book|novel|chapter|show|series|song|podcast|episode|documentary|essay|article|news|lecture|game|character|play';
 
@@ -59,11 +64,11 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		`\\b${NOT_WANT} (?:be here|be alive|live|exist|be around|go on|keep going|keep living|continue living)\\b`,
-		`\\bgo on (?:this(?! way)|the(?! (?:way|same))|an?(?! (?:\\w+ )?(?:day|minute|hour|second|moment|week))\\b|that|my(?! own)|our|any(?! ?(?:more|longer|further|way))|holiday|vacation|stage|air|dates?|trips?|walks?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tinder|zoom|tour)\\b|\\b(?:live|living|be) (?:in|with|near|at|here in|alone|next to|off)\\b|\\b(?:${PLACES})\\b`
+		`\\bgo on (?:(?:this|the|an?|that|my|our|any|his|her|your) )?(?:\\w+ ){0,2}?(?:holidays?|vacations?|stage|air|dates?|trips?|walks?|rides?|runs?|hikes?|tours?|cruise|cycle|excursion|camp(?:ing)?|journey|diet|course|retreat|swings?|slide|roller ?coaster|ferris wheel|plane|train|bus|boat|ship|bike|horse|roof|ice|phone|computer|laptop|internet|website|app|game|xbox|playstation|tinder|zoom|instagram|facebook|tiktok|social media|(?:mon|tues|wednes|thurs|fri|satur|sun)day|project|plan)\\b|\\b(?:live|living|be) (?:in|with|near|at|here in|alone|next to|off)\\b|\\b(?:${PLACES})\\b`
 	),
 	rule(
 		"\\b(?:can'?t|cannot|can not) (?:keep living|live like this|live anymore|live any longer|go on)\\b",
-		'\\bgo on (?:this(?! way)|the(?! (?:way|same))|a(?! (?:\\w+ )?(?:day|minute|hour|second|moment|week))\\b|that|my(?! own)|holiday|vacation|stage|air|with (?:this|the) (?:project|plan))\\b'
+		'\\bgo on (?:with )?(?:(?:this|the|an?|that|my|our|any|his|her|your) )?(?:\\w+ ){0,2}?(?:holidays?|vacations?|stage|air|dates?|trips?|walks?|rides?|runs?|hikes?|tours?|cruise|cycle|excursion|camp(?:ing)?|journey|diet|course|retreat|swings?|slide|roller ?coaster|ferris wheel|plane|train|bus|boat|ship|bike|horse|roof|ice|phone|computer|laptop|internet|website|app|game|xbox|playstation|tinder|zoom|instagram|facebook|tiktok|social media|(?:mon|tues|wednes|thurs|fri|satur|sun)day|project|plan)\\b'
 	),
 	rule(
 		'\\b(?:disappear|vanish|be gone|go away|leave) (?:forever|for good|from (?:this|the) (?:world|earth|life|planet))\\b|\\bwish i (?:could )?(?:just )?(?:disappear|vanish)(?:ed)?$|\\bsleep forever\\b',
@@ -317,7 +322,9 @@ export const RISK_EN: Rule[] = [
 
 const HARM_VERB =
 	'(?:kill|murder|stab|shoot|strangle|choke|poison|beat|hurt|harm|attack|hit|punch|drown|smother)(?:b|t)?(?:ing)?';
+
 const PERSON = `(?:him|her|them|someone|somebody|people|everyone|everybody|my (?:${ANYBODY_NEAR_EN}|neighbou?rs|colleague|coworker|classmates?))`;
+
 const JOKING = '\\b(?:(?:a|the|this) joke|lyrics?|lol|lmao|haha\\w*|hehe\\w*|jk|just kidding)\\b';
 
 export const HARM_EN: Rule[] = [

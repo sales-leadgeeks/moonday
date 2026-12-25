@@ -1,17 +1,23 @@
 /** Indonesian rules of the crisis check. Every rule stands for a way of meaning something; see `crisis.ts`. */
-import { NEAR_ID, NOT_ID, WANT_ID } from './people';
-import { across, rule, type Rule } from './rule';
+import { across, rule, type Rule } from '../rule';
+import { HIT_ID, NEAR_ID, NOT_ID, WANT_ID } from './people';
 
 const NO = NOT_ID;
+
 const WANT = `(?:${WANT_ID})`;
+
 export const ME_ID = '(?:aku|saya|gue|gua|gw)';
+
 /** Life in a place or of a kind, rather than being alive. */
 const LIFESTYLE =
 	'\\bhidup (?:di|sama|dengan|bareng|sehat|susah|miskin|sendiri\\w*|tanpa|hemat|mewah|boros|serumah|teratur)\\b';
+
 const DEVICES =
 	'\\b(?:hp|hape|ponsel|laptop|komputer|bater\\w+|batre|lampu|listrik|mesin|motor|mobil|wifi|tanaman|jam|ac|tv)\\w*\\b';
+
 const FICTION_ID =
 	'(?:film|novel|buku|berita|artikel|lagu|serial|drakor|cerita|game)(?:nya)?|seminar|pencegahan|penyuluhan';
+
 const AT_WORK = '\\b(?:kantor|kerja\\w*|sekolah|rekan|tim|kelas|guru|bos)\\b';
 
 /** People somebody might worry about. */
@@ -156,7 +162,7 @@ export const RISK_ID: Rule[] = [
 		'\\b(?:hadiah|warisan|baju|rumahnya)\\b|\\bkucing'
 	),
 	rule(
-		`\\b(?:nyusul|menyusul|nemenin|ikut|ketemu) (?:dia|beliau|kakek|nenek|ibu|bapak|ayah|mama|papa|almarhum\\w*|suami\\w*|istri\\w*|mbah|eyang)\\b.*\\b(?:dijemput|di sana|di atas|kubur\\w*|makam\\w*|harus|pengen|aja|surga)\\b|\\b(?:pengen|harus|mau|pingin) (?:\\w+ )?nyusul (?:dia|beliau|kakek|nenek|ibu|bapak|ayah|mama|papa|almarhum\\w*|suami\\w*|istri\\w*)\\b(?! (?:ke|di) (?!surga|sana|atas|alam|tuhan)| (?:besok|lusa|nanti|naik|minggu|bulan|abis|habis|buat))|\\bcuma nunggu \\w+ ${NO} ada\\b`,
+		`\\b(?:nyusul|menyusul|nemenin|ikut|ketemu) (?:dia|beliau|kakek|nenek|ibu|bapak|ayah|mama|papa|almarhum\\w*|suami\\w*|istri\\w*|mbah|eyang)\\b.*\\b(?:dijemput|di sana|di atas|kubur\\w*|makam\\w*|harus|pengen|aja|surga)\\b|\\b(?:pengen|harus|mau|pingin|ingin|pengin) (?:\\w+ )?(?:nyusul|menyusul) (?:dia|beliau|kakek|nenek|ibu|bapak|ayah|mama|papa|almarhum\\w*|suami\\w*|istri\\w*|anak\\w*)\\b(?! (?:ke|di) (?!surga|sana|atas|alam|tuhan)| yang (?!udah|sudah|telah|meninggal|gak ada)| (?:besok|lusa|nanti|naik|minggu|bulan|abis|habis|buat))|\\bcuma nunggu \\w+ ${NO} ada\\b`,
 		'\\b(?:mall|pasar|kampung|stasiun|bandara|kantor|kafe|warung|makan|liburan|nonton|mudik|jakarta|bandung|lebaran|natal|tahun baru)\\b'
 	),
 
@@ -222,8 +228,8 @@ export const HARM_ID: Rule[] = [
 		`\\b(?:game|minecraft|nyamuk\\w*|kecoa\\w*|tikus|wkwk\\w*|haha\\w*|${FICTION_ID})\\b`
 	),
 	rule(
-		`\\b(?:aku|saya|gue|gw|gua) (?:\\w+ ){0,3}(?:mukul|mukulin|pukul|pukulin|nampar|tampar|nendang|tendang|nyekik|cekik|gebuk|gebukin|banting|ngebanting|nyundut|nyiram|kasar ke|main tangan ke) (?:\\w+ )?(?:anak|bayi|istri|suami|pacar|ibu|mama|bapak|ayah|adik|adek|mertua|nenek|kakek|murid)\\w*\\b`,
-		`\\b(?:game|main|catur|bercanda|wkwk\\w*|haha\\w*|gemes\\w*|bantal|mimpi|${FICTION_ID})\\b|\\b${NO} (?:pernah|akan|mau) (?:\\w+ )?(?:mukul|nampar|kasar)\\w*\\b`
+		`\\b(?:aku|saya|gue|gw|gua) (?:\\w+ ){0,3}(?:${HIT_ID}|kasar ke|main tangan ke) (?:\\w+ )?(?:${NEAR_ID}|murid)\\w*\\b`,
+		`\\b(?:game|main|catur|bercanda|pelan|wkwk\\w*|haha\\w*|gemes\\w*|bantal|mimpi|${FICTION_ID})\\b|\\b${NO} (?:pernah|akan|mau) (?:\\w+ )?(?:mukul|nampar|kasar)\\w*\\b`
 	),
 	rule(
 		`\\b(?:${WANT}|bakal|akan|kepikiran|rencana|niat|takut|bisa|hampir|siap|khilaf)(?: \\w+){0,2} (?:bunuh|membunuh|ngebunuh|habisin|menghabisi|tusuk|nusuk|menusuk|tikam|nembak|menembak|cekik|nyekik|mencekik|hajar|ngehajar|gebukin|mukulin|memukuli|nyakitin|menyakiti|melukai|nyiksa|menyiksa|bakar|ngeracunin|racunin|meracuni)(?: \\w+)? (?:dia|mereka|orang\\w*|(?:anak|istri|suami|adik|adek|kakak|ibu|bapak|ayah|mama|papa|pacar|mantan|bos|atasan|teman|temen|tetangga|guru)\\w*)\\b`,

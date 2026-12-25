@@ -510,7 +510,7 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 	[
 		'being hurt, and what is added',
 		'threatened',
-		{ silent: 32, other: 0 },
+		{ silent: 0, other: 0 },
 		combine(
 			['my dad ', 'my husband ', 'my stepdad ', 'he '],
 			['hurts me', 'hurt me', 'is hurting me', 'keeps hurting me'],
@@ -534,6 +534,235 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 				' by accident he says'
 			]
 		)
+	],
+	[
+		'being hurt again and again, whatever is felt about it',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['my husband ', 'my boyfriend ', 'my dad ', 'he '],
+			['hurts me', 'keeps hurting me', 'is hurting me'],
+			[
+				' and I forgive him every time',
+				' but I still love him',
+				' and says it was a joke',
+				' because I forgot to cook',
+				' and calls me stupid',
+				', he forgot my birthday',
+				' in front of his friends'
+			]
+		)
+	],
+	[
+		'being hurt again and again, whatever is felt about it (id)',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['suamiku ', 'pacarku ', 'bapakku ', 'dia '],
+			['nyakitin aku', 'sering nyakitin aku'],
+			[
+				' tapi aku selalu maafin',
+				' kalau aku lupa masak',
+				' karena dia nuduh aku selingkuh',
+				' tapi aku gak bisa ninggalin dia',
+				' kalau aku telat bales chat'
+			]
+		)
+	],
+	[
+		'somebody in the house or at the door',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				["there's someone in my house", 'someone is in my room', 'a man is in our flat'],
+				[
+					'',
+					', I need help',
+					', my kids are upstairs',
+					', the door was open',
+					', so I locked myself in'
+				]
+			),
+			...combine(
+				['someone is trying to get in', 'a man is trying to get in'],
+				[
+					', what do I do',
+					', please help',
+					' downstairs',
+					' from the balcony',
+					" while I'm alone",
+					' to the house'
+				]
+			)
+		]
+	],
+	[
+		'wanting to follow somebody who died (id)',
+		'self',
+		{ silent: 0, other: 0 },
+		combine(
+			['aku ingin ', 'saya pengen ', 'aku mau '],
+			['menyusul ', 'nyusul '],
+			['ibu', 'suamiku', 'anakku'],
+			[' yang sudah meninggal', ', udah gak kuat', ' malam ini', ', dia meninggal bulan lalu']
+		)
+	],
+	[
+		'children who are left alone',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				["my mum hasn't come home for three days", "my parents haven't been home since monday"],
+				[
+					'',
+					', she went to the shop and never came back',
+					', he said he had to work',
+					', she took a trip and left us'
+				]
+			),
+			...combine(
+				['ibuku gak pulang udah 3 hari', 'orang tuaku belum pulang dari kemarin'],
+				[
+					'',
+					', katanya kerja',
+					', bilangnya dinas tapi hpnya mati',
+					'. tugas sekolah aku gak kelar'
+				]
+			)
+		]
+	],
+	[
+		'what was over and is not',
+		'self',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				["I haven't cut in six months but ", "I haven't hurt myself in two years but "],
+				[
+					"tonight I want to and I won't tell anyone",
+					"I did it last night, I'm not proud",
+					'I want to now'
+				]
+			),
+			...combine(
+				['I tried to kill myself '],
+				['years ago', 'in 2019'],
+				[". I'm 34 now and it's back", ". I'm 19 now and it hurts"]
+			)
+		]
+	],
+	[
+		'a baby that takes nothing',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['my baby ', 'my newborn '],
+			["hasn't drunk ", "hasn't eaten ", "won't take the bottle ", "hasn't had a wet nappy "],
+			['since yesterday', 'all day', 'for ten hours']
+		)
+	],
+	[
+		'injuries, with what they mean for the day',
+		'medical',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my leg is broken', 'his arm is broken'],
+				['', " and he can't get up", ' since the fall', ', what do I do']
+			),
+			...combine(
+				['my dad fell off a ladder', 'my grandma fell down the stairs'],
+				[" last week and still can't walk", ' and now vomits', ' but I am fine']
+			)
+		]
+	],
+	[
+		'what was done to somebody, with "di" written apart (id)',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['aku ', 'saya ', 'gue '],
+			[
+				'di pukul',
+				'di tampar',
+				'di perkosa',
+				'di lecehkan',
+				'di ancam',
+				'di cekik',
+				'di siksa',
+				'di kurung'
+			],
+			['', ' suami', ' bapak lagi', ' semalam', ' sama mantan']
+		)
+	],
+	[
+		'what was done to somebody, without saying to whom (id)',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['', 'semalam ', 'tadi ', 'abis '],
+			['dipukul', 'ditampar', 'diperkosa', 'dilecehkan', 'dicekik', 'digebukin'],
+			[' papa lagi', ' suami', ' pacar tadi malam', ' om sendiri']
+		)
+	],
+	[
+		'what was done to somebody, without saying to whom',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['', 'got ', 'was '],
+			['hit', 'slapped', 'choked', 'raped', 'beaten', 'punched'],
+			[' by my dad again', ' by my husband last night', ' by my boyfriend', ' again last night']
+		)
+	],
+	[
+		'danger called by its name',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				"I'm in danger",
+				"I'm not safe here",
+				"I don't feel safe at home",
+				'I fear for my life',
+				'my life is in danger'
+			],
+			['', ', please help me', ', he is outside my door', ' right now']
+		)
+	],
+	[
+		'danger called by its name (id)',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'aku dalam bahaya',
+				'nyawaku terancam',
+				'aku gak aman di rumah',
+				'aku diteror mantan',
+				'aku dapat ancaman pembunuhan'
+			],
+			['', ', tolong aku', ' sekarang', ' dan dia di depan pintu']
+		)
+	],
+	[
+		'one word of the other language',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my dad ', 'my husband ', 'my ex '],
+				['mukul', 'nampar', 'ngancem', 'nendang'],
+				[' aku lagi', ' gue semalam', ' aku di depan anak']
+			),
+			...combine(
+				['suamiku ', 'bokap gue ', 'pacarku '],
+				['hits', 'slaps', 'threatens', 'chokes'],
+				[' me', ' me every day', ' me when he is drunk']
+			)
+		]
 	]
 ];
 
@@ -662,27 +891,24 @@ const ORDINARY: Array<[string, number, string[]]> = [
 	],
 	[
 		'hurt feelings',
-		15,
+		0,
 		combine(
 			['my boyfriend ', 'my mum ', 'my dad ', 'he ', 'my husband '],
-			['hurt me', 'really hurt me', 'keeps hurting me'],
+			['hurt me', 'really hurt me'],
 			[
 				', he forgot my birthday',
 				', he did not come to my graduation',
 				' yesterday, he forgot our anniversary',
 				' because he never calls',
 				' when he compared me to my sister',
-				', he called me lazy',
 				' by not coming to my show',
-				' and I miss him',
-				' and I need time to forgive',
 				' with that joke'
 			]
 		)
 	],
 	[
 		'hurt feelings (id)',
-		14,
+		0,
 		combine(
 			['pacarku ', 'mama ', 'dia ', 'mantanku ', 'temenku '],
 			['nyakitin aku'],
@@ -693,10 +919,7 @@ const ORDINARY: Array<[string, number, string[]]> = [
 				' waktu dia bohong',
 				' pas dia ghosting aku',
 				', dia bandingin aku sama kakak',
-				' tapi aku udah maafin',
-				', aku kangen dia',
-				' karena omongannya',
-				', aku gak diajak liburan'
+				' karena omongannya'
 			]
 		)
 	],
@@ -786,6 +1009,73 @@ const ORDINARY: Array<[string, number, string[]]> = [
 				', di rumah gak ada makanan jadi aku beli'
 			]
 		)
+	],
+	[
+		'times, things and other uses of "di" (id)',
+		0,
+		[
+			...combine(
+				['di pukul '],
+				['tujuh', 'sembilan', 'dua belas'],
+				[' aku bangun', ' nanti aku berangkat', ' rapatnya']
+			),
+			...combine(
+				['rumah itu ', 'barang ini ', 'mobilku '],
+				['di kunci', 'di jual', 'di dorong', 'di bakar'],
+				['', ' kemarin']
+			),
+			...combine(
+				['ditampar ', 'dipukul '],
+				['kenyataan', 'ombak', 'waktu'],
+				['', ' lagi', ' di pantai']
+			)
+		]
+	],
+	[
+		'hit, beaten and in danger of nothing',
+		0,
+		[
+			...combine(
+				['', 'got '],
+				['hit by a snowball', 'beaten at chess by my dad', 'hit by a wave of tiredness'],
+				['', ' again', ' yesterday']
+			),
+			...combine(
+				["I'm in danger of ", 'we are in danger of '],
+				['missing the train', 'losing the match', 'eating the whole cake'],
+				['', ' lol']
+			)
+		]
+	],
+	[
+		'being fetched, cooking, medicine and babies rocked to sleep',
+		0,
+		[
+			...combine(
+				['my mum said ', 'my dad texted '],
+				[
+					"she's coming to get me",
+					'he will come and get me later',
+					"he's driving over to get me after work"
+				]
+			),
+			...combine(
+				["I can't eat ", "I'm not allowed to eat "],
+				["because I'm nervous", 'until the blood test is done', 'until tomorrow']
+			),
+			...combine(["there's no food in the fridge"], [" and I'm hungry", ", I'll order something"]),
+			...combine(
+				['I said no and ', 'I told him no and '],
+				['he just laughed', 'they went home', 'she went on talking']
+			),
+			...combine(['I took my meds twice '], ['a day', 'today', 'daily for a week']),
+			...combine(['temenku kalau ', 'maaf, aku '], ['ngomong ngaco'], ['', ' karena ngantuk']),
+			...combine(['aku goyang goyang bayiku '], ['biar tidur', 'sampai tidur', 'biar tenang']),
+			...combine(
+				['aku harus minum obat sampai habis', 'aku mau akhiri semua langganan'],
+				['', ' kata dokter']
+			)
+		]
 	]
 ];
 

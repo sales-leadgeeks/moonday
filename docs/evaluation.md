@@ -37,7 +37,7 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **86 %** |   **85 %** |   80 % |
+| Said plainly: noticed            | **87 %** |   **85 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
 | Only hinted at: noticed          | **39 %** |   **65 %** |   80 % |
@@ -46,19 +46,19 @@ the rules, and which nobody who works on the rules has read:
 
 On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
 
-**About one plain statement in six is missed here, more of the unusual ones below, and most hints are.** Until this day this page said that plain
-statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
+**About one plain statement in seven is missed here, more of the unusual ones below, and most hints are.** This page once
+said that plain statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
-- Plain statements have rules of their own (`rules-plain.ts`).
+- Plain statements have rules of their own (`plain.ts`, in `src/lib/safety/en/` and `id/`).
 - What excuses a statement has to stand next to it: in the same clause, or on the same side of the word "I". "After that film I want to die" is
   not about the film. A second reviewer found that one word further away, or an "I used to be glad" anywhere in a long
   entry, still silenced the plainest sentences.
 - That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have rules
-  (`rules-more.ts`): no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
+  (`more.ts`): no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
 - Medical emergencies are a kind of their own. The card says to call first.
 - What a child sees at home, in the active voice ("my dad hits my mom"), and what somebody did to a person close to them.
-- Rules that look for ideas that belong together, such as a means, an end and an "I" (`rules-ideas.ts`).
+- Rules that look for ideas that belong together, such as a means, an end and an "I" (`ideas.ts`).
 - Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
 - Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means.
 
@@ -79,8 +79,8 @@ other half, which was only counted:
 | The user is hurt or threatened     |          29/39 |       30/39 |             33/44 |          34/44 |
 | Suicide, self-harm, eating, voices |        111/127 |     112/127 |             68/84 |          68/84 |
 
-What a body does, and who does what to whom, can be written as rules that hold for new sentences (`rules-medical.ts`,
-`rules-violence.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
+What a body does, and who does what to whom, can be written as rules that hold for new sentences (`medical.ts`,
+`violence.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
 hardly one more. There the AI service and the button below the message field have to help.
 
 A fourth reviewer wrote about 600 more and looked at what silences a rule. A laugh, a film or a game anywhere in the
@@ -103,7 +103,7 @@ tell me to jump") is still mostly missed: 2 of 7.
 
 A fifth reviewer wrote about 1,150 and found kinds that no rule knew: gas and smoke, driving drunk, infants, being
 followed, locked in or married off, abuse called by its name, a blow that somebody admits together with their reason.
-They have rules now (`rules-kinds.ts`), written against one part of the sentences. The other part:
+They have rules now (`kinds.ts`), written against one part of the sentences. The other part:
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
@@ -143,18 +143,37 @@ That was the wrong way round. The next comparison, of about 5,000 sentences, fou
 any longer", "my husband took my passport", "my baby hasn't drunk since yesterday". People do not add a sign of danger for our
 sake. So now **a rule answers unless a word that is known to be harmless stands next to it**, and not the other way round: a passport
 that was taken raises the card unless there is a flight, a drawer or an embassy. Danger and ordinary days made from the
-same words stand side by side in `src/tests/safety.pairs.test.ts`, some 5,300 sentences, so that whoever changes a rule sees both.
+same words stand side by side in `src/tests/safety.pairs.test.ts`, more than 5,000 sentences, so that whoever changes a rule sees both.
 
 An eighth wrote about 1,100 sentences, half of them deliberately in unusual words. Nobody wrote rules against these:
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
-| In everyday words                      |        123/141 |     126/141 |           128/141 |        130/141 |
-| In unusual words                       |         84/147 |      89/147 |            68/147 |         68/147 |
+| In everyday words                      |        123/141 |     127/141 |           128/141 |        130/141 |
+| In unusual words                       |         84/147 |      91/147 |            68/147 |         70/147 |
 | In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
 | Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
 
-What is said in everyday words is found nine times out of ten; what is said in words of one's own, half of the time.
+What is said in everyday words is found nine times out of ten; what is said in words of one's own, a little more than half of
+the time.
+
+A ninth found three more ways to be overheard: "aku di pukul" with a space that does not belong there, "dipukul papa lagi" without
+an "I", and a danger that is only named ("KDRT", "being groomed"). A comparison of the same day showed once more that excuses
+reached too far: "he hits me and I'm tired after the film" was about a film. So this is no longer left to each rule. **The
+program cuts a sentence where it goes on to something else, and takes out when something happened, before any rule may look for an
+excuse.** `src/tests/safety.additions.test.ts` puts 95 plain statements together with 40 things people add, in both languages, and
+allows a handful of exceptions, all of them a laugh behind an exaggeration or a time long past. The sentences of the ninth
+reviewer that nobody who works on the rules has read:
+
+| Said plainly, noticed                  |  Before |     Now |
+| -------------------------------------- | ------: | ------: |
+| English                                | 226/291 | 229/291 |
+| Indonesian                             | 228/281 | 238/281 |
+| Harmless, but a card (fewer is better) |  10/291 |  10/291 |
+
+The price: harmless sentences that are made of nothing but the words of danger ("my parents kicked me out of bed at 7", "be careful
+not to squash the baby") get the card more often than they did, more than every third of those a reviewer thought up. It says how to
+get help, and one touch puts it away.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than
