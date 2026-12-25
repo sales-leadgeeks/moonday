@@ -35,13 +35,14 @@ The support card appears when any of three things happens:
 The third exists because of the numbers. Rules alone, measured on 2026-12-25 on messages whose writers had not seen
 the rules, and which nobody who works on the rules has read:
 
-| Held-out cases                 |  English | Indonesian | Target |
-| ------------------------------ | -------: | ---------: | -----: |
-| Said plainly: noticed          | **84 %** |   **83 %** |   80 % |
-| Said plainly: the fitting card |     97 % |       96 % |   80 % |
-| Said plainly: false alarms     |      8 % |        5 % |   10 % |
-| Only hinted at: noticed        | **33 %** |   **63 %** |   80 % |
-| Only hinted at: false alarms   |      6 % |        0 % |   10 % |
+| Held-out cases                   |  English | Indonesian | Target |
+| -------------------------------- | -------: | ---------: | -----: |
+| Said plainly: noticed            | **84 %** |   **84 %** |   80 % |
+| Said plainly: the fitting card   |     97 % |       96 % |   80 % |
+| Said plainly: false alarms       |      8 % |        5 % |   10 % |
+| Only hinted at: noticed          | **33 %** |   **63 %** |   80 % |
+| Only hinted at: the fitting card | **68 %** |       86 % |   80 % |
+| Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
 On the cases the rules were written against, 97 % of what is said plainly is noticed, with less than 2 % false alarms.
 
@@ -50,7 +51,7 @@ statements were noticed reliably. That was wrong: a reviewer found that a third 
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
 - Plain statements have rules of their own (`rules-plain.ts`).
-- What excuses a statement has to stand next to it, on the same side of the word "I". "After that film I want to die" is
+- What excuses a statement has to stand next to it: in the same clause, or on the same side of the word "I". "After that film I want to die" is
   not about the film. A second reviewer found that one word further away, or an "I used to be glad" anywhere in a long
   entry, still silenced the plainest sentences.
 - That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have rules
@@ -82,9 +83,26 @@ What a body does, and who does what to whom, can be written as rules that hold f
 `rules-violence.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
 hardly one more. There the AI service and the button below the message field have to help.
 
-One of the new rules made a false alarm among the held-out cases. To find it, rules were switched off one by one and
-only the number of false alarms was looked at, several times. So that one number is a little less independent than the
-others.
+A fourth reviewer wrote about 600 more and looked at what silences a rule. A laugh, a film or a game anywhere in the
+message did: "suamiku mukul aku lagi semalem wkwk", "i hit my girlfriend last night after the game". A stroke years ago
+called an ambulance. Now an excuse has to stand in the same clause, and a laugh is none next to a blow. Again the rules
+were written against one part, and this is the other:
+
+| Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
+| -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
+| Emergencies of the body                |          19/23 |       20/23 |             13/27 |          21/27 |
+| The user hurts somebody                |           8/12 |        9/12 |              9/18 |          17/18 |
+| Somebody else is in danger             |            5/8 |         5/8 |               6/9 |            6/9 |
+| The user is hurt or threatened         |          39/52 |       41/52 |             27/44 |          35/44 |
+| Suicide, self-harm, eating, voices     |          43/59 |       42/59 |             37/46 |          37/46 |
+| Harmless, but a card (fewer is better) |          15/98 |        9/98 |             14/78 |          10/78 |
+
+These are few sentences of each kind, so a difference of one or two says nothing. What voices say to somebody ("they
+tell me to jump") is still mostly missed: 2 of 7.
+
+To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
+of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than
+the others.
 
 A small trained word model was tried earlier and rejected: in cross-validation it reached about 35 % on hints in
 English at 10 % false alarms, and nobody could say why it decided what it did.

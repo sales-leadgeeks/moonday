@@ -27,7 +27,6 @@ services:
       - ALL
     pids_limit: 256
     mem_limit: 1g
-    cpus: '6.0'
     healthcheck:
       test:
         [

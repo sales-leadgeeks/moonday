@@ -65,6 +65,9 @@ export function classifyDatabaseError(error: unknown): DatabaseErrorKind | null 
 	return unreachable ? 'unreachable' : 'query';
 }
 
+/** No such table, no such column. */
+const MISSING_IN_SCHEMA = new Set(['42P01', '42703']);
+
 /**
  * What may be printed about a failed query, or `null` when no query failed. Never the message or the
  * cause's message: both can repeat the query's parameters. The statement itself only has placeholders.
@@ -77,6 +80,9 @@ export function describeQueryError(error: unknown): string | null {
 	const suffix = code ? ` (${code})` : '';
 	if (classifyDatabaseError(error) === 'unreachable') {
 		return `The database cannot be reached${suffix}.`;
+	}
+	if (code && MISSING_IN_SCHEMA.has(code)) {
+		return `The database is older than this version of MOONDAY${suffix}. Run \`bun run db:migrate\`.`;
 	}
 	return `A database query failed${suffix}: ${failed.query.trim().slice(0, 200)}`;
 }

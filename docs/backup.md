@@ -90,4 +90,4 @@ bun run drill -- --dump=moonday.dump
 Without `--dump`, `bun run drill` does the whole thing with an invented person, on the kind of database
 `DATABASE_URL` names: it backs up, loses the database, restores it and compares every row, makes sure that another
 key does not open it, and brings the encrypted file of the Privacy page to a second installation with a key of its
-own. CI does this for every change.
+own. The CI workflow does this for every change, once GitHub Actions is turned on.

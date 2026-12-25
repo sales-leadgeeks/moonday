@@ -48,4 +48,13 @@ describe('CLI error redaction', () => {
 		);
 		expect(toCliError(new Error('wrapped', { cause: error })).message).not.toContain('private');
 	});
+
+	it('says what to do when the database is older than the program', () => {
+		const error = new DrizzleQueryError(
+			'select "id" from "users"',
+			[],
+			Object.assign(new Error('relation "users" does not exist'), { code: '42P01' })
+		);
+		expect(safeErrorMessage(error)).toContain('Run `bun run db:migrate`');
+	});
 });

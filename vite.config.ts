@@ -115,8 +115,8 @@ export default defineConfig({
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					fileParallelism: false,
 					maxWorkers: 1,
-					// Emits a single notice when Postgres is unreachable, so skipped
-					// database suites are not mistaken for a clean run.
+					// Ends the run when the database cannot be reached, so that skipped
+					// suites are not mistaken for a clean one.
 					globalSetup: ['./src/tests/helpers/global-setup.ts']
 				}
 			}

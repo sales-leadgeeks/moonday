@@ -79,14 +79,18 @@ describe('migration snapshots', () => {
 });
 
 describe.skipIf(!databaseAvailable)('session time zone', () => {
-	it('is UTC for the application, wherever the server is', async () => {
-		const { db, closeDatabase } = await import('../lib/server/db/client');
-		const { users } = await import('../lib/server/db/schema');
-		const [user] = await db.insert(users).values({ displayName: 'Clock' }).returning();
-		expect(Math.abs(user.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
-		await db.delete(users).where(eq(users.id, user.id));
-		await closeDatabase();
-	});
+	it(
+		'is UTC for the application, wherever the server is',
+		async () => {
+			const { db, closeDatabase } = await import('../lib/server/db/client');
+			const { users } = await import('../lib/server/db/schema');
+			const [user] = await db.insert(users).values({ displayName: 'Clock' }).returning();
+			expect(Math.abs(user.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
+			await db.delete(users).where(eq(users.id, user.id));
+			await closeDatabase();
+		},
+		TIMEOUT
+	);
 });
 
 describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {

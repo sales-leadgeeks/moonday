@@ -115,6 +115,8 @@ bun run test        # unit tests, on a database in memory
 bun run test:e2e    # builds it and uses it in a browser; `bun run test:e2e:install` gets the browser
 ```
 
+The unit tests also need [Node.js](https://nodejs.org) 22 or later, which Vitest runs in.
+
 `bun run eval` measures how well it notices danger, remembers and recalls; `bun run measure` how fast it is after five
 years.
 

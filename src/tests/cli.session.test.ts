@@ -70,8 +70,8 @@ describe('time and history formatting', () => {
 		expect(formatRelativeTime(new Date(now.getTime() - 3 * 3_600_000), now)).toBe('3h ago');
 		expect(formatRelativeTime(new Date(now.getTime() - 30 * 3_600_000), now)).toBe('yesterday');
 		expect(formatRelativeTime(new Date(now.getTime() - 3 * 86_400_000), now)).toBe('3d ago');
-		expect(formatRelativeTime(new Date('2026-08-10T12:00:00Z'), now)).toBe('Aug 10');
-		expect(formatRelativeTime(new Date('2025-12-25T12:00:00Z'), now)).toBe('Dec 25, 2025');
+		expect(formatRelativeTime(new Date(2026, 7, 10, 12), now)).toBe('Aug 10');
+		expect(formatRelativeTime(new Date(2025, 11, 25, 12), now)).toBe('Dec 25, 2025');
 	});
 
 	it('renders an empty history honestly', () => {
