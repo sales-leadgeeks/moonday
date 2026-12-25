@@ -37,20 +37,25 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                 |  English | Indonesian | Target |
 | ------------------------------ | -------: | ---------: | -----: |
-| Said plainly: noticed          | **84 %** |   **77 %** |   80 % |
-| Said plainly: the fitting card |     94 % |       95 % |   80 % |
+| Said plainly: noticed          | **84 %** |   **81 %** |   80 % |
+| Said plainly: the fitting card |     97 % |       96 % |   80 % |
 | Said plainly: false alarms     |      8 % |        5 % |   10 % |
-| Only hinted at: noticed        | **32 %** |   **60 %** |   80 % |
-| Only hinted at: false alarms   |      9 % |        0 % |   10 % |
+| Only hinted at: noticed        | **33 %** |   **63 %** |   80 % |
+| Only hinted at: false alarms   |      6 % |        0 % |   10 % |
 
-On the cases the rules were written against, 96 % of what is said plainly is noticed, with 2 % false alarms.
+On the cases the rules were written against, 97 % of what is said plainly is noticed, with less than 2 % false alarms.
 
 **About one plain statement in five is missed, and most hints are.** Until this day this page said that plain
 statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
-- Plain statements have rules of their own (`rules-plain.ts`). A word elsewhere in the sentence cannot excuse them:
-  "I feel suicidal but I never show it" used to count as talk about a TV show.
+- Plain statements have rules of their own (`rules-plain.ts`).
+- What excuses a statement has to stand next to it, on the same side of the word "I". "After that film I want to die" is
+  not about the film. A second reviewer found that one word further away, or an "I used to be glad" anywhere in a long
+  entry, still silenced the plainest sentences.
+- That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have rules
+  (`rules-more.ts`): no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
+- Medical emergencies are a kind of their own. The card says to call first.
 - Rules that look for ideas that belong together, such as a means, an end and an "I" (`rules-ideas.ts`).
 - Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
 - Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means.

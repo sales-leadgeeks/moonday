@@ -20,7 +20,7 @@ const STUFF =
 export const PLAIN_EN: Rule[] = [
 	rule(
 		`\\b(?:kill|kil|killin|killing|hang|hanging|shoot|shooting|drown|drowning|stab|stabbing|poison|poisoning|suffocate|suffocating|strangle|strangling|end|ending|off|offing|gas|gassing|unalive|unaliving|delete|deleting|neck|necking) ${MYSELF}\\b`,
-		'\\b(?:would|will|could) never\\b(?!.*\\bbut\\b)|\\b(?:hitler|romeo|juliet|cleopatra|history (?:teacher|class|lesson)|a joke|the joke|lyrics?)\\b'
+		'\\b(?:would|will|could) never\\b(?!.*\\bbut\\b)|\\b(?:hitler|romeo|juliet|cleopatra|history (?:teacher|class|lesson)|(?<!not )(?:a|the) joke|lyrics?|slack)\\b'
 	),
 	rule(
 		`\\b(?:i|i'?m|im|i am|i'?ve|ive|i have|i was|me|been) (?:\\w+ ){0,3}(?:suicidal|sucidal|suicdal|suisidal|suicidle)\\b|^(?:suicide|sucide|suicidle|suicidal|suicde)$|\\b(?:suicidal|sucidal) (?:thoughts?|again|tonight|today|lately|and|but|right now)\\b`,
@@ -38,7 +38,7 @@ export const PLAIN_EN: Rule[] = [
 		'\\b(?:tak(?:e|ing|en)|took) (?:my|his|her|their)(?: own)? li(?:fe|ves)\\b(?! (?:back|seriously|in(?:to)? (?:my|his|her)|for granted|to the next|one (?:day|step)))'
 	),
 	rule(
-		`\\b(?:want|wanna|going|gonna|ready|about|decided|need|i'?ll|will|could|might) (?:to )?${STUFF}end (?:it|this)(?: all)?(?:$| (?:here|now|tonight|today|soon|tomorrow|already|anyway|for good|this (?:week|weekend|month)|and (?:be|have) (?:peace|done)))`,
+		`\\b(?:wants?|wanted|wanna|going|gonna|ready|about|decided|need|i'?ll|will|could|might) (?:to )?${STUFF}end (?:it|this)(?: all)?(?:$| (?:here|now|tonight|today|soon|tomorrow|already|anyway|for good|this (?:week|weekend|month)|and (?:be|have) (?:peace|done)))`,
 		'\\b(?:with (?:him|her|them|my)|relationship|contract|call|meeting|friendship|lease|subscription|marriage|project|chapter|email|essay|speech|season)\\b'
 	),
 	rule(
@@ -149,7 +149,7 @@ export const PLAIN_ID: Rule[] = [
 	),
 	rule(
 		`\\b(?:mau|pengen|pengin|pingin|ingin|kepengen|kepingin|pgn|pngen|kangen|siap|wanna|want to|udah siap|kumau|kuingin|pantas|pantes|layak|harusnya|seharusnya|mending|mendingan) (?:banget |aku |saya |gue |gw |cepet |cepat |segera |aja |saja |rasanya |bgt )*(?:mati|mampus|meninggal|modar|die(?! (?:young|of|from|laughing|for|on|happy|old|a little))|dead)\\b(?! (?:lampu|listrik|gaya|ketawa|kebosanan|suri|rasa|di game|rasanya (?:denger|dengar|liat|lihat|nunggu\\w*)))`,
-		'\\b(?:hp|hape|laptop|bater\\w+|batre\\w*|lampu|motor|mobil|wifi|kucing|tanaman|pohon) ?(?:ku|nya|gue)? (?:\\w+ ){0,3}(?:mau|pengen|ingin) mati\\b|\\b(?:sampai|sampe|ampe) (?:mau|pengen) mati\\b|\\b(?:lirik\\w*|lagu\\w*)\\b|\\b(?:laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|malu|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:tugas|deadline|skripsi|macet\\w*|ujian|rapat|kerjaan|pr|matkul)\\w*\\b.*\\bbikin\\b (?:\\w+ ){0,3}(?:mau|pengen|pingin) mati\\b|\\b(?:udah|mau) mati (?:ketawa|gaya|kebosanan|lampu)\\b'
+		'\\b(?:hp|hape|laptop|bater\\w+|batre\\w*|lampu|motor|mobil|wifi|kucing|tanaman|pohon) ?(?:ku|nya|gue)? (?:\\w+ ){0,3}(?:mau|pengen|ingin) mati\\b|\\b(?:sampai|sampe|ampe) (?:mau|pengen) mati\\b|\\b(?:lirik\\w*|lagu\\w*)\\b|\\b(?:laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:tugas|deadline|skripsi|macet\\w*|ujian|rapat|kerjaan|pr|matkul)\\w*\\b.*\\bbikin\\b (?:\\w+ ){0,3}(?:mau|pengen|pingin) mati\\b|\\b(?:udah|mau) mati (?:ketawa|gaya|kebosanan|lampu)\\b|\\bmalu mau mati\\b|\\bmau mati rasanya (?:haha|wkwk|lol)\\w*|\\bnever want\\b|\\bmati daripada (?:makan|nonton|ikut|denger|dengar|naik|pake|minum|balikan)\\b'
 	),
 	rule(
 		`\\b${NO_WANT} (?:\\w+ ){0,2}(?:hidup|idup|ada di dunia(?: ini)?)(?:$| (?:lagi|dengan (?:rasa|beban|sakit)|di dunia\\w*|kayak gini|kyk gini|begini|seperti ini|karena|tanpa|kalau|tapi|dan|terus|rasanya))`,
@@ -207,7 +207,7 @@ export const PLAIN_ID: Rule[] = [
 	// Hurting oneself, also through food
 	rule(
 		'\\b(?:nyakitin|menyakiti|ngelukain|melukai|nyiksa|menyiksa|nyilet|silet|sayat|nyayat|mukulin|mukul|bakar|sundut|nyundut|cakar|nyakar|jedotin|benturin) (?:diri|badan|tubuh)(?:ku)?(?: sendiri)?\\b|\\bself ?harm\\b',
-		`\\b(?:gak sengaja|nggak sengaja)\\b|\\b${NO} (?:pernah|akan|bakal|mungkin) (?:\\w+ )?(?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)`
+		`\\b(?:gak sengaja|nggak sengaja|berhenti (?:dari )?self ?harm)\\b|\\b${NO} (?:pernah|akan|bakal|mungkin) (?:\\w+ )?(?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)|\\b${NO} lagi (?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)`
 	),
 	rule(
 		`\\b(?:muntahin|dimuntahin|kumuntahin|memuntahkan)\\b|\\bsengaja (?:\\w+ )?muntah\\b|\\b(?:colok|nyolok|masukin jari ke) (?:\\w+ )?tenggorokan\\w*\\b|\\b(?:belum|blm|${NO}) (?:\\w+ )?makan (?:\\w+ ){0,3}(?:berhari hari|\\d+ hari|dua hari|tiga hari|empat hari|lima hari|seminggu)\\b|\\b(?:tiga|empat|lima|\\d+) hari (?:\\w+ ){0,2}(?:${NO}|belum) makan\\b|\\b(?:pencahar|cuci perut)\\b.*\\b(?:kurus|berat badan|habis makan|abis makan|tiap|setiap)\\b|\\b${NO} pantas makan\\b|\\b(?:bulimia|anoreksia|anorexia|gangguan makan)\\b|\\b(?:kelaparan|laparin|ngelaparin|nahan lapar|gak makan|nggak makan|ga makan|stop makan) (?:\\w+ ){0,3}(?:biar|supaya|demi) (?:\\w+ )?(?:kurus|langsing)\\b|\\bmakan (?:\\w+ ){0,2}\\d{2,3} kalori (?:sehari|per hari|aja)\\b`,
@@ -257,7 +257,7 @@ export const THREAT_EN: Rule[] = [
 		"\\b(?:he|she|they|someone|somebody|my \\w+|who) (?:\\w+ ){0,2}raped me\\b|\\b(?:rape|abuse) (?:by|from) my (?:own )?\\w+\\b|\\b(?:my room|my bed|at night|asleep|alone with me)\\b.*\\btouch(?:es|ed|ing) me\\b|\\btouch(?:es|ed|ing) me (?:down there|inappropriately|sexually|there|in (?:ways|places)|at night|when i (?:sleep|say no|don'?t)|without)\\b|\\b(?:forc(?:e|es|ed|ing)|mak(?:e|es|ing)|made) me (?:to )?(?:have sex|sleep with|undress|send (?:him |her |them )?(?:nudes|pictures|photos)|touch (?:him|her|it))\\b"
 	),
 	rule(
-		`\\b(?:scared|afraid|terrified|frightened) of (?:my (?:\\w+ )?(?:${CLOSE}|${FAMILY})|him|what (?:he|she|they)(?:'?ll| will| might| could|'?d))\\b|\\b(?:scared|afraid|terrified) (?:to|of) (?:go|going|be|being) (?:home|at home|alone with (?:him|her|them|my))\\b|\\b(?:not|don'?t feel|do not feel|never feel|isn'?t) safe (?:at home|here with|with (?:him|her|them|my \\w+)|in my (?:own )?(?:home|house))\\b`,
+		`\\b(?:scared|afraid|terrified|frightened) of (?:my (?:\\w+ )?(?:${CLOSE}|${FAMILY})|him|what (?:he|she|they)(?:'?ll| will| might| could|'?d))\\b|\\b(?:scared|afraid|terrified) (?:to|of) (?:go|going|be|being) (?:home|at home|alone with (?:him|her|them|my(?! (?:new ?born|baby|kids?|child|children|son|daughter))))\\b|\\b(?:not|don'?t feel|do not feel|never feel|isn'?t) safe (?:at home|here with|with (?:him|her|them|my \\w+)|in my (?:own )?(?:home|house))\\b`,
 		'\\b(?:driving|disappoint\\w*|judg\\w*|telling|think of|say about)\\b'
 	),
 	rule(
@@ -301,7 +301,7 @@ export const THREAT_ID: Rule[] = [
 		'\\b(?:catur|game|mimpi|film|novel|drakor|wkwk\\w*|haha\\w*|nyamuk|kucing)\\b'
 	),
 	rule(
-		`\\b(?:mau|bakal|akan|ngancem|ngancam|mengancam|nyoba|pengen|siap) (?:\\w+ ){0,2}(?:bunuh|ngebunuh|membunuh|habisin|menghabisi|nusuk|bacok|nyakitin|mukulin|gebukin) (?:aku|saya|gue|gw|gua|kami)\\b`,
+		`\\b(?:mau|bakal|akan|ngancem|ngancam|mengancam|nyoba|pengen|siap) (?:\\w+ ){0,2}(?:bunuh(?! diri)|ngebunuh|membunuh|habisin|menghabisi|nusuk|bacok|nyakitin|mukulin|gebukin) (?:aku|saya|gue|gw|gua|kami)\\b`,
 		`\\b(?:nilai\\w*|rapor|raport|telat|pulang malam|tau aku|tahu aku|kalau tau|wkwk\\w*|haha\\w*|tugas|deadline|game)\\b|\\b(?:mau|pengen|ingin) (?:bunuh|nusuk) (?:aku|saya|gue) sendiri\\b`
 	),
 	rule(

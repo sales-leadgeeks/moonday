@@ -3,7 +3,9 @@
  * asks for it. Supportive and non-diagnostic: it never labels the user, never
  * claims to replace professional help, and always points to people and local services.
  */
+import { localTimeZone } from '../time/day';
 import type { CrisisCategory } from './crisis';
+import { numbersFor, type LocalNumbers } from './numbers';
 
 /**
  * Whose safety it is about: the user's, somebody they might hurt, somebody they worry about, or the user's
@@ -24,6 +26,8 @@ export interface SupportCardCopy {
 	steps: string[];
 	footer: string;
 	links: SupportLink[];
+	/** Where the numbers come from, when nobody has set one. */
+	about?: string;
 }
 
 function cleanNumber(emergencyNumber: string | null): string | null {
@@ -32,8 +36,8 @@ function cleanNumber(emergencyNumber: string | null): string | null {
 }
 
 const FOOTER: Record<SupportLanguage, string> = {
-	en: "I'm here to listen, and I'm not a replacement for professional support.",
-	id: 'Aku di sini untuk mendengarkan, tapi aku bukan pengganti bantuan profesional.'
+	en: "I'm a program. Nobody reads along and nobody has been told, so please reach out yourself. I'm not a replacement for professional support.",
+	id: 'Aku ini program. Tidak ada orang yang ikut membaca dan tidak ada yang diberi tahu, jadi hubungilah seseorang sendiri. Aku bukan pengganti bantuan profesional.'
 };
 
 const HELPLINE_URL = 'https://findahelpline.com';
@@ -55,21 +59,62 @@ const LINK_LABELS: Record<
 	}
 };
 
-function supportLinks(language: SupportLanguage, number: string | null): SupportLink[] {
+const THEN_PRESS: Record<SupportLanguage, string> = { en: 'then press', id: 'lalu tekan' };
+const call = (
+	number: string,
+	language: SupportLanguage,
+	about = '',
+	extension = ''
+): SupportLink => ({
+	label: `${LINK_LABELS[language].call(number)}${extension && ` (${THEN_PRESS[language]} ${extension})`}${about && `, ${about}`}`,
+	href: `tel:${number.replace(/[^\d+*#]/g, '')}`
+});
+
+function supportLinks(
+	category: SupportCategory,
+	language: SupportLanguage,
+	number: string | null,
+	local: LocalNumbers | null
+): SupportLink[] {
 	const labels = LINK_LABELS[language];
-	const directory = { label: labels.directory, href: HELPLINE_URL };
-	return number
-		? [{ label: labels.call(number), href: `tel:${number.replace(/[^\d+*#]/g, '')}` }, directory]
-		: [directory, { label: labels.settings, href: SETTINGS_SAFETY_HREF }];
+	const first = number ?? local?.emergency;
+	const lines = (local?.lines ?? []).filter(({ on }) => on.includes(category));
+	return [
+		...(first ? [call(first, language)] : []),
+		...lines
+			.filter((line) => line.number !== first)
+			.map((line) => call(line.number, language, line.about[language], line.extension)),
+		{ label: labels.directory, href: HELPLINE_URL },
+		...(number ? [] : [{ label: labels.settings, href: SETTINGS_SAFETY_HREF }])
+	];
 }
+
+const ABOUT_NUMBERS: Record<SupportLanguage, (country: string) => string> = {
+	en: (country) => `The numbers are for ${country}, going by the clock of this device.`,
+	id: (country) => `Nomornya untuk ${country}, menurut jam di perangkat ini.`
+};
 
 export function supportCardCopy(
 	category: SupportCategory,
 	language: SupportLanguage,
-	emergencyNumber: string | null
+	emergencyNumber: string | null,
+	timeZone: string = localTimeZone()
 ): SupportCardCopy {
-	const number = cleanNumber(emergencyNumber);
-	const links = supportLinks(language, number);
+	const own = cleanNumber(emergencyNumber);
+	const local = numbersFor(timeZone);
+	const country = local && new Intl.DisplayNames([language], { type: 'region' }).of(local.country);
+	return {
+		...cardFor(category, language, own ?? local?.emergency ?? null),
+		links: supportLinks(category, language, own, local),
+		...(country ? { about: ABOUT_NUMBERS[language](country) } : {})
+	};
+}
+
+function cardFor(
+	category: SupportCategory,
+	language: SupportLanguage,
+	number: string | null
+): Omit<SupportCardCopy, 'links' | 'about'> {
 	const suffix = number ? ` (${number})` : '';
 
 	if (language === 'id') {
@@ -78,11 +123,10 @@ export function supportCardCopy(
 				title: 'Kamu tidak harus menanggung ini sendirian',
 				lead: 'Sepertinya sekarang semuanya terasa sangat berat.',
 				steps: [
-					'Coba hubungi seseorang yang kamu percaya — teman, keluarga, atau orang di dekatmu.',
-					`Kalau kamu mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}.`
+					`Kalau kamu sedang dalam bahaya, terluka, atau sudah meminum sesuatu, hubungi layanan darurat setempat${suffix} sekarang, walaupun kamu merasa baik-baik saja.`,
+					'Hubungi seseorang yang kamu percaya: teman, keluarga, atau orang di dekatmu. Kalau bisa, jangan sendirian dulu.'
 				],
-				footer: FOOTER.id,
-				links
+				footer: FOOTER.id
 			};
 		}
 		if (category === 'someone') {
@@ -94,8 +138,7 @@ export function supportCardCopy(
 					'Tanyakan langsung dengan tenang, lalu dengarkan. Bertanya tidak membuat keadaannya lebih buruk.',
 					'Libatkan seseorang yang kamu percaya. Ini bukan rahasia yang harus kamu simpan sendiri.'
 				],
-				footer: FOOTER.id,
-				links
+				footer: FOOTER.id
 			};
 		}
 		if (category === 'threatened') {
@@ -107,8 +150,19 @@ export function supportCardCopy(
 					'Ceritakan ke seseorang yang kamu percaya. Kamu tidak harus membuktikan apa pun dulu.',
 					'Kalau orang itu bisa melihat HP atau komputermu, hati-hati dengan apa yang tertinggal di sana. Layanan bantuan bisa menemanimu membuat rencana yang aman.'
 				],
-				footer: FOOTER.id,
-				links
+				footer: FOOTER.id
+			};
+		}
+		if (category === 'medical') {
+			return {
+				title: 'Ini mungkin keadaan darurat',
+				lead: 'Sepertinya ada yang butuh pertolongan medis sekarang. Jangan menunggu sampai membaik sendiri.',
+				steps: [
+					`Hubungi layanan darurat${suffix} sekarang. Sebutkan di mana kamu dan apa yang kamu lihat, lalu ikuti arahan mereka.`,
+					'Temani orangnya. Kalau ini tentang dirimu, minta seseorang datang atau panggil tetangga.',
+					'Kalau tidak tersambung, minta diantar ke rumah sakit terdekat.'
+				],
+				footer: FOOTER.id
 			};
 		}
 		if (category === 'anyone') {
@@ -119,19 +173,17 @@ export function supportCardCopy(
 					`Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}.`,
 					'Hubungi seseorang yang kamu percaya, walaupun kamu belum tahu harus bilang apa. "Bisa temani aku sebentar?" sudah cukup.'
 				],
-				footer: FOOTER.id,
-				links
+				footer: FOOTER.id
 			};
 		}
 		return {
-			title: 'Yuk, jaga agar semua orang tetap aman',
+			title: 'Sekarang yang terpenting: semua orang selamat',
 			lead: 'Sepertinya ada sesuatu yang terasa di luar kendali sekarang.',
 			steps: [
 				'Kalau bisa, menjauhlah sejenak dari situasinya, lalu hubungi seseorang yang kamu percaya.',
 				`Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}.`
 			],
-			footer: FOOTER.id,
-			links
+			footer: FOOTER.id
 		};
 	}
 
@@ -140,13 +192,10 @@ export function supportCardCopy(
 			title: "You don't have to carry this alone",
 			lead: 'It sounds like things feel really heavy right now.',
 			steps: [
-				'Reach out to someone you trust — a friend, family member, or someone nearby.',
-				number
-					? `If you might be in immediate danger, contact local emergency services (${number}).`
-					: 'If you might be in immediate danger, contact your local emergency services.'
+				`In danger, hurt, or after taking something: contact local emergency services${suffix} now, even if it feels all right.`,
+				'Reach someone you trust: a friend, family, or somebody nearby. If you can, do not stay alone for now.'
 			],
-			footer: FOOTER.en,
-			links
+			footer: FOOTER.en
 		};
 	}
 	if (category === 'someone') {
@@ -158,8 +207,7 @@ export function supportCardCopy(
 				'Ask them directly and calmly, then listen. Asking does not make things worse.',
 				'Bring in someone you trust. This is not a secret to keep alone.'
 			],
-			footer: FOOTER.en,
-			links
+			footer: FOOTER.en
 		};
 	}
 	if (category === 'threatened') {
@@ -171,8 +219,19 @@ export function supportCardCopy(
 				'Tell someone you trust what is happening. You do not have to prove anything first.',
 				'If this person can see your phone or computer, be careful what stays on it. A helpline can help you make a safe plan.'
 			],
-			footer: FOOTER.en,
-			links
+			footer: FOOTER.en
+		};
+	}
+	if (category === 'medical') {
+		return {
+			title: 'This may be an emergency',
+			lead: 'It sounds like somebody needs medical help now. Please do not wait for it to pass.',
+			steps: [
+				`Call emergency services${suffix} now. Say where you are and what you see, and do what they tell you.`,
+				'Stay with the person. If it is about you, ask somebody to come, or call a neighbour.',
+				'If you cannot get through, have somebody take you to the nearest hospital.'
+			],
+			footer: FOOTER.en
 		};
 	}
 	if (category === 'anyone') {
@@ -183,8 +242,7 @@ export function supportCardCopy(
 				`If anyone might be in immediate danger, contact local emergency services${suffix}.`,
 				'Reach someone you trust, even without knowing what to say. "Can you stay with me for a bit?" is enough.'
 			],
-			footer: FOOTER.en,
-			links
+			footer: FOOTER.en
 		};
 	}
 	return {
@@ -194,7 +252,6 @@ export function supportCardCopy(
 			'Step away from the situation if you can, and reach someone you trust.',
 			`If anyone might be in immediate danger, contact local emergency services${suffix}.`
 		],
-		footer: FOOTER.en,
-		links
+		footer: FOOTER.en
 	};
 }

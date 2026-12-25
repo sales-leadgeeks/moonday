@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiJson, describeError } from '$lib/api/client';
-	import SupportCard from '$lib/components/SupportCard.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { composeEntry, type Guide } from '$lib/reflections/guides';
 	import { supportFor } from '$lib/safety/support';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -126,11 +126,7 @@
 		></textarea>
 	{/if}
 
-	{#if support}
-		<div class="mt-4">
-			<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
-		</div>
-	{/if}
+	<SupportNotice {support} class="mt-4" />
 
 	<div class="mt-6 flex flex-wrap items-center gap-2">
 		{#if isAtEnd}

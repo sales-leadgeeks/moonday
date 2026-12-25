@@ -40,7 +40,7 @@ export function commands(): Command[] {
 			label: t.support.needAPerson,
 			also: t.palette.supportWords,
 			Icon: HeartHandshake,
-			run: () => void (uiStore.supportOpen = true)
+			run: () => uiStore.openSupport()
 		},
 		{
 			id: 'new-conversation',

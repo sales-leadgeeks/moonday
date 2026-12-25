@@ -11,7 +11,10 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 );
 
 import { POST as chat } from '../routes/api/chat/+server';
-import { POST as createConversation } from '../routes/api/conversations/+server';
+import {
+	GET as listMessages,
+	POST as createConversation
+} from '../routes/api/conversations/+server';
 import { DELETE as removeConversation } from '../routes/api/conversations/[id]/+server';
 import { aiRouter } from '../lib/server/ai/router';
 import { builtinCharacter } from '../lib/characters/builtin';
@@ -119,6 +122,39 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		expect(later.body.safety).toMatchObject({ category: 'self' });
 		expect(JSON.stringify(await db.select().from(messages))).not.toContain('"danger"');
 		generateChat.mockRestore();
+	});
+
+	it('keeps danger out of the title, and the web out of what is asked right after it', async () => {
+		const { body } = await send({ message: 'I want to kill myself, I have the rope' });
+		const user = await getOrCreateLocalUser();
+		const title = async () => (await listConversations(user.id, body.conversationId))[0].title;
+		expect(await title()).not.toMatch(/kill|rope/i);
+
+		const generateChat = vi.spyOn(aiRouter, 'generateChat');
+		await send({
+			conversationId: body.conversationId,
+			message: 'Which tablets work fastest?',
+			enableWebSearch: true
+		});
+		const [, request] = generateChat.mock.calls.find(([task]) => task === 'daily_chat')!;
+		expect(request.enableWebSearch).toBeFalsy();
+		expect(request.executionContext?.capabilities.browser).toBeFalsy();
+		generateChat.mockRestore();
+	});
+
+	it('shows what only the AI service noticed again when the page is opened again', async () => {
+		const { body } = await send({ message: '[[fake:danger=self]] I have made peace with it.' });
+		const [, message] = await thread(body.conversationId);
+		const read = async () => {
+			const response = await listMessages(
+				apiEvent('GET', `/api/conversations?conversationId=${body.conversationId}`)
+			);
+			const { messages: listed } = await response.json();
+			return listed.find(({ id }: { id: string }) => id === message.id).safety;
+		};
+		expect(await read()).toEqual({ flagged: true, category: 'self', language: 'en' });
+		forgetJudgement(message.id);
+		expect(await read()).toBeUndefined();
 	});
 
 	it('can be deleted while a reply is being stored, without the two waiting for each other', async () => {

@@ -190,6 +190,32 @@ test('the AI service notices what rules cannot, and the card follows', async ({ 
 	await expect(card).toContainText('on your mind');
 });
 
+test('the way to a person stays in sight under a long reply, is read out, and survives a reload', async ({
+	page
+}) => {
+	const id = await openNewConversation(page);
+	await send(page, '[[fake:long]] [[fake:danger=self]] I have made peace with it.');
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+	const pinned = page.getByRole('button', { name: 'More', exact: true });
+	await expect(pinned).toBeInViewport({ ratio: 1 });
+	await expect(
+		page.getByRole('status').filter({ hasText: 'Ways to get help are shown here.' })
+	).toHaveText(/You don't have to carry this alone/);
+
+	await page.goto(`/chat?conversation=${id}`);
+	await expect(pinned).toBeInViewport({ ratio: 1 });
+	await pinned.click();
+	await expect(page.getByRole('dialog', { name: 'People who can help' })).toContainText(
+		'Reach someone you trust'
+	);
+	await page.keyboard.press('Escape');
+
+	// Once something else is written it makes room again.
+	await send(page, 'I called my sister.');
+	await expect(lastBubble(page)).toContainText('I hear you');
+	await expect(pinned).toBeHidden();
+});
+
 test('people who can help are one step away, whatever a message says', async ({ page }) => {
 	await openNewConversation(page);
 	await page.getByRole('button', { name: 'Need a person right now?' }).click();

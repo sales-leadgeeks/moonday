@@ -3,6 +3,8 @@ import { detectCrisisSignals } from '../lib/safety/crisis';
 import type { Support } from '../lib/safety/support';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
+import { promiseWithTimeout } from '$lib/server/ai/timeout';
+import { getPreferences } from '$lib/server/db/queries/profiles';
 import { conversations } from '$lib/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import { runChatTurn, type ChatTurnEvent, type ChatTurnOptions } from '$lib/server/chat/turn';
@@ -25,20 +27,37 @@ registerCleanup(() => closeDatabase());
  * The support card for a terminal: the same words as in the browser, for whoever it is about, in the language they
  * wrote. On stderr, so that stdout stays the reply alone. Never diagnostic.
  */
-export function supportLines({ category, language }: Support): string {
-	const { title, steps, links } = supportCardCopy(category, language, null);
-	const reachable = links.filter(({ href }) => href.startsWith('https:'));
+export function supportLines({ category, language }: Support, number: string | null = null) {
+	const { title, steps, links, about } = supportCardCopy(category, language, number);
+	const reachable = links.filter(({ href }) => !href.startsWith('/'));
 	return [
 		title,
 		...steps.map((step) => `  - ${step}`),
-		...reachable.map(({ href }) => `  - ${href}`)
+		...reachable.map(({ href, label }) => `  - ${href.startsWith('tel:') ? label : href}`),
+		...(about ? [`  (${about})`] : [])
 	].join('\n');
 }
 
+/** The number somebody has set. A database that does not answer must not keep the card from showing. */
+async function ownEmergencyNumber(userId: string | undefined): Promise<string | null> {
+	try {
+		return await promiseWithTimeout(
+			(async () => {
+				const id = userId ?? (await whoIsHere()).id;
+				return (await getPreferences(id)).localEmergencyNumber || null;
+			})(),
+			1_000,
+			'The profile did not load in time.'
+		);
+	} catch {
+		return null;
+	}
+}
+
 /** Prints it when what somebody wrote may be about danger; says whether it did. */
-export function showSupportFor(text: string): boolean {
+export async function showSupportFor(text: string, userId?: string): Promise<boolean> {
 	const signal = detectCrisisSignals(text);
-	if (signal) console.error(supportLines(signal));
+	if (signal) console.error(supportLines(signal, await ownEmergencyNumber(userId)));
 	return signal !== null;
 }
 
@@ -107,7 +126,7 @@ export async function runTurnToStdout(
 ): Promise<TurnOutcome> {
 	const signal = io.signal || options.signal;
 	// Before anything that can fail.
-	const isShown = showSupportFor(options.message);
+	const isShown = await showSupportFor(options.message, options.userId);
 	const turn = runChatTurn({ ...options, userId: options.userId ?? chosenPerson()?.id, signal });
 	let conversationId: string | undefined;
 	let wroteTokens = false;
@@ -134,7 +153,9 @@ export async function runTurnToStdout(
 				case 'start':
 					conversationId = event.conversationId;
 					// Only the AI service noticed.
-					if (event.safety && !isShown) console.error(supportLines(event.safety));
+					if (event.safety && !isShown) {
+						console.error(supportLines(event.safety, await ownEmergencyNumber(options.userId)));
+					}
 					if (io.debug) {
 						console.error(`[debug] conversation ${redactSensitiveText(event.conversationId)}`);
 						if (event.usedMemories.length) {
@@ -268,10 +289,9 @@ export function formatConversationHistory(rows: ConversationSummary[]): string {
 	const lines = rows.map((row, index) => {
 		const id = ids[index];
 		const updated = formatRelativeTime(row.updatedAt).padEnd(14);
-		const title = redactSensitiveText((row.title || '(untitled)').replace(/\s+/g, ' ')).slice(
-			0,
-			60
-		);
+		const title = redactSensitiveText(
+			forTerminal(row.title || '(untitled)').replace(/\s+/g, ' ')
+		).slice(0, 60);
 		return `${id}  ${updated}  ${title}`;
 	});
 	return [`${'ID'.padEnd(idWidth)}  ${'Updated'.padEnd(14)}  Title`, ...lines].join('\n');

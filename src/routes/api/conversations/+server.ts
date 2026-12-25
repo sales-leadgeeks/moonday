@@ -1,3 +1,4 @@
+import { rememberedSafety } from '$lib/server/chat/safety';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -39,11 +40,17 @@ async function loadPage(
 		messages: hydrateAssistantEmotions(messages).map((message) =>
 			message.role === 'assistant'
 				? { ...message, feedbackType: feedback.get(message.id) ?? null }
-				: message
+				: withSafety(message)
 		),
 		hasMore,
 		hasNewer
 	};
+}
+
+/** The card for what only the AI service noticed, also in another tab and after a reload. */
+function withSafety<Message extends { id: string; content: string }>(message: Message) {
+	const safety = rememberedSafety(message);
+	return safety ? { ...message, safety } : message;
 }
 
 const listSchema = z.object({

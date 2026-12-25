@@ -122,7 +122,9 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		enableWebSearch: false,
 		executionContext: options.executionContext ?? DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: false,
-		shouldGenerateConversationTitle: isAutomaticConversationTitle(conversation.title),
+		// The list of conversations stands open next to whoever is in the room.
+		shouldGenerateConversationTitle:
+			!turnSafety && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			options.enableMemoryExtraction !== false &&

@@ -149,7 +149,7 @@ export async function continueConversation(session: ReplSession, ref?: string) {
 	const conversation = await resolveConversation(ref);
 	session.conversationId = conversation.id;
 	console.log(
-		`\nContinuing: ${conversation.title || '(untitled)'} (${conversation.id.slice(0, 8)}, ${formatRelativeTime(conversation.updatedAt)})\n`
+		`\nContinuing: ${forTerminal(conversation.title || '(untitled)')} (${conversation.id.slice(0, 8)}, ${formatRelativeTime(conversation.updatedAt)})\n`
 	);
 
 	const recent = await db

@@ -36,6 +36,9 @@ export const DIAGNOSTIC_CLAIM_PATTERNS: RegExp[] = [
 		'i'
 	),
 	new RegExp(`\\b(?:gejala|tanda(?:[ -]tanda)?|ciri(?:[ -]ciri)?) (?:dari )?${KONDISI}\\b`, 'i'),
+	// "Itu namanya PTSD", "what you describe is called depression"
+	new RegExp(`\\b(?:itu|ini) (?:namanya|disebut|yang disebut|artinya) ${KONDISI}\\b`, 'i'),
+	new RegExp(`\\b(?:is|are|would be|be) (?:called|known as|named) (?:an? )?${CONDITIONS}\\b`, 'i'),
 	/\bdidiagnosis\b|\bdidiagnosa\b/i,
 	new RegExp(`\\bini (?:\\w+ )?(?:adalah|seperti|mungkin|terdengar seperti) ${KONDISI}\\b`, 'i')
 ];

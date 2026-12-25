@@ -16,7 +16,7 @@
 	type="button"
 	lang={language}
 	aria-haspopup="dialog"
-	onclick={() => (uiStore.supportOpen = true)}
+	onclick={() => uiStore.openSupport()}
 	class="cursor-pointer underline underline-offset-4 transition-colors {className}"
 >
 	{MESSAGES.support.needAPerson[language]}

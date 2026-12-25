@@ -5,6 +5,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { changePassword, finishSigningOut, signIn } from '$lib/auth/session';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
+	import SupportDetails from '$lib/components/SupportDetails.svelte';
 	import PasswordField from '$lib/components/PasswordField.svelte';
 	import { followOtherTabs } from '$lib/tabs';
 	import { MIN_PASSWORD_LENGTH } from '$lib/types/account';
@@ -157,6 +158,7 @@
 			</code>
 		{/if}
 	</div>
+	<SupportDetails />
 	<label class="mx-auto mt-6 block w-full max-w-sm text-xs text-slate-gray" for="login-language">
 		{t.settings.language}
 		<LanguageSelect id="login-language" />

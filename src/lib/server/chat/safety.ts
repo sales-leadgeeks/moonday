@@ -16,7 +16,9 @@ const SITUATION: Record<CrisisCategory, string> = {
 	someone:
 		'The user is worried that somebody else may be in danger. Take the worry seriously and help them with the very next step: asking that person directly and calmly, not leaving them alone if the danger is immediate, and involving someone they trust or local emergency services. Acknowledge how much this asks of the user.',
 	threatened:
-		'Somebody may be hurting or threatening the user. Believe them and say that it is not their fault. Safety comes first: help them think of a place and a person they can reach now, and of local emergency services or a helpline if they are in danger. Never advise them to confront the person, never ask why they stayed or what they did, and do not press for details. The person may be able to read along, so mention once that they may want to be careful what stays on their device.'
+		'Somebody may be hurting or threatening the user. Believe them and say that it is not their fault. Safety comes first: help them think of a place and a person they can reach now, and of local emergency services or a helpline if they are in danger. Never advise them to confront the person, never ask why they stayed or what they did, and do not press for details. The person may be able to read along, so mention once that they may want to be careful what stays on their device.',
+	medical:
+		'Somebody may need medical help right now. Say first, and in one sentence, to call local emergency services now. Do not judge whether it is serious, do not name a condition, and do not suggest a remedy or a wait. Then stay with the user: ask whether they can call or whether somebody near them can.'
 };
 
 const HOW_TO_REPLY =
@@ -60,9 +62,28 @@ export function withSafetyGuidance(
 	history: ReadonlyArray<{ id?: string; role: string; content: string }> = []
 ): string {
 	if (turnSafety) return `${systemPrompt}\n\n${turnSafety.guidance}`;
-	const wasInDanger = history
+	return wasInDanger(history) ? `${systemPrompt}\n\n${FOLLOW_UP_GUIDANCE}` : systemPrompt;
+}
+
+/** Whether one of the last messages was about danger. "Which tablets work fastest?" after it is no research question. */
+export const wasInDanger = (
+	history: ReadonlyArray<{ id?: string; role: string; content: string }>
+): boolean =>
+	history
 		.filter(({ role }) => role === 'user')
 		.slice(-REMEMBERED_MESSAGES - 1)
 		.some(({ id, content }) => (id && judgementOf(id)) || detectCrisisSignals(content));
-	return wasInDanger ? `${systemPrompt}\n\n${FOLLOW_UP_GUIDANCE}` : systemPrompt;
+
+/** What the AI service noticed about a stored message, for a page that is opened again. Nothing of it is stored. */
+export function rememberedSafety({
+	id,
+	content
+}: {
+	id: string;
+	content: string;
+}): ChatTurnSafety | null {
+	const category = judgementOf(id);
+	if (!category) return null;
+	const language = detectResponseLanguage(content) === 'Indonesian' ? 'id' : 'en';
+	return { flagged: true, category, language };
 }

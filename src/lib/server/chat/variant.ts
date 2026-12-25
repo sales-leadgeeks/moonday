@@ -26,7 +26,7 @@ import type { PreparedTurn } from './reply';
 import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
 import { forgetJudgement, judgementOf, rememberJudgement } from './recent-danger';
 import { providerFor, type ChatRequest } from './request';
-import { evaluateTurnSafety, withSafetyGuidance } from './safety';
+import { evaluateTurnSafety, wasInDanger, withSafetyGuidance } from './safety';
 
 /**
  * Prepares the web-only kinds of turn: editing a message, rerolling a reply, and replies that use
@@ -227,8 +227,8 @@ export async function prepareVariantTurn(
 			: {})
 	};
 	const historyRecords = history.map(toHistoryRecord);
-	// Somebody in danger needs a person, not search results about it.
-	const mayResearch = request.enableWebSearch && !turnSafety;
+	// Somebody in danger needs a person, not search results about it. Also not a moment later.
+	const mayResearch = request.enableWebSearch && !turnSafety && !wasInDanger(history);
 
 	return {
 		userId,
@@ -261,7 +261,7 @@ export async function prepareVariantTurn(
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: reroll,
 		shouldGenerateConversationTitle:
-			!editId && !reroll && isAutomaticConversationTitle(conversation.title),
+			!editId && !reroll && !turnSafety && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			request.enableMemoryExtraction !== false &&

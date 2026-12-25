@@ -7,7 +7,7 @@
 	import { ChevronLeft } from 'lucide-svelte';
 	import { apiJson, apiSend, ApiRequestError, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
-	import SupportCard from '$lib/components/SupportCard.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate, t } from '$lib/i18n';
 	import { Autosave } from '$lib/journal/autosave.svelte';
@@ -348,9 +348,7 @@
 			</label>
 		</div>
 
-		{#if support}
-			<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
-		{/if}
+		<SupportNotice {support} />
 
 		<div class="grid gap-4 sm:grid-cols-3">
 			<label class="block text-xs font-semibold text-slate-gray">

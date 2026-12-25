@@ -8,7 +8,7 @@
 	import AvatarMoon from '$lib/components/AvatarMoon.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import StillOpen from '$lib/components/StillOpen.svelte';
-	import SupportCard from '$lib/components/SupportCard.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import { emotionDisplay } from '$lib/emotion/palette';
@@ -44,6 +44,8 @@
 	let greetingMessage = $derived.by(() => {
 		const name = characterStore.ownName;
 		if (todayLog) {
+			// Nothing cheerful over a note like that.
+			if (support) return t.home.hereWithYou(name);
 			return t.home.gladYouCheckedIn(name);
 		}
 		return t.home.greeting(name);
@@ -99,11 +101,7 @@
 		</div>
 	</section>
 
-	{#if support}
-		<div class="mx-auto w-full max-w-2xl">
-			<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
-		</div>
-	{/if}
+	<SupportNotice {support} class="mx-auto w-full max-w-2xl" />
 
 	{#if !moodStore.ready}
 		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>
@@ -119,7 +117,7 @@
 			<div class="space-y-2">
 				<span class="eyebrow block">{t.home.todaysCheckIn}</span>
 				<h2 id="today-heading" class="font-display text-2xl font-bold text-soft-white">
-					{t.home.checkedIn}
+					{support ? t.home.checkedInPlainly : t.home.checkedIn}
 				</h2>
 			</div>
 

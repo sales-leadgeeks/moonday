@@ -66,7 +66,7 @@ export async function mood(words: string[], { energy, stress }: MoodDetails = {}
 	const note = rest.join(' ').trim();
 	if (note.length > MAX_NOTE) throw new CliUsageError(say.refusals.noteTooLong);
 	// On stderr, like in a conversation, and before anything that can fail.
-	showSupportFor(note);
+	await showSupportFor(note);
 	await createMoodLog({
 		userId,
 		moodLabel: feeling,
@@ -109,7 +109,7 @@ async function listGoals(userId: string): Promise<string> {
 async function addGoal(userId: string, words: string): Promise<string> {
 	if (!words) throw new CliUsageError('Usage: moonday goals add <what you are working on>');
 	if (words.length > 5_000) throw new CliUsageError(say.refusals.contentTooLong);
-	showSupportFor(words);
+	await showSupportFor(words);
 	const title = words.length > 80 ? `${words.slice(0, 79)}…` : words;
 	const result = await saveMemory({
 		userId,

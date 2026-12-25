@@ -342,7 +342,7 @@ describe('runTurnToStdout', () => {
 		});
 		expect(flagged.stdout).toBe('I am here.\n');
 		expect(flagged.stderr).toEqual([supportLines({ category: 'self', language: 'en' })]);
-		expect(flagged.stderr[0]).toContain('contact your local emergency services');
+		expect(flagged.stderr[0]).toContain('contact local emergency services');
 
 		const neutral = await run(startEvent);
 		expect(neutral.stderr.join()).not.toContain('emergency');

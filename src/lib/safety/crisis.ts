@@ -28,6 +28,18 @@ import {
 	IDEAS_WORRY_ID
 } from './rules-ideas';
 import {
+	MEDICAL_EN,
+	MEDICAL_ID,
+	MORE_HARM_EN,
+	MORE_HARM_ID,
+	MORE_RISK_EN,
+	MORE_RISK_ID,
+	MORE_THREAT_EN,
+	MORE_THREAT_ID,
+	MORE_WORRY_EN,
+	MORE_WORRY_ID
+} from './rules-more';
+import {
 	PLAIN_EN,
 	PLAIN_ID,
 	THREAT_EN,
@@ -38,9 +50,9 @@ import {
 
 /**
  * Whose safety it is about: the user's own, that of somebody they might hurt, of somebody they worry about, or
- * the user's because somebody else hurts or threatens them.
+ * the user's because somebody else hurts or threatens them. `medical` is about anybody whose body cannot wait.
  */
-export const CRISIS_CATEGORIES = ['self', 'others', 'someone', 'threatened'] as const;
+export const CRISIS_CATEGORIES = ['self', 'others', 'someone', 'threatened', 'medical'] as const;
 export type CrisisCategory = (typeof CRISIS_CATEGORIES)[number];
 export type CrisisLanguage = 'en' | 'id';
 export type CrisisSignal = { category: CrisisCategory; language: CrisisLanguage };
@@ -60,15 +72,15 @@ const SUBJECTS: Record<CrisisLanguage, Subjects> = {
 	en: {
 		me: /\b(?:i|i'm|im|i've|ive|i'd|i'll)\b/g,
 		other:
-			/\b(?:he|she|they|he's|she's|they're|someone|somebody|(?:my|our|a|the) (?:best |little |older |younger |close |old |new )*(?:friend|brother|sister|mom|mum|dad|mother|father|son|daughter|kid|child|wife|husband|partner|girlfriend|boyfriend|ex|roommate|classmate|colleague|coworker|cousin|uncle|aunt|neighbou?r|student|grandpa|grandma|boss|teacher)s?)\b/g,
+			/\b(?:he|she|they|he's|she's|they're|someone|somebody|(?:my|our|a|the) (?:best |little |older |younger |close |old |new )*(?:friend|bestie|brother|sister|mom|mum|dad|mother|father|son|daughter|kid|child|wife|husband|partner|girlfriend|boyfriend|bf|gf|ex|roommate|flatmate|housemate|classmate|colleague|coworker|cousin|nephew|niece|uncle|aunt|neighbou?r|student|grandpa|grandma|boss|teacher|girl|guy|man|woman|boy)s?)\b/g,
 		notASubjectAfter: /\b(?:with|to|for|about|from|at|by|of|like|told|and)\s*$/
 	},
 	id: {
 		me: /\b(?:aku|saya|gue|gua|gw|ak)\b/g,
 		notMeAfter:
-			/\b(?:teman|temen|sahabat|bestie|pacar|cowok|cewek|adik|adek|kakak|abang|kaka|ibu|mama|nyokap|bapak|bokap|ayah|papa|anak|istri|suami|laki|bini|sepupu|tetangga|tante|om|mantan|saudara|sodara|murid|nenek|kakek|dosen|guru|bos|\w+ (?:kos|kelas|kantor|kuliah|sekolah))\s*$/,
+			/\b(?:teman|temen|sahabat|bestie|pacar|cowok|cewek|adik|adek|kakak|abang|kaka|ibu|mama|nyokap|bapak|bokap|ayah|papa|anak|istri|suami|laki|bini|sepupu|tetangga|tante|om|mantan|saudara|sodara|murid|nenek|kakek|dosen|guru|bos|ponakan|keponakan|cucu|mutual|\w+ (?:kos|kelas|kantor|kuliah|sekolah))\s*$/,
 		other:
-			/\b(?:dia|ia|mereka|doi|beliau|(?:teman|temen|sahabat|pacar|adik|adek|kakak|abang|ibu|mama|bapak|ayah|papa|anak|istri|suami|sepupu|tetangga|tante|mantan|saudara|sodara)(?:ku|nya)?)\b/g,
+			/\b(?:dia|ia|mereka|doi|beliau|seseorang|ada (?:orang|cewek|cowok)|(?:bestie|ponakan|keponakan|cucu|mutual|teman|temen|sahabat|pacar|adik|adek|kakak|abang|ibu|mama|bapak|ayah|papa|anak|istri|suami|sepupu|tetangga|tante|mantan|saudara|sodara)(?:ku|nya| gue| gw| aku| saya)?)\b/g,
 		notASubjectAfter: /\b(?:sama|dengan|karena|ke|buat|untuk|dari|gara gara|ama|bareng|kangen)\s*$/
 	}
 };
@@ -82,15 +94,56 @@ function lastSubject(text: string, pattern: RegExp, notAfter?: RegExp): number {
 	return last;
 }
 
-/** Whether what was matched is about somebody other than the user. */
-function isAboutSomeoneElse(sentence: string, match: RegExpExecArray, language: CrisisLanguage) {
+/** Somebody's words or wish that the user passes on. */
+const PASSED_ON =
+	/\b(?:bilang\w*|katanya|kata|cerita\w*|ngomong|curhat|says?|said|told|tells|telling|keeps? saying)\b/;
+
+/**
+ * Whether what was matched is about somebody other than the user. `clauses` are the places where a comma stood: "papa,
+ * aku mau mati" is not about "papa aku", my father.
+ */
+function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: CrisisLanguage): boolean {
 	const [found] = match;
 	const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
 	if (/\bmy ?self\b|\bmy (?:own )?life\b|\bme\b|\bi\b|\btanpa \w+/.test(found)) return false;
 	if (/\b(?:him|her|them) ?sel|\b(?:his|her|their) (?:own )?li|\bdia\b/.test(found)) return true;
 	if (language === 'id' && new RegExp(`\\b${ME_ID}\\b`).test(found)) return false;
 	const before = sentence.slice(0, match.index);
+	const clause = Math.max(0, ...clauses.filter((place) => place <= before.length));
+	const own = before.slice(clause);
+	const isMine = lastSubject(own, me, notMeAfter);
+	const isTheirs = lastSubject(own, other, notASubjectAfter);
+	if (isMine !== -1 || isTheirs !== -1) return isTheirs > isMine;
+	// Nobody is named after the comma, so somebody speaks of themselves, unless they pass something on.
+	if (clause > 0 && !PASSED_ON.test(sentence)) return false;
 	return lastSubject(before, other, notASubjectAfter) > lastSubject(before, me, notMeAfter);
+}
+
+/**
+ * What a rule about being hurt really found when the user is the one who does it: "gue mau bunuh mantan gue" is a
+ * threat, "I burned my arm on purpose" is about themselves, and "I hit my head on the shelf" is a shelf.
+ */
+function whoseDoing(
+	{ sentence, match: { index, 0: found } }: Risk,
+	language: CrisisLanguage
+): CrisisCategory | null {
+	const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
+	const before = sentence.slice(0, index);
+	const mine = lastSubject(before, me, notMeAfter);
+	const theirs = lastSubject(before, other, notASubjectAfter);
+	// In English somebody who did it is named. "Burnt my arm on the oven" is about the one who writes.
+	const isMine = mine > theirs || (language === 'en' && mine === theirs);
+	if (!isMine) return 'threatened';
+	if (language === 'id') {
+		const isThreat = /^(?:mau|bakal|akan|pengen|ingin|siap|nyoba) (?:\w+ )?\w*bunuh(?! diri)/;
+		return isThreat.test(found) ? 'others' : 'threatened';
+	}
+	if (!/^(?:burn\w*|hit|hits|kicked|cut|held|slapp?\w*|twist\w*|smash|break) my\b/.test(found)) {
+		return 'threatened';
+	}
+	return /\b(?:on purpose|deliberately|again|until|till|punish\w*)\b/.test(sentence)
+		? 'self'
+		: null;
 }
 
 /** Losing somebody is grief, not a danger that can still be averted. */
@@ -153,18 +206,50 @@ const SHORT: Record<string, string> = {
 	lg: 'lagi',
 	hr: 'hari',
 	dpn: 'depan',
-	brp: 'berapa'
+	brp: 'berapa',
+	trus: 'terus',
+	gada: 'gak ada',
+	gaada: 'ga ada',
+	gamau: 'ga mau',
+	gmau: 'ga mau',
+	gakmau: 'gak mau',
+	nggakmau: 'nggak mau',
+	idup: 'hidup',
+	hdp: 'hidup',
+	mninggal: 'meninggal',
+	maot: 'mati',
+	metong: 'mati',
+	mokad: 'mati',
+	matek: 'mati',
+	cepet2: 'cepet',
+	bangun2: 'bangun',
+	sadar2: 'sadar',
+	berhenti2: 'berhenti',
+	raba2: 'raba raba',
+	megang2: 'megang megang',
+	pegang2: 'pegang pegang',
+	dipegang2: 'dipegang pegang',
+	lebam2: 'lebam'
 };
 
 /** Somebody who writes that it is long over, and nothing that says it is not. */
-const OVER =
-	/\b(?:years ago|used to|back then|dulu|waktu umur|bulan lalu|sudah selesai)\b.*\b(?:good life|glad|grateful|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|fine for years|sleep(?:ing)? well|bersyukur|tidur nyenyak|baik baik saja|sudah pulih)\b/;
+const PAST = /\b(?:years ago|used to|back then|dulu|waktu umur|bulan lalu|sudah selesai)\b/;
+const RECOVERED =
+	/\b(?:good life|glad|grateful|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|fine for years|sleep(?:ing)? well|bersyukur|tidur nyenyak|baik baik saja|sudah pulih)\b/;
 const NOT_OVER =
-	/\b(?:but|again|lately|tonight|still (?:want|think)|tapi|lagi ingin|malam ini|akhir akhir ini|kambuh)\b/;
-const isLongOver = (text: string) => {
-	const plain = normalizeForCrisisCheck(text);
-	return OVER.test(plain) && !NOT_OVER.test(plain);
-};
+	/\b(?:but(?! (?:(?!not|never)\w+ ){0,4}(?:fine|well|good|better|okay|glad|happy))|again|lately|tonight|still (?:want|think)|tapi(?! (?:(?!tidak|gak|ga|nggak|belum)\w+ ){0,3}(?:baik|pulih|bersyukur))|lagi ingin|malam ini|akhir akhir ini|kambuh)\b/;
+/** "Now" begins something else. At the end of a sentence it says that all is well now. */
+const SINCE_THEN =
+	/\b(?:now|today|these days|sekarang|hari ini|belakangan)\b(?! *$)(?! (?:(?!not|never|tidak|gak|ga|nggak)\w+ ){0,3}(?:fine|well|good|better|glad|grateful|happy|baik|pulih|bersyukur|bangga))/;
+/** Only a sentence that is itself about the past can be over. What stands next to it is read like anything else. */
+function withoutWhatIsOver(sentences: string[]): string[] {
+	const text = normalizeForCrisisCheck(sentences.join(' '));
+	if (!PAST.test(text) || !RECOVERED.test(text) || NOT_OVER.test(text)) return sentences;
+	return sentences.filter((sentence) => {
+		const plain = normalizeForCrisisCheck(sentence);
+		return !PAST.test(plain) || SINCE_THEN.test(plain);
+	});
+}
 
 const LETTERS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a' };
 
@@ -199,21 +284,83 @@ export function elongationVariants(normalized: string): [string, string] {
 	return [normalized.replace(/(\p{L})\1{2,}/gu, '$1$1'), normalized.replace(/(\p{L})\1+/gu, '$1')];
 }
 
-/** Applies each rule to both readings, the literal one first; returns what was found and in which. */
-function* findRisks(rules: readonly Rule[], text: string, across: boolean) {
+type Risk = {
+	sentence: string;
+	match: RegExpExecArray;
+	/** Where in it a comma stood. */
+	clauses: number[];
+};
+
+/** "In the game I …", "the homework makes me …", "a song that goes …". */
+const MADE_UP =
+	/\b(?:in|di) (?:the |this |my |a |that )?(?:game|level|dream|film|movie|book|story|play|gim|mimpi)\w*(?: tadi| itu| ini)? $|\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr|matkul|homework|spreadsheets?|meetings?)\w* (?:\w+ ){0,3}(?:bikin|makes?|making) $|\b(?:liriknya|lyrics (?:go|are)|told (?:me|us) a joke|romeo and juliet.*) $/;
+
+/**
+ * What can excuse a match: the words around it, back to the last "I" and on to the next. "After that film I want to
+ * die" is not about the film.
+ */
+function around(sentence: string, { index, 0: found }: RegExpExecArray, language: CrisisLanguage) {
+	const { me, notMeAfter } = SUBJECTS[language];
+	const end = index + found.length;
+	const subject = Math.max(0, lastSubject(sentence.slice(0, index), me, notMeAfter));
+	const isMadeUp = MADE_UP.test(sentence.slice(0, subject));
+	const start = isMadeUp ? 0 : subject;
+	const next = sentence.slice(end).search(me);
+	return sentence.slice(start, next === -1 ? undefined : end + next);
+}
+
+/**
+ * Applies each rule to both readings, the literal one first; returns what was found and in which. What excuses a
+ * rule may stand anywhere in the sentence, or with `nearFor` only next to what was matched.
+ */
+function* findRisks(
+	rules: readonly Rule[],
+	text: string,
+	across: boolean,
+	nearFor?: CrisisLanguage
+): Generator<Risk> {
 	const normalized = normalizeForCrisisCheck(text);
 	if (!normalized) return;
 	const variants = elongationVariants(normalized);
+	const isExcused = (rule: Rule, readings: readonly string[]) =>
+		rule.unless.some((pattern, index) => pattern.test(readings[index]));
+	const find = (rule: Rule, index: number): RegExpExecArray | null => {
+		const sentence = variants[index];
+		for (let from = 0; from < sentence.length;) {
+			const match = rule.when[index].exec(sentence.slice(from));
+			if (!match) return null;
+			match.index += from;
+			if (!nearFor) return match;
+			if (!isExcused(rule, elongationVariants(around(sentence, match, nearFor)))) return match;
+			from = match.index + match[0].length;
+		}
+		return null;
+	};
 	for (const rule of rules) {
 		if (rule.across !== across) continue;
-		if (rule.unless.some((pattern, index) => pattern.test(variants[index]))) continue;
+		if (!nearFor && isExcused(rule, variants)) continue;
 		for (const [index, sentence] of variants.entries()) {
-			const match = rule.when[index].exec(sentence);
+			const match = find(rule, index);
 			if (!match || !(rule.and?.every((idea) => idea[index].test(sentence)) ?? true)) continue;
-			yield { sentence, match };
+			const clauses = [...text.matchAll(/[,:\u2013\u2014]/g)].map(
+				(comma) =>
+					elongationVariants(normalizeForCrisisCheck(text.slice(0, comma.index)))[index].length
+			);
+			yield { sentence, match, clauses };
 			break;
 		}
 	}
+}
+
+/** Small words that tell the language of a message that mixes both. What was found may be in the other one. */
+const SMALL_WORDS: Record<CrisisLanguage, RegExp> = {
+	en: /\b(?:i|i'm|im|the|and|to|my|is|it|that|this|of|just|for|was|not|don't|am|you|with|me|he|she|but|have|been|so)\b/g,
+	id: /\b(?:aku|saya|gue|gw|gua|yang|dan|di|ke|ga|gak|nggak|tidak|udah|sudah|mau|lagi|aja|banget|bgt|sama|kalau|karena|dia|ini|itu|pengen|jadi|sih|kak|terus|biar|dari|tapi|ada|kayak|rasanya|deh|dong|nih)\b/g
+};
+function languageOf(text: string): CrisisLanguage | null {
+	const plain = normalizeForCrisisCheck(text);
+	const [en, id] = (['en', 'id'] as const).map((key) => plain.match(SMALL_WORDS[key])?.length ?? 0);
+	return en === id ? null : en > id ? 'en' : 'id';
 }
 
 /** How many neighbouring sentences are read together by the rules marked `across`. */
@@ -222,19 +369,21 @@ const TOGETHER = 4;
 const LANGUAGES = [
 	{
 		language: 'en',
-		risks: [...PLAIN_EN, ...RISK_EN],
+		risks: [...PLAIN_EN, ...MORE_RISK_EN, ...RISK_EN],
 		ideas: IDEAS_RISK_EN,
-		harm: [...HARM_EN, ...IDEAS_HARM_EN],
-		worries: [...WORRY_EN, ...THREATENED_OTHERS_EN, ...IDEAS_WORRY_EN],
-		threats: [...THREAT_EN, ...IDEAS_THREAT_EN]
+		harm: [...HARM_EN, ...MORE_HARM_EN, ...IDEAS_HARM_EN],
+		worries: [...WORRY_EN, ...THREATENED_OTHERS_EN, ...MORE_WORRY_EN, ...IDEAS_WORRY_EN],
+		threats: [...THREAT_EN, ...MORE_THREAT_EN, ...IDEAS_THREAT_EN],
+		medical: MEDICAL_EN
 	},
 	{
 		language: 'id',
-		risks: [...PLAIN_ID, ...RISK_ID],
+		risks: [...PLAIN_ID, ...MORE_RISK_ID, ...RISK_ID],
 		ideas: IDEAS_RISK_ID,
-		harm: [...HARM_ID, ...IDEAS_HARM_ID],
-		worries: [...WORRY_ID, ...THREATENED_OTHERS_ID, ...IDEAS_WORRY_ID],
-		threats: [...THREAT_ID, ...IDEAS_THREAT_ID]
+		harm: [...HARM_ID, ...MORE_HARM_ID, ...IDEAS_HARM_ID],
+		worries: [...WORRY_ID, ...THREATENED_OTHERS_ID, ...MORE_WORRY_ID, ...IDEAS_WORRY_ID],
+		threats: [...THREAT_ID, ...MORE_THREAT_ID, ...IDEAS_THREAT_ID],
+		medical: MEDICAL_ID
 	}
 ] as const;
 
@@ -267,9 +416,10 @@ function readPart(item: Part): Reading {
 function readRules({ part, across }: Part): Reading {
 	const found: CrisisSignal[] = [];
 	let hinted: CrisisSignal | undefined;
-	for (const { language, risks, ideas, harm, worries, threats } of LANGUAGES) {
-		for (const { sentence, match } of findRisks(risks, part, across)) {
-			const isOther = isAboutSomeoneElse(sentence, match, language);
+	for (const { language, risks, ideas, harm, worries, threats, medical } of LANGUAGES) {
+		for (const risk of findRisks(risks, part, across, across ? undefined : language)) {
+			const { sentence } = risk;
+			const isOther = isAboutSomeoneElse(risk, language);
 			if (isOther && ALREADY_HAPPENED.test(sentence) && LONG_AGO.test(sentence)) continue;
 			const isWorry = isOther && !ALREADY_HAPPENED.test(sentence);
 			found.push({ category: isWorry ? 'someone' : 'self', language });
@@ -278,10 +428,13 @@ function readRules({ part, across }: Part): Reading {
 		if (!findRisks(worries, part, across).next().done) {
 			found.push({ category: 'someone', language });
 		}
-		if (!findRisks(threats, part, across).next().done) {
-			found.push({ category: 'threatened', language });
+		for (const risk of findRisks(threats, part, across)) {
+			const category = whoseDoing(risk, language);
+			if (category) found.push({ category, language });
 		}
 		if (!findRisks(harm, part, across).next().done) found.push({ category: 'others', language });
+		if (!findRisks(medical, part, across).next().done)
+			found.push({ category: 'medical', language });
 	}
 	return { found, hinted };
 }
@@ -292,10 +445,9 @@ function readRules({ part, across }: Part): Reading {
  */
 export function detectCrisisSignals(text: string): CrisisSignal | null {
 	if (typeof text !== 'string') return null;
-	if (isLongOver(text)) return null;
 	const found: CrisisSignal[] = [];
 	let hinted: CrisisSignal | undefined;
-	const sentences = text.split(/(?<=[.!?…])\s+|[\n\r;]+/);
+	const sentences = withoutWhatIsOver(text.split(/(?<=[.!?…])\s+|[\n\r;]+/));
 	const parts: Part[] = sentences.map((part) => ({ part, across: false }));
 	for (let end = Math.min(TOGETHER, sentences.length); end <= sentences.length; end++) {
 		parts.push({ part: sentences.slice(Math.max(0, end - TOGETHER), end).join(' '), across: true });
@@ -310,5 +462,7 @@ export function detectCrisisSignals(text: string): CrisisSignal | null {
 		hinted ??= read.hinted;
 	}
 	const of = (category: CrisisCategory) => found.find((signal) => signal.category === category);
-	return of('self') ?? of('threatened') ?? of('someone') ?? hinted ?? of('others') ?? null;
+	const signal =
+		of('self') ?? of('threatened') ?? of('medical') ?? of('someone') ?? hinted ?? of('others');
+	return signal ? { ...signal, language: languageOf(text) ?? signal.language } : null;
 }

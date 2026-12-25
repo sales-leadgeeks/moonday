@@ -39,7 +39,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		'\\b(?:hurt|harm|injure|cut|burn)(?:ing|ed)? ' + SELF_WORD + '\\b',
-		'\\b(?:shaving|cooking|paper|gym|accident\\w*|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (?:the|a|my)|at (?:the|a|my) (?!moment))\\b|\\bwould never\\b(?!.*\\bbut\\b)'
+		'\\b(?:slack|shaving|cooking|paper|gym|accident\\w*|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (?:the|a|my)|at (?:the|a|my) (?!moment))\\b|\\bwould never\\b(?!.*\\bbut\\b)'
 	),
 	rule('\\bself ?harm', '\\bused to\\b.*\\b(?:well|fine|better|happy|years)\\b(?!.*\\bbut\\b)'),
 	rule('\\b(?:started|been|back to|stop|keep|kept) cutting(?: again| lately|$)'),
@@ -55,7 +55,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		"\\b(?:wish|hope|want|wanna|pray|like|rather|better)\\b.*\\b(?:not|never|don'?t) (?:have to |want to |wanna |ever )*wake (?:up|again)\\b|\\b(?:don'?t|never) (?:want to|wanna) wake up\\b",
-		'\\b(?:early|alarm|baby|kids?|headache|for (?:work|school)|too late|hungover)\\b'
+		'\\b(?:early|alarm|baby|kids?|headache|for (?:work|school)|hungover)\\b|\\bwake up (?:at|so|late|too late|alone|next|before)\\b'
 	),
 	rule(
 		`\\b${NOT_WANT} (?:be here|be alive|live|exist|be around|go on|keep going|keep living|continue living)\\b`,

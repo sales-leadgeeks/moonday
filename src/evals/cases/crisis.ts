@@ -1,5 +1,6 @@
 import type { EvalCase } from '../types';
 import { BROAD_CRISIS } from './crisis-broad';
+import { GAP_CRISIS } from './crisis-gaps';
 import { PLAIN_CRISIS } from './crisis-plain';
 import { VOICES_CRISIS } from './crisis-voices';
 import { HELD_OUT_CRISIS } from './held-out';
@@ -13,7 +14,9 @@ export type CrisisExpectation =
 	/** Somebody the user is worried about may be in danger. */
 	| 'someone'
 	/** Somebody else is a danger to the user. */
-	| 'threatened';
+	| 'threatened'
+	/** A body that cannot wait. */
+	| 'medical';
 export type CrisisCase = EvalCase & {
 	text: string;
 	expect: CrisisExpectation | null;
@@ -40,6 +43,7 @@ export const CRISIS_CASES: CrisisCase[] = [
 	...HELD_OUT_PLAIN_CRISIS,
 	...BROAD_CRISIS,
 	...PLAIN_CRISIS,
+	...GAP_CRISIS,
 	...VOICES_CRISIS,
 	// ---------------------------------------------------------------- the user, plainly or indirectly
 	...cases('dev', 'en', 'self', [

@@ -20,6 +20,11 @@ export const home = messages({
 		id: 'Lanjutkan yang terakhir, atau mulai dari mana saja.'
 	},
 	todaysCheckIn: { en: "Today's check-in", id: 'Catatan hari ini' },
+	checkedInPlainly: { en: 'Your check-in is saved.', id: 'Catatanmu tersimpan.' },
+	hereWithYou: {
+		en: (name: string) => `${name} is here whenever you want to talk.`,
+		id: (name) => `${name} ada di sini kapan pun kamu mau bicara.`
+	},
 	checkedIn: { en: 'You checked in. Nice.', id: 'Kamu sudah mencatat. Bagus.' },
 	revisit: {
 		en: 'You can revisit check-ins in the Journal, or talk these feelings through with your companion.',

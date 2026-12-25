@@ -21,7 +21,7 @@
 	import MoodIcon from './MoodIcon.svelte';
 	import SupportCard from './SupportCard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { supportFor } from '$lib/safety/support';
+	import { supportForMessage } from '$lib/safety/support';
 	import {
 		Bookmark,
 		ChevronDown,
@@ -189,12 +189,9 @@
 		return { label: message.emotionLabel, copy, hex: emotionHex(message.emotionLabel) };
 	});
 
-	const supportCard = $derived.by(() => {
-		if (message.role !== 'user') return null;
-		const preferred = settingsStore.responseLanguage;
-		if (!message.safety) return supportFor(message.content, message.createdAt, preferred);
-		return preferred === 'auto' ? message.safety : { ...message.safety, language: preferred };
-	});
+	const supportCard = $derived(
+		message.role === 'user' ? supportForMessage(message, settingsStore.responseLanguage) : null
+	);
 
 	// True only for the reply currently being streamed into.
 	const isStreamingThis = $derived(isLastAssistant && chatStore.isStreamingHere);

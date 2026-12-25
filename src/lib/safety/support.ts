@@ -6,6 +6,17 @@ const SHOWN_FOR_MS = 24 * 60 * 60 * 1000;
 
 export type Support = { category: SupportCategory; language: SupportLanguage };
 
+/** The card for a message of a conversation: what only the AI service noticed counts as well. */
+export function supportForMessage(
+	{ content, createdAt, safety }: { content: string; createdAt: string; safety?: Support },
+	preferredLanguage: 'auto' | SupportLanguage = 'auto'
+): Support | null {
+	if (!safety || Date.now() - new Date(createdAt).getTime() > SHOWN_FOR_MS) {
+		return supportFor(content, createdAt, preferredLanguage);
+	}
+	return preferredLanguage === 'auto' ? safety : { ...safety, language: preferredLanguage };
+}
+
 /**
  * The support card that belongs to something the user wrote, if any. Worked out from the words themselves,
  * so it needs no server, no AI service and no network. An explicit language preference wins.

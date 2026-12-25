@@ -27,6 +27,7 @@
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
 	import ChatThread from '$lib/components/chat/ChatThread.svelte';
 	import CompanionContextDrawer from '$lib/components/chat/CompanionContextDrawer.svelte';
+	import PinnedSupport from '$lib/components/chat/PinnedSupport.svelte';
 	import MobileHistoryDrawer from '$lib/components/chat/MobileHistoryDrawer.svelte';
 
 	let scrollContainer = $state<HTMLDivElement | null>(null);
@@ -302,6 +303,7 @@
 			{#if coViewerOpen}
 				<CoViewerComposer onSubmit={handleCoViewerSubmit} onClose={() => (coViewerOpen = false)} />
 			{/if}
+			<PinnedSupport />
 			<ChatInput
 				onSend={handleSend}
 				attached={attached && t.chat.attachedNow(attached.images.length, attached.videos.length)}

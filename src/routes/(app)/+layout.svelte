@@ -275,7 +275,7 @@
 				: 'max-w-4xl flex-[1_0_auto] px-4 py-4 sm:px-6 md:px-8 md:py-8'}"
 		>
 			{@render children()}
-			{#if !isChatRoute}
+			{#if !isChatRoute || page.error}
 				<!-- No check notices everything, so the way to people who can help is on every page. -->
 				<p class="mt-auto pt-10 text-center text-xs text-slate-gray">
 					<SupportLink class="min-h-11 px-3 hover:text-pale-silver" />
@@ -321,7 +321,7 @@
 		</button>
 		<button
 			type="button"
-			onclick={() => (uiStore.supportOpen = true)}
+			onclick={() => uiStore.openSupport()}
 			aria-haspopup="dialog"
 			aria-label={t.support.needAPerson}
 			title={t.support.needAPerson}

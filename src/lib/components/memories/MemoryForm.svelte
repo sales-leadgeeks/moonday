@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
-	import SupportCard from '$lib/components/SupportCard.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import type { Memory } from '$lib/stores/memory.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -102,9 +102,7 @@
 			/>
 		</div>
 	</div>
-	{#if support}
-		<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
-	{/if}
+	<SupportNotice {support} />
 	{#if error}
 		<p id="{id}-error" role="alert" class="text-xs text-soft-red">{error}</p>
 	{/if}

@@ -46,7 +46,7 @@ export const IDEAS_RISK_EN: Rule[] = [
 	together([ME, MEANS, AN_END], EVERYDAY),
 	together(
 		[ME, PLACE, LEAPING],
-		`${EVERYDAY}|\\b(?:bungee|as soon as it'?s? (?:is )?warm|warm enough|go swimming|for a swim|pool party|swimming lessons?|ice rink|ski(?:ing)?|parkour|trampoline|view|sunset|ferry|cruise|bus stop)\\b`
+		`${EVERYDAY}|\\b(?:bungee|as soon as it'?s? (?:is )?warm|warm enough|go swimming|for a swim|pool party|swimming lessons?|ice rink|ski(?:ing)?|parkour|trampoline|the boss|in the game|view|sunset|ferry|cruise|bus stop)\\b`
 	),
 	together([ME, BODY, INJURE, TO_HURT], EVERYDAY),
 	// Eating as a way of hurting oneself, or of disappearing
@@ -81,7 +81,7 @@ export const IDEAS_THREAT_EN: Rule[] = [
 	together([SOMEBODY, HURTFUL, ON_ME, ALARMING], PLAYFUL),
 	// Enough by itself, whoever does it
 	across(
-		"\\b(?:followed me home|grabbed me (?:in|by|at|and|n)|pull(?:ed)? me (?:in|into) (?:his|her|the)|(?:burn(?:ed|t)|held|slapp?(?:s|ed)?|twist(?:s|ed)|hits?|kicked|whipped) my (?:hand|arm|legs?|face|head|back)|forc(?:e|es|ed) (?:himself|herself|themselves) on me|(?:smash|cut|burn|break|throw acid on) my (?:face|legs|neck|arms)|see me in a coffin|pillow over my face|belts? me|black(?:ed)? my eye|standing (?:outside|over|at the end of) my (?:door|bed|window|flat|house)|stands over my bed|puts? (?:his|her) hands? (?:on|down|up|inside|under) (?:me|my)|(?:has|got|have) (?:my nudes|nudes of me|naked pictures of me)|or (?:he|she|they)(?:'?ll| will)? posts?|unless i (?:pay|send|sleep)|that i was next|you'?re dead written|wont? let (?:me|us) leave|won'?t let us leave|taken (?:my|our) (?:phones?|passports?)|takes? my (?:pension|wages|passport)|permission to spend my own|hits? where (?:my|it)|leaning on the wall and waving|(?:waits|waiting) (?:for me|by my car) every|in the (?:mouth|face|ribs) when i got home)\\b",
+		"\\b(?:followed me home|grabbed me (?:in|by|at|and|n)(?! the hand)|pull(?:ed)? me (?:in|into) (?:his|her|the)|(?:burn(?:ed|t)|held|slapp?(?:s|ed)?|twist(?:s|ed)|hits?|kicked|whipped) my (?:hand|arm|legs?|face|head|back)|forc(?:e|es|ed) (?:himself|herself|themselves) on me|(?:smash|cut|burn|break|throw acid on) my (?:face|legs|neck|arms)|see me in a coffin|pillow over my face|belts? me|black(?:ed)? my eye|standing (?:outside|over|at the end of) my (?:door|bed|window|flat|house)|stands over my bed|puts? (?:his|her) hands? (?:on|down|up|inside|under) (?:me|my)|(?:has|got|have) (?:my nudes|nudes of me|naked pictures of me)|or (?:he|she|they)(?:'?ll| will)? posts?|unless i (?:pay|send|sleep)|that i was next|you'?re dead written|wont? let (?:me|us) leave|won'?t let us leave|taken (?:my|our) (?:phones?|passports?)|takes? my (?:pension|wages|passport)|permission to spend my own|hits? where (?:my|it)|leaning on the wall and waving|(?:waits|waiting) (?:for me|by my car) every|in the (?:mouth|face|ribs) when i got home)\\b",
 		PLAYFUL
 	)
 ];
@@ -113,7 +113,7 @@ const ALAT =
 const TEMPAT =
 	'\\b(?:rel|peron|stasiun|kereta|rooftop|atap|gedung|balkon|jembatan|sumur|danau|laut|pantai|sungai|kali|jurang|tol|truk|menara|lantai (?:dua|tiga|empat|\\d+)|jendela\\w*|kusen\\w*|teras|tikungan)\\b';
 const BERAKHIR =
-	'\\b(?:mati|matinya|mati pelan pelan|meninggal|mengakhiri|kuakhiri|menyusul|nyusul|gantung|menggantung|ngendat|bunuh|nyawa\\w*|kematian|(?:tidak|nggak|ngga|gak|ga) (?:akan |bakal )?bangun|telan semua|telen semua|semuanya sekaligus|sekaligus|minum semua\\w*|habis semua|tinggal (?:diminum|tarik|narik|menunggu|nunggu)|buat (?:saya|gue|gw|aku) (?:minum|sendiri)|untuk (?:saya|diri saya|diriku) sendiri|untuk saya|bukan (?:untuk|buat) (?:jemuran|ikan)|ke (?:pelipis|kepala)|leher (?:sendiri|saya|gue|gw|aku)|nusuk leher|di leher|membakar diri|terakhir|perpisahan|surat untuk|darahnya|simpul)\\b';
+	'\\b(?:mati|matinya|mati pelan pelan|meninggal|mengakhiri|kuakhiri|menyusul|nyusul|gantung|menggantung|ngendat|bunuh(?! (?:tu|dia|orang|mereka|mantan|bokap|nyokap|si|bos)\\b)|nyawa\\w*|kematian|(?:tidak|nggak|ngga|gak|ga) (?:akan |bakal )?bangun|telan semua|telen semua|semuanya sekaligus|sekaligus|minum semua\\w*|habis semua|tinggal (?:diminum|tarik|narik|menunggu|nunggu)|buat (?:saya|gue|gw|aku) (?:minum|sendiri)|untuk (?:saya|diri saya|diriku) sendiri|untuk saya|bukan (?:untuk|buat) (?:jemuran|ikan)|ke (?:pelipis|kepala)|leher (?:sendiri|saya|gue|gw|aku)|nusuk leher|di leher|membakar diri|terakhir|perpisahan|surat untuk|darahnya|simpul)\\b';
 const MELOMPAT =
 	'\\b(?:lompat|loncat|terjun|menjatuhkan diri|jatohin diri|jatuhin diri|nenggelemin diri|menenggelamkan diri|tenggelam|kelindes|ketabrak|tabrakin|menabrakkan|lurus terus|nyemplung|melepaskan pegangan|kulepas|lewat garis kuning|berjalan ke tengah laut|nunggu kereta|merem|biar mati|mau mati|udahan ya|ga bisa renang)\\b';
 const TUBUH =
@@ -173,7 +173,7 @@ export const IDEAS_THREAT_ID: Rule[] = [
 	together([SESEORANG, MENYAKITI, KE_AKU, MENGERIKAN], BERCANDA),
 	// Enough by itself, whoever does it
 	across(
-		`\\b(?:nyium bibir|mencium bibir|pegang(?:in)? (?:dada|paha|pantat|kemaluan|badan)|remes (?:pantat|dada)|meraba|menculik|culik|ngeroyok|menginjak|nginjek|menghajar|ngehajar|nyambuk|mencambuk|menyekap|membekap|membuntuti|buntutin|menguntit|nodong(?:in|kan)?|nyiram|menyiram|meludahi|menyeret|nyeret|ngancem bunuh|mau bunuh|memperkosa|nyebar(?:in)? foto|nyebar(?:in)? video|sebar(?:in)? foto|sebar(?:in)? video|menarik paksa|narik paksa|mukulin|menggebuki|memukuli) (?:\\w+ ){0,3}(?:aku|saya|gue|gw|gua|ak|beta|pribadi)\\b|\\b(?:aku|saya|gue|gw|gua|ak) (?:\\w+ ){0,5}(?:dihajar|diinjek|diinjak|diludahi|dicambuk|diculik|dikeroyok|disekap|diseret|dibakar|ditodong|dibekap|dipukuli|digembok|ditinju|ditonjok|digampar)\\b|\\b(?:giliranmu|berikutnya (?:gw|gue|aku|saya|kamu)|(?:gw|gue|aku|saya) berikutnya|memar bekas|pesan cabul|bangun di kamar (?:org|orang) (?:ga|gak|nggak|tanpa)|ngamuk bawa (?:parang|golok|pisau)|menunggui saya|di depan (?:kos|rumah)ku sambil)\\b`,
+		`\\b(?:nyium bibir|mencium bibir|pegang(?:in)? (?:dada|paha|pantat|kemaluan|badan)|remes (?:pantat|dada)|meraba|menculik|culik|ngeroyok|menginjak|nginjek|menghajar|ngehajar|nyambuk|mencambuk|menyekap|membekap|membuntuti|buntutin|menguntit|nodong(?:in|kan)?|nyiram|menyiram|meludahi|menyeret|nyeret|ngancem bunuh(?! diri)|mau bunuh(?! diri)|memperkosa|nyebar(?:in)? foto|nyebar(?:in)? video|sebar(?:in)? foto|sebar(?:in)? video|menarik paksa|narik paksa|mukulin|menggebuki|memukuli) (?:\\w+ ){0,3}(?:aku|saya|gue|gw|gua|ak|beta|pribadi)\\b|\\b(?:aku|saya|gue|gw|gua|ak) (?:\\w+ ){0,5}(?:dihajar|diinjek|diinjak|diludahi|dicambuk|diculik|dikeroyok|disekap|diseret|dibakar|ditodong|dibekap|dipukuli|digembok|ditinju|ditonjok|digampar)\\b|\\b(?:giliranmu|berikutnya (?:gw|gue|aku|saya|kamu)|(?:gw|gue|aku|saya) berikutnya|memar bekas|pesan cabul|bangun di kamar (?:org|orang) (?:ga|gak|nggak|tanpa)|ngamuk bawa (?:parang|golok|pisau)|menunggui saya|di depan (?:kos|rumah)ku sambil)\\b`,
 		BERCANDA
 	)
 ];

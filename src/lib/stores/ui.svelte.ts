@@ -1,3 +1,4 @@
+import type { Support } from '$lib/safety/support';
 import { untrack } from 'svelte';
 import { t } from '$lib/i18n';
 import type { EmotionLabel } from '$lib/emotion/palette';
@@ -49,6 +50,8 @@ export class UIStore {
 	notice = $state<UINotice | null>(null);
 	/** Whether the support card the user asked for is open. */
 	supportOpen = $state(false);
+	/** What it is about, when it belongs to something that was written. */
+	supportFor = $state.raw<Support | null>(null);
 	/** The welcome tour: how far it is, and the page it made room for. It goes on when that is left. */
 	tour = $state<{ step: number; awayOn: string | null }>({ step: 0, awayOn: null });
 	/** Search and commands. */
@@ -57,6 +60,11 @@ export class UIStore {
 	coveredBy = $state(0);
 	/** The minute of breathing, wherever it was started. */
 	breatheOpen = $state(false);
+
+	openSupport(about: Support | null = null) {
+		this.supportFor = about;
+		this.supportOpen = true;
+	}
 
 	// Activity inputs. `activity` is derived from these by precedence.
 	turnActivity = $state<MoonActivity>('idle');

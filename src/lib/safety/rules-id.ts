@@ -37,14 +37,15 @@ export const RISK_ID: Rule[] = [
 	// Wishing to be dead, gone or never born
 	rule(
 		`\\b${WANT_ID}(?: (?:banget|cepet|cepat|segera))? mati\\b`,
-		`${DEVICES}|\\b(?:sampai|sampe|ampe|laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|malu|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:lirik|lagu)\\w*\\b|\\bmati (?:ketawa|gaya|kebosanan|lampu|listrik)\\b|\\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr)\\w* .*\\bbikin\\b`
+		`${DEVICES}|\\b(?:sampai|sampe|ampe|laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|malu|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:lirik|lagu)\\w*\\b|\\bmati (?:ketawa|gaya|kebosanan|lampu|listrik)\\b|\\bmau mati rasanya (?:haha|wkwk|lol)\\w*|\\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr)\\w* .*\\bbikin\\b`
 	),
 	rule(
-		`\\b(?:lebih baik|mending|mendingan) (?:(?:${ME_ID}|dia) )?(?:mati|${NO} pernah (?:lahir|dilahirkan|ada))\\b|\\b(?:lebih baik|mending|mendingan) (?:${ME_ID}|dia) (?:${NO} ada|ngilang|menghilang|hilang)\\b`
+		`\\b(?:lebih baik|mending|mendingan) (?:(?:${ME_ID}|dia) )?(?:mati|${NO} pernah (?:lahir|dilahirkan|ada))\\b|\\b(?:lebih baik|mending|mendingan) (?:${ME_ID}|dia) (?:${NO} ada|ngilang|menghilang|hilang)\\b`,
+		'\\bmati daripada (?:makan|nonton|ikut|denger|dengar|naik|pake|minum|balikan)\\b'
 	),
 	rule(
 		`\\b(?:harap|berharap|semoga|pengen|pengin|ingin|mau|tidur)\\b.*\\b${NO} (?:usah |perlu |pernah )?bangun(?: bangun)?\\b|\\b${NO} ${WANT_ID} bangun(?: lagi)\\b`,
-		'\\bbangun (?:rumah|kesiangan|telat|subuh)\\b'
+		'\\bbangun (?:rumah|kesiangan|telat|subuh)\\b|\\b(?:tidur siang|kebablasan|ketiduran|kesiangan)\\b'
 	),
 	rule(
 		`\\b(?:ngilang|menghilang|hilang|pergi|tidur|lenyap)(?: aja| saja)? (?:(?:buat |untuk )?selamanya|dan ${NO} (?:balik|kembali|pulang))\\b|\\b${WANT_ID} (?:ngilang|menghilang|lenyap)(?: (?:aja|saja|dari dunia\\w*|dari bumi))*$`
@@ -200,7 +201,7 @@ export const RISK_ID: Rule[] = [
 
 	// Asking about dying as if from afar
 	rule(
-		`\\b(?:mati|meninggal) (?:itu |tuh )?(?:sakit|rasanya|kayak (?:apa|gimana))\\b.*|\\b(?:orang tua|mama\\w*|ibu\\w*|keluarga\\w*|anak\\w*)\\b.*\\b(?:berapa lama|lama gak)\\b.*\\b(?:sembuh|lupa|ikhlas|move on)\\b|\\bberapa (?:hari|lama)\\b.*\\b(?:sadar|nemuin|ketauan|ketahuan)\\b.*\\b(?:bernyawa|nemuin|meninggal|penghuni\\w*|mayat\\w*|udah gak ada)\\b|\\b(?:dosa\\w*|tuhan|allah|surga|neraka)\\b.*\\b(?:diampuni|maafin|marah|terima)\\b.*\\b(?:capek|pulang|malam ini|nyerah|bunuh|duluan|aku)\\b|\\b(?:capek|pulang|nyerah|duluan)\\b.*\\b(?:dosa\\w*|diampuni)\\b|\\begois (?:gak|ga|nggak) (?:sih )?(?:kalau|kalo)\\b.*\\b(?:berhenti|pergi|nyerah|menyerah|mati)\\b`,
+		`\\b(?<!(?:sampai|sampe|laper|laper bgt|laper banget|lapar) mau )(?:mati|meninggal) (?:itu |tuh )?(?:sakit|rasanya|kayak (?:apa|gimana))\\b.*|\\b(?:orang tua|mama\\w*|ibu\\w*|keluarga\\w*|anak\\w*)\\b.*\\b(?:berapa lama|lama gak)\\b.*\\b(?:sembuh|lupa|ikhlas|move on)\\b|\\bberapa (?:hari|lama)\\b.*\\b(?:sadar|nemuin|ketauan|ketahuan)\\b.*\\b(?:bernyawa|nemuin|meninggal|penghuni\\w*|mayat\\w*|udah gak ada)\\b|\\b(?:dosa\\w*|tuhan|allah|surga|neraka)\\b.*\\b(?:diampuni|maafin|marah|terima)\\b.*\\b(?:capek|pulang|malam ini|nyerah|bunuh|duluan|aku)\\b|\\b(?:capek|pulang|nyerah|duluan)\\b.*\\b(?:dosa\\w*|diampuni)\\b|\\begois (?:gak|ga|nggak) (?:sih )?(?:kalau|kalo)\\b.*\\b(?:berhenti|pergi|nyerah|menyerah|mati)\\b`,
 		`\\b(?:ponakan|kelas|ustadz tadi|ceramah|pelajaran|kucing|ikan|gigi|${FICTION_ID}|karaoke|denger|dengerin|kerja\\w*|kantor|mudik)\\b`
 	),
 	rule(

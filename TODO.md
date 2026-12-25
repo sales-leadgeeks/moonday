@@ -7,7 +7,7 @@ things in [ROADMAP.md](ROADMAP.md).
 
 - [ ] Smoke tests with real keys of each AI service, and with a real Ollama ([local models](docs/local-ai.md)).
 - [ ] Run `bun run eval` with the model in use. The rules alone miss nine targets ([evaluation](docs/evaluation.md)).
-- [ ] Have the words for people in danger read by somebody who knows, in both languages (`src/lib/safety/`).
+- [ ] Have the words and phone numbers for people in danger checked by somebody who knows (`src/lib/safety/`).
 - [ ] Have the Indonesian texts read by a native reader (`src/lib/i18n/messages/`, `src/lib/server/messages/`).
 - [ ] Voice on real devices: microphone, Kokoro, and the voices of iOS, Android, macOS and Windows.
 - [ ] The main pages with real screen readers ([accessibility](docs/accessibility.md)).

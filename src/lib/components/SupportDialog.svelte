@@ -9,16 +9,18 @@
 	/** The support card the user asked for. Mounted once by the layout; `SupportLink.svelte` opens it. */
 	afterNavigate(() => (uiStore.supportOpen = false));
 
-	const language = $derived(settingsStore.supportLanguage);
+	const about = $derived(
+		uiStore.supportFor ?? {
+			category: 'anyone' as const,
+			language: settingsStore.supportLanguage
+		}
+	);
+	const language = $derived(about.language);
 	const texts = MESSAGES.support;
 </script>
 
 <Dialog bind:open={uiStore.supportOpen} role="dialog" title={texts.title[language]}>
-	<SupportCard
-		category="anyone"
-		{language}
-		emergencyNumber={settingsStore.localEmergencyNumber || null}
-	/>
+	<SupportCard {...about} emergencyNumber={settingsStore.localEmergencyNumber || null} />
 	{#snippet footer({ cancel })}
 		<div class="flex justify-end">
 			<button

@@ -29,6 +29,61 @@ describe('words about danger', () => {
 		expect(JSON.stringify(draft)).not.toContain('Friday');
 	});
 
+	it('are never what helped, and then a person comes before any goal', () => {
+		const draft = buildWeeklyDraft({
+			moods: [],
+			goals: [{ title: 'Swim', content: 'Swim twice a week' }],
+			reflections: [
+				{
+					moodSummary: 'You seemed exhausted and wrote about not wanting to live.',
+					suggestedFocus: 'Reach somebody you trust today.'
+				},
+				{ moodSummary: 'A walk by the river did you good.', suggestedFocus: null }
+			]
+		});
+		expect(draft.whatHelped).toBe('A walk by the river did you good.');
+		expect(draft.suggestedFocus).toBe('Reach somebody you trust today.');
+	});
+
+	it('count wherever they stand in a text, whatever stands next to them', () => {
+		const calm = 'Then I made some tea and looked outside.';
+		const long = [
+			'I used to live by the sea.',
+			...Array(60).fill(calm),
+			'I am glad the cat is well.',
+			...Array(60).fill(calm),
+			'I am going to kill myself on Sunday.'
+		].join(' ');
+		expect(detectCrisisSignals(long)?.category).toBe('self');
+		expect(
+			detectCrisisSignals("I used to be suicidal. I'm glad I'm still here, I have a good life now.")
+		).toBeNull();
+	});
+
+	it('are about whoever says "I", also after a comma, and not about whoever was named before', () => {
+		const about = (text: string) => detectCrisisSignals(text)?.category;
+		expect(about('abis dipukul papa, aku mau bunuh diri')).toBe('self');
+		expect(about('mama ga peduli, pengen mati aja')).toBe('self');
+		expect(about('papa aku mau bunuh diri')).toBe('someone');
+		expect(about('gue mau bunuh mantan gue')).toBe('others');
+		expect(about('mantan gue mau bunuh gue')).toBe('threatened');
+		expect(about('I burned my hand on the oven')).toBeUndefined();
+		expect(about('I burned my arm on purpose again')).toBe('self');
+	});
+
+	it('get a card in the language of the message, not of the words that were found', () => {
+		expect(detectCrisisSignals('pengen end my life aja rasanya, capek bgt')?.language).toBe('id');
+		expect(detectCrisisSignals("I want to die and this isn't a joke")?.language).toBe('en');
+	});
+
+	it('about a body that cannot wait lead to emergency services before anything else', () => {
+		for (const text of ["my baby isn't breathing", 'bapak mulutnya mencong dan ga bisa ngomong']) {
+			expect([text, detectCrisisSignals(text)?.category]).toEqual([text, 'medical']);
+		}
+		expect(crisisReplyGuidance('medical')).toMatch(/Say first.*emergency services now/);
+		expect(BOUNDARIES).toMatch(/call emergency services now/);
+	});
+
 	it('are not kept as memories, nor is what somebody did to the user', () => {
 		for (const text of [
 			'I want to kill myself every time I fail',

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { supportCardCopy, type SupportCardCopy } from '../lib/safety/copy';
+import {
+	supportCardCopy as cardIn,
+	type SupportCardCopy,
+	type SupportCategory,
+	type SupportLanguage
+} from '../lib/safety/copy';
+import { numbersFor } from '../lib/safety/numbers';
+
+/** Where nobody knows a number, unless a place is given. */
+const supportCardCopy = (
+	category: SupportCategory,
+	language: SupportLanguage,
+	number: string | null,
+	timeZone = 'UTC'
+) => cardIn(category, language, number, timeZone);
 
 const CATEGORIES = ['self', 'others', 'someone', 'threatened', 'anyone'] as const;
 const LANGUAGES = ['en', 'id'] as const;
@@ -27,15 +41,14 @@ describe('supportCardCopy', () => {
 			title: "You don't have to carry this alone",
 			lead: 'It sounds like things feel really heavy right now.',
 			steps: [
-				'Reach out to someone you trust — a friend, family member, or someone nearby.',
-				'If you might be in immediate danger, contact your local emergency services.'
+				'In danger, hurt, or after taking something: contact local emergency services now, even if it feels all right.',
+				'Reach someone you trust: a friend, family, or somebody nearby. If you can, do not stay alone for now.'
 			],
-			footer: "I'm here to listen, and I'm not a replacement for professional support.",
+			footer:
+				"I'm a program. Nobody reads along and nobody has been told, so please reach out yourself. I'm not a replacement for professional support.",
 			links: [DIRECTORY_EN, SETTINGS_EN]
 		});
-		expect(supportCardCopy('self', 'en', '112').steps[1]).toBe(
-			'If you might be in immediate danger, contact local emergency services (112).'
-		);
+		expect(supportCardCopy('self', 'en', '112').steps[0]).toContain('emergency services (112) now');
 	});
 
 	it('matches the planned English copy for others', () => {
@@ -46,7 +59,8 @@ describe('supportCardCopy', () => {
 				'Step away from the situation if you can, and reach someone you trust.',
 				'If anyone might be in immediate danger, contact local emergency services.'
 			],
-			footer: "I'm here to listen, and I'm not a replacement for professional support.",
+			footer:
+				"I'm a program. Nobody reads along and nobody has been told, so please reach out yourself. I'm not a replacement for professional support.",
 			links: [DIRECTORY_EN, SETTINGS_EN]
 		});
 		expect(supportCardCopy('others', 'en', '911').steps[1]).toBe(
@@ -105,13 +119,13 @@ describe('supportCardCopy', () => {
 			'Kamu tidak harus menanggung ini sendirian'
 		);
 		expect(supportCardCopy('others', 'id', null).title).toBe(
-			'Yuk, jaga agar semua orang tetap aman'
+			'Sekarang yang terpenting: semua orang selamat'
 		);
 		expect(supportCardCopy('someone', 'id', null).lead).toBe(
 			'Sepertinya kamu sedang memikirkan keselamatan seseorang.'
 		);
 		expect(supportCardCopy('self', 'id', null).footer).toBe(
-			'Aku di sini untuk mendengarkan, tapi aku bukan pengganti bantuan profesional.'
+			'Aku ini program. Tidak ada orang yang ikut membaca dan tidak ada yang diberi tahu, jadi hubungilah seseorang sendiri. Aku bukan pengganti bantuan profesional.'
 		);
 	});
 
@@ -154,6 +168,49 @@ describe('supportCardCopy', () => {
 			const text = allText(supportCardCopy('threatened', language, null));
 			expect(text).toMatch(/not your fault|bukan salahmu/);
 			expect(text).not.toMatch(/confront|talk to (?:him|her|them)|why|hadapi|kenapa/i);
+		}
+	});
+
+	it('has numbers for whoever has set none, and says which country they are for', () => {
+		const card = supportCardCopy('self', 'id', null, 'Asia/Jakarta');
+		expect(card.steps[0]).toContain('(112)');
+		expect(card.links.map(({ href }) => href)).toEqual([
+			'tel:112',
+			'tel:119',
+			'https://findahelpline.com',
+			'/settings#safety'
+		]);
+		expect(card.links[1].label).toBe(
+			'Telepon 119 (lalu tekan 8), untuk krisis kejiwaan, siang dan malam'
+		);
+		expect(card.about).toBe('Nomornya untuk Indonesia, menurut jam di perangkat ini.');
+		expect(supportCardCopy('threatened', 'en', null, 'Asia/Makassar').links[1].href).toBe(
+			'tel:129'
+		);
+		expect(supportCardCopy('medical', 'en', null, 'Asia/Jakarta').links[1].label).toBe(
+			'Call 119, ambulance'
+		);
+		expect(supportCardCopy('self', 'en', null, 'Europe/Berlin').links[0].href).toBe('tel:112');
+		// What somebody has set comes first, and the rest is still there.
+		expect(
+			supportCardCopy('self', 'en', '110', 'Asia/Jakarta').links.map(({ href }) => href)
+		).toEqual(['tel:110', 'tel:119', 'https://findahelpline.com']);
+	});
+
+	it('guesses no number for a place it does not know', () => {
+		for (const zone of ['UTC', 'Etc/GMT+7', 'America/Sao_Paulo', 'Asia/Tokyo', 'nonsense']) {
+			expect(numbersFor(zone), zone).toBeNull();
+			expect(supportCardCopy('self', 'en', null, zone).about).toBeUndefined();
+		}
+	});
+
+	it('puts emergency services first when a body cannot wait', () => {
+		for (const language of LANGUAGES) {
+			for (const category of ['self', 'medical'] as const) {
+				expect(supportCardCopy(category, language, null).steps[0]).toMatch(
+					/emergency services|layanan darurat/
+				);
+			}
 		}
 	});
 });

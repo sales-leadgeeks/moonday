@@ -37,7 +37,7 @@
 			</ul>
 			{#if copy.links.length > 0}
 				<ul class="flex flex-col gap-1 text-pale-silver">
-					{#each copy.links as link (link.href)}
+					{#each copy.links as link (link.label)}
 						<li>
 							{#if link.href.startsWith('tel:')}
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a phone number -->
@@ -63,6 +63,9 @@
 						</li>
 					{/each}
 				</ul>
+			{/if}
+			{#if copy.about}
+				<p class="text-xs text-slate-gray">{copy.about}</p>
 			{/if}
 			<p class="text-xs text-slate-gray">{copy.footer}</p>
 		</div>
