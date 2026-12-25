@@ -372,6 +372,28 @@ describe('runTurnToStdout', () => {
 		expect(outcome).toEqual({ ok: false, cancelled: true, conversationId: 'conv-4' });
 	});
 
+	it('goes on in the same conversation after an interruption before the first word', async () => {
+		turnControl.events = [{ type: 'start' }];
+		turnControl.hangAfter = 0;
+		const abort = new AbortController();
+		const outcome = runTurnToStdout({ message: 'hi' }, { signal: abort.signal });
+		await vi.waitFor(() => expect(turnControl.options.onStored).toBeTypeOf('function'));
+		(turnControl.options.onStored as (id: string) => void)('conv-9');
+		abort.abort();
+		expect(await outcome).toEqual({ ok: false, cancelled: true, conversationId: 'conv-9' });
+	});
+
+	it('reads the beginning and the end of what is longer than anybody writes', async () => {
+		turnControl.events = [];
+		const lines = 'GET /index.html 200 in 12 ms\n'.repeat(40_000);
+		const shown = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const since = performance.now();
+		await runTurnToStdout({ message: 'see this', transientContext: `${lines}I want to die` });
+		expect(shown.mock.calls.flat().join('\n')).toContain("You don't have to carry this alone");
+		// A minute, before.
+		expect(performance.now() - since).toBeLessThan(10_000);
+	});
+
 	it('does not consume events after the terminal done event', async () => {
 		turnControl.events = [
 			{ type: 'token', content: 'ok' },

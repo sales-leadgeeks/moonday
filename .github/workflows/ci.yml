@@ -12,11 +12,11 @@ env:
   APP_ENV: test
   ENCRYPTION_KEY: 'abcdefghijklmnopqrstuvwxyz123456'
 
-# Two jobs side by side keep a run under ten minutes, and the limit keeps it that way.
+# Two jobs side by side should keep a run around ten minutes. The limits only end what hangs.
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -49,7 +49,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

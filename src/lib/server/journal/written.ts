@@ -7,18 +7,30 @@ import { listEntries } from '../db/queries/journal';
  */
 type Entry = Awaited<ReturnType<typeof listEntries>>[number];
 
-/** An entry may be as long as a chapter, and the rules take a moment for each page. Others get their turn in between. */
+/**
+ * An entry may be as long as a chapter, and the rules take a moment for each page. Others get their turn in between, also when
+ * somebody writes on and on without a new line. Where a page does not end with a paragraph, the next one repeats a little.
+ */
 const PIECE = 2_000;
-function* pieces({ title, content }: Pick<Entry, 'title' | 'content'>): Generator<string> {
-	let piece = title ?? '';
-	for (const paragraph of content.split('\n')) {
-		if (piece && piece.length + paragraph.length > PIECE) {
-			yield piece;
-			piece = '';
+const OVERLAP = 300;
+export function* pieces({ title, content }: Pick<Entry, 'title' | 'content'>): Generator<string> {
+	const text = `${title ?? ''}\n${content}`;
+	for (let from = 0; from < text.length;) {
+		const page = text.slice(from, from + PIECE);
+		if (from + PIECE >= text.length) return yield page;
+		const line = page.lastIndexOf('\n');
+		if (line > OVERLAP) {
+			yield page.slice(0, line);
+			from += line + 1;
+			continue;
 		}
-		piece += `\n${paragraph}`;
+		const word = page.lastIndexOf(' ');
+		const end = word > OVERLAP ? word : PIECE;
+		yield page.slice(0, end);
+		// Begins with a whole word, so that half a word is not taken for another.
+		const next = page.indexOf(' ', end - OVERLAP);
+		from += next > 0 && next < end ? next + 1 : end;
 	}
-	yield piece;
 }
 
 /** The rules remember what they found, so an entry that was read before costs nothing. */

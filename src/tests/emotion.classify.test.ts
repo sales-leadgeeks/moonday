@@ -35,6 +35,17 @@ Some text after the block.
 			expect(result.suggestedMemoryType).toBe('recurring_problem');
 		});
 
+		it('reads numbers that are written as text and labels with a capital, as small models write them', () => {
+			expect(
+				parseEmotionResponse('{"primaryEmotion":"Sad","moodScore":"-3","confidence":"0.8"}')
+			).toMatchObject({ primaryEmotion: 'sad', moodScore: -3, confidence: 0.8 });
+		});
+
+		it.each(['{"primaryEmotion":"sad"}', '{"primaryEmotion":"sad","moodScore":null}'])(
+			'does not take a missing score for an even mood: %s',
+			(answer) => expect(parseEmotionResponse(answer).isGuess).toBe(true)
+		);
+
 		it('takes over a worry about safety only when it is one of the known kinds', () => {
 			const parse = (danger: unknown) =>
 				parseEmotionResponse(JSON.stringify({ primaryEmotion: 'sad', moodScore: -4, danger }))

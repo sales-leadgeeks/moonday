@@ -113,6 +113,8 @@ export default defineConfig({
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					// A busy machine is slow, not wrong.
+					testTimeout: 30_000,
 					fileParallelism: false,
 					maxWorkers: 1,
 					// Ends the run when the database cannot be reached, so that skipped

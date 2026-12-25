@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { sentAfter } from '$lib/server/db/queries/messages';
+import { nextMoment, sentAfter } from '$lib/server/db/queries/messages';
 import { conversations, messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
 import type { AIProviderName } from '$lib/server/ai/types';
@@ -217,7 +217,7 @@ export async function persistCompletedAssistantTurn({
 				moodScore,
 				emotionConfidence,
 				replyToId: answeredMessageId,
-				...(place ? { createdAt: place } : {})
+				createdAt: place ?? (await nextMoment(conversationId, tx))
 			})
 			.returning({ id: messages.id });
 		throwIfCancelled(signal);

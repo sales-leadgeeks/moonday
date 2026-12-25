@@ -22,6 +22,20 @@ import { getMemorySimilarities } from '../lib/server/db/queries/memories';
 import { createMemoryWithEmbedding } from './helpers/memories';
 import { collectUserExport } from '../lib/server/db/queries/export';
 
+const disk = vi.hoisted(() => ({ isFull: false, left: null as number | null }));
+vi.mock('node:fs', async (importOriginal) => {
+	const real = await importOriginal<typeof import('node:fs')>();
+	const writeSync = ((...args: Parameters<typeof real.writeSync>) => {
+		if (disk.isFull) throw Object.assign(new Error('ENOSPC: no space left'), { code: 'ENOSPC' });
+		return real.writeSync(...args);
+	}) as typeof real.writeSync;
+	const statfsSync = ((...args: Parameters<typeof real.statfsSync>) =>
+		disk.left === null
+			? real.statfsSync(...args)
+			: { bavail: disk.left, blocks: 1_000_000, bsize: 1 }) as typeof real.statfsSync;
+	return { ...real, statfsSync, writeSync };
+});
+
 // The query modules import the global `db` from `../client`; back it with an in-memory PGlite
 // so this suite needs neither Postgres nor `.env`.
 vi.mock('../lib/server/db/client', async () => {
@@ -340,6 +354,13 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 				expect(first.kind).toBe('pglite');
 				expect(pgOf(second)).toBe(pgOf(first));
 				expect(pgOf(third)).toBe(pgOf(first));
+				// The database needs room for its next log file, and stops for good without it.
+				disk.left = 60 * 1024 * 1024;
+				expect(first.isDiskFull?.()).toBe(true);
+				disk.left = 70 * 1024 * 1024;
+				expect(first.isDiskFull?.()).toBe(false);
+				expect(first.isDiskFull?.(20 * 1024 * 1024)).toBe(true);
+				disk.left = null;
 				// A fresh drizzle per call over the shared instance.
 				expect(second.db).not.toBe(first.db);
 
@@ -395,6 +416,17 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 		},
 		OPEN_TIMEOUT
 	);
+
+	it('leaves no lock behind that it could not write, as on a full disk', async () => {
+		const dataDir = join(root, 'full_disk_test');
+		disk.isFull = true;
+		try {
+			await expect(acquirePgliteLock(dataDir)).rejects.toThrow(/ENOSPC/);
+		} finally {
+			disk.isFull = false;
+		}
+		expect(existsSync(`${dataDir}.lock`)).toBe(false);
+	});
 
 	it('treats an unparsable lock file as held and does not open the directory', async () => {
 		const dataDir = join(root, 'garbled_test');

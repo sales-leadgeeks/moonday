@@ -1,7 +1,25 @@
 import { db } from '../client';
+import type { MoondayDatabase } from '../connect';
 import { conversations, messages } from '../schema';
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, not, or } from 'drizzle-orm';
+
+/**
+ * When the next message of a conversation was written: now, or right after the last one if the clock says otherwise. A clock
+ * that was wrong and is set back would put what is said now before what was said earlier, for good.
+ */
+export async function nextMoment(
+	conversationId: string,
+	database: Pick<MoondayDatabase, 'select'> = db
+): Promise<Date | undefined> {
+	const [last] = await database
+		.select({ createdAt: messages.createdAt })
+		.from(messages)
+		.where(eq(messages.conversationId, conversationId))
+		.orderBy(desc(messages.createdAt))
+		.limit(1);
+	return last && last.createdAt >= new Date() ? new Date(last.createdAt.getTime() + 1) : undefined;
+}
 
 export interface CreateMessageInput {
 	conversationId: string;

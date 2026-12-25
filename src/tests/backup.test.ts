@@ -133,6 +133,14 @@ describe('backup file', () => {
 		const id = randomUUID();
 		const damaged: Array<[string, (file: Record<string, unknown[]>) => void]> = [
 			['moodLogs.0.moodLabel', (file) => (file.moodLogs = [{ id, moodLabel: 'cal\0m' }])],
+			['exportedAt', (file) => Object.assign(file, { exportedAt: '0000-01-01T00:00:00.000Z' })],
+			[
+				'conversations.0.messages.1.model',
+				(file) =>
+					Object.assign((file.conversations[0] as { messages: object[] }).messages[1], {
+						model: 'gp\0t'
+					})
+			],
 			['dailyReflections.0.date', (file) => (file.dailyReflections = [{ id, date: '0000-01-01' }])],
 			[
 				'profile.communicationStyle',
@@ -244,9 +252,28 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 	});
 	afterAll(() => closeDatabase());
 
+	/** What is stored about somebody, as it stands in the tables. */
+	const rowsOf = async (userId: string) => {
+		const without = <T extends object>(rows: T[], ...names: Array<keyof T>) =>
+			rows.map((row) =>
+				Object.fromEntries(Object.entries(row).filter(([name]) => !names.includes(name as keyof T)))
+			);
+		return {
+			memories: without(
+				await db.select().from(memories).where(eq(memories.userId, userId)).orderBy(memories.id),
+				'userId'
+			),
+			checkIns: without(
+				await db.select().from(moodLogs).where(eq(moodLogs.userId, userId)).orderBy(moodLogs.id),
+				'userId'
+			)
+		};
+	};
+
 	it('brings everything back exactly as it was, on a new installation', async () => {
 		const original = await createFullUser();
 		const backup = await collectUserExport(original);
+		const before = await rowsOf(original);
 		await db.delete(users).where(eq(users.id, original));
 
 		const report = await restoreBackup(await createUser('New'), readBackup(copy(backup)), {
@@ -255,6 +282,8 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(added(report)).toEqual(FULL);
 		const restored = await collectUserExport(created.at(-1)!);
 		expect(contents(restored)).toEqual(contents(backup));
+		// And in the database: a mistake in the export would be in both files.
+		expect(await rowsOf(created.at(-1)!)).toEqual(before);
 		expect(restored.conversations[0].messages.map(({ content }) => content)[11]).toContain(
 			'Line 11'
 		);

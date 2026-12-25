@@ -25,6 +25,16 @@ export function parseEmotionResponse(content: string): EmotionAnalysis {
 		}
 		const jsonStr = jsonMatch[0];
 		const analysis = JSON.parse(jsonStr) as EmotionAnalysis;
+		// Small models write numbers as text and labels with a capital.
+		const asLabel = (label: unknown) =>
+			String(label ?? '')
+				.trim()
+				.toLowerCase() as EmotionLabel;
+		analysis.primaryEmotion = asLabel(analysis.primaryEmotion);
+		if (analysis.secondaryEmotion) analysis.secondaryEmotion = asLabel(analysis.secondaryEmotion);
+		const score = analysis.moodScore as unknown;
+		analysis.moodScore = score === null || score === '' ? NaN : Number(score);
+		analysis.confidence = Number(analysis.confidence);
 
 		// Validate values
 		if (!EMOTIONS.includes(analysis.primaryEmotion)) {
@@ -33,19 +43,16 @@ export function parseEmotionResponse(content: string): EmotionAnalysis {
 		if (analysis.secondaryEmotion && !EMOTIONS.includes(analysis.secondaryEmotion)) {
 			analysis.secondaryEmotion = undefined;
 		}
-		if (typeof analysis.moodScore !== 'number' || isNaN(analysis.moodScore)) {
-			analysis.moodScore = 0;
-		} else {
-			// Clamp moodScore to [-5, 5]
-			// The model may answer -2.5, and the column takes whole numbers.
-			analysis.moodScore = Math.round(Math.max(-5, Math.min(5, analysis.moodScore)));
-		}
-		if (analysis.confidence === undefined || isNaN(analysis.confidence)) {
+		if (isNaN(analysis.confidence)) {
 			analysis.confidence = 0.5;
 		}
 		if (!CRISIS_CATEGORIES.some((category) => category === analysis.danger)) {
 			analysis.danger = undefined;
 		}
+		// Without a score nobody knows how it was meant, and a zero would count as a day like any other.
+		if (isNaN(analysis.moodScore)) return { ...unread(), danger: analysis.danger };
+		// The model may answer -2.5, and the column takes whole numbers.
+		analysis.moodScore = Math.round(Math.max(-5, Math.min(5, analysis.moodScore)));
 
 		return analysis;
 	} catch {

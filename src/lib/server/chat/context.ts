@@ -25,7 +25,7 @@ import {
 	type Conversation,
 	type Message
 } from '../db/queries/conversations';
-import { getMessagesSince } from '../db/queries/messages';
+import { getMessagesSince, nextMoment } from '../db/queries/messages';
 import { classifyEmotion } from '../emotion/classify';
 import { toStoredConfidence } from '../emotion/confidence';
 import { logError } from '../logging';
@@ -127,7 +127,12 @@ export async function storeUserMessage(conversationId: string, content: string):
 	if (isDiskFull()) throw new ApiError(507, 'DISK_FULL', say.refusals.diskFull);
 	const [message] = await db
 		.insert(messages)
-		.values({ conversationId, role: 'user', content })
+		.values({
+			conversationId,
+			role: 'user',
+			content,
+			createdAt: await nextMoment(conversationId)
+		})
 		.returning()
 		.catch((error: unknown) => {
 			// It was deleted, or replaced by a backup, since it was looked for.

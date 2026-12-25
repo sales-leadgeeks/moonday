@@ -54,6 +54,8 @@ export type ChatTurnOptions = {
 	timeZone?: string;
 	/** Transport cancellation signal. Cancellation never persists partial assistant text. */
 	signal?: AbortSignal;
+	/** Called as soon as the message is stored, long before the reply begins. */
+	onStored?: (conversationId: string) => void;
 	/** Trusted application policy; ordinary chat defaults to deny-all capabilities. */
 	executionContext?: ExecutionContext;
 };
@@ -70,6 +72,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	);
 
 	const userMessage = await storeUserMessage(conversation.id, message);
+	options.onStored?.(conversation.id);
 	throwIfCancelled(signal);
 	// Both take a while, and neither needs the other. What the tone says about somebody's safety is added to
 	// the prompt below, when both are there.

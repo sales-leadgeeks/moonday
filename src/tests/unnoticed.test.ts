@@ -1,15 +1,26 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 
 const forgetDeleted = vi.hoisted(() => vi.fn(async () => {}));
+/** As with a directory of files; the database of the tests is in memory. */
+const rewriteIsDue = vi.hoisted(() => {
+	let isDue = false;
+	return (mark?: true) => (isDue ||= mark === true);
+});
 vi.mock('../lib/server/db/client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../lib/server/db/client')>()),
-	forgetDeleted
+	forgetDeleted,
+	rewriteIsDue
 }));
 
 import { DELETE as deleteData } from '../routes/api/data/+server';
+import { POST as importBackup } from '../routes/api/import/+server';
+import { DELETE as removeAccount } from '../routes/api/accounts/[id]/+server';
+import { collectUserExport } from '../lib/server/db/queries/export';
+import { encryptReadableRest } from '../lib/server/db/readable-rest';
+import { insertFullUser } from './helpers/full-user';
 import { settleBackground } from '../lib/server/background';
 import { AIRouter, aiRouter } from '../lib/server/ai/router';
 import { loadConfig } from '../lib/server/config';
@@ -23,6 +34,7 @@ import {
 	memories,
 	memoryEmbeddings,
 	messages,
+	moodLogs,
 	users
 } from '../lib/server/db/schema';
 import { reflectOnDay } from '../lib/server/journal/daily';
@@ -160,6 +172,15 @@ describe.skipIf(!databaseAvailable)('promises about whose words are read', () =>
 		expect((await loadWeeklySources(me, '2026-03-09', 'UTC')).isDark).toBe(false);
 	});
 
+	it('a week begins at the user’s midnight for check-ins as well', async () => {
+		const me = await somebody();
+		const createdAt = new Date('2026-03-08T17:30:00Z');
+		await db.insert(moodLogs).values({ userId: me, moodLabel: 'calm', moodScore: 2, createdAt });
+		const { moods } = await loadWeeklySources(me, '2026-03-09', 'Asia/Jakarta');
+		expect(moods).toHaveLength(1);
+		expect((await loadWeeklySources(me, '2026-03-09', 'UTC')).moods).toHaveLength(0);
+	});
+
 	it('a memory is compared with the own ones only', async () => {
 		const [me, other] = [await somebody(), await somebody()];
 		const vector = Array.from({ length: EMBEDDING_DIMENSION }, (_, index) => (index ? 0 : 1));
@@ -199,5 +220,47 @@ describe.skipIf(!databaseAvailable)('promises about whose words are read', () =>
 		expect(response.status).toBe(200);
 		await settleBackground();
 		expect(forgetDeleted).toHaveBeenCalledOnce();
+	});
+
+	it('and so is everything, what a backup took the place of, a member, and what was once readable', async () => {
+		const isCleared = async (change: () => Promise<Response | number>) => {
+			forgetDeleted.mockClear();
+			const answer = await change();
+			if (answer instanceof Response) expect(answer.ok).toBe(true);
+			await settleBackground();
+			return forgetDeleted.mock.calls.length > 0;
+		};
+		const me = await insertFullUser();
+		made.push(me);
+		const asOwner = { locals: { session: { user: { id: me }, role: 'owner' } } };
+		const backup = await collectUserExport(me);
+		expect(
+			await isCleared(async () =>
+				importBackup(
+					apiEvent('POST', '/api/import', {
+						backup: JSON.parse(JSON.stringify(backup)) as unknown,
+						mode: 'replace',
+						preview: false
+					})
+				)
+			)
+		).toBe(true);
+		const member = await insertFullUser({ login: { username: 'mira-unnoticed', role: 'member' } });
+		made.push(member);
+		expect(
+			await isCleared(async () =>
+				removeAccount(
+					apiEvent('DELETE', `/api/accounts/${member}`, undefined, {
+						params: { id: member },
+						...asOwner
+					})
+				)
+			)
+		).toBe(true);
+		await db.execute(sql`update users set display_name = 'Readable' where id = ${me}`);
+		expect(await isCleared(() => encryptReadableRest())).toBe(true);
+		expect(
+			await isCleared(async () => deleteData(apiEvent('DELETE', '/api/data', { everything: true })))
+		).toBe(true);
 	});
 });

@@ -212,6 +212,10 @@ function tryCreateLock(lockPath: string): boolean {
 			fd,
 			JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), cwd: process.cwd() })
 		);
+	} catch (error) {
+		// On a full disk an empty file would stay, and look like somebody else's lock for ever.
+		rmSync(lockPath, { force: true });
+		throw error;
 	} finally {
 		closeSync(fd);
 	}

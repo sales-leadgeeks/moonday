@@ -23,7 +23,9 @@ export const BACKUP_VERSION = 3;
 
 /** In the form the database gives them back, or a comparison would take one ID for two. */
 const id = z.uuid().toLowerCase();
-const time = z.iso.datetime();
+/** The calendar of the database begins with the year 1. */
+const NO_YEAR = (value: string) => !value.startsWith('0000');
+const time = z.iso.datetime().refine(NO_YEAR, 'No such time');
 /** What PostgreSQL cannot store in a plain column: a character with the code zero, and half an emoji. */
 const isStorable = (value: string) => !value.includes('\0') && value.isWellFormed();
 function isStorableThroughout(value: unknown): boolean {
@@ -45,9 +47,10 @@ const text = z
 const optionalText = text.nullable();
 const score = z.number().int().min(-5).max(5);
 const level = z.number().int().min(1).max(5).nullable();
-const label = z.string().max(50).refine(isStorable, 'Unreadable characters');
-/** The calendar of the database begins with the year 1. */
-const day = z.iso.date().refine((value) => !value.startsWith('0000'), 'No such day');
+/** Stored as it is, so it has to be possible. */
+const name = (most: number) => z.string().max(most).refine(isStorable, 'Unreadable characters');
+const label = name(50);
+const day = z.iso.date().refine(NO_YEAR, 'No such day');
 
 const unique = <T extends { id: string }>(schema: z.ZodType<T>) =>
 	z
@@ -58,8 +61,8 @@ const messageSchema = z.object({
 	id,
 	role: z.enum(['user', 'assistant']),
 	content: text,
-	provider: z.string().max(100).nullable(),
-	model: z.string().max(200).nullable(),
+	provider: name(100).nullable(),
+	model: name(200).nullable(),
 	emotionLabel: label.nullable(),
 	moodScore: score.nullable(),
 	emotionConfidence: z.number().min(0).max(1).nullable(),
@@ -176,7 +179,7 @@ export const backupSchema = z.object({
 			// The limits of the editor. A character outside them could not answer.
 			name: z.string().min(1).max(CHARACTER_LIMITS.name),
 			description: z.string().max(CHARACTER_LIMITS.description).nullable(),
-			look: z.string().max(100).nullable(),
+			look: name(100).nullable(),
 			traits: traitsSchema,
 			guide: z.string().max(CHARACTER_LIMITS.guide),
 			createdAt: time,

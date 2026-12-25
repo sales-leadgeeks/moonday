@@ -126,8 +126,10 @@ import { extractActionItems } from '$lib/server/conversations/action-items';
 import { runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations, messages, memories } from '../lib/server/db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { asc, eq, and, desc, sql } from 'drizzle-orm';
 import type { RequestEvent } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { POST as chatPOST } from '../routes/api/chat/+server';
 
 function chatRequestEvent(body: Record<string, unknown>) {
@@ -327,6 +329,55 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(saved).toHaveLength(0);
 	});
 
+	/** Each of the switches is enough. With none of them off, both ways of asking for a reply suggest something. */
+	it.each(['nowhere', 'here', 'in this conversation', 'for this message', 'on this server'])(
+		'suggests nothing to remember when that is switched off %s',
+		async (where) => {
+			memoryState.extractResult = [
+				{
+					type: 'preference',
+					title: 'Likes tea',
+					content: 'User likes tea.',
+					importance: 3,
+					confidence: 0.8
+				}
+			];
+			const [conversation] = await db
+				.insert(conversations)
+				.values({
+					userId: (await getOrCreateLocalUser()).id,
+					memoryExtractionEnabled: where !== 'in this conversation'
+				})
+				.returning();
+			env.ENABLE_MEMORY_EXTRACTION = String(where !== 'on this server');
+			const first = await collectEvents(
+				runChatTurn({
+					conversationId: conversation.id,
+					message: 'please remember that i drink tea every morning',
+					enableMemoryExtraction: where !== 'here',
+					doNotRemember: where === 'for this message'
+				})
+			);
+			// And again when the reply is asked for once more.
+			const start = first[0];
+			if (start.type !== 'start') throw new Error('expected start event');
+			const again = await chatPOST(
+				chatRequestEvent({
+					conversationId: conversation.id,
+					message: 'please remember that i drink tea every morning',
+					rerollId: start.userMessageId,
+					enableMemoryExtraction: where !== 'here',
+					doNotRemember: where === 'for this message'
+				})
+			);
+			await again.text();
+			env.ENABLE_MEMORY_EXTRACTION = 'true';
+			expect(first.at(-1)).toMatchObject({ type: 'done' });
+			expect(again.status).toBe(200);
+			expect(memoryState.extractCalls).toBe(where === 'nowhere' ? 2 : 0);
+		}
+	);
+
 	it('carries the classifier confidence on the start event', async () => {
 		const events = await collectEvents(runChatTurn({ message: 'confidence please' }));
 		const start = events[0];
@@ -351,7 +402,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(reply.emotionConfidence).toBe(0.73);
 	});
 
-	it('clamps or drops an invalid model confidence instead of failing the turn', async () => {
+	it('clamps a confidence out of range and reads one written as text instead of failing the turn', async () => {
 		routerState.emotion = { ...routerState.emotion, confidence: 7 };
 		const clamped = await collectEvents(runChatTurn({ message: 'too confident' }));
 		const clampedStart = clamped[0];
@@ -360,14 +411,14 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(clampedStart.emotion.confidence).toBe(1);
 		expect((await userMessageRow(clampedStart.userMessageId)).emotionConfidence).toBe(1);
 
-		// A numeric string survives the classifier's isNaN check; it must not reach Postgres.
+		// Small models write numbers as text. As text it must not reach Postgres.
 		routerState.emotion = { ...routerState.emotion, confidence: '0.7' };
-		const dropped = await collectEvents(runChatTurn({ message: 'stringly confident' }));
-		const droppedStart = dropped[0];
-		if (droppedStart?.type !== 'start') throw new Error('expected start event');
-		expect(dropped.at(-1)?.type).toBe('done');
-		expect(droppedStart.emotion.confidence).toBeUndefined();
-		expect((await userMessageRow(droppedStart.userMessageId)).emotionConfidence).toBeNull();
+		const read = await collectEvents(runChatTurn({ message: 'stringly confident' }));
+		const readStart = read[0];
+		if (readStart?.type !== 'start') throw new Error('expected start event');
+		expect(read.at(-1)?.type).toBe('done');
+		expect(readStart.emotion.confidence).toBe(0.7);
+		expect((await userMessageRow(readStart.userMessageId)).emotionConfidence).toBeCloseTo(0.7);
 	});
 
 	it('replays the stored confidence on the reroll start event', async () => {
@@ -578,6 +629,43 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 			error: { code: 'CONVERSATION_CHANGED' }
 		});
 		expect(await db.select().from(messages)).toEqual([]);
+	});
+
+	it('keeps the order of what was said when the clock was ahead and is set back', async () => {
+		const turn = runChatTurn({ message: 'said while the clock was wrong' });
+		const events: ChatTurnEvent[] = [];
+		for await (const event of turn) events.push(event);
+		const [start] = events;
+		if (start.type !== 'start') throw new Error('expected start event');
+		const { conversationId } = start;
+		await db.update(messages).set({ createdAt: sql`${messages.createdAt} + interval '2 days'` });
+
+		await collectEvents(runChatTurn({ conversationId, message: 'said after it was set right' }));
+		const all = await db
+			.select({ content: messages.content })
+			.from(messages)
+			.where(eq(messages.conversationId, conversationId))
+			.orderBy(asc(messages.createdAt), asc(messages.id));
+		expect(all.map(({ content }) => content).slice(-4)).toEqual([
+			'said while the clock was wrong',
+			'Hello world',
+			'said after it was set right',
+			'Hello world'
+		]);
+	});
+
+	it('says where a message was stored before anybody has read its tone', async () => {
+		let release = () => {};
+		routerState.beforeTone = new Promise((resolve) => (release = resolve));
+		const onStored = vi.fn();
+		const turn = runChatTurn({ message: 'hello', onStored });
+		const first = turn.next();
+		await vi.waitFor(() => expect(onStored).toHaveBeenCalledOnce());
+		release();
+		routerState.beforeTone = null;
+		const { value } = await first;
+		expect(value).toMatchObject({ type: 'start', conversationId: onStored.mock.calls[0][0] });
+		await turn.return(undefined);
 	});
 
 	it('persists the user message when cancelled before the provider yields its first token', async () => {

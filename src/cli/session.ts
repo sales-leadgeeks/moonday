@@ -96,6 +96,13 @@ function nextWithAbort(
 	});
 }
 
+/** Nobody writes to a friend for that long. A log file of a megabyte would take the rules minutes. */
+const MOST_LETTERS = 20_000;
+const beginningAndEnd = (text: string) =>
+	text.length <= MOST_LETTERS
+		? text
+		: `${text.slice(0, MOST_LETTERS / 2)}\n${text.slice(-MOST_LETTERS / 2)}`;
+
 /**
  * Streams one chat turn to stdout. stdout carries only the assistant response,
  * so one-shot output stays composable (`moonday "q" | less`); diagnostics,
@@ -112,17 +119,19 @@ export async function runTurnToStdout(
 	// Before anything that can fail.
 	const isShown = await showSupportFor(
 		// What came through a pipe or from a file may be their own words, too.
-		[options.message, options.transientContext].filter(Boolean).join('\n'),
+		[options.message, beginningAndEnd(options.transientContext ?? '')].filter(Boolean).join('\n'),
 		options.userId
 	);
+	let conversationId: string | undefined;
 	const turn = runChatTurn({
 		...options,
+		// Whoever interrupts it now goes on in the same conversation.
+		onStored: (id) => (conversationId = id),
 		userId: options.userId ?? chosenPerson()?.id,
 		// Suggestions wait for somebody to look at them, and there is nowhere to do that here.
 		enableMemoryExtraction: false,
 		signal
 	});
-	let conversationId: string | undefined;
 	let wroteTokens = false;
 	let failed = false;
 	let terminal: 'done' | 'error' | undefined;

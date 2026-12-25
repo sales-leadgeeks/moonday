@@ -69,6 +69,15 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 			.returning()
 			.then(([entry]) => entry);
 
+	it('a day may have 25 hours, when the clocks are set back', async () => {
+		// In Berlin 25 October 2026 begins at 22:00 and ends at 23:00 in Greenwich.
+		const first = await checkIn('2026-10-24T22:05:00Z', 'calm', 1);
+		const last = await checkIn('2026-10-25T22:30:00Z', 'tired', -1);
+		await checkIn('2026-10-25T23:05:00Z', 'sad', -2);
+		const day = await dayIn('2026-10-25', 'Europe/Berlin');
+		expect(day.checkIns.map(({ id }) => id)).toEqual([first.id, last.id]);
+	});
+
 	it('puts everything from one day together, and the day ends at the user’s midnight', async () => {
 		// Half past midnight in Jakarta is still the evening before in UTC.
 		const late = await checkIn('2026-05-03T17:30:00Z', 'tired', -1);
