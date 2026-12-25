@@ -54,10 +54,10 @@ async function getSummary() {
 	return body;
 }
 
-async function requestNarrative() {
+async function requestNarrative(query = '') {
 	const response = await postNarrative(
 		createEvent(
-			new Request('http://localhost/api/journal/weekly/narrative', { method: 'POST' })
+			new Request(`http://localhost/api/journal/weekly/narrative${query}`, { method: 'POST' })
 		) as never
 	);
 	expect(response.status).toBe(200);
@@ -197,6 +197,15 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 		// The prompt carries aggregates only, never message content.
 		const [, options] = generateChat.mock.calls[0];
 		expect(JSON.stringify(options)).not.toContain('Weekly test one.');
+	});
+
+	it('narrative goes to the local model when the user has chosen that', async () => {
+		generateChat.mockResolvedValue(chatResult('A gentle week, it seems.'));
+		await requestNarrative('?provider=ollama');
+		expect(generateChat).toHaveBeenLastCalledWith(
+			'reflection_deep',
+			expect.objectContaining({ provider: 'ollama' })
+		);
 	});
 
 	it('narrative falls back when the AI text makes a diagnostic claim', async () => {

@@ -8,7 +8,14 @@ import { hashPassword } from '../lib/server/auth/password';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createAccount } from '../lib/server/db/queries/accounts';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
-import { conversations, memories, messages, moodLogs, users } from '../lib/server/db/schema';
+import {
+	conversations,
+	journalEntries,
+	memories,
+	messages,
+	moodLogs,
+	users
+} from '../lib/server/db/schema';
 import { databaseAvailable } from './helpers/database';
 
 describe('commands for notes', () => {
@@ -131,6 +138,22 @@ describe.skipIf(!databaseAvailable)('notes in the terminal', () => {
 		const [theirs] = (await db.select().from(memories)).filter(({ userId }) => userId === stranger);
 		await expect(goals(['done', theirs.id])).rejects.toThrow(/not found/);
 		await expect(goals(['finish'])).rejects.toThrow(CliUsageError);
+	});
+
+	it('shows an entry on its own day, wherever the clock is', async () => {
+		const zone = process.env.TZ;
+		await db
+			.insert(journalEntries)
+			.values({ userId: owner, day: '2026-12-24', content: 'A lighthouse in the fog' });
+		try {
+			for (const TZ of ['America/New_York', 'Asia/Jakarta']) {
+				process.env.TZ = TZ;
+				expect(await search(['lighthouse'])).toMatch(/^2026-12-24 /);
+			}
+		} finally {
+			process.env.TZ = zone;
+			if (zone === undefined) delete process.env.TZ;
+		}
 	});
 
 	it('finds one’s own words, whoever else wrote them', async () => {

@@ -1,7 +1,7 @@
 import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
-import { apiJson, apiSend, describeError } from '$lib/api/client';
+import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
 import { deleteStoredData } from '$lib/settings/privacy';
 import { reloadOtherTabs } from '$lib/tabs';
 import type { MemorySuggestion, MemoryType } from '$lib/types/memory';
@@ -121,10 +121,22 @@ export class MemoryStore {
 
 		replace({ ...previous, ...updatedFields });
 		try {
-			await apiSend('/api/memories', { method: 'PUT', body: { id, ...updatedFields } });
+			await apiSend('/api/memories', {
+				method: 'PUT',
+				body: {
+					id,
+					// It may have been changed on another device since it was loaded here.
+					insteadOf: previous.content,
+					completed: Boolean(previous.completedAt),
+					...updatedFields
+				}
+			});
 			return true;
 		} catch (error) {
 			replace(previous);
+			if (error instanceof ApiRequestError && error.code === 'MEMORY_CHANGED') {
+				await this.loadMemories();
+			}
 			this.report(t.errors.memoryNotUpdated, error);
 			return false;
 		}

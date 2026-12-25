@@ -185,12 +185,15 @@ export async function search(words: string[], signal?: AbortSignal): Promise<str
 		after = found.next ?? undefined;
 	} while (after && hits.length < ENOUGH_HITS);
 	if (hits.length === 0) return 'Nothing with these words.';
-	const day = (at: string) => dayIn(localTimeZone(), new Date(at));
-	const rows = hits.map(({ kind, title, excerpt, at, id, conversationId, role }) => {
+	// An entry has a day of its own. Everything else has a moment, which is a day only somewhere.
+	const day = ({ kind, at }: SearchHit) =>
+		kind === 'entry' ? at.slice(0, 10) : dayIn(localTimeZone(), new Date(at));
+	const rows = hits.map((hit) => {
+		const { kind, title, excerpt, id, conversationId, role } = hit;
 		const what = kind === 'message' && role === 'assistant' ? 'moonday' : WHERE[kind];
 		const where = conversationId ?? (kind === 'conversation' ? id : null);
 		return [
-			`${day(at)}  ${what}${title ? `  ${line(title, 50)}` : ''}${where ? `  (${where.slice(0, 8)})` : ''}`,
+			`${day(hit)}  ${what}${title ? `  ${line(title, 50)}` : ''}${where ? `  (${where.slice(0, 8)})` : ''}`,
 			`    ${line(excerpt, 160)}`
 		].join('\n');
 	});

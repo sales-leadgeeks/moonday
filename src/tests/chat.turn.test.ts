@@ -406,8 +406,10 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 				.select()
 				.from(messages)
 				.where(eq(messages.conversationId, conversationId));
-			expect(extractActionItems(said)).toEqual([]);
-			expect(extractActionItems(said.filter(({ content }) => content !== first))).toHaveLength(1);
+			expect(await extractActionItems(said)).toEqual([]);
+			expect(
+				await extractActionItems(said.filter(({ content }) => content !== first))
+			).toHaveLength(1);
 		});
 
 		function systemPromptOfChatCall(): string {

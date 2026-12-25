@@ -2,6 +2,7 @@ import { getConfig, type MoondayConfig } from '../../config';
 import type { AIProvider, GenerateChatOptions, GenerateChatResult } from '../types';
 import { readLines } from './openai-compatible';
 import {
+	CUT_SHORT,
 	createProviderConfigError,
 	createProviderError,
 	fetchProvider,
@@ -172,6 +173,10 @@ export class ClaudeProvider implements AIProvider {
 					break;
 				case 'message_delta':
 					if (event.delta?.stop_reason === 'refusal') throw declined(model);
+					if (event.delta?.stop_reason === 'max_tokens' && content) {
+						content += CUT_SHORT;
+						yield CUT_SHORT;
+					}
 					outputTokens = event.usage?.output_tokens ?? outputTokens;
 					break;
 				case 'message_stop':

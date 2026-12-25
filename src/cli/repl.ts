@@ -364,13 +364,16 @@ export async function startRepl(session: ReplSession): Promise<number> {
 			} finally {
 				process.removeListener('SIGINT', onSigint);
 				activeAbort = null;
-				session.initialContext = undefined;
-				session.initialExecutionContext = undefined;
 				generating = false;
 				if (process.stdin.isTTY) process.stdin.setRawMode(true);
 				rl.resume();
 			}
 
+			// Asked again after a failure, it still needs to know what the question is about.
+			if (outcome.ok) {
+				session.initialContext = undefined;
+				session.initialExecutionContext = undefined;
+			}
 			if (outcome.cancelled) {
 				console.error('(^C: the reply was stopped and is not saved; your message is)');
 			}

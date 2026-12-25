@@ -106,6 +106,20 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 		expect((await call(PUT, 'PUT', now)).body.content).toBe('Chess on Fridays.');
 	});
 
+	it('lets only one of several win who replace the same words at the same moment', async () => {
+		const id = await save('Kayaking');
+		const answers = await Promise.all(
+			[1, 2, 3, 4].map((day) =>
+				call(PUT, 'PUT', {
+					id,
+					content: `Kayaking on day ${day}.`,
+					insteadOf: 'Kayaking is what I want.'
+				})
+			)
+		);
+		expect(answers.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409]);
+	});
+
 	it('does not call a goal done that takes the place of a finished one', async () => {
 		const id = await save('Half marathon');
 		await call(PUT, 'PUT', { id, completed: true });

@@ -61,10 +61,18 @@ export function createPostgresDatabase(
 	options: CreateDatabaseOptions = {}
 ): DatabaseHandle {
 	const { schema: schemaOption, quiet, max, keepServerTimeZone } = options;
+	let quickEnds = 0;
+	let lastEnd = 0;
 	const client = postgres(url, {
 		// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
 		connect_timeout: 10,
-		backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
+		// A proxy in front of a database that is not up yet takes the connection and drops it at once. The driver does not
+		// count that as an attempt, and would try hundreds of times a second.
+		backoff: (attempts: number) => {
+			quickEnds = performance.now() - lastEnd < 3_000 ? quickEnds + 1 : 0;
+			lastEnd = performance.now();
+			return Math.min(3 ** Math.max(attempts, quickEnds) / 100, 2);
+		},
 		...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
 		...(max ? { max } : {}),
 		...(quiet ? { onnotice: () => {} } : {})

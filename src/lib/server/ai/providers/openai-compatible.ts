@@ -7,6 +7,7 @@ import { getConfig, PROVIDER_API_KEY_ENV_KEYS, type MoondayConfig } from '../../
 import { addressesFromUser } from '../../prompts/untrusted';
 import { executeTool, searchToolsSpecification } from '../../tools/browser';
 import {
+	CUT_SHORT,
 	createProviderConfigError,
 	createProviderError,
 	fetchProvider,
@@ -54,6 +55,9 @@ const ROOM_TO_THINK = 1_000;
 /** Reads a stream line by line, whatever pieces it arrives in, and lets go of it when nobody reads on. */
 /** A model may still ask for something it was not offered. */
 const OFFERED_TOOLS = new Set(searchToolsSpecification.map(({ function: { name } }) => name));
+
+/** DeepSeek ends an answer like this when it runs out of capacity in the middle. */
+const BROKEN_OFF = 'insufficient_system_resource';
 
 export async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
 	const reader = body.getReader();
@@ -215,6 +219,9 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 	): Promise<string> {
 		const data = await readProviderJson<CompletionChunk>(this.name, model, response);
 		if (data.error) throw this.brokenOff(model, data.error);
+		if (data.choices?.[0]?.finish_reason === BROKEN_OFF) {
+			throw this.brokenOff(model, 'The answer ended too early.');
+		}
 		addUsage(usage, data.usage);
 		const message = data.choices?.[0]?.message;
 		// No tool was offered with this request. One that is asked for all the same is refused, not run.
@@ -232,6 +239,7 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
 		let content = '';
 		let isComplete = false;
+		let reason: string | null | undefined;
 		for await (const line of readLines(body)) {
 			if (!line.startsWith('data:')) continue;
 			if (line.slice(5).trim() === '[DONE]') {
@@ -240,7 +248,7 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			}
 			const chunk = parse(line.slice(5));
 			if (chunk?.error) throw this.brokenOff(model, chunk.error);
-			if (chunk?.choices?.[0]?.finish_reason) isComplete = true;
+			reason = chunk?.choices?.[0]?.finish_reason ?? reason;
 			const token = chunk?.choices?.[0]?.delta?.content;
 			if (token) {
 				content += token;
@@ -249,7 +257,13 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			addUsage(usage, chunk?.usage);
 		}
 		// Half an answer must not pass for a whole one: it would be stored, and replace a good one.
-		if (!isComplete) throw this.brokenOff(model, 'The answer ended too early.');
+		if (!(isComplete || reason) || reason === BROKEN_OFF) {
+			throw this.brokenOff(model, 'The answer ended too early.');
+		}
+		if (reason === 'length' && content) {
+			content += CUT_SHORT;
+			yield CUT_SHORT;
+		}
 		return finish(content);
 	}
 

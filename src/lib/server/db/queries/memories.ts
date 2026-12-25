@@ -86,8 +86,21 @@ export async function createMemory(input: CreateMemoryInput) {
  * Replaces a memory's vector. Without one, any old vector is dropped: it describes text that is no
  * longer there, and lexical retrieval still finds the memory.
  */
-export async function replaceMemoryEmbedding(memoryId: string, embedding: number[] | undefined) {
+/** With `asOf`, only while the memory is still what the vector was made from. */
+export async function replaceMemoryEmbedding(
+	memoryId: string,
+	embedding: number[] | undefined,
+	asOf?: Date
+) {
 	await db.transaction(async (tx) => {
+		if (asOf) {
+			const [now] = await tx
+				.select({ updatedAt: memories.updatedAt })
+				.from(memories)
+				.where(eq(memories.id, memoryId))
+				.for('update');
+			if (now?.updatedAt.getTime() !== asOf.getTime()) return;
+		}
 		await tx.delete(memoryEmbeddings).where(eq(memoryEmbeddings.memoryId, memoryId));
 		if (embedding) await tx.insert(memoryEmbeddings).values({ memoryId, embedding });
 	});
@@ -123,18 +136,29 @@ export async function listOngoing(userId: string, limit: number) {
 		.limit(limit);
 }
 
-export async function updateMemory(userId: string, id: string, input: UpdateMemoryInput) {
-	const [result] = await db
-		.update(memories)
-		.set({
-			...input,
-			// What was wrong with it may be what has just been corrected.
-			...(input.title !== undefined || input.content !== undefined ? { notRelevantCount: 0 } : {}),
-			updatedAt: new Date()
-		})
-		.where(owned(userId, id))
-		.returning();
-	return result || null;
+/** `input` may depend on what the memory is right now; nobody else can change it in between. */
+export async function updateMemory(
+	userId: string,
+	id: string,
+	input: UpdateMemoryInput | ((before: StoredMemory) => UpdateMemoryInput)
+) {
+	return db.transaction(async (tx) => {
+		const [before] = await tx.select().from(memories).where(owned(userId, id)).for('update');
+		if (!before) return null;
+		const changes = typeof input === 'function' ? input(before) : input;
+		const isReworded = changes.title !== undefined || changes.content !== undefined;
+		const [result] = await tx
+			.update(memories)
+			.set({
+				...changes,
+				// What was wrong with it may be what has just been corrected.
+				...(isReworded ? { notRelevantCount: 0 } : {}),
+				updatedAt: new Date()
+			})
+			.where(owned(userId, id))
+			.returning();
+		return result;
+	});
 }
 
 export async function deleteMemory(userId: string, id: string) {

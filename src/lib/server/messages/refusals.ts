@@ -481,8 +481,8 @@ export const refusals = messages({
 		id: 'MOONDAY_LOCAL_ONLY menyala, jadi hanya model di mesin ini yang menjawab.'
 	},
 	memoryChanged: {
-		en: 'This memory has changed since. Look at it on the Memories page first.',
-		id: 'Ingatan ini sudah berubah. Lihat dulu di halaman Ingatan.'
+		en: 'This memory has changed since, perhaps on another device. Look at what it says now first.',
+		id: 'Ingatan ini sudah berubah, mungkin di perangkat lain. Lihat dulu isinya yang sekarang.'
 	},
 	passwordTooLong: { en: 'This password is too long.', id: 'Kata sandi ini terlalu panjang.' },
 	proxyInBetween: {

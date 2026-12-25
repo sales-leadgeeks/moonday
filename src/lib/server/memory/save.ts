@@ -55,9 +55,9 @@ export async function embedMemory(memory: {
 }
 
 /** Vectors only improve recall, so a failure to store one never undoes the memory itself. */
-export async function indexMemory(memoryId: string, embedding: number[] | undefined) {
+export async function indexMemory(memoryId: string, embedding: number[] | undefined, asOf?: Date) {
 	try {
-		await replaceMemoryEmbedding(memoryId, embedding);
+		await replaceMemoryEmbedding(memoryId, embedding, asOf);
 	} catch {
 		logWarn('memory.embedding_persist_failed', { operation: 'index' });
 	}

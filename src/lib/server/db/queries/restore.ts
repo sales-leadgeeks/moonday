@@ -267,7 +267,6 @@ class Restore {
 	 * come back in between.
 	 */
 	private async messages(conversationIds: IdPlan): Promise<IdPlan> {
-		const movedOn = await this.conversationsThatMovedOn(conversationIds);
 		const all = this.backup.conversations.flatMap((conversation) => {
 			const conversationId = conversationIds.of(conversation.id)!;
 			const times = orderedTimes(conversation.messages.map(({ createdAt }) => date(createdAt)));
@@ -286,6 +285,7 @@ class Restore {
 					.innerJoin(conversations, eq(messages.conversationId, conversations.id))
 					.where(inArray(messages.id, chunk))
 		);
+		const movedOn = await this.conversationsThatMovedOn(conversationIds, ids);
 		const missing = all.filter(
 			({ message }) => !ids.has(message.id) && !movedOn.has(message.conversationId)
 		);
@@ -328,13 +328,18 @@ class Restore {
 	}
 
 	/** The conversations the user still has that hold anything the backup does not know. */
-	private async conversationsThatMovedOn(conversationIds: IdPlan): Promise<Set<string>> {
+	private async conversationsThatMovedOn(
+		conversationIds: IdPlan,
+		messageIds: IdPlan
+	): Promise<Set<string>> {
 		const kept = this.backup.conversations.filter(({ id }) => conversationIds.has(id));
 		const known = new Map(
-			kept.flatMap(({ messages }) => messages.map(({ id, content }) => [id, content]))
+			kept.flatMap(({ messages }) =>
+				messages.map(({ id, content }) => [messageIds.of(id), content])
+			)
 		);
 		const movedOn = new Set<string>();
-		for (const chunk of chunks(kept.map(({ id }) => id))) {
+		for (const chunk of chunks(kept.map(({ id }) => conversationIds.of(id)!))) {
 			const current = await this.tx
 				.select({
 					id: messages.id,

@@ -380,6 +380,22 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(added(await restoreBackup(other, backup, { mode: 'merge' }))).toEqual(NONE);
 	});
 
+	it('leaves a conversation as it went on, also when its IDs belong to somebody else', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const other = await createUser('Other');
+		await restoreBackup(other, backup, { mode: 'merge' });
+		const long = (await collectUserExport(other)).conversations.find(
+			({ messages: all }) => all.length > 1
+		)!;
+		await db.delete(messages).where(eq(messages.id, long.messages.at(-1)!.id));
+		await db
+			.update(messages)
+			.set({ content: 'Edited since' })
+			.where(eq(messages.id, long.messages[0].id));
+		const report = await restoreBackup(other, backup, { mode: 'merge' });
+		expect(added(report)).toEqual(NONE);
+	});
+
 	it('gives a conversation its built-in character back, also where nobody has met it', async () => {
 		const mentor = await ensureBuiltinRow(db, 'mentor');
 		const original = await createFullUser();

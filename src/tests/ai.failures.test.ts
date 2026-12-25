@@ -71,6 +71,29 @@ describe('a service that does not answer', () => {
 		}
 	);
 
+	it('is replaced when it answers without a word, whether in one piece or as it writes', async () => {
+		const router = new AIRouter(undefined, config);
+		const { providers } = router as unknown as {
+			providers: Record<string, { generateChat: unknown }>;
+		};
+		for (const [name, provider] of Object.entries(providers)) {
+			const result = { content: name === 'groq' ? '' : 'ok', provider: name, model: 'test' };
+			provider.generateChat = async ({ stream }: { stream?: boolean }) =>
+				stream
+					? (async function* () {
+							yield result.content;
+							return result;
+						})()
+					: result;
+		}
+		expect((await router.generateChat('daily_chat', { messages })).content).toBe('ok');
+		const said: unknown[] = [];
+		for await (const part of await router.generateChat('daily_chat', { messages, stream: true })) {
+			said.push(part);
+		}
+		expect(said).toEqual(['ok']);
+	});
+
 	it('is not replaced in a reply, where somebody can put it right, nor when it was chosen', async () => {
 		const router = routerThatRefuses('groq', 'authentication');
 		await expect(router.generateChat('daily_chat', { messages })).rejects.toMatchObject({

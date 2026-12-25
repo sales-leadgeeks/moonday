@@ -102,6 +102,36 @@ describe('a reply that breaks off', () => {
 		}
 	});
 
+	it('counts as broken when the service says so with its last word, or says nothing readable', async () => {
+		const ending = { choices: [{ delta: {}, finish_reason: 'insufficient_system_resource' }] };
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(answerWith(groq.text('Half'), ending));
+		await expect(read(await new GroqProvider(config).generateChat(request))).rejects.toMatchObject({
+			category: 'provider_unavailable'
+		});
+		for (const body of ['null', '', '"ok"']) {
+			vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
+			await expect(
+				new GroqProvider(config).generateChat({ ...request, stream: false })
+			).rejects.toMatchObject({ category: 'provider_unavailable', retryable: true });
+		}
+	});
+
+	it('shows that it goes on where there was no more room', async () => {
+		const fetched = vi.spyOn(globalThis, 'fetch');
+		fetched.mockResolvedValueOnce(
+			answerWith(groq.text('And then'), { choices: [{ delta: {}, finish_reason: 'length' }] })
+		);
+		expect((await read(await new GroqProvider(config).generateChat(request))).content).toBe(
+			'And then …'
+		);
+		const full = { type: 'message_delta', delta: { stop_reason: 'max_tokens' } };
+		fetched.mockResolvedValueOnce(
+			answerWith(claude.start, claude.text('And then'), full, claude.stop)
+		);
+		const said = await read(await new ClaudeProvider(config).generateChat(request));
+		expect(said).toEqual({ seen: ['And then', ' …'], content: 'And then …' });
+	});
+
 	it('is still written when the model asks for a tool in a way nobody understands', async () => {
 		const asks = (name: string, args: string) =>
 			Response.json({

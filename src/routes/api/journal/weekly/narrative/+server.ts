@@ -1,6 +1,8 @@
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
+import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
+import { sideTaskProvider } from '$lib/server/ai/side-tasks';
 import { userRoute } from '$lib/server/http';
 import { timeZoneSchema } from '$lib/server/http/schemas';
 import { loadEmotionWeekSummary } from '$lib/server/journal/emotion-week';
@@ -11,15 +13,16 @@ export const POST = userRoute(
 	{
 		operation: 'journal.narrative',
 		rateLimit: 'narrative',
-		query: z.object({ timeZone: timeZoneSchema }),
+		query: z.object({ timeZone: timeZoneSchema, provider: z.enum(PROVIDER_NAMES).optional() }),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.weekNotLoaded }
 	},
-	async ({ user, query: { timeZone } }) => {
+	async ({ user, query: { timeZone, provider } }) => {
 		const summary = await loadEmotionWeekSummary(
 			user.id,
 			startOfWeek(new Date(), timeZone),
 			timeZone
 		);
-		return json({ weekStart: summary.weekStart, ...(await writeWeeklyNarrative(summary)) });
+		const narrative = await writeWeeklyNarrative(summary, sideTaskProvider(provider));
+		return json({ weekStart: summary.weekStart, ...narrative });
 	}
 );

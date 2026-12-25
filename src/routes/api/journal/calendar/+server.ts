@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { userRoute } from '$lib/server/http';
-import { timeZoneSchema } from '$lib/server/http/schemas';
+import { monthSchema, timeZoneSchema } from '$lib/server/http/schemas';
 import { loadCalendar } from '$lib/server/journal/days';
 import { say } from '$lib/server/messages';
 
@@ -10,7 +10,7 @@ export const GET = userRoute(
 	{
 		operation: 'journal.calendar',
 		query: z.object({
-			month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+			month: monthSchema,
 			timeZone: timeZoneSchema
 		}),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.dayNotLoaded }

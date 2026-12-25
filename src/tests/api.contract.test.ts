@@ -140,6 +140,8 @@ describe('API contract', () => {
 		['/api/conversations', '?conversationId=00000000-0000-4000-8000-000000000001&limit=100000'],
 		['/api/export', '?format=csv'],
 		['/api/journal/calendar', ''],
+		['/api/journal/calendar', '?month=0001-01'],
+		['/api/journal/calendar', '?month=9999-12'],
 		['/api/journal/calendar', '?month=2026-13'],
 		['/api/journal/calendar', '?month=2026-10&timeZone=Mars/Olympus']
 	])('rejects the query of GET %s%s', async (path, query) => {

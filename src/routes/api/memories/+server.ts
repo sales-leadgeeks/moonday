@@ -7,7 +7,6 @@ import { ApiError, notFound, userRoute } from '$lib/server/http';
 import {
 	deleteMemory,
 	getMemoriesByUserId,
-	getMemory,
 	listOngoing,
 	updateMemory
 } from '$lib/server/db/queries/memories';
@@ -109,28 +108,29 @@ export const PUT = userRoute(
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.memoryNotUpdated }
 	},
 	async ({ user, body: { id, completed, insteadOf, ...changes } }) => {
-		const before = await getMemory(user.id, id);
-		if (!before) throw notFound('memory');
-		if (insteadOf !== undefined && insteadOf !== before.content) {
-			throw new ApiError(409, 'MEMORY_CHANGED', say.refusals.memoryChanged);
-		}
-		const { title, content } = { ...before, ...changes };
-		const isChanged = title !== before.title || content !== before.content;
-		if (isChanged && isSensitiveContent(`${title}. ${content}`)) {
-			throw refusal('sensitive_content', `${title}. ${content}`);
-		}
-		const updated = await updateMemory(user.id, id, {
-			...changes,
-			// Something new that takes the place of a goal is not done because the old one was.
-			...(completed === undefined
-				? insteadOf !== undefined && isChanged
-					? { completedAt: null }
-					: {}
-				: { completedAt: completed ? (before.completedAt ?? new Date()) : null })
+		let isChanged = false;
+		const updated = await updateMemory(user.id, id, (before) => {
+			if (insteadOf !== undefined && insteadOf !== before.content) {
+				throw new ApiError(409, 'MEMORY_CHANGED', say.refusals.memoryChanged);
+			}
+			const { title, content } = { ...before, ...changes };
+			isChanged = title !== before.title || content !== before.content;
+			if (isChanged && isSensitiveContent(`${title}. ${content}`)) {
+				throw refusal('sensitive_content', `${title}. ${content}`);
+			}
+			return {
+				...changes,
+				// Something new that takes the place of a goal is not done because the old one was.
+				...(completed === undefined
+					? insteadOf !== undefined && isChanged
+						? { completedAt: null }
+						: {}
+					: { completedAt: completed ? (before.completedAt ?? new Date()) : null })
+			};
 		});
 		if (!updated) throw notFound('memory');
 
-		if (isChanged) await indexMemory(id, await embedMemory(updated));
+		if (isChanged) await indexMemory(id, await embedMemory(updated), updated.updatedAt);
 		return json(updated);
 	}
 );

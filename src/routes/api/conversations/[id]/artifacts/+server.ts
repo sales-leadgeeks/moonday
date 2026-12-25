@@ -28,7 +28,7 @@ export const POST = userRoute(
 					signal: event.request.signal,
 					provider: sideTaskProvider(provider)
 				})) ?? say.written.nothingToSumUp,
-			actionItems: extractActionItems(messages)
+			actionItems: await extractActionItems(messages)
 		});
 	}
 );

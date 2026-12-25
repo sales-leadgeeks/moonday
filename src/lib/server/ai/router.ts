@@ -255,6 +255,13 @@ export class AIRouter {
 					model: mergedOptions.model,
 					category: 'timeout'
 				});
+			const saidNothing = () =>
+				createProviderError({
+					provider: providerName,
+					model: mergedOptions.model,
+					category: 'provider_unavailable',
+					detail: 'The answer was empty.'
+				});
 			const deadline = startDeadline(
 				{ task: taskType, provider: providerName, stream: Boolean(options.stream) },
 				options.signal
@@ -276,12 +283,16 @@ export class AIRouter {
 				);
 				if (Symbol.asyncIterator in reply) {
 					// Until something has been said, another service can still take over.
-					const first = await deadline.race(reply.next());
+					let first = await deadline.race(reply.next());
+					// Some begin with nothing.
+					while (!first.done && first.value === '') first = await deadline.race(reply.next());
+					if (first.done && !first.value.content.trim()) throw saidNothing();
 					if (first.done || typeof first.value === 'string' || first.value.type === 'token') {
 						tracker.sawToken();
 					}
 					return observeStream(goOnReading(first, reply, deadline, tooLate), tracker, ending);
 				}
+				if (!reply.content.trim()) throw saidNothing();
 				deadline.stop();
 				const { inputTokens, outputTokens } = reply;
 				tracker.end({ outcome: 'ok', inputTokens, outputTokens });

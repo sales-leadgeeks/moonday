@@ -2,6 +2,7 @@ import { say } from '$lib/server/messages';
 import { getConfig, type MoondayConfig } from '../../config';
 import { LocalOnlyError } from '../../net/outbound';
 import {
+	CUT_SHORT,
 	createProviderError,
 	fetchProvider,
 	isAIProviderError,
@@ -32,6 +33,7 @@ type OllamaChunk = {
 	capabilities?: string[];
 	message?: { content?: string };
 	done?: boolean;
+	done_reason?: string;
 	error?: string;
 	prompt_eval_count?: number;
 	eval_count?: number;
@@ -112,6 +114,10 @@ export class OllamaProvider implements AIProvider {
 			if (chunk.done) last = chunk;
 		}
 		if (!last.done) throw this.unavailable(model, 'The answer ended too early.');
+		if (last.done_reason === 'length' && content) {
+			content += CUT_SHORT;
+			yield CUT_SHORT;
+		}
 		return finish(content, last);
 	}
 

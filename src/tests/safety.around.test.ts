@@ -9,14 +9,14 @@ import { BOUNDARIES } from '../lib/server/prompts';
 
 /** What MOONDAY makes of words about danger everywhere but in the reply itself. */
 describe('words about danger', () => {
-	it('are never listed as next steps, nor is anything around them', () => {
+	it('are never listed as next steps, nor is anything around them', async () => {
 		const said = (...contents: string[]) => contents.map((content) => ({ role: 'user', content }));
-		expect(extractActionItems(said('I will call the plumber on Friday.'))).toHaveLength(1);
+		expect(await extractActionItems(said('I will call the plumber on Friday.'))).toHaveLength(1);
 		expect(
-			extractActionItems(said('I will kill myself tonight.', 'I will do it on Friday.'))
+			await extractActionItems(said('I will kill myself tonight.', 'I will do it on Friday.'))
 		).toEqual([]);
-		expect(extractActionItems(said('I plan to take all the pills on Friday.'))).toEqual([]);
-		expect(extractActionItems(said('I must hurt him before he leaves.'))).toEqual([]);
+		expect(await extractActionItems(said('I plan to take all the pills on Friday.'))).toEqual([]);
+		expect(await extractActionItems(said('I must hurt him before he leaves.'))).toEqual([]);
 	});
 
 	it('are no focus for the week', () => {

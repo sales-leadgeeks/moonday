@@ -6,6 +6,7 @@
 	import { emotionDisplay, emotionHex, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate as format, t } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { localTimeZone } from '$lib/time/day';
 
@@ -92,7 +93,8 @@
 		narrativeLoading = true;
 		try {
 			const data = await apiJson<{ narrative: string; source: 'ai' | 'deterministic' }>(
-				path('/api/journal/weekly/narrative'),
+				path('/api/journal/weekly/narrative') +
+					(settingsStore.provider ? `&provider=${settingsStore.provider}` : ''),
 				{ method: 'POST' }
 			);
 			deeperNarrative = { text: data.narrative, source: data.source };

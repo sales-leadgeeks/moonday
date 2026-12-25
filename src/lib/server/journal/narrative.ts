@@ -2,6 +2,7 @@ import { currentLocale } from '$lib/i18n';
 import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { aiRouter } from '../ai/router';
+import type { AIProviderName } from '../ai/types';
 import { promiseWithTimeout } from '../ai/timeout';
 import { MIN_NARRATIVE_POINTS } from '../emotion/narrative';
 import type { EmotionWeekSummary } from '../emotion/summarize';
@@ -61,7 +62,10 @@ export type WeeklyNarrative = { narrative: string; source: 'ai' | 'deterministic
  * A short reflection on the week. The model sees only aggregate numbers, and anything it gets wrong
  * (too long, diagnostic, too late, no provider) falls back to the deterministic text.
  */
-export async function writeWeeklyNarrative(summary: EmotionWeekSummary): Promise<WeeklyNarrative> {
+export async function writeWeeklyNarrative(
+	summary: EmotionWeekSummary,
+	provider?: AIProviderName
+): Promise<WeeklyNarrative> {
 	const deterministic: WeeklyNarrative = { narrative: summary.narrative, source: 'deterministic' };
 	// Too little data to reflect on: the sparse template is the honest answer.
 	if (summary.sampleSize.moods + summary.sampleSize.messages < MIN_NARRATIVE_POINTS) {
@@ -76,9 +80,10 @@ export async function writeWeeklyNarrative(summary: EmotionWeekSummary): Promise
 					{ role: 'system', content: systemPrompt() },
 					{ role: 'user', content: describeSummary(summary) }
 				],
+				provider,
 				signal: controller.signal
 			}),
-			aiRouter.route('reflection_deep').provider === LOCAL_PROVIDER
+			(provider ?? aiRouter.route('reflection_deep').provider) === LOCAL_PROVIDER
 				? LOCAL_TIMEOUT_MS
 				: NARRATIVE_TIMEOUT_MS,
 			'Weekly narrative timed out.'

@@ -165,6 +165,9 @@ export function providerNetworkError(
 	});
 }
 
+/** Added to an answer that ran out of room, so that nobody takes half a sentence for a whole one. */
+export const CUT_SHORT = ' …';
+
 /** The body of an answer. One that is no JSON, or ends too early, is a service that does not work, whatever it calls itself. */
 export async function readProviderJson<T>(
 	provider: AIProviderName,
@@ -172,7 +175,9 @@ export async function readProviderJson<T>(
 	response: Response
 ): Promise<T> {
 	try {
-		return (await response.json()) as T;
+		const data = (await response.json()) as T;
+		if (data === null || typeof data !== 'object') throw new Error('The answer is no object.');
+		return data;
 	} catch (error) {
 		if (error instanceof Error && error.name === 'AbortError') throw error;
 		throw providerNetworkError(provider, model, error);
