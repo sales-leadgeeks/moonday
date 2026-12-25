@@ -74,7 +74,9 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 - `src/lib/server/emotion/` performs constrained, non-diagnostic classification.
 - `src/lib/server/memory/` extracts, ranks, saves, and retrieves conservative long-term memories.
 - `src/lib/server/conversations/`, `continuity/`, and `journal/` derive summaries, titles, daily continuity, and weekly reflections.
-- `src/lib/server/db/` is the only persistence boundary and contains schema, migrations, queries, encryption helpers, seed/reset/report tooling.
+- `src/lib/server/db/` is the persistence boundary: the connection, schema, migrations, queries, encryption helpers,
+  seed/reset/report tooling. A few modules that own one transaction, such as a chat turn (`chat/`) or what a week is
+  drawn from (`journal/`), run their own Drizzle queries with the `db` from there. Nothing else opens a connection.
 
 ### External dependencies
 
@@ -119,8 +121,10 @@ for another reply names the message (`rerollId`). If another device has added so
 changed. A reply says which message came right before its question, and whether somebody wrote meanwhile, so the browser
 looks again when it has missed something.
 
-Cancellation is explicit: after the user row exists, it remains; a partial
-assistant response is discarded. A race after the reply has been stored can leave a
+Cancellation is explicit. The browser gives each reply an ID and names it to `POST /api/chat/stop`, which answers once
+nothing more will be stored (`chat/running.ts`). A connection that ends stops nothing: Bun 1.3 does not report it, and
+somebody who reloads the page still wants the answer, so the reply is written to its end and found there. In the terminal
+Ctrl+C stops it. After the user row exists, it remains; a partial assistant response is discarded. A race after the reply has been stored can leave a
 complete assistant response even when the transport receives no terminal event.
 
 Every request to a provider is recorded with its outcome, error category and timing,

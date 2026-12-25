@@ -13,6 +13,7 @@
 		normalizeTone
 	} from '$lib/settings/communicationStyle';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	type Fields = Record<'name' | 'bio' | 'occupation' | 'communicationStyle', string>;
@@ -48,6 +49,12 @@
 		occupation: form?.values?.occupation ?? profile.occupation ?? '',
 		bio: form?.values?.bio ?? profile.bio ?? ''
 	});
+
+	const FIELDS = ['name', 'occupation', 'bio'] as const;
+	/** Compared with what the server has; after saving, that is this. */
+	const isChanged = $derived(
+		!isSubmitting && FIELDS.some((field) => typed[field].trim() !== (profile[field] ?? '').trim())
+	);
 
 	// Initialize local states from profile.communicationStyle or form values or defaults
 	const commStyle = $derived.by((): Record<string, unknown> => {
@@ -187,6 +194,8 @@
 	}
 </script>
 
+<UnsavedGuard dirty={isChanged} />
+
 <SettingsSection bind:open title={t.settings.profileTitle}>
 	<p class="text-xs text-slate-gray">
 		{t.settings.profileIntro}
@@ -238,11 +247,15 @@
 					name="name"
 					disabled={isSubmitting}
 					bind:value={typed.name}
+					aria-invalid={Boolean(form?.error?.name)}
+					aria-describedby={form?.error?.name ? 'name-error' : undefined}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.namePlaceholder}
 				/>
 				{#if form?.error?.name}
-					<span class="text-xs font-semibold text-soft-red">{form.error.name[0]}</span>
+					<span id="name-error" role="alert" class="text-xs font-semibold text-soft-red">
+						{form.error.name[0]}
+					</span>
 				{/if}
 			</div>
 
@@ -257,11 +270,15 @@
 					name="occupation"
 					disabled={isSubmitting}
 					bind:value={typed.occupation}
+					aria-invalid={Boolean(form?.error?.occupation)}
+					aria-describedby={form?.error?.occupation ? 'occupation-error' : undefined}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.occupationPlaceholder}
 				/>
 				{#if form?.error?.occupation}
-					<span class="text-xs font-semibold text-soft-red">{form.error.occupation[0]}</span>
+					<span id="occupation-error" role="alert" class="text-xs font-semibold text-soft-red">
+						{form.error.occupation[0]}
+					</span>
 				{/if}
 			</div>
 		</div>
@@ -275,10 +292,14 @@
 				rows="3"
 				disabled={isSubmitting}
 				bind:value={typed.bio}
+				aria-invalid={Boolean(form?.error?.bio)}
+				aria-describedby={form?.error?.bio ? 'bio-error' : undefined}
 				class="w-full resize-none rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 				placeholder={t.settings.bioPlaceholder}></textarea>
 			{#if form?.error?.bio}
-				<span class="text-xs font-semibold text-soft-red">{form.error.bio[0]}</span>
+				<span id="bio-error" role="alert" class="text-xs font-semibold text-soft-red">
+					{form.error.bio[0]}
+				</span>
 			{/if}
 		</div>
 

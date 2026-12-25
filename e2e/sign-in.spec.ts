@@ -159,8 +159,9 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	await expect(other).toHaveURL(/\/login/);
 	expect((await page.request.get('/api/memories')).status()).toBe(401);
 	const kept = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
-	await expect.poll(kept).not.toContain('118');
-	expect(await kept()).toContain('theme');
+	// Two tabs forget at the same time, and one may look while the other is in the middle of it.
+	await expect.poll(kept).toContain('theme');
+	expect(await kept()).not.toContain('118');
 
 	// A tab that was still loading may not know yet, and write down what it had.
 	const writeLate = () =>
@@ -173,8 +174,9 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	await writeLate();
 	await other.goto('/journal');
 	await expect(other).toHaveURL(/\/login/);
-	await expect.poll(kept).not.toContain('118');
-	expect(await kept()).toContain('theme');
+	// Two tabs forget at the same time, and one may look while the other is in the middle of it.
+	await expect.poll(kept).toContain('theme');
+	expect(await kept()).not.toContain('118');
 
 	// When a session merely ran out, the same person comes back to what they had.
 	await signIn(page, 'owner', OWNER_PASSWORD);

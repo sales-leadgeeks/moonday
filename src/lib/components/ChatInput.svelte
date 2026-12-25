@@ -23,8 +23,8 @@
 		onAddContext,
 		onAddCoViewer
 	}: {
-		/** Resolves `false` when nothing took the message. */
-		onSend: (text: string) => unknown;
+		/** `onTaken` is called once the message stands in its conversation. */
+		onSend: (text: string, onTaken: (conversationId: string) => void) => unknown;
 		isThinking?: boolean;
 		/** A reply is being written in another conversation, so nothing can be sent here yet. */
 		isWaiting?: boolean;
@@ -113,16 +113,32 @@
 		'min-h-11 cursor-pointer rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6 disabled:cursor-not-allowed disabled:opacity-50';
 
 	// Handle sending messages
-	function handleSend() {
-		if (!canSend || isThinking) return;
+	let sentAt = 0;
+	/** The conversation it goes to is still being looked for. Until then the words stay in the field, and are kept. */
+	let isHandingOver = $state(false);
+	async function handleSend() {
+		if (!canSend || isThinking || isHandingOver) return;
 		const text = textValue;
-		textValue = '';
-		dictation.transcript = '';
-		dictated = null;
-		void Promise.resolve(onSend(text)).then((sent) => {
-			// Nothing took the message, so it goes back where it was written.
-			if (sent === false && !textValue) textValue = text;
-		});
+		sentAt = Date.now();
+		isHandingOver = true;
+		try {
+			await onSend(text, (conversationId) => {
+				isHandingOver = false;
+				dictation.transcript = '';
+				dictated = null;
+				if (writtenFor !== conversationId) forget(composerDraft(conversationId));
+				// What was typed since stays.
+				else if (textValue.startsWith(text)) textValue = textValue.slice(text.length).trimStart();
+			});
+		} finally {
+			isHandingOver = false;
+		}
+	}
+
+	/** The button that sends turns into the one that stops, so the second half of a double click means nothing. */
+	const DOUBLE_CLICK_MS = 500;
+	function handleStop() {
+		if (Date.now() - sentAt > DOUBLE_CLICK_MS) chatStore.stopReply();
 	}
 
 	// Submit on Enter key (without Shift)
@@ -299,8 +315,8 @@
 			</button>
 			<button
 				type="button"
-				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
-				aria-disabled={!isThinking && !canSend}
+				onclick={isThinking ? handleStop : handleSend}
+				aria-disabled={!isThinking && (!canSend || isHandingOver)}
 				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 aria-disabled:scale-100 aria-disabled:cursor-default md:h-10 md:w-10 short:h-[36px] short:w-[36px]"
 				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
@@ -326,6 +342,8 @@
 	{/if}
 	{#if isWaiting}
 		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{t.chat.answeringElsewhere}</p>
+	{:else if isHandingOver}
+		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{t.chat.waitingToSend}</p>
 	{/if}
 	{#if doNotRemember}
 		<p class="mt-2 px-3 text-xs text-slate-gray">

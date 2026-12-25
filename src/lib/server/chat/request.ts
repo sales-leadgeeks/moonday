@@ -22,6 +22,8 @@ export const chatRequestSchema = z
 		characterId: z.string().trim().min(1).max(100).optional(),
 		provider: z.enum(PROVIDER_NAMES).optional(),
 		stream: z.boolean().default(true),
+		/** What the browser calls this reply, to be able to stop it (`/api/chat/stop`). */
+		replyId: z.uuid().optional(),
 		/** Another reply to this message of the user, their newest one. */
 		rerollId: z.uuid().optional(),
 		editId: z.uuid().optional(),

@@ -18,6 +18,14 @@
 	const attachments = createContextAttachments();
 	let url = $state('');
 	let fileInput = $state<HTMLInputElement | null>(null);
+
+	const context = $derived({
+		images: attachments.images,
+		videos: attachments.videos,
+		urlContext: attachments.preview || undefined
+	});
+	/** What would go along if the message were sent now. */
+	export const chosen = () => (attachments.hasAny ? $state.snapshot(context) : null);
 </script>
 
 <div class="mb-3 rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-4">
@@ -152,12 +160,7 @@
 			{t.common.cancel}
 		</button><button
 			type="button"
-			onclick={() =>
-				onReady({
-					images: attachments.images,
-					videos: attachments.videos,
-					urlContext: attachments.preview || undefined
-				})}
+			onclick={() => onReady(context)}
 			disabled={!attachments.hasAny}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
 		>

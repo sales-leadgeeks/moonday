@@ -195,6 +195,8 @@
 	);
 
 	// True only for the reply currently being streamed into.
+	/** A greeting answers nobody. */
+	const canReroll = $derived(chatStore.activeMessages.some(({ role }) => role === 'user'));
 	const isStreamingThis = $derived(isLastAssistant && chatStore.isStreamingHere);
 
 	// Parse Markdown content for assistant replies.
@@ -483,20 +485,22 @@
 
 				{#if message.role === 'assistant' && isLastAssistant && message.content}
 					<div class="mt-1 flex flex-wrap items-center gap-1.5 px-1">
-						<button
-							type="button"
-							onclick={() => chatStore.rerollLastMessage()}
-							disabled={chatStore.isBusy}
-							class="message-action hidden md:inline-flex"
-							title={t.chat.generateAnother}
-						>
-							<RefreshCw
-								size={15}
-								class={chatStore.isRerolling ? 'animate-spin' : ''}
-								aria-hidden="true"
-							/>
-							<span>{chatStore.isRerolling ? t.chat.regenerating : t.chat.regenerate}</span>
-						</button>
+						{#if canReroll}
+							<button
+								type="button"
+								onclick={() => chatStore.rerollLastMessage()}
+								disabled={chatStore.isBusy}
+								class="message-action hidden md:inline-flex"
+								title={t.chat.generateAnother}
+							>
+								<RefreshCw
+									size={15}
+									class={chatStore.isRerolling ? 'animate-spin' : ''}
+									aria-hidden="true"
+								/>
+								<span>{chatStore.isRerolling ? t.chat.regenerating : t.chat.regenerate}</span>
+							</button>
+						{/if}
 						<button
 							type="button"
 							onclick={saveReflection}
@@ -573,19 +577,21 @@
 							{/snippet}
 							<div class="message-menu" role="menu" aria-label={t.chat.moreResponseActions}>
 								<!-- Mobile: the inline actions collapse into this menu. -->
-								<button
-									type="button"
-									role="menuitem"
-									class="md:hidden"
-									onclick={() => {
-										moreMenuOpen = false;
-										chatStore.rerollLastMessage();
-									}}
-									disabled={chatStore.isBusy}
-								>
-									<RefreshCw size={15} aria-hidden="true" />
-									{t.chat.regenerate}
-								</button>
+								{#if canReroll}
+									<button
+										type="button"
+										role="menuitem"
+										class="md:hidden"
+										onclick={() => {
+											moreMenuOpen = false;
+											chatStore.rerollLastMessage();
+										}}
+										disabled={chatStore.isBusy}
+									>
+										<RefreshCw size={15} aria-hidden="true" />
+										{t.chat.regenerate}
+									</button>
+								{/if}
 								<button
 									type="button"
 									role="menuitem"

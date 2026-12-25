@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import { tick, type Snippet } from 'svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { Edit3, MessageCircle, Plus, Trash2 } from 'lucide-svelte';
 	import { conversationPreview, formatConversationDate } from '$lib/conversationPresentation';
@@ -173,23 +174,32 @@
 				{/if}
 			</article>
 		{:else}
-			<div class="flex flex-col items-center py-10 text-center text-slate-gray">
-				<MessageCircle size={24} class="mb-2" aria-hidden="true" />
-				<p class="text-sm font-semibold text-pale-silver">{t.history.none}</p>
-				<p class="mt-1 max-w-[16rem] text-xs">
-					{t.history.noneNote}
+			{#if chatStore.isLoading}
+				<Waiting class="justify-center py-10" />
+			{:else if chatStore.loadFailed}
+				<!-- What happened, and another try, stand above the messages. -->
+				<p class="px-4 py-10 text-center text-sm text-slate-gray">
+					{t.errors.conversationsNotLoadedShort}
 				</p>
-				<p class="mt-1 max-w-[16rem] text-xs">
-					{t.history.noneMemory}
-				</p>
-				<button
-					type="button"
-					class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
-					onclick={startConversation}
-				>
-					{t.history.startOne}
-				</button>
-			</div>
+			{:else}
+				<div class="flex flex-col items-center py-10 text-center text-slate-gray">
+					<MessageCircle size={24} class="mb-2" aria-hidden="true" />
+					<p class="text-sm font-semibold text-pale-silver">{t.history.none}</p>
+					<p class="mt-1 max-w-[16rem] text-xs">
+						{t.history.noneNote}
+					</p>
+					<p class="mt-1 max-w-[16rem] text-xs">
+						{t.history.noneMemory}
+					</p>
+					<button
+						type="button"
+						class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
+						onclick={startConversation}
+					>
+						{t.history.startOne}
+					</button>
+				</div>
+			{/if}
 		{/each}
 		{#if chatStore.conversations.length > shown}
 			<button

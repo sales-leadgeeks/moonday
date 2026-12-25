@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openNewConversation, savedMessages, send } from './helpers/live-chat';
 import { mockSettingsApi, seedSettings } from './helpers/settings-seed';
 
 const conversation = {
@@ -145,3 +146,61 @@ for (const [name, size] of Object.entries({
 		).toBe(0);
 	});
 }
+
+for (const viewport of [
+	{ width: 320, height: 568 },
+	{ width: 412, height: 839 }
+]) {
+	test(`everything about a shared picture can be reached at ${viewport.width}px`, async ({
+		page
+	}) => {
+		await page.setViewportSize(viewport);
+		await openNewConversation(page);
+		const choice = page.getByRole('menuitem', { name: 'Bring something you saw' });
+		await expect(async () => {
+			if (!(await choice.isVisible())) {
+				await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+			}
+			await expect(choice).toBeVisible({ timeout: 1_000 });
+		}).toPass();
+		await choice.click();
+		await page
+			.locator('input[type="file"]')
+			.first()
+			.setInputFiles({
+				name: 'post.png',
+				mimeType: 'image/png',
+				buffer: Buffer.from(
+					'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+					'base64'
+				)
+			});
+		const ask = page.getByRole('button', { name: 'Ask MOONDAY' });
+		await ask.scrollIntoViewIfNeeded();
+		// A real click, at the place where a finger would land.
+		await ask.click({ trial: true });
+		await expect(ask).toBeInViewport({ ratio: 1 });
+	});
+}
+
+test('a new day is begun where the conversation opens', async ({ page }) => {
+	const id = await openNewConversation(page);
+	for (const [index, words] of ['One.', 'Two.', 'Three.'].entries()) {
+		await send(page, `[[fake:long]] ${words}`);
+		await expect.poll(async () => (await savedMessages(page, id)).length).toBe(3 + index * 2);
+		await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+	}
+	const hour = await page.evaluate(() => new Date().getHours());
+	const settings = {
+		proactiveCheckInsEnabled: true,
+		proactiveCheckInFrequency: 'daily',
+		proactiveCheckInTime: hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
+	};
+	await mockSettingsApi(page, settings);
+	await seedSettings(page, settings);
+	await page.route('**/api/daily-continuity*', (route) =>
+		route.fulfill({ json: { continuity: { source: 'stress' } } })
+	);
+	await page.goto(`/chat?conversation=${id}`);
+	await expect(page.getByRole('region', { name: 'A new day, a gentle choice' })).toBeInViewport();
+});

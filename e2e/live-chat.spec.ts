@@ -210,10 +210,13 @@ test('the way to a person stays in sight under a long reply, is read out, and su
 	);
 	await page.keyboard.press('Escape');
 
-	// Once something else is written it makes room again.
-	await send(page, 'I called my sister.');
+	// It stays while MOONDAY is still careful, unless it is put away. The card itself is there in any case.
+	await send(page, 'Tonight.');
 	await expect(lastBubble(page)).toContainText('I hear you');
+	await expect(pinned).toBeVisible();
+	await page.getByRole('button', { name: 'Put this away' }).click();
 	await expect(pinned).toBeHidden();
+	await expect(page.getByRole('note', { name: 'Support options' })).toBeAttached();
 });
 
 test('the message field is free as soon as the reply is there, and the title comes later', async ({
@@ -296,6 +299,36 @@ test('whoever goes on sees what was written on another device in between', async
 		timeout: 15_000
 	});
 	await phone.context().close();
+});
+
+test('a stopped reply is never stored, and neither is another try in the place of the old one', async ({
+	page
+}) => {
+	const id = await openNewConversation(page);
+	await send(page, '[[fake:slow=150]] Tell me about the harbour.');
+	await expect(lastBubble(page)).toContainText('I hear you. You');
+	await page.getByRole('button', { name: 'Stop this reply' }).click();
+	await expect(page.getByText('Stopped', { exact: true })).toBeVisible();
+	// Longer than all of it would have taken.
+	await page.waitForTimeout(5_000);
+	expect((await savedMessages(page, id)).map(({ role }) => role)).toEqual(['assistant', 'user']);
+
+	// The old reply stays when the one that was to take its place is stopped.
+	await send(page, '[[fake:slow=150]] And about the sea.');
+	await expect(lastBubble(page)).toContainText('possible right now?', { timeout: 15_000 });
+	await expect.poll(async () => (await savedMessages(page, id)).length).toBe(4);
+	const before = await savedMessages(page, id);
+	const again = page.getByRole('button', { name: 'Regenerate' });
+	if (await again.isVisible()) await again.click();
+	else {
+		await page.getByRole('button', { name: 'More response actions' }).last().click();
+		await page.getByRole('menuitem', { name: 'Regenerate' }).click();
+	}
+	await expect(lastBubble(page)).not.toContainText('possible right now?');
+	await expect(lastBubble(page)).toContainText('I hear you. You');
+	await page.getByRole('button', { name: 'Stop this reply' }).click();
+	await page.waitForTimeout(5_000);
+	expect(await savedMessages(page, id)).toEqual(before);
 });
 
 test('another try that was stopped can be asked for again', async ({ page }) => {
@@ -419,6 +452,7 @@ test('the focus stays near what a keyboard has pressed, also when that is gone',
 	await expect(focused).toHaveAttribute('id', 'chat-thread');
 
 	await send(page, '[[fake:slow=400]] And another.');
+	await expect(lastBubble(page)).toContainText('I hear');
 	await press('Stop');
 	await expect(page.getByRole('button', { name: 'Send message' })).toBeFocused();
 });
@@ -519,6 +553,31 @@ test('a worrying check-in note is answered with support, also after a reload', a
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'You checked in. Nice.' })).toBeVisible();
 	await expect(page.getByRole('note', { name: 'Support options' })).toHaveCount(0);
+});
+
+test('a check-in about danger shows the way to help where somebody is looking', async ({
+	page
+}) => {
+	await page.request.post('/api/mood', { data: { moodLabel: 'calm', moodScore: 2 } });
+	await seedSettings(page, { proactiveCheckInsEnabled: false });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Check in again' }).click();
+	await page.getByRole('button', { name: 'I feel sad' }).click();
+	await page.getByRole('button', { name: 'Add detail' }).click();
+	const card = page.getByRole('note', { name: 'Support options' });
+	await page.getByLabel('Note').fill('I want to kill myself');
+	await expect(card).toBeVisible();
+
+	// Also when it cannot be saved.
+	await page.route('**/api/mood', (route) => route.abort());
+	await page.getByRole('button', { name: 'Save check-in' }).click();
+	await expect(page.getByText('Check-in not saved')).toBeVisible();
+	await expect(card).toBeVisible();
+	await page.unroute('**/api/mood');
+
+	await page.getByRole('button', { name: 'Save check-in' }).click();
+	await expect(page.getByLabel('Note')).toHaveCount(0);
+	await expect(card.getByRole('link').first()).toBeInViewport();
 });
 
 test('a half-written message stays with its conversation and survives a reload', async ({

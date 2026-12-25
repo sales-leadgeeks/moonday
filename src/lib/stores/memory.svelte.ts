@@ -104,6 +104,7 @@ export class MemoryStore {
 		try {
 			const saved = await apiJson<Memory>('/api/memories', request);
 			this.list = [saved, ...this.list.filter((memory) => memory.id !== saved.id)];
+			uiStore.setNotice(t.memories.remembered);
 			return true;
 		} catch (error) {
 			this.report(t.errors.memoryNotSaved, error);

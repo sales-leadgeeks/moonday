@@ -56,7 +56,7 @@
 			onclick={() => settingsStore.toggleProactiveCheckIns()}
 			aria-label={t.settings.toggleDailyCheckIns}
 			aria-pressed={settingsStore.proactiveCheckInsEnabled}
-			class="h-5 w-9 rounded-full p-0.5 transition-colors {settingsStore.proactiveCheckInsEnabled
+			class="h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors {settingsStore.proactiveCheckInsEnabled
 				? 'bg-violet-glow'
 				: 'bg-slate-gray/30'}"
 		>
@@ -80,7 +80,7 @@
 				onclick={toggleReminders}
 				aria-label={t.settings.toggleReminders}
 				aria-pressed={settingsStore.checkInRemindersEnabled}
-				class="h-5 w-9 rounded-full p-0.5 transition-colors {settingsStore.checkInRemindersEnabled
+				class="h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors {settingsStore.checkInRemindersEnabled
 					? 'bg-violet-glow'
 					: 'bg-slate-gray/30'}"
 			>

@@ -53,10 +53,16 @@
 		return t.journal.loggedWeeks(trendSeries.length);
 	});
 
-	// SVG Chart sizing parameters
-	const width = 500;
-	const height = 150;
+	// Drawn in the size it is shown in, so that its words stay readable on a phone.
+	let room = $state(516);
+	const width = $derived(Math.max(240, room - 16));
+	const height = 170;
 	const padding = 25;
+	/** Room for one date. When there are more points than that, some go without. */
+	const LABEL_WIDTH = 46;
+	const labelEvery = $derived(
+		Math.max(1, Math.ceil((trendSeries.length * LABEL_WIDTH) / (width - padding * 2)))
+	);
 
 	// Scale points helper
 	let chartPoints = $derived.by(() => {
@@ -142,6 +148,7 @@
 
 	<!-- SVG Line Graph -->
 	<div
+		bind:clientWidth={room}
 		class="relative w-full overflow-hidden rounded-2xl border border-slate-gray/5 bg-deep-navy/30 p-2"
 	>
 		{#if chartPoints.length > 0}
@@ -193,8 +200,15 @@
 						filter="url(#glow)"
 					/>
 
-					<!-- Gradient for the line -->
-					<linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+					<!-- From the top of the scale to its end, so that a colour means a mood and not a day. -->
+					<linearGradient
+						id="lineGradient"
+						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1={padding}
+						x2="0"
+						y2={height - padding}
+					>
 						<stop offset="0%" stop-color={POSITIVE_HEX} />
 						<stop offset="50%" stop-color={NEUTRAL_HEX} />
 						<stop offset="100%" stop-color={NEGATIVE_HEX} />
@@ -202,7 +216,7 @@
 				{/if}
 
 				<!-- Point Markers & Text Labels -->
-				{#each chartPoints as pt (pt.timestamp)}
+				{#each chartPoints as pt, index (pt.timestamp)}
 					<g class="group/point">
 						<title>{t.journal.trendPoint(pt.axisLabel, formatScore(pt.score), pt.count)}</title>
 						<!-- Hover expanding circle -->
@@ -229,7 +243,7 @@
 							x={pt.x}
 							y={pt.y - 10}
 							text-anchor="middle"
-							font-size="8"
+							font-size="11"
 							style="fill: var(--color-pale-silver)"
 							class="font-bold opacity-0 transition-opacity duration-200 group-hover/point:opacity-100"
 						>
@@ -241,11 +255,11 @@
 							x={pt.x}
 							y={height - 8}
 							text-anchor="middle"
-							font-size="7"
+							font-size="11"
 							style="fill: var(--color-slate-gray)"
 							class="tabular-nums"
 						>
-							{pt.axisLabel}
+							{index % labelEvery === 0 ? pt.axisLabel : ''}
 						</text>
 					</g>
 				{/each}
@@ -282,7 +296,7 @@
 					</li>
 				{/each}
 			</ol>
-			<p class="text-xs text-slate-gray">{t.journal.moonNote}</p>
+			<p class="text-xs text-slate-gray">{t.journal[`moonNote_${trendRange}`]}</p>
 		</div>
 	{/if}
 </div>

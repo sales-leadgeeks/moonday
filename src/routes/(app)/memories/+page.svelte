@@ -164,7 +164,9 @@
 			recentlyDeleted = null;
 			undoTimer = null;
 		}, 10_000);
-		await catchFocus('#undo-forget');
+		// Also when the browser has given the focus to something else after the question.
+		await tick();
+		document.getElementById('undo-forget')?.focus({ preventScroll: true });
 	}
 
 	function cancelDelete() {

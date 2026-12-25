@@ -130,9 +130,17 @@ export const journal = messages({
 		en: (when: string, mood: string, score: string) => `${when}: ${mood}, score ${score}`,
 		id: (when, mood, score) => `${when}: ${mood}, nilai ${score}`
 	},
-	moonNote: {
+	moonNote_day: {
+		en: 'Each moon is one check-in.',
+		id: 'Tiap gambar bulan adalah satu catatan.'
+	},
+	moonNote_week: {
 		en: "Each moon shows that day's strongest feeling.",
-		id: 'Setiap bulan menunjukkan perasaan terkuat pada hari itu.'
+		id: 'Tiap gambar bulan menunjukkan perasaan terkuat pada hari itu.'
+	},
+	moonNote_month: {
+		en: "Each moon shows that week's strongest feeling.",
+		id: 'Tiap gambar bulan menunjukkan perasaan terkuat pada minggu itu.'
 	},
 	dailyReflections: { en: 'Daily reflections', id: 'Renungan harian' },
 	reflection: { en: 'Reflection', id: 'Renungan' },
@@ -248,6 +256,10 @@ export const journal = messages({
 	savesByItself: {
 		en: 'Saves by itself while you write.',
 		id: 'Tersimpan sendiri selama kamu menulis.'
+	},
+	notDecided: {
+		en: 'Kept in this browser until you have chosen a version above.',
+		id: 'Disimpan di browser ini sampai kamu memilih versi di atas.'
 	},
 	savedByItself: { en: 'Saved.', id: 'Tersimpan.' },
 	notSavedYet: {

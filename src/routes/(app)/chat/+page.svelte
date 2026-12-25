@@ -16,10 +16,9 @@
 	import type { ProviderName } from '$lib/config/provider-defaults';
 	import type { DailyContinuity } from '$lib/types/continuity';
 	import ChatInput from '$lib/components/ChatInput.svelte';
-	import CoViewerComposer from '$lib/components/CoViewerComposer.svelte';
 	import { buildCoViewerPayload, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
-	import MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
+	import type MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
@@ -40,6 +39,7 @@
 	let dailyContinuity = $state<DailyContinuity | null>(null);
 	let doNotRememberNextMessage = $state(false);
 	let coViewerOpen = $state(false);
+	let multimodal = $state<MultimodalContextComposer>();
 	let multimodalOpen = $state(false);
 
 	let activeConv = $derived(chatStore.activeConversation);
@@ -166,7 +166,10 @@
 		speech.stop();
 	});
 
-	async function handleSend(text: string) {
+	async function handleSend(text: string, onTaken?: (conversationId: string) => void) {
+		// What was chosen and not yet confirmed is meant to go along as well.
+		const chosen = multimodal?.chosen();
+		if (chosen) attach(chosen);
 		// Something that is only shown still needs words to be about.
 		const words = attachedAs;
 		dailyPromptDismissed = true;
@@ -180,6 +183,7 @@
 		attached = null;
 		const sent = await chatStore.sendMessage(text.trim() || (words ?? ''), {
 			doNotRemember: doNotRemember || Boolean(context),
+			onTaken,
 			...context
 		});
 		if (!sent) attached = context;
@@ -220,6 +224,7 @@
 
 	async function switchProvider(provider: ProviderName) {
 		settingsStore.setProvider(provider);
+		uiStore.setNotice(t.chat.nowAnswers(settingsStore.answering?.label ?? provider));
 		await chatStore.retryLastMessage();
 	}
 
@@ -296,12 +301,27 @@
 		/>
 
 		<!-- Chat Input Area -->
-		<div class="mt-2 pt-3 short:mt-0 short:max-h-[70dvh] short:overflow-y-auto short:p-[2px]">
+		<div
+			class="mt-2 max-h-[62dvh] shrink-0 overflow-y-auto pt-3 short:mt-0 short:max-h-[70dvh] short:p-[2px]"
+		>
+			<!-- Loaded when they are first wanted. -->
 			{#if multimodalOpen}
-				<MultimodalContextComposer onReady={attach} onClose={() => (multimodalOpen = false)} />
+				{#await import('$lib/components/MultimodalContextComposer.svelte') then { default: Composer }}
+					<Composer
+						bind:this={multimodal}
+						onReady={attach}
+						onClose={() => (multimodalOpen = false)}
+					/>
+				{/await}
 			{/if}
 			{#if coViewerOpen}
-				<CoViewerComposer onSubmit={handleCoViewerSubmit} onClose={() => (coViewerOpen = false)} />
+				{#await import('$lib/components/CoViewerComposer.svelte') then { default: Composer }}
+					<Composer
+						onSubmit={handleCoViewerSubmit}
+						onClose={() => (coViewerOpen = false)}
+						isWaiting={chatStore.isBusy}
+					/>
+				{/await}
 			{/if}
 			<PinnedSupport />
 			<ChatInput

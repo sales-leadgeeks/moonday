@@ -67,42 +67,27 @@ export async function nextWithCancellation<T, R>(
 	}
 }
 
-export interface RequestAbortScope {
+export interface AbortScope {
 	signal: AbortSignal;
 	cancel: () => void;
+	/** To be called when the work has ended, however it did. */
 	dispose: () => void;
 	isCancelled: () => boolean;
 }
 
-/**
- * Binds a request's transport signal before application preparation begins.
- * The scope is transport-neutral so the same lifecycle can be used by Web and
- * non-HTTP adapters.
- */
-export function createRequestAbortScope(parentSignal: AbortSignal): RequestAbortScope {
+/** One place to cancel a turn from, bound before its preparation begins. */
+export function createAbortScope(onDispose: () => void = () => {}): AbortScope {
 	const controller = new AbortController();
-	let cancelled = false;
 	let disposed = false;
-
-	const cancel = () => {
-		if (cancelled) return;
-		cancelled = true;
-		controller.abort();
-	};
-	const dispose = () => {
-		if (disposed) return;
-		disposed = true;
-		parentSignal.removeEventListener('abort', cancel);
-	};
-
-	if (parentSignal.aborted) cancel();
-	else parentSignal.addEventListener('abort', cancel, { once: true });
-
 	return {
 		signal: controller.signal,
-		cancel,
-		dispose,
-		isCancelled: () => cancelled
+		cancel: () => controller.abort(),
+		dispose: () => {
+			if (disposed) return;
+			disposed = true;
+			onDispose();
+		},
+		isCancelled: () => controller.signal.aborted
 	};
 }
 

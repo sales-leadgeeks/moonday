@@ -62,6 +62,8 @@ export interface SendMessageOptions {
 	images?: ImageAttachment[];
 	videos?: VideoAttachment[];
 	urlContext?: UrlContext;
+	/** Called once the message stands in its conversation and is kept there, whatever happens next. */
+	onTaken?: (conversationId: string) => void;
 	/** Called once the server accepts the request (2xx), before the reply streams. */
 	onAccepted?: () => void;
 }

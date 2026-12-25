@@ -268,6 +268,24 @@ test('MOONDAY reflects on a day only when asked, and says who reads it', async (
 	await expect(part.getByRole('article')).toContainText('A mixed day with a steady undertone.');
 });
 
+test('a date that is typed is the date that is stored', async ({ page }) => {
+	await page.goto('/journal/write');
+	await words(page).fill(`Typed on a keyboard ${Date.now()}`);
+	const day = page.getByLabel('Day', { exact: true });
+	await day.focus();
+	await page.keyboard.type('03052026');
+	await expect(day).toHaveValue('2026-03-05');
+	await words(page).focus();
+	await expect(day).toHaveValue('2026-03-05');
+	// Nonsense changes nothing.
+	await day.focus();
+	await page.keyboard.type('01020020');
+	await words(page).focus();
+	await expect(day).toHaveValue('2026-03-05');
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page).toHaveURL(/\/journal\/day\/2026-03-05$/);
+});
+
 test('the calendar leads to every day by keyboard, and not to the future', async ({ page }) => {
 	const day = anEarlierDay(45);
 	await page.request.post('/api/journal/entries', {

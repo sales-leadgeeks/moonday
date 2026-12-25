@@ -203,7 +203,8 @@ whether the server answers; `/offline.html` stands on its own and works without 
 Chat responses stream as SSE from `src/routes/api/chat/+server.ts`. `ChatStore` (`stores/chat.svelte.ts`)
 adds replies to `ConversationStore` (`chat/conversation-store.svelte.ts`). Send, edit and reroll share
 `reply()` and **one** private streaming path, `streamAssistantReply()`; reading the stream lives in
-`chat/reply-stream.ts`. After a failure the store asks the server whether the message was stored: a
+`chat/reply-stream.ts`. "Stop" tells the server by the reply's ID (`/api/chat/stop`, `server/chat/running.ts`); a lost
+connection stops nothing. After a failure the store asks the server whether the message was stored: a
 stored message is answered again, an unsent one is sent again, never both. Only the open conversation is loaded, and at
 most 200 of its messages are on screen (`hasOlderMessages`, `hasNewerMessages`); whoever sends goes back to the end
 first. Open tabs tell each other

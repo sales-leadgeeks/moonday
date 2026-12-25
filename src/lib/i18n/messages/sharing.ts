@@ -28,6 +28,12 @@ export const sharing = messages({
 	},
 	clearShared: { en: 'Clear shared context', id: 'Hapus konteks yang dibagikan' },
 	sending: { en: 'Sending…', id: 'Mengirim…' },
+	stillAnswering: { en: 'Still answering…', id: 'Masih menjawab…' },
+	tooManyImages: {
+		en: (count: number) => `Only ${count} pictures go with one message. The others were left out.`,
+		id: (count) =>
+			`Hanya ${count} gambar yang bisa ikut dalam satu pesan. Yang lain tidak disertakan.`
+	},
 	askMoonday: { en: 'Ask MOONDAY', id: 'Tanya MOONDAY' },
 	addVisual: { en: 'Add visual or link context', id: 'Tambahkan gambar atau tautan' },
 	addVisualNote: {

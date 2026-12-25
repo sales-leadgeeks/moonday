@@ -154,7 +154,13 @@ export class ConversationStore {
 		if (this.missedChanges.delete(id) && !(await this.refreshConversation(id))) this.noteMissed(id);
 	}
 
-	async reload() {
+	/** The list that is on its way, if one is. */
+	protected loading: Promise<void> = Promise.resolve();
+	reload(): Promise<void> {
+		return (this.loading = this.loadList());
+	}
+
+	private async loadList() {
 		this.isLoading = true;
 		this.loadFailed = false;
 		this.error = null;
@@ -178,12 +184,14 @@ export class ConversationStore {
 			this.conversations = data.conversations;
 			this.hasOlderMessages = data.hasOlderMessages || {};
 			this.hasNewerMessages = {};
-			this.messages = Object.fromEntries(
-				Object.entries(data.messages).map(([id, messages]) => [
-					id,
-					withUnsent(id, messages.map(toClientMessage))
-				])
-			);
+			// What is being answered right now is ahead of what was asked for before.
+			const running = Object.entries(this.messages).filter(([id]) => this.isReplying(id));
+			this.messages = Object.fromEntries([
+				...Object.entries(data.messages).map(
+					([id, messages]) => [id, withUnsent(id, messages.map(toClientMessage))] as const
+				),
+				...running
+			]);
 			// Keep the selected conversation when refreshing; otherwise open the most recent one.
 			if (!data.conversations.some(({ id }) => id === this.activeId)) {
 				this.activeId = data.conversations[0].id;

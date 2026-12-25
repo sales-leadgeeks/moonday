@@ -22,6 +22,14 @@ export const errors = messages({
 	notChanged: { en: 'Not changed.', id: 'Tidak berubah.' },
 	memoryNotDeleted: { en: 'Memory not deleted.', id: 'Ingatan tidak dihapus.' },
 	memoriesNotCleared: { en: 'Memories not cleared.', id: 'Ingatan tidak dihapus semua.' },
+	conversationsNotLoadedShort: {
+		en: 'Your conversations could not be loaded. They are not gone.',
+		id: 'Percakapanmu tidak bisa dimuat. Percakapannya tidak hilang.'
+	},
+	replyCutOff: {
+		en: 'The reply broke off. MOONDAY has your message and can answer it again.',
+		id: 'Jawabannya terputus. MOONDAY sudah menerima pesanmu dan bisa menjawabnya lagi.'
+	},
 	noServer: {
 		en: 'MOONDAY could not reach the server.',
 		id: 'MOONDAY tidak bisa menghubungi server.'

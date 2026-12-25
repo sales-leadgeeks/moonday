@@ -61,8 +61,11 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		}
 		const reader = new FileReader();
 		reader.onload = () => {
+			error = null;
 			if (image) {
 				videos = [];
+				if (images.length === MAX_CONTEXT_IMAGES)
+					error = t.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
 				images = [
 					...images,
 					{
@@ -83,7 +86,6 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 					}
 				];
 			}
-			error = null;
 		};
 		reader.readAsDataURL(file);
 	}

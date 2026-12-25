@@ -238,6 +238,21 @@
 		}
 	}
 
+	const EARLIEST = '1900-01-01';
+	/** While a date is typed, the field is empty or in the year 20 for a moment. That is no choice yet. */
+	let isTypingDay = false;
+	function takeDay(field: HTMLInputElement) {
+		isTypingDay = false;
+		const { value } = field;
+		if (value === fields.day) return;
+		if (!value || value < EARLIEST || value > today) {
+			field.value = fields.day;
+			return;
+		}
+		fields.day = value;
+		void moveToDay();
+	}
+
 	async function moveToDay() {
 		// A check-in belongs to its day.
 		fields.moodLogId = null;
@@ -388,12 +403,14 @@
 				<input
 					type="date"
 					required
+					min={EARLIEST}
 					max={today}
-					bind:value={fields.day}
-					onchange={() => {
-						if (!fields.day || fields.day > today) fields.day = today;
-						void moveToDay();
+					value={fields.day}
+					onkeydown={() => (isTypingDay = true)}
+					onchange={(event) => {
+						if (!isTypingDay) takeDay(event.currentTarget);
 					}}
+					onblur={(event) => takeDay(event.currentTarget)}
 					class="{fieldClass} mt-1 min-h-11 text-sm"
 				/>
 			</label>
@@ -467,11 +484,13 @@
 			{:else}
 				<!-- Not announced: it would interrupt somebody who listens while they write. -->
 				<p class="text-xs text-slate-gray">
-					{autosave.state === 'saved'
-						? isStored
-							? t.journal.savedByItself
-							: t.journal.savesByItself
-						: t.common.saving}
+					{other
+						? t.journal.notDecided
+						: autosave.state === 'saved'
+							? isStored
+								? t.journal.savedByItself
+								: t.journal.savesByItself
+							: t.common.saving}
 				</p>
 			{/if}
 		</div>

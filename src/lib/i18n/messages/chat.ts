@@ -73,6 +73,26 @@ export const chat = messages({
 		en: 'Retry this interrupted reply',
 		id: 'Coba lagi jawaban yang terputus ini'
 	},
+	nowAnswers: {
+		en: (service: string) => `${service} answers from now on. You can change that in Settings.`,
+		id: (service) => `Mulai sekarang ${service} yang menjawab. Kamu bisa mengubahnya di Pengaturan.`
+	},
+	conversationWasGone: {
+		en: 'That conversation was deleted somewhere else. Your message begins a new one.',
+		id: 'Percakapan itu sudah dihapus di tempat lain. Pesanmu memulai percakapan baru.'
+	},
+	waitingToSend: {
+		en: 'This is sent as soon as the conversation is here.',
+		id: 'Ini dikirim begitu percakapannya terbuka.'
+	},
+	hadArrived: {
+		en: 'It had arrived after all, so it is part of the conversation. You can still change it, or delete the conversation.',
+		id: 'Ternyata pesan itu sudah sampai, jadi sudah menjadi bagian percakapan. Kamu masih bisa mengubahnya, atau menghapus percakapannya.'
+	},
+	mayHaveArrived: {
+		en: 'Taken off here. If it had arrived, it will be back once MOONDAY can be reached.',
+		id: 'Sudah dihapus di sini. Kalau ternyata sudah sampai, pesannya akan muncul lagi begitu MOONDAY bisa dihubungi.'
+	},
 	notSent: { en: 'Not sent', id: 'Tidak terkirim' },
 	sendThisAgain: { en: 'Send this message again', id: 'Kirim lagi pesan ini' },
 	sendAgain: { en: 'Send again', id: 'Kirim lagi' },

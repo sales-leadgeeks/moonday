@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { ChatStore, type ChatMessage } from '$lib/stores/chat.svelte';
 import { uiStore } from '$lib/stores/ui.svelte';
@@ -124,13 +125,13 @@ const FLOWS: Flow[] = [
 		name: 'editMessage',
 		messages: () => turn('u1', 'earlier', 'a1', 'earlier reply'),
 		run: (store) => store.editMessage('u1', 'edited'),
-		fallback: 'Streaming interrupted.'
+		fallback: t.errors.replyCutOff
 	},
 	{
 		name: 'rerollLastMessage',
 		messages: () => turn('u1', 'earlier', 'a1', 'earlier reply'),
 		run: (store) => store.rerollLastMessage(),
-		fallback: 'Streaming interrupted.'
+		fallback: t.errors.replyCutOff
 	}
 ];
 

@@ -152,9 +152,104 @@ describe('chat recovery', () => {
 		vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
 		const store = newStore([saved('a0', 'assistant', 'Hello!')]);
 		await store.sendMessage('never mind');
-		store.discardUnsent(store.messages['conv-1'][1].id);
+		// The server is asked first whether it had arrived.
+		vi.mocked(globalThis.fetch).mockResolvedValueOnce(page([saved('a0', 'assistant', 'Hello!')]));
+		await store.discardUnsent(store.messages['conv-1'][1].id);
 		expect(thread(store)).toEqual(['assistant: Hello!']);
 		expect(store.error).toBeNull();
+	});
+
+	it('does not pretend to discard a message that had arrived after all', async () => {
+		const hello = saved('a0', 'assistant', 'Hello!');
+		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
+		const store = newStore([hello]);
+		await store.sendMessage('a secret');
+		const { id } = store.messages['conv-1'][1];
+		fetchSpy.mockResolvedValueOnce(page([hello, saved('u1', 'user', 'a secret')]));
+		await store.discardUnsent(id);
+		expect(store.messages['conv-1'][1]).toMatchObject({ id: 'u1', persisted: true });
+		expect(uiStore.notice?.message).toContain('It had arrived after all');
+	});
+
+	it('takes one off the screen while nobody can say, and says that it may come back', async () => {
+		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+		const store = newStore([saved('a0', 'assistant', 'Hello!')]);
+		await store.sendMessage('a secret');
+		await store.discardUnsent(store.messages['conv-1'][1].id);
+		expect(thread(store)).toEqual(['assistant: Hello!']);
+		expect(uiStore.notice?.message).toContain('If it had arrived');
+	});
+
+	it('asks the server what became of a message that was stopped before a word came back', async () => {
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+			if (String(url).endsWith('/stop')) return new Response(null, { status: 204 });
+			if (init?.method !== 'POST') return page([saved('u1', 'user', 'too soon')]);
+			return new Promise((_, reject) =>
+				init.signal?.addEventListener('abort', () =>
+					reject(new DOMException('Aborted', 'AbortError'))
+				)
+			);
+		});
+		const store = newStore();
+		const sending = store.sendMessage('too soon');
+		await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+		store.stopReply();
+		await sending;
+		expect(store.messages['conv-1']).toMatchObject([{ id: 'u1', persisted: true }]);
+		expect(store.messages['conv-1'][0].unsent).toBeUndefined();
+		const [asked, stopped] = requests();
+		expect(stopped).toMatchObject({
+			url: '/api/chat/stop',
+			body: { replyId: asked.body?.replyId }
+		});
+	});
+
+	it('sends the picture again when the reply to it is asked for again', async () => {
+		const images = [
+			{
+				id: 'i',
+				name: 'beach.png',
+				mediaType: 'image/png' as const,
+				dataUrl: 'data:image/png;base64,AA'
+			}
+		];
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(sse({ tokens: [], end: 'error' }));
+		const store = newStore();
+		await store.sendMessage('What is this?', { images });
+		fetchSpy.mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		await store.retryLastMessage();
+		expect(requests().at(-1)?.body).toMatchObject({ rerollId: expect.any(String), images });
+	});
+
+	it('waits for the list, and keeps the words with whoever wrote them until then', async () => {
+		let arrive: (response: Response) => void = () => {};
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) =>
+			init?.method === 'POST'
+				? sse({ tokens: TOKENS })
+				: String(url).startsWith('/api/conversations?')
+					? page([])
+					: new Promise<Response>((resolve) => (arrive = resolve))
+		);
+		const store = new ChatStore();
+		const loading = store.reload();
+		const onTaken = vi.fn();
+		const sending = store.sendMessage('Before the list', { onTaken });
+		await Promise.resolve();
+		expect(onTaken).not.toHaveBeenCalled();
+		const conversation = {
+			id: 'conv-1',
+			title: 'Yesterday',
+			activeCharacterId: 'friendly',
+			createdAt: AT,
+			updatedAt: AT
+		};
+		arrive(Response.json({ conversations: [conversation], messages: { 'conv-1': [] } }));
+		await loading;
+		await sending;
+		expect(onTaken).toHaveBeenCalledWith('conv-1');
+		expect(thread(store)).toEqual(['user: Before the list', 'assistant: I hear you.']);
 	});
 
 	it('answers a stored message on retry instead of storing it again', async () => {

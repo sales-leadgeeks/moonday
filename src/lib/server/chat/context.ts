@@ -118,6 +118,11 @@ export async function storeUserMessage(conversationId: string, content: string):
 		.insert(messages)
 		.values({ conversationId, role: 'user', content })
 		.returning();
+	// It belongs at the top of the list, also when no reply follows.
+	await db
+		.update(conversations)
+		.set({ updatedAt: new Date() })
+		.where(eq(conversations.id, conversationId));
 	return message;
 }
 

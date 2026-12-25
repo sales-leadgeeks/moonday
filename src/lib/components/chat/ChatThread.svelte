@@ -130,9 +130,6 @@
 				</button>
 			</div>
 		{/if}
-		{#if continuity}
-			<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
-		{/if}
 		{#if chatStore.isOpening && messages.length === 0}
 			<Waiting text={t.chat.lookingForLast} class="justify-center py-10" />
 		{:else if !hasConversationMessages && !awaitingFirstToken && !chatStore.loadFailed}
@@ -160,6 +157,12 @@
 			{/if}
 		{/each}
 
+		<!-- The conversation opens at its end, so that is where a new day begins. -->
+		{#if continuity && !(activeConv && chatStore.hasNewerMessages[activeConv.id])}
+			<div class="mt-6">
+				<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
+			</div>
+		{/if}
 		{#if activeConv && chatStore.hasNewerMessages[activeConv.id]}
 			<div class="flex justify-center gap-2 py-3">
 				<button

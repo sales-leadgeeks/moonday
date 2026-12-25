@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import { errorResponse } from '../http/errors';
 import { classifyChatTurnError, httpStatusForChatTurnError } from './errors';
 import type { ChatTurnEvent } from './events';
-import { closeAsyncIterator, type RequestAbortScope } from './lifecycle';
+import type { AbortScope } from './lifecycle';
 
 /** Turns the events of a chat turn into an HTTP response: a server-sent stream or one JSON body. */
 
@@ -25,21 +25,24 @@ function toWebEvent(event: ChatTurnEvent) {
 
 export function streamResponse(
 	turn: AsyncGenerator<ChatTurnEvent, void, unknown>,
-	scope: RequestAbortScope
+	scope: AbortScope
 ): Response {
 	const encoder = new TextEncoder();
 	const encode = (event: ChatTurnEvent) =>
 		encoder.encode(`data: ${JSON.stringify(toWebEvent(event))}\n\n`);
+
+	/** Whether somebody still listens. If not, the reply is written to its end and stored all the same. */
+	let isRead = true;
 
 	const stream = new ReadableStream<Uint8Array>({
 		async start(controller) {
 			try {
 				for await (const event of turn) {
 					if (scope.isCancelled()) break;
-					controller.enqueue(encode(event));
+					if (isRead) controller.enqueue(encode(event));
 				}
 			} catch (error) {
-				if (!scope.isCancelled()) {
+				if (isRead && !scope.isCancelled()) {
 					controller.enqueue(encode({ type: 'error', error: classifyChatTurnError(error) }));
 				}
 			} finally {
@@ -52,9 +55,7 @@ export function streamResponse(
 			}
 		},
 		cancel() {
-			scope.cancel();
-			closeAsyncIterator(turn);
-			scope.dispose();
+			isRead = false;
 		}
 	});
 
@@ -69,7 +70,7 @@ export function streamResponse(
 
 export async function jsonResponse(
 	turn: AsyncGenerator<ChatTurnEvent, void, unknown>,
-	scope: RequestAbortScope
+	scope: AbortScope
 ): Promise<Response> {
 	let start: Extract<ChatTurnEvent, { type: 'start' }> | undefined;
 	let content = '';

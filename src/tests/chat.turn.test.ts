@@ -121,6 +121,7 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 
 import { toHistoryRecord } from '../lib/server/chat/context';
 import { classifyChatTurnError } from '../lib/server/chat/errors';
+import { extractActionItems } from '$lib/server/conversations/action-items';
 import { runChatTurn, type ChatTurnEvent } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations, messages, memories } from '../lib/server/db/schema';
@@ -388,6 +389,26 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 
 	describe('crisis safety flag', () => {
 		const GUIDANCE_MARKER = '[Safety Reply Guidance]';
+
+		it('names no conversation after what follows danger, and suggests no memory from it', async () => {
+			const calm = { ...routerState.emotion, shouldStoreMemory: true };
+			routerState.emotion = { ...calm, danger: 'self' };
+			const first = 'I have made up my mind.';
+			const [start] = await collectEvents(runChatTurn({ message: first }));
+			if (start?.type !== 'start') throw new Error('expected start event');
+			const { conversationId } = start;
+			routerState.emotion = calm;
+			await collectEvents(runChatTurn({ conversationId, message: 'I will do it on Friday.' }));
+
+			expect(memoryState.extractCalls).toBe(0);
+			expect(routerState.calls.map(({ taskType }) => taskType)).not.toContain('conversation_title');
+			const said = await db
+				.select()
+				.from(messages)
+				.where(eq(messages.conversationId, conversationId));
+			expect(extractActionItems(said)).toEqual([]);
+			expect(extractActionItems(said.filter(({ content }) => content !== first))).toHaveLength(1);
+		});
 
 		function systemPromptOfChatCall(): string {
 			const chatCall = routerState.calls.find((call) => call.taskType === 'daily_chat');

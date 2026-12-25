@@ -1,6 +1,6 @@
 import { databaseNameFromUrl } from '../../src/lib/server/db/db-guard';
 
-const OWN = 'pglite:./.pglite/e2e';
+export const OWN_DATABASE_URL = 'pglite:./.pglite/e2e';
 
 /**
  * The database the browser tests write to and empty at the end. Never the one somebody uses: without Node, Bun runs
@@ -9,7 +9,9 @@ const OWN = 'pglite:./.pglite/e2e';
  */
 export function e2eDatabaseUrl(environment: NodeJS.ProcessEnv = process.env): string {
 	const wanted = environment.DATABASE_URL;
-	if (!wanted) return OWN;
+	if (!wanted) return OWN_DATABASE_URL;
 	const isForTests = /(^|[_-])(test|e2e)([_-]|$)/.test(databaseNameFromUrl(wanted) ?? '');
-	return isForTests || environment.CI === 'true' || environment.CI === '1' ? wanted : OWN;
+	return isForTests || environment.CI === 'true' || environment.CI === '1'
+		? wanted
+		: OWN_DATABASE_URL;
 }

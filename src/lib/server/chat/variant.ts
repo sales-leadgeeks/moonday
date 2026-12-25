@@ -252,7 +252,8 @@ export async function prepareVariantTurn(
 	};
 	const historyRecords = history.map(toHistoryRecord);
 	// Somebody in danger needs a person, not search results about it. Also not a moment later.
-	const mayResearch = request.enableWebSearch && !turnSafety && !wasInDanger(history);
+	const inDanger = Boolean(turnSafety) || wasInDanger(history);
+	const mayResearch = request.enableWebSearch && !inDanger;
 
 	return {
 		userId,
@@ -286,12 +287,13 @@ export async function prepareVariantTurn(
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: Boolean(rerollId),
 		shouldGenerateConversationTitle:
-			!editId && !rerollId && !turnSafety && isAutomaticConversationTitle(conversation.title),
+			!editId && !rerollId && !inDanger && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			request.enableMemoryExtraction !== false &&
 			conversation.memoryExtractionEnabled &&
-			request.doNotRemember !== true,
+			request.doNotRemember !== true &&
+			!inDanger,
 		transientContext,
 		signal
 	};

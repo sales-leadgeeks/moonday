@@ -13,8 +13,11 @@
 
 	let {
 		onSubmit,
-		onClose
+		onClose,
+		isWaiting = false
 	}: {
+		/** A reply is being written, and only one is at a time. */
+		isWaiting?: boolean;
 		/**
 		 * Send the submission. The composer stays mounted (attachments intact) until
 		 * the parent closes it, so a rejected send can be fixed and resent.
@@ -32,7 +35,10 @@
 	let fileInput = $state<HTMLInputElement | null>(null);
 
 	const canSubmit = $derived(
-		!submitting && !attachments.isPreviewing && (Boolean(content.trim()) || attachments.hasAny)
+		!submitting &&
+			!isWaiting &&
+			!attachments.isPreviewing &&
+			(Boolean(content.trim()) || attachments.hasAny)
 	);
 	const imagesFull = $derived(attachments.images.length >= MAX_CONTEXT_IMAGES);
 
@@ -241,7 +247,7 @@
 			disabled={!canSubmit}
 			class="rounded-lg bg-violet-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
 		>
-			{submitting ? t.sharing.sending : t.sharing.askMoonday}
+			{submitting ? t.sharing.sending : isWaiting ? t.sharing.stillAnswering : t.sharing.askMoonday}
 		</button>
 	</div>
 </div>

@@ -137,7 +137,7 @@ test('changing an old message leaves what came after it alone, unless told other
 	await words.fill('Only this.');
 	await page.getByRole('button', { name: 'Replace what follows' }).click();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-	expect(await roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
+	await expect.poll(() => roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
 	await expect(bubble(page, 'The second thing.')).toHaveCount(0);
 });
 
@@ -265,4 +265,37 @@ test('deleting a conversation leaves the keyboard on the page', async ({ page })
 	await expect
 		.poll(() => page.evaluate(() => document.activeElement?.tagName ?? 'BODY'))
 		.not.toBe('BODY');
+});
+
+test('words sent before the conversation is there stay in the field until it is', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	let isHere = false;
+	await page.route('**/api/conversations*', async (route) => {
+		while (!isHere) await new Promise((resolve) => setTimeout(resolve, 50));
+		await route.continue();
+	});
+	await page.goto('/');
+	await page.goto('/chat');
+	await composer(page).fill('Written in a tunnel.');
+	await page.getByRole('button', { name: 'Send message' }).click();
+	await expect(page.getByText('sent as soon as the conversation is here')).toBeVisible();
+	await expect(composer(page)).toHaveValue('Written in a tunnel.');
+	// The page is put away, and nothing is lost.
+	await page.goto('about:blank');
+	await page.goto('/chat');
+	await expect(composer(page)).toHaveValue('Written in a tunnel.');
+	await page.getByRole('button', { name: 'Send message' }).click();
+	isHere = true;
+	await expect(composer(page)).toHaveValue('');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+});
+
+test('a double click sends, and does not stop', async ({ page }) => {
+	const id = await openNewConversation(page);
+	await composer(page).fill('[[fake:slow=40]] Clicked twice.');
+	await page.getByRole('button', { name: 'Send message' }).dblclick();
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect.poll(() => roles(page, id)).toEqual(['assistant', 'user', 'assistant']);
 });

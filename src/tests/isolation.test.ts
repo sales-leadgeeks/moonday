@@ -89,6 +89,8 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		},
 		{ body: { message: 'What do you know about tomatoes and rain?', stream: false }, status: 200 }
 	],
+	// Tells nothing about whose reply that is, or whether there is one; see `chat.stop.test.ts`.
+	'POST /api/chat/stop': (theirs) => [{ body: { replyId: theirs.reply }, status: 204 }],
 	'GET /api/conversations': (theirs, mine) => [
 		{ status: 200 },
 		{ query: `?conversationId=${theirs.conversation}`, status: 404 },

@@ -36,7 +36,6 @@ export type {
 	SendMessageOptions
 } from '$lib/chat/types';
 
-const STREAM_FAILED = 'Streaming interrupted.';
 /** No reply takes longer than that, and how often this page looks whether one has come. */
 const STILL_WRITING_MS = 120_000;
 const LOOKS = 8;
@@ -70,6 +69,11 @@ export class ChatStore extends ConversationStore {
 	private lastSent: { userMessageId: string; options: SendMessageOptions } | null = null;
 	private replyConversationId = $state<string | null>(null);
 	private replyController: AbortController | null = null;
+	/** What the server calls the reply in progress, and its answer to "Stop". */
+	private replyId: string | null = null;
+	private stopped: Promise<unknown> | null = null;
+	/** A message is on its way to its conversation, which may still be loading. */
+	private isPreparing = false;
 	/** Counts replies. Suggestions may arrive while the next one is being written, and stay until that one has its own. */
 	private turn = 0;
 	private replyEnded: Promise<unknown> = Promise.resolve();
@@ -190,29 +194,56 @@ export class ChatStore extends ConversationStore {
 		if (localConversationId !== conversationId) {
 			const conversation = this.conversations.find((item) => item.id === localConversationId);
 			if (conversation) conversation.id = conversationId;
-			this.messages[conversationId] = this.messages[localConversationId] || [];
+			// The one it was written in is gone, deleted somewhere else, and so is what was said there.
+			this.messages[conversationId] = (this.messages[localConversationId] || []).filter(
+				({ id }) => id === localUserMessageId
+			);
+			uiStore.setNotice(t.chat.conversationWasGone);
 			delete this.messages[localConversationId];
 			if (this.activeId === localConversationId) this.activeId = conversationId;
 			this.replyConversationId = conversationId;
 		}
 		this.sentHere.add(userMessageId);
+		this.renameLastSent(localUserMessageId, userMessageId);
 		this.updateUserMessageIn(conversationId, localUserMessageId, {
 			id: userMessageId,
 			persisted: true
 		});
 	}
 
+	/** The conversation a message goes to, whichever is opened in the meantime, with its end on screen. */
+	private async whereToSend(): Promise<string | null> {
+		// A list that is still on its way would take the place of what is said meanwhile.
+		await this.loading;
+		if (!this.activeId) await this.createNewConversation();
+		const id = this.activeId;
+		return id && (this.openAtItsEnd() || (await this.loadNewest(id))) ? id : null;
+	}
+	private openAtItsEnd(): string | null {
+		const id = this.activeId;
+		return id && this.messages[id] && !this.hasNewerMessages[id] ? id : null;
+	}
+
+	/** What was shared with the last message goes with it when it is answered again. */
+	private renameLastSent(localId: string, id: string) {
+		if (this.lastSent?.userMessageId === localId) {
+			this.lastSent = { ...this.lastSent, userMessageId: id };
+		}
+	}
+	private sharedWith(messageId: string) {
+		if (this.lastSent?.userMessageId !== messageId) return {};
+		const { coViewerMode, images, videos, urlContext } = this.lastSent.options;
+		return { coViewerMode, images, videos, urlContext };
+	}
+
 	/** Sends a message and streams the reply. Resolves `false` when nothing could be sent at all. */
 	async sendMessage(content: string, options: SendMessageOptions = {}): Promise<boolean> {
-		if (!content.trim() || this.isBusy) return false;
-		if (!this.activeId) await this.createNewConversation();
-		// From here on it belongs to this conversation, whichever is opened in the meantime.
-		const conversationId = this.activeId;
-		if (!conversationId) return false;
-		// What is written now goes to its end, so that has to be on screen.
-		const isAtEnd = this.messages[conversationId] && !this.hasNewerMessages[conversationId];
-		if (!isAtEnd && !(await this.loadNewest(conversationId))) return false;
-		if (this.isBusy) return false;
+		if (!content.trim() || this.isBusy || this.isPreparing) return false;
+		this.isPreparing = true;
+		const here = this.isLoading ? null : this.openAtItsEnd();
+		const conversationId = here ?? (await this.whereToSend());
+		this.isPreparing = false;
+		if (!conversationId || this.isBusy) return false;
 
 		const sharedContext = sharedContextFor(options);
 		const userMsg: ChatMessage = {
@@ -231,6 +262,7 @@ export class ChatStore extends ConversationStore {
 			{ ...userMsg, mayHaveArrived: true },
 			this.messages[conversationId].findLast(({ persisted }) => persisted)?.id ?? null
 		);
+		options.onTaken?.(conversationId);
 		let startedUserMessageId: string | undefined;
 		/** The one this message begins. */
 		const turn = this.turn + 1;
@@ -354,13 +386,14 @@ export class ChatStore extends ConversationStore {
 				message: newContent,
 				editId: messageId,
 				replaces,
+				...this.sharedWith(messageId),
 				doNotRemember: before[index].doNotRemember
 			},
 			assistantMessageId: crypto.randomUUID(),
 			mode: 'append',
 			resolveUserMessageId: () => messageId,
 			onAccepted: () => (isAccepted = true),
-			failure: STREAM_FAILED
+			failure: t.errors.replyCutOff
 		});
 		if (isAccepted || !this.messages[conversationId]) return;
 		// The server changed nothing, or nobody knows. The screen shows what it has, and the new words are not lost.
@@ -393,6 +426,7 @@ export class ChatStore extends ConversationStore {
 				body: {
 					message: userMsg.content,
 					rerollId: userMsg.id,
+					...this.sharedWith(userMsg.id),
 					doNotRemember: userMsg.doNotRemember
 				},
 				sameWords: true,
@@ -403,7 +437,7 @@ export class ChatStore extends ConversationStore {
 					this.messages[conversationId] = messages;
 					hasMovedOn = error.code === MOVED_ON;
 				},
-				failure: STREAM_FAILED
+				failure: t.errors.replyCutOff
 			});
 			if (hasMovedOn) await this.refreshConversation(conversationId);
 		} finally {
@@ -413,7 +447,14 @@ export class ChatStore extends ConversationStore {
 
 	/** Stops the reply in progress. What has arrived stays on screen; nothing of it is stored. */
 	stopReply() {
-		this.replyController?.abort();
+		if (!this.replyController || !this.replyId) return;
+		// The connection ends as well, but servers do not always hear of that. If this does not get through either, the
+		// reply is written to its end, and shown once the conversation is looked at again.
+		this.stopped = apiSend('/api/chat/stop', {
+			method: 'POST',
+			body: { replyId: this.replyId }
+		}).catch(() => {});
+		this.replyController.abort();
 	}
 
 	/**
@@ -462,22 +503,14 @@ export class ChatStore extends ConversationStore {
 	private async sendAgain(message: ChatMessage) {
 		const conversationId = this.activeId;
 		if (!conversationId || this.isCheckingArrival) return;
-		const before = this.activeMessages.slice(0, this.activeMessages.indexOf(message));
-		if (message.mayHaveArrived) {
-			this.isCheckingArrival = true;
-			const isUpToDate = await this.refreshConversation(conversationId);
-			this.isCheckingArrival = false;
-			if (!isUpToDate) return this.fail('connection', t.errors.messageKept, conversationId);
-			const last = before.findLast(({ persisted }) => persisted)?.id ?? null;
-			const saved = this.activeMessages.filter(({ persisted }) => persisted);
-			if (arrived(saved, message.content, last)) {
-				// Only its answer got lost.
-				this.messages[conversationId] = this.activeMessages.filter(({ id }) => id !== message.id);
-				forgetUnsent(conversationId, message.id);
-				this.error = null;
-				if (saved.at(-1)?.role === 'user') await this.rerollLastMessage();
-				return;
-			}
+		const saved = await this.findArrived(conversationId, message);
+		if (saved === undefined) return this.fail('connection', t.errors.messageKept, conversationId);
+		if (saved) {
+			// Only its answer got lost.
+			this.error = null;
+			const last = this.activeMessages.findLast(({ persisted }) => persisted);
+			if (last?.id === saved.id) await this.rerollLastMessage();
+			return;
 		}
 		forgetUnsent(conversationId, message.id);
 		// It goes, and with it the beginning of an answer it may have had, but not what was said since.
@@ -491,27 +524,67 @@ export class ChatStore extends ConversationStore {
 		const options: SendMessageOptions =
 			this.lastSent?.userMessageId === message.id
 				? // The composer that sent it has closed; don't re-run its callback.
-					{ ...this.lastSent.options, onAccepted: undefined }
+					{ ...this.lastSent.options, onAccepted: undefined, onTaken: undefined }
 				: { doNotRemember: message.doNotRemember || undefined };
 		await this.sendMessage(message.content, options);
 	}
 
-	/** Puts an unsent message back where it can be changed. */
-	takeBackUnsent(messageId: string) {
-		const message = this.activeMessages.find(({ id, unsent }) => id === messageId && unsent);
-		if (!message || this.isBusy) return;
-		this.discardUnsent(messageId);
-		this.composerDraft = message.content;
+	/**
+	 * Asks the server for a message of which nobody knows whether it arrived, and then shows it as what it is. `null` if
+	 * it did not arrive, `undefined` if the server cannot be asked.
+	 */
+	private async findArrived(
+		conversationId: string,
+		message: ChatMessage
+	): Promise<ChatMessage | null | undefined> {
+		if (!message.mayHaveArrived) return null;
+		const before = this.activeMessages.slice(0, this.activeMessages.indexOf(message));
+		const after = before.findLast(({ persisted }) => persisted)?.id ?? null;
+		this.isCheckingArrival = true;
+		const isUpToDate = await this.refreshConversation(conversationId);
+		this.isCheckingArrival = false;
+		if (!isUpToDate) return undefined;
+		const all = this.messages[conversationId] ?? [];
+		const saved = arrived(
+			all.filter(({ persisted }) => persisted),
+			message.content,
+			after
+		);
+		if (!saved) return null;
+		this.messages[conversationId] = all.filter(({ id }) => id !== message.id);
+		forgetUnsent(conversationId, message.id);
+		this.renameLastSent(message.id, saved.id);
+		return saved;
 	}
 
-	/** Takes an unsent message off the screen. */
-	discardUnsent(messageId: string) {
-		if (!this.activeId || this.isBusy) return;
-		forgetUnsent(this.activeId, messageId);
-		this.messages[this.activeId] = this.activeMessages.filter(
-			(message) => message.id !== messageId || !message.unsent
-		);
+	/** Puts an unsent message back where it can be changed. */
+	async takeBackUnsent(messageId: string) {
+		const message = await this.removeUnsent(messageId);
+		if (message?.unsent) this.composerDraft = message.content;
+		// It had arrived, so it is changed where it stands.
+		else if (message) this.startEdit(message);
+	}
+
+	/** Takes an unsent message off the screen, and says so if it is not gone with that. */
+	async discardUnsent(messageId: string) {
+		const message = await this.removeUnsent(messageId);
+		if (message && !message.unsent) uiStore.setNotice(t.chat.hadArrived);
+	}
+
+	/** The message that was removed, or the one the server has after all. */
+	private async removeUnsent(messageId: string): Promise<ChatMessage | undefined> {
+		const conversationId = this.activeId;
+		const message = this.activeMessages.find(({ id, unsent }) => id === messageId && unsent);
+		if (!conversationId || !message || this.isBusy || this.isCheckingArrival) return;
+		const saved = await this.findArrived(conversationId, message);
 		this.error = null;
+		if (saved) return saved;
+		if (saved === undefined) uiStore.setNotice(t.chat.mayHaveArrived);
+		forgetUnsent(conversationId, messageId);
+		this.messages[conversationId] = (this.messages[conversationId] ?? []).filter(
+			({ id, unsent }) => id !== messageId || !unsent
+		);
+		return message;
 	}
 
 	/** Request body shared by every `/api/chat` call; `body` adds the flow-specific fields. */
@@ -540,6 +613,8 @@ export class ChatStore extends ConversationStore {
 		const { conversationId } = flow;
 		const controller = new AbortController();
 		this.replyController = controller;
+		this.replyId = crypto.randomUUID();
+		this.stopped = null;
 		this.turn += 1;
 		this.replyConversationId = conversationId;
 		this.isThinking = true;
@@ -555,7 +630,7 @@ export class ChatStore extends ConversationStore {
 		try {
 			const response = await apiRequest('/api/chat', {
 				method: 'POST',
-				body: this.chatRequestBody(conversationId, flow.body),
+				body: this.chatRequestBody(conversationId, { replyId: this.replyId, ...flow.body }),
 				signal: controller.signal
 			});
 			accepted = true;
@@ -587,10 +662,17 @@ export class ChatStore extends ConversationStore {
 			this.replyController = null;
 			const settledId = this.replyConversationId ?? conversationId;
 			this.replyConversationId = null;
+			const { stopped } = this;
+			// Until the server has answered, it could still be stored.
+			if (stopped) await Promise.race([stopped, waitFor(STOP_PATIENCE_MS)]);
 			if (ending !== 'done') {
 				// The server may have finished all the same, unless it said that it could not.
-				if (accepted && ending === 'cut') this.noteMissed(settledId);
-				await this.settleUnfinished(settledId, flow.resolveUserMessageId, { accepted, refused });
+				if ((accepted || stopped) && ending === 'cut') this.noteMissed(settledId);
+				await this.settleUnfinished(settledId, flow.resolveUserMessageId, {
+					accepted,
+					refused,
+					wasStopped: stopped !== null
+				});
 			}
 			await this.catchUp(settledId);
 			this.sync?.announceChange(settledId);
@@ -605,14 +687,14 @@ export class ChatStore extends ConversationStore {
 	private async settleUnfinished(
 		conversationId: string,
 		resolveUserMessageId: () => string | undefined,
-		{ accepted, refused }: { accepted: boolean; refused: boolean }
+		{ accepted, refused, wasStopped }: { accepted: boolean; refused: boolean; wasStopped: boolean }
 	) {
 		const find = () =>
 			(this.messages[conversationId] ?? []).find(({ id }) => id === resolveUserMessageId());
 		const message = find();
 		if (!message || message.persisted) return;
 
-		if (accepted) {
+		if (accepted || wasStopped) {
 			// The stream ended before it could say; the server knows.
 			const text = message.content;
 			await this.refreshConversation(conversationId);
@@ -620,6 +702,7 @@ export class ChatStore extends ConversationStore {
 			if (saved?.persisted && saved.role === 'user' && saved.content === text) {
 				forgetUnsent(conversationId, message.id);
 				this.sentHere.add(saved.id);
+				this.renameLastSent(message.id, saved.id);
 				this.updateUserMessageIn(conversationId, saved.id, pickSessionFields(message));
 				return;
 			}
@@ -775,6 +858,10 @@ export class ChatStore extends ConversationStore {
 		return completed ? 'done' : hasFailed ? 'failed' : 'cut';
 	}
 }
+
+/** For the server to say that a stopped reply has ended. */
+const STOP_PATIENCE_MS = 3_000;
+const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** How the stream of a reply ended: complete, with an error from the server, or in the middle of something. */
 type Ending = 'done' | 'failed' | 'cut';

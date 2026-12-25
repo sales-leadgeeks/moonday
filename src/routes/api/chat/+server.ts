@@ -1,5 +1,5 @@
 import { getConfig } from '$lib/server/config';
-import { createRequestAbortScope, isChatTurnCancelled } from '$lib/server/chat/lifecycle';
+import { isChatTurnCancelled } from '$lib/server/chat/lifecycle';
 import { runPreparedTurn } from '$lib/server/chat/reply';
 import {
 	assertMediaSupported,
@@ -7,6 +7,7 @@ import {
 	isOrdinaryTurn,
 	MAX_CHAT_BODY_BYTES
 } from '$lib/server/chat/request';
+import { startReply } from '$lib/server/chat/running';
 import { clientClosedResponse, jsonResponse, streamResponse } from '$lib/server/chat/transport';
 import { runChatTurn } from '$lib/server/chat/turn';
 import { prepareVariantTurn } from '$lib/server/chat/variant';
@@ -19,11 +20,11 @@ export const POST = userRoute(
 		body: chatRequestSchema,
 		maxBodyBytes: MAX_CHAT_BODY_BYTES
 	},
-	async ({ event, user, body }) => {
+	async ({ user, body }) => {
 		assertMediaSupported(body, getConfig());
 		const respond = body.stream ? streamResponse : jsonResponse;
-		// Bound before any work starts, so a disconnect also stops the preparation.
-		const scope = createRequestAbortScope(event.request.signal);
+		// Before any work starts, so that "Stop" also stops the preparation.
+		const scope = startReply(user.id, body.replyId);
 
 		if (isOrdinaryTurn(body)) {
 			return respond(runChatTurn({ ...body, userId: user.id, signal: scope.signal }), scope);

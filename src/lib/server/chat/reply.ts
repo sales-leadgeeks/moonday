@@ -141,8 +141,6 @@ const KNOWN_MEMORIES = 8;
 async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> {
 	const { userId, userMessage, historyRecords, emotion } = turn;
 	if (!turn.suggestMemories || turn.transientContext) return [];
-	// Not the moment, and nothing that should come up again on its own.
-	if (turn.safety) return [];
 	if (!emotion.shouldStoreMemory && !asksToRemember(userMessage)) return [];
 	if (!mayHoldMemory(userMessage)) return [];
 	try {

@@ -61,6 +61,27 @@ describe('private staging deployment artifacts', () => {
 		expect(workflow).toContain('\'"status":"ok"\'');
 	});
 
+	it('installs, migrates, hands over and switches in that order, and keeps the cache usable', () => {
+		const deploy = repositoryFile('deploy/moonday-staging-deploy');
+		const steps = [
+			'validate_archive_members "$archive_real_path"',
+			'install --frozen-lockfile --production --ignore-scripts',
+			'run config:validate:staging',
+			'run db:migrate:runtime',
+			'mv -- "$temporary_root" "$release_root"',
+			'chown -R root:moonday "$release_root"',
+			'chmod -R u=rwX,g=rX,o= "$release_root"',
+			'systemctl restart'
+		];
+		const places = steps.map((step) => deploy.lastIndexOf(step));
+		expect(places.every((place) => place > 0)).toBe(true);
+		expect(places).toEqual([...places].sort((a, b) => a - b));
+		// With hard links the `chown` above would take the cache away from whoever installs the next one.
+		expect(deploy).toMatch(
+			/bun\S*" install [^\n]*--backend=copyfile|"\$BUN" install [^\n]*--backend=copyfile/
+		);
+	});
+
 	it('compares the schema with the release that is running, not with the commit before', () => {
 		const deploy = repositoryFile('deploy/moonday-staging-deploy');
 		const [compare] = /^migrations_differ\(\) \{[\s\S]*?^\}/m.exec(deploy)!;

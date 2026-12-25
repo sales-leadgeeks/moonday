@@ -19,7 +19,7 @@ test('a goal is written down, picked up on the home page and marked as done', as
 	await form.getByRole('button', { name: 'Remember this' }).click();
 	await expect(form.getByRole('alert')).toContainText('cannot be empty');
 	await form.getByLabel('Title').fill(title);
-	await form.getByLabel('Content').fill('Bake a sourdough bread without looking anything up.');
+	await form.getByLabel('Content').fill(`${title}, without looking anything up.`);
 	await expect(form.getByLabel('Category')).toHaveValue('personal_goal');
 	await form.getByLabel(/^Importance/).fill('10');
 	await form.getByRole('button', { name: 'Remember this' }).click();

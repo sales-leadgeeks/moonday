@@ -26,6 +26,9 @@
 	$effect(() => {
 		if (open && !memoryStore.loaded) void memoryStore.loadMemories();
 	});
+
+	/** The newest; all of them are on their own page, one link away. */
+	const SHOWN = 30;
 </script>
 
 <Drawer
@@ -64,13 +67,20 @@
 					</a>
 				</div>
 
-				<div class="max-h-[220px] space-y-2 overflow-y-auto">
+				<!-- It scrolls, so a keyboard has to reach it. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="max-h-[220px] space-y-2 overflow-y-auto"
+					role="group"
+					aria-label={t.chat.savedMemories(memoryStore.list.length)}
+					tabindex="0"
+				>
 					{#if memoryStore.failed}
 						<Trouble text={t.errors.memoriesNotShown} onRetry={() => memoryStore.loadMemories()} />
 					{:else if !memoryStore.loaded}
 						<Waiting />
 					{/if}
-					{#each memoryStore.list as memory (memory.id)}
+					{#each memoryStore.list.slice(0, SHOWN) as memory (memory.id)}
 						<div
 							class="space-y-1 rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3 text-xs"
 						>
