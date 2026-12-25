@@ -66,6 +66,19 @@ test.describe('welcome tour', () => {
 		await expect(tour(page)).toHaveAccessibleName('MOONDAY is a personal emotional navigator');
 	});
 
+	test('makes room for the page it links to, and goes on afterwards', async ({ page }) => {
+		await mockSettingsApi(page, {});
+		await seedSettings(page, { onboardingCompleted: false });
+		await page.goto('/');
+		await tour(page).getByRole('button', { name: 'Next' }).click({ timeout: 15_000 });
+		await tour(page).getByRole('link', { name: 'Open the privacy page' }).click();
+		await expect(page.getByRole('heading', { name: 'Privacy and your data' })).toBeVisible();
+		await expect(tour(page)).toHaveCount(0);
+		expect(await storedOnboardingCompleted(page)).toBe(false);
+		await page.goBack();
+		await expect(tour(page)).toHaveAccessibleName('Who reads what you write');
+	});
+
 	test('focuses Next, traps focus, and Escape closes and persists', async ({ page }) => {
 		await mockSettingsApi(page, {});
 		await seedSettings(page, { onboardingCompleted: false });

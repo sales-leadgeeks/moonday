@@ -76,7 +76,9 @@
 		</div>
 
 		<h2 class="pr-10 text-sm font-bold text-soft-white">{memory.title}</h2>
-		<p class="line-clamp-4 text-sm leading-relaxed text-pale-silver">{memory.content}</p>
+		<p class="line-clamp-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-pale-silver">
+			{memory.content}
+		</p>
 
 		{#if isOngoingType(memory.type)}
 			<button

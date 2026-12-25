@@ -156,7 +156,7 @@
 
 					{#if todayLog.note}
 						<div
-							class="mt-4 w-full max-w-sm rounded-xl border border-slate-gray/10 bg-soft-dark-blue p-3 text-center text-sm text-pale-silver italic"
+							class="mt-4 w-full max-w-sm rounded-xl border border-slate-gray/10 bg-soft-dark-blue p-3 text-center text-sm [overflow-wrap:anywhere] text-pale-silver italic"
 						>
 							"{todayLog.note}"
 						</div>

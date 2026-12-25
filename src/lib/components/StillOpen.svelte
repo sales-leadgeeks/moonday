@@ -4,6 +4,7 @@
 	import { Check } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
 	import { apiJson } from '$lib/api/client';
+	import { catchFocus } from '$lib/focus';
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
 
 	/**
@@ -24,6 +25,7 @@
 	async function complete(memory: Memory) {
 		if (await memoryStore.setCompleted(memory.id, true)) {
 			items = items.filter(({ id }) => id !== memory.id);
+			await catchFocus('#still-open', '#content');
 		}
 	}
 </script>
@@ -34,7 +36,7 @@
 		aria-labelledby="still-open"
 	>
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 id="still-open" class="font-display text-lg font-bold text-soft-white">
+			<h2 id="still-open" tabindex="-1" class="font-display text-lg font-bold text-soft-white">
 				{t.goals.stillOpen}
 			</h2>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved; the query is appended -->

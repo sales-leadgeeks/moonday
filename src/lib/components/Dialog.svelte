@@ -26,7 +26,8 @@
 		role?: 'alertdialog' | 'dialog';
 		confirmLabel?: string;
 		cancelLabel?: string;
-		onconfirm?: () => void;
+		/** May return a promise, so that the focus is not lost with what it removes. */
+		onconfirm?: () => unknown;
 		oncancel?: () => void;
 		children?: Snippet;
 		/**
@@ -54,7 +55,10 @@
 	function handleConfirm() {
 		isConfirmed = true;
 		open = false;
-		onconfirm?.();
+		// What it was opened from may leave the page with what was deleted, at once or when that is done.
+		void Promise.resolve(onconfirm?.())
+			.catch(() => {})
+			.then(() => catchFocus('#content'));
 	}
 	const handleCancel = () => {
 		open = false;
@@ -76,7 +80,6 @@
 	aria-describedby={description ? `${uid}-description` : undefined}
 	onclose={() => {
 		if (!isConfirmed) oncancel?.();
-		else void catchFocus('#content');
 		isConfirmed = false;
 	}}
 	class="m-auto w-[calc(100%-2rem)] max-w-md"

@@ -49,6 +49,8 @@ export class UIStore {
 	notice = $state<UINotice | null>(null);
 	/** Whether the support card the user asked for is open. */
 	supportOpen = $state(false);
+	/** The welcome tour: how far it is, and the page it made room for. It goes on when that is left. */
+	tour = $state<{ step: number; awayOn: string | null }>({ step: 0, awayOn: null });
 	/** Search and commands. */
 	paletteOpen = $state(false);
 	/** How many dialogs and drawers lie over the page. */

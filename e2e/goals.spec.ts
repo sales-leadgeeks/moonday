@@ -31,6 +31,8 @@ test('a goal is written down, picked up on the home page and marked as done', as
 	await expect(open.getByRole('listitem').filter({ hasText: title })).toBeVisible();
 	await open.getByRole('button', { name: `Mark as done: ${title}` }).click();
 	await expect(open.getByRole('listitem').filter({ hasText: title })).toBeHidden();
+	// The button went with it, and the keyboard goes on from here, not from the top of the page.
+	expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
 
 	await page.goto('/memories?show=ongoing');
 	await expect(page.getByRole('heading', { name: 'Things worth remembering' })).toBeVisible();

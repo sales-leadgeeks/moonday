@@ -6,6 +6,7 @@ import {
 	savedMessages,
 	send
 } from './helpers/live-chat';
+import { seedSettings } from './helpers/settings-seed';
 
 // Failures as the user meets them, against the real API and database.
 
@@ -216,4 +217,48 @@ test('a message that is too long says so before it is sent', async ({ page }) =>
 	await expect(page.getByText('200 characters too long')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
 	await composer(page).fill('');
+});
+
+test('a profile that could not be saved keeps what was typed', async ({ page }) => {
+	await seedSettings(page);
+	await page.goto('/settings');
+	await page.waitForLoadState('networkidle');
+	const about = page.getByRole('textbox', { name: 'Occupation' });
+	if (!(await about.isVisible())) await page.getByText('Your profile', { exact: true }).click();
+	await about.fill('Lighthouse keeper');
+	await page.route('**/settings*', (route) =>
+		route.request().method() === 'POST' ? route.abort() : route.fallback()
+	);
+	const save = page.getByRole('button', { name: 'Save profile' });
+	await save.click();
+	await expect(page.getByText('What you typed is still here')).toBeVisible();
+	await expect(about).toHaveValue('Lighthouse keeper');
+
+	await page.unroute('**/settings*');
+	// Every spec shares this profile, so it is not really changed.
+	await page.route('**/settings*', (route) =>
+		route.request().method() === 'POST'
+			? route.fulfill({
+					json: { type: 'success', status: 200, data: '[{"success":1},true]' }
+				})
+			: route.fallback()
+	);
+	await save.click();
+	await expect(page.getByRole('status').getByText('Your profile is saved.')).toBeVisible();
+});
+
+test('deleting a conversation leaves the keyboard on the page', async ({ page }) => {
+	await openNewConversation(page);
+	await send(page, 'Soon forgotten.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	const history = page.getByRole('button', { name: 'Open conversation history', exact: true });
+	if (await history.isVisible()) await history.click();
+	const remove = page.getByRole('button', { name: /^Delete / }).first();
+	await remove.focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+	await expect(page.getByRole('alertdialog')).toBeHidden();
+	await expect
+		.poll(() => page.evaluate(() => document.activeElement?.tagName ?? 'BODY'))
+		.not.toBe('BODY');
 });

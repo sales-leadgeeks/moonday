@@ -7,12 +7,13 @@
 	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 	import { onboardingCopy } from '$lib/onboarding/copy';
 	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { uiStore } from '$lib/stores/ui.svelte';
 
 	// Mounted by the root layout only while the tour is still pending, so it opens
 	// as soon as it appears. Finishing, skipping and Escape all mark it complete,
 	// which unmounts it; Settings can set the flag back to show it again.
 	let open = $state(true);
-	let stepIndex = $state(0);
+	let stepIndex = $state(uiStore.tour.step);
 	let nextButton = $state<HTMLButtonElement | null>(null);
 
 	const { answering, offer } = settingsStore;
@@ -27,8 +28,14 @@
 	let isLast = $derived(stepIndex === copy.steps.length - 1);
 
 	function complete() {
+		uiStore.tour = { step: 0, awayOn: null };
 		settingsStore.setOnboardingCompleted(true);
 	}
+
+	/** A page cannot be read behind a dialog. The tour goes on here once that page is left. */
+	const makeRoomFor = (path: string) => () => {
+		uiStore.tour = { step: stepIndex, awayOn: path };
+	};
 
 	function next(confirm: () => void) {
 		if (isLast) {
@@ -66,6 +73,7 @@
 		{#if step.id === 'words'}
 			<a
 				href={resolveRoute('/privacy')}
+				onclick={makeRoomFor('/privacy')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
 			>
 				{copy.privacyLink}
@@ -73,6 +81,7 @@
 		{:else if step.id === 'memory'}
 			<a
 				href={resolveRoute('/memories')}
+				onclick={makeRoomFor('/memories')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
 			>
 				{copy.memoriesLink}

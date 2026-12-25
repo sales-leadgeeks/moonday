@@ -32,7 +32,8 @@ export type Command = {
 
 /** What can be done from anywhere. Reaching a person comes first, because it may be why somebody opened this. */
 export function commands(): Command[] {
-	const isLight = settingsStore.theme === 'light';
+	// What is on screen, also when that follows the system.
+	const isLight = document.documentElement.dataset.theme === 'light';
 	return [
 		{
 			id: 'support',

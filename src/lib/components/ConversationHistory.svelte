@@ -205,5 +205,5 @@
 	description={t.chat.clearDescription}
 	variant="destructive"
 	confirmLabel={t.common.delete}
-	onconfirm={() => toDelete && void chatStore.deleteConversation(toDelete.id)}
+	onconfirm={() => toDelete && chatStore.deleteConversation(toDelete.id)}
 />

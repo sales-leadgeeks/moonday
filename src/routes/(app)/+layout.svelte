@@ -338,7 +338,7 @@
 
 	<!-- `ready` stays false on the server and until stored settings are loaded, so the
 	     tour never flashes for someone who has already finished it. -->
-	{#if settingsStore.ready && !settingsStore.onboardingCompleted}
+	{#if settingsStore.ready && !settingsStore.onboardingCompleted && uiStore.tour.awayOn !== (pendingPath ?? currentPath)}
 		<Onboarding />
 	{/if}
 </div>

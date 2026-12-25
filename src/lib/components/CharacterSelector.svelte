@@ -37,7 +37,7 @@
 		{ trait: 'warmth', label: t.characters.warmth, color: 'text-yellow-200' },
 		{ trait: 'humor', label: t.characters.humor, color: 'text-cyan-400' },
 		{ trait: 'sarcasm', label: t.characters.sarcasm, color: 'text-soft-red' },
-		{ trait: 'moralDirectness', label: t.characters.candor, color: 'text-violet-glow' }
+		{ trait: 'honesty', label: t.characters.candor, color: 'text-violet-glow' }
 	];
 	/** Traits go to ten; five dots are easier to take in. */
 	const dots = (value: number) => Math.round(value / 2);

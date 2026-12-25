@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-7.1: the findings of audit one that are still open below, then 7.2.
+7.2 Audit two: from scratch, with fresh reviewers.
 
 ## Environment notes
 
@@ -382,7 +382,7 @@ first and resumes at **Next**.
 
 ### Phase 7: Final audits
 
-- [ ] 7.1 Audit one: five independent reviewers, and every page used as a new and a returning person
+- [x] 7.1 Audit one: five independent reviewers, and every page used as a new and a returning person
   - Safety (critical): [x] recap lists danger as next steps; [x] opener turns a goal or title about danger into a next
     step, goals are not checked; [x] plain statements without a card, excused by a word elsewhere in the sentence;
     [x] danger from another person is no category; (major) [x] a failed classifier labels despair "happy"; [x] the
@@ -420,13 +420,13 @@ first and resumes at **Next**.
     edit fails, and Retry answers something else; [x] a sent message or entry that hangs is not kept when the tab
     closes; [x] kept journal words overwrite newer ones from another device; [x] chat unreadable at 200 % zoom, large
     text and phone landscape; (major) [x] Retry, "thinking", used memories and announcements of one conversation act
-    in another; [x] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [ ] a failed
-    profile save discards the form; [x] too long messages get stuck; [ ] long links cut off, long words scroll Home and
-    Memories sideways; [ ] focus lost to `<body>` in ten places, Escape in the edit form, contrast of its Cancel;
+    in another; [x] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [x] a failed
+    profile save discards the form; [x] too long messages get stuck; [x] long links cut off, long words scroll Home and
+    Memories sideways; [x] focus lost to `<body>` in ten places, Escape in the edit form, contrast of its Cancel;
     [x] phones lack web research and "no suggestions"; (minor) [x] text lost while conversations cannot load;
     [x] phone Search button 18 px outside chat; [x] deleting during a reply silently ignored; [x] double "Send again"
-    leaves an error; [x] popover past the screen; [ ] tour links behind the tour; [x] Back from an unsaved entry;
-    [ ] theme command with system theme; [ ] character card reads another trait; [ ] "profile saved" not announced;
+    leaves an error; [x] popover past the screen; [x] tour links behind the tour; [x] Back from an unsaved entry;
+    [x] theme command with system theme; [x] character card reads another trait; [x] "profile saved" not announced;
     [x] two tabs replying in one conversation.
   - Dead code: [x] `vitest-examples/`, `lib/index.ts`, `server/ai/index.ts`, `checkProviderHealthFromEnvironment`,
     `XenovaEmbeddingService`, `DEFAULT_KIWI_BASE_URL`, `DEFAULT_CLI_CHAT_CAPABILITIES`, `updateDailyReflection`,

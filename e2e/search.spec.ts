@@ -111,3 +111,17 @@ test('people who can help are found by the word for what is wrong', async ({ pag
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('dialog', { name: 'People who can help' })).toBeVisible();
 });
+
+test('the command for the appearance changes what is on screen, also when that follows the system', async ({
+	page
+}) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await seedSettings(page, { theme: 'system' });
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await page.waitForLoadState('networkidle');
+	await page.keyboard.press('Control+k');
+	await page.getByRole('combobox').fill('appearance');
+	await page.getByRole('option', { name: /dark/i }).first().click();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

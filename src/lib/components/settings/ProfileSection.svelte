@@ -10,6 +10,7 @@
 		normalizeFormality,
 		normalizeTone
 	} from '$lib/settings/communicationStyle';
+	import { uiStore } from '$lib/stores/ui.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	type Fields = Record<'name' | 'bio' | 'occupation' | 'communicationStyle', string>;
@@ -37,6 +38,14 @@
 		form: ProfileForm;
 		isSubmitting?: boolean;
 	} = $props();
+
+	// What is typed belongs to whoever types it: nothing but a new page puts back what was saved.
+	// svelte-ignore state_referenced_locally
+	const typed = $state({
+		name: form?.values?.name ?? profile.name ?? '',
+		occupation: form?.values?.occupation ?? profile.occupation ?? '',
+		bio: form?.values?.bio ?? profile.bio ?? ''
+	});
 
 	// Initialize local states from profile.communicationStyle or form values or defaults
 	const commStyle = $derived.by((): Record<string, unknown> => {
@@ -194,17 +203,20 @@
 		{t.settings.profileIntro}
 	</p>
 
-	{#if form?.success}
-		<div
-			class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
-		>
-			<CircleCheck size={16} aria-hidden="true" />
-			<span>{t.settings.profileSaved}</span>
-		</div>
-	{/if}
+	<div role="status">
+		{#if form?.success}
+			<div
+				class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
+			>
+				<CircleCheck size={16} aria-hidden="true" />
+				<span>{t.settings.profileSaved}</span>
+			</div>
+		{/if}
+	</div>
 
 	{#if form?.error?._form}
 		<div
+			role="alert"
 			class="flex items-center gap-2 rounded-xl border border-soft-red/20 bg-soft-red/10 p-3 text-xs text-soft-red"
 		>
 			<TriangleAlert size={16} aria-hidden="true" />
@@ -216,9 +228,11 @@
 		method="POST"
 		use:enhance={() => {
 			isSubmitting = true;
-			return async ({ update }) => {
+			return async ({ update, result }) => {
 				isSubmitting = false;
-				await update();
+				// It never got there, or something broke. The error page would take what was typed with it.
+				if (result.type === 'error') uiStore.setNotice(t.settings.profileNotSaved, 'error');
+				else await update({ reset: false });
 			};
 		}}
 		class="space-y-4 pt-2"
@@ -234,7 +248,7 @@
 					id="name"
 					name="name"
 					disabled={isSubmitting}
-					value={form?.values?.name ?? profile.name}
+					bind:value={typed.name}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.namePlaceholder}
 				/>
@@ -253,7 +267,7 @@
 					id="occupation"
 					name="occupation"
 					disabled={isSubmitting}
-					value={form?.values?.occupation ?? profile.occupation ?? ''}
+					bind:value={typed.occupation}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 					placeholder={t.settings.occupationPlaceholder}
 				/>
@@ -271,7 +285,7 @@
 				name="bio"
 				rows="3"
 				disabled={isSubmitting}
-				value={form?.values?.bio ?? profile.bio ?? ''}
+				bind:value={typed.bio}
 				class="w-full resize-none rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
 				placeholder={t.settings.bioPlaceholder}></textarea>
 			{#if form?.error?.bio}

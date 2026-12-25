@@ -157,6 +157,10 @@ export const settings = messages({
 		en: 'Tell MOONDAY a little about yourself and how you like to be spoken to.',
 		id: 'Ceritakan sedikit tentang dirimu dan bagaimana kamu ingin diajak bicara.'
 	},
+	profileNotSaved: {
+		en: 'Your profile could not be saved. What you typed is still here; please try again.',
+		id: 'Profilmu tidak bisa disimpan. Yang kamu ketik masih ada di sini; silakan coba lagi.'
+	},
 	profileSaved: { en: 'Your profile is saved.', id: 'Profil tersimpan.' },
 	yourName: { en: 'Your name', id: 'Namamu' },
 	namePlaceholder: {
