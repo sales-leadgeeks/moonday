@@ -531,8 +531,8 @@ commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a ro
     pinned from here; a database behind a relay that hangs up lets a page wait until it is up; after "Stop" and a reload the page
     says that a reply may still come; at 320 px with text at 200 % pages scroll sideways.
 - [x] 7.2 Audit five (2026-12-25, six fresh reviewers at `3b9e09f`, one of them for the changes alone): four critical, all of
-  them made by the fixes of audit four, and 16 major. All fixed (`1d5cf81`, `f79601b`, `4831b7b`). The server and the
-  documents, operations and tests were reviewed for the first time without a critical or major finding.
+      them made by the fixes of audit four, and 16 major. All fixed (`1d5cf81`, `f79601b`, `4831b7b`). The server and the
+      documents, operations and tests were reviewed for the first time without a critical or major finding.
   - Critical: [x] excuses that reached too far silenced plain danger again: "I'm worried that my dad is having a heart attack",
     "my dad hits me with a slipper", a wish to die after "I am proud of", somebody else's words in quotation marks.
   - Why it happened twice: an excuse was tried only on the false alarm it was written for. Now every reviewer's sentences are
