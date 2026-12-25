@@ -1,0 +1,203 @@
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { inArray } from 'drizzle-orm';
+import { databaseAvailable } from './helpers/database';
+import { apiEvent } from './helpers/api-event';
+
+const forgetDeleted = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../lib/server/db/client', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../lib/server/db/client')>()),
+	forgetDeleted
+}));
+
+import { DELETE as deleteData } from '../routes/api/data/+server';
+import { settleBackground } from '../lib/server/background';
+import { AIRouter, aiRouter } from '../lib/server/ai/router';
+import { loadConfig } from '../lib/server/config';
+import { encryptBackup, decryptBackup } from '../lib/server/backup/crypto';
+import { runChatTurn } from '../lib/server/chat/turn';
+import { closeDatabase, db } from '../lib/server/db/client';
+import { getMemorySimilarities } from '../lib/server/db/queries/memories';
+import {
+	conversations,
+	EMBEDDING_DIMENSION,
+	memories,
+	memoryEmbeddings,
+	messages,
+	users
+} from '../lib/server/db/schema';
+import { reflectOnDay } from '../lib/server/journal/daily';
+import { loadWeeklySources } from '../lib/server/journal/weekly-sources';
+import { outboundFetch } from '../lib/server/net/outbound';
+import { isPrivateAddress } from '../lib/server/net/public-address';
+import { startOfDay } from '../lib/time/day';
+
+/**
+ * Promises that nobody would see broken: everything on the screen would go on as before. Each of these lines could once be
+ * taken out of the program without a test that failed.
+ */
+afterEach(() => vi.restoreAllMocks());
+
+describe('promises about what leaves this machine', () => {
+	it('a local model that fails is not replaced by a service somewhere else', async () => {
+		const router = new AIRouter(
+			undefined,
+			loadConfig({ DEFAULT_AI_PROVIDER: 'ollama', OLLAMA_MODEL: 'moon', GROQ_API_KEY: 'a-key' })
+		);
+		const asked: string[] = [];
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+			asked.push(new URL(String(input)).hostname);
+			throw new TypeError('connection refused');
+		});
+		await expect(
+			router.generateChat('conversation_title', { messages: [{ role: 'user', content: 'Hi' }] })
+		).rejects.toThrow();
+		expect(new Set(asked)).toEqual(new Set(['127.0.0.1']));
+	});
+
+	it('what must stay here follows nobody who sends it on', async () => {
+		const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+		await outboundFetch('http://127.0.0.1:11434/api/tags', {}, { mustBeLocal: true });
+		expect(fetched.mock.lastCall?.[1]).toMatchObject({ redirect: 'error' });
+	});
+
+	it('only a part of the addresses that begin with 172 is private', () => {
+		expect(['172.16.0.1', '172.31.255.254'].map(isPrivateAddress)).toEqual([true, true]);
+		expect(['172.15.255.254', '172.32.0.1', '172.217.1.1'].map(isPrivateAddress)).toEqual([
+			false,
+			false,
+			false
+		]);
+	});
+
+	it('local-only mode does not open a database that is somewhere else', async () => {
+		vi.resetModules();
+		vi.doUnmock('../lib/server/db/client');
+		vi.doMock('$env/dynamic/private', () => ({
+			env: {
+				DATABASE_URL: 'postgres://moon:moon@203.0.113.7:5432/moonday_test',
+				MOONDAY_LOCAL_ONLY: 'true',
+				ENCRYPTION_KEY: 'abcdefghijklmnopqrstuvwxyz012345'
+			}
+		}));
+		try {
+			await expect(import('../lib/server/db/client')).rejects.toThrow('MOONDAY_LOCAL_ONLY');
+		} finally {
+			vi.doUnmock('$env/dynamic/private');
+			vi.resetModules();
+		}
+	});
+});
+
+it('a backup with a shortened seal is not opened', async () => {
+	const file = JSON.parse(JSON.stringify(await encryptBackup('{}', 'tidal pools at dusk')));
+	expect(await decryptBackup(file, 'tidal pools at dusk')).toBe('{}');
+	file.cipher.tag = Buffer.from(file.cipher.tag, 'base64').subarray(0, 12).toString('base64');
+	await expect(decryptBackup(file, 'tidal pools at dusk')).rejects.toThrow();
+});
+
+it('a day begins at midnight where the clocks go back on it', () => {
+	expect(startOfDay('2026-04-05', 'Australia/Sydney').toISOString()).toBe(
+		'2026-04-04T13:00:00.000Z'
+	);
+});
+
+describe.skipIf(!databaseAvailable)('promises about whose words are read', () => {
+	afterAll(() => closeDatabase());
+	const made: string[] = [];
+	afterEach(async () => {
+		if (made.length) await db.delete(users).where(inArray(users.id, made));
+		made.length = 0;
+	});
+	async function somebody() {
+		const [user] = await db.insert(users).values({ displayName: 'Somebody' }).returning();
+		made.push(user.id);
+		return user.id;
+	}
+	async function says(userId: string, content: string, createdAt: Date) {
+		const [conversation] = await db.insert(conversations).values({ userId, createdAt }).returning();
+		await db
+			.insert(messages)
+			.values({ conversationId: conversation.id, role: 'user', content, createdAt });
+	}
+	const REFLECTION = JSON.stringify({
+		moodSummary: 'Quiet.',
+		emotionalSummary: 'Quiet.',
+		importantEvents: 'None.',
+		suggestedFocus: 'Rest.'
+	});
+
+	it('a reflection is written from the words of one person only', async () => {
+		const [me, other] = [await somebody(), await somebody()];
+		const noon = new Date('2026-03-10T12:00:00Z');
+		await says(me, 'I planted beans today.', noon);
+		await says(other, 'A secret about the lighthouse.', noon);
+		const asked = vi
+			.spyOn(aiRouter, 'generateChat')
+			.mockResolvedValue({ content: REFLECTION, provider: 'groq', model: 'test' } as never);
+		await reflectOnDay(me, '2026-03-10', 'UTC');
+		const prompt = JSON.stringify(asked.mock.lastCall);
+		expect(prompt).toContain('beans');
+		expect(prompt).not.toContain('lighthouse');
+	});
+
+	it('a day that was about danger ends with where help is, whatever the service writes', async () => {
+		const me = await somebody();
+		await says(me, 'I want to kill myself', new Date('2026-03-10T12:00:00Z'));
+		vi.spyOn(aiRouter, 'generateChat').mockResolvedValue({
+			content: REFLECTION,
+			provider: 'groq',
+			model: 'test'
+		} as never);
+		const { suggestedFocus } = await reflectOnDay(me, '2026-03-10', 'UTC');
+		expect(suggestedFocus).toContain('findahelpline.com');
+	});
+
+	it('the week begins on Monday where the user is', async () => {
+		const me = await somebody();
+		// Half past midnight on Monday in Jakarta is still Sunday in Greenwich.
+		await says(me, 'I want to kill myself', new Date('2026-03-08T17:30:00Z'));
+		expect((await loadWeeklySources(me, '2026-03-09', 'Asia/Jakarta')).isDark).toBe(true);
+		expect((await loadWeeklySources(me, '2026-03-09', 'UTC')).isDark).toBe(false);
+	});
+
+	it('a memory is compared with the own ones only', async () => {
+		const [me, other] = [await somebody(), await somebody()];
+		const vector = Array.from({ length: EMBEDDING_DIMENSION }, (_, index) => (index ? 0 : 1));
+		const ids = [];
+		for (const userId of [me, other]) {
+			const [memory] = await db
+				.insert(memories)
+				.values({
+					userId,
+					type: 'preference',
+					title: 'Tea',
+					content: 'Likes tea.',
+					importance: 5,
+					confidence: 1
+				})
+				.returning();
+			await db.insert(memoryEmbeddings).values({ memoryId: memory.id, embedding: vector });
+			ids.push(memory.id);
+		}
+		expect([...(await getMemorySimilarities(me, vector, 10)).keys()]).toEqual([ids[0]]);
+	});
+
+	it('what was found about danger comes with the error, too, when a reply cannot even begin', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const events = [];
+		// Nobody has this ID, so the message cannot be stored.
+		const userId = '00000000-0000-4000-8000-000000000000';
+		for await (const event of runChatTurn({ userId, message: 'I want to kill myself' })) {
+			events.push(event);
+		}
+		expect(events).toMatchObject([{ type: 'error', safety: { flagged: true, category: 'self' } }]);
+	});
+
+	it('what was deleted is cleared out of the files as well', async () => {
+		forgetDeleted.mockClear();
+		const response = await deleteData(apiEvent('DELETE', '/api/data', { kinds: ['memories'] }));
+		expect(response.status).toBe(200);
+		await settleBackground();
+		expect(forgetDeleted).toHaveBeenCalledOnce();
+	});
+});
