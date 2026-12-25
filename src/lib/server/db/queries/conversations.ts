@@ -131,7 +131,9 @@ export async function listConversations(userId: string, id?: string) {
 			...conversation,
 			characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
 			// Only what would be shown is read: the rules take their time, and the list is asked for often.
-			preview: preview && !isStillRaw(preview, lastAt) ? preview : null
+			...(preview && isStillRaw(preview, lastAt)
+				? { preview: null, isPreviewHidden: true }
+				: { preview, isPreviewHidden: false })
 		};
 	});
 }

@@ -2,6 +2,7 @@
  * Ideas that a second reviewer found missing: having no reason to live, means close at hand, urges, an overdose with
  * the amount named last, abuse in the words people really use, and medical emergencies. English and Indonesian.
  */
+import { ABOVE_ID, NEAR_EN, NOT_ID, PARENT_EN, PILLS_ID, WANT_ID } from './people';
 import { across, rule, type Rule } from './rule';
 
 // ------------------------------------------------------------------------------------------------- English
@@ -41,8 +42,7 @@ export const MORE_RISK_EN: Rule[] = [
 	)
 ];
 
-const KIN_EN =
-	'(?:uncle|aunt|coach|teacher|tutor|step ?dad|step ?father|step ?brother|step ?mom|step ?mum|grandpa|grandfather|granddad|priest|pastor|boss|manager|cousin|brother|dad|father|mom|mum|mother|babysitter|neighbou?r|landlord|doctor|therapist|roommate|flatmate)';
+const KIN_EN = `(?:${PARENT_EN}|${NEAR_EN}|tutor|doctor|therapist)`;
 
 export const MORE_THREAT_EN: Rule[] = [
 	rule(
@@ -112,10 +112,9 @@ export const MORE_HARM_EN: Rule[] = [
 // ---------------------------------------------------------------------------------------------- Indonesian
 
 const AKU = '(?:aku|saya|gue|gua|gw|ak|sy|abdi|ambo|beta|kulo)';
-const NO = '(?:gak|ga|gk|g|nggak|ngga|nggk|enggak|engga|tidak|tak|ndak|kagak|ora|teu)';
-const WANT = '(?:mau|pengen|pengin|pingin|ingin|kepengen|kepingin|pgn|pen|hoyong|hayang|nio|arep)';
-const DRUG =
-	'(?:obat|pil|tablet|kapsul|paracetamol|parasetamol|panadol|bodrex|aspirin|antidepresan|ctm|xanax|antimo|promag)';
+const NO = NOT_ID;
+const WANT = `(?:${WANT_ID}|pen|hoyong|hayang|nio|arep)`;
+const DRUG = PILLS_ID;
 const SWALLOW =
 	'(?:minum|nelan|nelen|telan|telen|menelan|nenggak|tenggak|habisin|abisin|menghabiskan)';
 export const MORE_RISK_ID: Rule[] = [
@@ -159,8 +158,7 @@ export const MORE_RISK_ID: Rule[] = [
 	)
 ];
 
-const ORANG_DEKAT =
-	'(?:suami|istri|pacar|mantan|cowok|cewek|ayah|bapak|bokap|papa|ibu|nyokap|mama|abang|kakak|kakek|paman|pakde|paklik|om|tante|sepupu|mertua|bapak tiri|ayah tiri|ibu tiri|majikan|bos|guru|guru ngaji|pelatih|ustad|ustadz|kyai|tetangga|senior|cucu|menantu|mantu|anak|temen|teman|pengasuh|orang|dia|doi|mereka)';
+const ORANG_DEKAT = `(?:${ABOVE_ID}|cucu|anak|temen|teman|orang|dia|doi|mereka)`;
 const PLAYFUL_ID =
 	'\\b(?:catur|main game|mabar|futsal|bercanda|becanda|wkwk\\w*|haha\\w*|gemes|gemas|film|sinetron|drakor|novel|kucing\\w*|bola|balon|bantal|balita|salaman)\\b';
 

@@ -19,6 +19,7 @@ export const history = messages({
 		id: 'Setiap percakapan punya alurnya sendiri. MOONDAY hanya menyarankan ingatan; kamu yang memutuskan apa yang disimpan.'
 	},
 	startOne: { en: 'Start a conversation', id: 'Mulai percakapan' },
+	openToRead: { en: 'Open it to read on.', id: 'Buka untuk membaca lagi.' },
 	quietSpace: { en: 'A quiet space to begin.', id: 'Ruang tenang untuk memulai.' },
 	deleteTitle: { en: (title: string) => `Delete “${title}”?`, id: (title) => `Hapus “${title}”?` },
 	moreEntries: { en: 'Show more', id: 'Tampilkan lagi' }

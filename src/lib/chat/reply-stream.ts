@@ -4,7 +4,7 @@ import { isEmotionLabel, UNKNOWN_CONFIDENCE } from '$lib/emotion/palette';
 import { pulseForToken } from '$lib/moon/mouth';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { CRISIS_CATEGORIES } from '$lib/safety/categories';
-import type { Support } from '$lib/safety/support';
+import type { Support } from '$lib/safety/card';
 import type { UsedMemory } from '$lib/types/memory';
 import type { ChatMessage } from './types';
 

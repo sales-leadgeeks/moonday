@@ -177,7 +177,8 @@ describe('supportCardCopy', () => {
 		expect(card.links.map(({ href }) => href)).toEqual([
 			'tel:112',
 			'tel:119',
-			// 112 does not answer everywhere in Indonesia.
+			// 112 does not answer everywhere in Indonesia, and somebody may have taken something.
+			'tel:119',
 			'tel:110',
 			'https://findahelpline.com',
 			'/settings#safety'
@@ -185,6 +186,7 @@ describe('supportCardCopy', () => {
 		expect(card.links[1].label).toBe(
 			'Telepon 119 (lalu tekan 8), untuk bicara saat semuanya terasa terlalu berat, siang dan malam'
 		);
+		expect(card.links[2].label).toBe('Telepon 119, ambulans');
 		expect(card.about).toBe('Nomornya untuk Indonesia, menurut jam di perangkat ini.');
 		expect(
 			supportCardCopy('threatened', 'en', null, 'Asia/Makassar')
@@ -203,7 +205,7 @@ describe('supportCardCopy', () => {
 		// What somebody has set comes first, and the rest is still there.
 		expect(
 			supportCardCopy('self', 'en', '110', 'Asia/Jakarta').links.map(({ href }) => href)
-		).toEqual(['tel:110', 'tel:119', 'https://findahelpline.com']);
+		).toEqual(['tel:110', 'tel:119', 'tel:119', 'https://findahelpline.com']);
 	});
 
 	it('guesses no number for a place it does not know', () => {

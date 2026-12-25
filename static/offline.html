@@ -208,6 +208,7 @@
 							call: 'Call ',
 							police: ' (police)',
 							ambulance: ' (ambulance)',
+							women: ' (for women and children who are hurt or threatened)',
 							then: ', then press ',
 							talk: ' (to talk to somebody)',
 							isBack: 'You can go on',
@@ -227,6 +228,7 @@
 							call: 'Telepon ',
 							police: ' (polisi)',
 							ambulance: ' (ambulans)',
+							women: ' (untuk perempuan dan anak yang disakiti atau diancam)',
 							then: ', lalu tekan ',
 							talk: ' (untuk bicara dengan seseorang)',
 							isBack: 'Kamu bisa lanjut',
@@ -261,41 +263,41 @@
 							return {};
 						}
 					};
-					var number = String(read('moonday_settings').localEmergencyNumber || '').trim();
+					// Somebody's own number comes first, and the others stay.
+					var own = String(read('moonday_settings').localEmergencyNumber || '').trim();
+					var number = own;
 					// Where the general number is not answered everywhere, and somebody to talk to.
 					var others = {};
-					if (!number) {
-						// As in src/lib/safety/numbers.ts; src/tests/offline.numbers.test.ts compares the two.
-						/* numbers */
-						var ZONES = [
-							[
-								'112',
-								/^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/,
-								{ police: '110', ambulance: '119', talk: '119', then: '8' }
-							],
-							[
-								'911',
-								/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Sitka|Nome|Yakutat|Metlakatla|Menominee|(Indiana|Kentucky|North_Dakota)\/\w+)$|^Pacific\/Honolulu$|^US\//,
-								{ talk: '988' }
-							],
-							[
-								'911',
-								/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Glace_Bay|Goose_Bay|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Swift_Current|Blanc-Sablon|Atikokan)$|^Canada\//
-							],
-							['999', /^Europe\/London$/, { talk: '116 123' }],
-							['000', /^Australia\//, { talk: '13 11 14' }],
-							[
-								'112',
-								/^Europe\/(Vienna|Brussels|Sofia|Prague|Berlin|Busingen|Copenhagen|Tallinn|Madrid|Helsinki|Paris|Athens|Zagreb|Budapest|Dublin|Rome|Vilnius|Luxembourg|Riga|Malta|Amsterdam|Warsaw|Lisbon|Bucharest|Stockholm|Ljubljana|Bratislava)$/
-							]
-						];
-						/* end */
-						var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-						for (var i = 0; i < ZONES.length; i++) {
-							if (!ZONES[i][1].test(zone)) continue;
-							number = ZONES[i][0];
-							others = ZONES[i][2] || {};
-						}
+					// As in src/lib/safety/numbers.ts; src/tests/offline.numbers.test.ts compares the two.
+					/* numbers */
+					var ZONES = [
+						[
+							'112',
+							/^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/,
+							{ police: '110', ambulance: '119', women: '129', talk: '119', then: '8' }
+						],
+						[
+							'911',
+							/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Sitka|Nome|Yakutat|Metlakatla|Menominee|(Indiana|Kentucky|North_Dakota)\/\w+)$|^Pacific\/Honolulu$|^US\//,
+							{ talk: '988' }
+						],
+						[
+							'911',
+							/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Glace_Bay|Goose_Bay|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Swift_Current|Blanc-Sablon|Atikokan)$|^Canada\//
+						],
+						['999', /^Europe\/London$/, { talk: '116 123' }],
+						['000', /^Australia\//, { talk: '13 11 14' }],
+						[
+							'112',
+							/^Europe\/(Vienna|Brussels|Sofia|Prague|Berlin|Busingen|Copenhagen|Tallinn|Madrid|Helsinki|Paris|Athens|Zagreb|Budapest|Dublin|Rome|Vilnius|Luxembourg|Riga|Malta|Amsterdam|Warsaw|Lisbon|Bucharest|Stockholm|Ljubljana|Bratislava)$/
+						]
+					];
+					/* end */
+					var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+					for (var i = 0; i < ZONES.length; i++) {
+						if (!ZONES[i][1].test(zone)) continue;
+						number = own || ZONES[i][0];
+						others = ZONES[i][2] || {};
 					}
 					var offer = function (what, label) {
 						var call = document.createElement('a');
@@ -304,8 +306,9 @@
 						by('number').appendChild(call);
 					};
 					if (number) offer(number, '');
-					if (others.police) offer(others.police, text.police);
-					if (others.ambulance) offer(others.ambulance, text.ambulance);
+					if (others.police && others.police !== own) offer(others.police, text.police);
+					if (others.ambulance && others.ambulance !== own) offer(others.ambulance, text.ambulance);
+					if (others.women) offer(others.women, text.women);
 					if (others.talk) offer(others.talk, (others.then ? text.then + others.then : '') + text.talk);
 
 					var words = by('words');

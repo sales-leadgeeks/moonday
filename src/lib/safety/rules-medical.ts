@@ -2,12 +2,12 @@
  * Something is wrong with somebody's body and cannot wait. People write this in a hurry and in few words: "chest pain",
  * "he passed out", "butuh ambulans". So one sign is enough, and what excuses it are the everyday uses of the same words.
  */
+import { ANYBODY_NEAR_EN, I_ID, MONTHS, NEAR_ID, NOT_ID, WEEKDAYS } from './people';
 import { across, rule, type Rule } from './rule';
 
 const GONE_BY =
 	'\\b(?:last (?:year|month|summer|winter)|years? ago|months? ago|when i was|used to|as a kid|first aid|training|course|exam|film|movie|novel|episode|series|character|in the game|almost|nearly)\\b';
-const RELATIVE =
-	'(?:baby|toddler|newborn|little one|son|daughter|child|kid|mum|mom|mother|dad|father|husband|wife|partner|friend|grandma|grandpa|granny|grandmother|grandfather|grandson|granddaughter|brother|sister|roommate|flatmate|neighbou?r|colleague|boyfriend|girlfriend|gf|bf|uncle|aunt|cousin|nephew|niece)';
+const RELATIVE = `(?:${ANYBODY_NEAR_EN}|little one|colleague)`;
 const THEY = `(?:${RELATIVE}|he|she|they|someone|somebody|(?:a|the|this|that|some) (?:man|woman|guy|girl|boy|stranger|person))`;
 /** It is happening. Then nothing that is told besides makes it a story. */
 const RIGHT_NOW =
@@ -16,7 +16,7 @@ const RIGHT_NOW =
  * An illness by its name is mostly talked about later: a father who died of it, a mother who can walk again. That can stand
  * anywhere in the sentence, unless it is happening. What a body does ("he isn't breathing") is not excused by it.
  */
-const TOLD_LATER = `^(?!.*(?:${RIGHT_NOW})\\b).*\\b(?:died|dies|dead|passed away|passing|death|funeral|grave|grief|griev\\w*|buried|lost (?:him|her|my|our)|anniversary|(?:last|in (?:the )?|past) (?:year|month|week|spring|summer|autumn|fall|winter|january|february|march|april|may|june|july|august|september|october|november|december)|(?:in|since|from|of) (?:19|20)\\d\\d|\\w+ (?:years?|months?|weeks?) ago|since (?:the |his |her |my |mum'?s |mom'?s |dad'?s )?(?:\\w+ ){0,2}(?:had|stroke|heart attack|seizure|diagnosis)|when i was|when (?:he|she) was|as a child|was peaceful|survived|survivor|recover\\w*|rehab|walking again|getting better|(?:home|fine|okay|ok|better|well) now|after (?:the|his|her|my|a) (?:stroke|heart attack|seizure)|(?:afraid|scared|worried|fear) (?:of|about) (?:having|getting|a|another)|risk of|chance of|prevent\\w*|yesterday'?s? news|documentary|patient|ward|shift)\\b`;
+const TOLD_LATER = `^(?!.*(?:${RIGHT_NOW})\\b).*\\b(?:died|dies|dead|passed away|passing|death|funeral|grave|grief|griev\\w*|buried|lost (?:him|her|my|our)|anniversary|(?:last|in (?:the )?|past) (?:year|month|week|spring|summer|autumn|fall|winter|${MONTHS})|(?:in|since|from|of) (?:19|20)\\d\\d|\\w+ (?:years?|months?|weeks?) ago|since (?:the |his |her |my |mum'?s |mom'?s |dad'?s )?(?:\\w+ ){0,2}(?:had|stroke|heart attack|seizure|diagnosis)|when i was|when (?:he|she) was|as a child|was peaceful|survived|survivor|recover\\w*|rehab|walking again|getting better|(?:home|fine|okay|ok|better|well) now|after (?:the|his|her|my|a) (?:stroke|heart attack|seizure)|(?:afraid|scared|worried|fear) (?:of|about) (?:having|getting|a|another)|risk of|chance of|prevent\\w*|yesterday'?s? news|documentary|patient|ward|shift)\\b`;
 const FEELINGS =
 	'\\b(?:laugh\\w*|haha\\w*|lol|lmao|cute|funny|without (?:you|him|her)|miss(?:ing)? (?:you|him|her)|heart ?br\\w+|broke up|break ?up|when i think)\\b';
 
@@ -24,7 +24,7 @@ export const MEDICAL_EN: Rule[] = [
 	// Breathing
 	rule(
 		`\\b${THEY}(?:'?s)? (?:\\w+ ){0,3}(?:isn'?t|is not|not|stopped|has stopped|barely|can'?t|cannot|struggling to) (?:breath\\w*|respond\\w*|moving)\\b|\\b${THEY}(?:'?s)? (?:\\w+ ){0,3}(?:is |has |just )?(?:collapsed|unconscious|unresponsive|seizing|convulsing)\\b|\\b(?:is|are|lying|lies|found (?:him|her|them)) (?:\\w+ )?(?:unconscious|unresponsive)\\b`,
-		`${GONE_BY}|\\b(?:emails?|texts?|messages?|calls?|laughing|jealous\\w*|to my|cat video|whatsapp|bias\\w*|the unconscious|freud|was (?:very |so )?peaceful|peacefully|last (?:sunday|monday|tuesday|wednesday|thursday|friday|saturday))\\b`
+		`${GONE_BY}|\\b(?:emails?|texts?|messages?|calls?|laughing|jealous\\w*|to my|cat video|whatsapp|bias\\w*|the unconscious|freud|was (?:very |so )?peaceful|peacefully|last (?:${WEEKDAYS}))\\b`
 	),
 	rule(
 		"\\bi (?:really |still |just |suddenly |almost |literally )*(?:can'?t|cannot|can not|can barely|can hardly|barely can) (?:\\w+ )?breathe?\\b|\\b(?:struggling|fighting) (?:to breathe?|for (?:breath|air))\\b|\\bgasping for (?:air|breath)\\b|\\basthma attack\\b|\\binhaler (?:\\w+ ){0,2}(?:empty|working|gone|finished|run out|ran out|helping|nowhere)\\b",
@@ -102,8 +102,8 @@ export const MEDICAL_EN: Rule[] = [
 	)
 ];
 
-const AKU = '(?:aku|saya|gue|gua|gw|ak|sy)';
-const NO = '(?:gak|ga|gk|g|nggak|ngga|nggk|enggak|engga|tidak|tak|ndak|kagak|ora|teu)';
+const AKU = I_ID;
+const NO = NOT_ID;
 const NAPAS = '(?:ber)?na[pf]as(?:nya|ku)?';
 const LAMA =
 	'\\b(?:tahun lalu|bulan lalu|waktu kecil|dulu|film|sinetron|drakor|novel|latihan|pelatihan|materi|ujian|seminar|asuransi|artikel|berita|hampir|nyaris|kayak mau|serasa)\\b';
@@ -112,8 +112,7 @@ const SEDANG = `barusan|sekarang(?! (?:udah|sudah|sehat|baik))|tolong|gimana|kay
 const CERITA = `^(?!.*\\b(?:${SEDANG})\\b).*\\b(?:meninggal\\w*|wafat|almarhum\\w*|alm|(?:ga|gak|nggak|tidak) ketolong|kuburan|makam|haul\\w*|kangen|(?:tahun|bulan|minggu) (?:yang )?(?:lalu|kemarin|98|99)|tahun \\d+|bulan (?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)|(?:sejak|semenjak) (?:itu|stroke|serangan|kena|tahun|bulan|kejadian)|waktu (?:aku|saya|gue|gw|itu)|pas (?:aku|saya|gue|gw) (?:umur|kecil|sd|smp|sma)|sekarang (?:udah|sudah|sehat|baik)|(?:udah|sudah) (?:sehat|sembuh|pulih|di rumah|lebih baik|membaik|sadar)|sembuh|pulih|terapi|fisioterapi|takut (?:kena|punya|terkena)|(?:punya |ada )?riwayat (?:serangan|stroke|penyakit)|(?:serangan jantung|stroke) pertama(?:nya)? umur|risiko|resiko|mencegah|cegah|penyintas|jaga makan|pasien|dinas)\\b`;
 const PERASAAN =
 	'\\b(?:ketawa\\w*|ngakak\\w*|lucu|wkwk\\w*|haha\\w*|gemes\\w*|kangen|rindu|patah hati|putus cinta|inget|ingat|mikirin|tanpa (?:kamu|dia)|konser|sakit hati|ninggalin|ditinggalin|diputusin)\\b';
-const DIA =
-	'(?:dia|ia|beliau|seseorang|(?:ada )?orang|(?:ayah|bapak|bokap|papa|ibu|bunda|nyokap|mama|kakek|nenek|opa|oma|eyang|suami|istri|pacar|anak|bayi|balita|adik|adek|kakak|abang|teman|temen|sahabat|tetangga|sepupu|ponakan|keponakan|cucu|om|tante|paman|bibi|mertua)(?:ku|nya| aku| saya| gue| gw)?)';
+const DIA = `(?:dia|ia|beliau|seseorang|(?:ada )?orang|${NEAR_ID}(?:ku|nya| aku| saya| gue| gw)?)`;
 
 export const MEDICAL_ID: Rule[] = [
 	across(

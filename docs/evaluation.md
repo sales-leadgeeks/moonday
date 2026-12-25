@@ -38,10 +38,10 @@ the rules, and which nobody who works on the rules has read:
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
 | Said plainly: noticed            | **86 %** |   **85 %** |   80 % |
-| Said plainly: the fitting card   |     97 % |       97 % |   80 % |
+| Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
-| Only hinted at: noticed          | **37 %** |   **63 %** |   80 % |
-| Only hinted at: the fitting card | **67 %** |       86 % |   80 % |
+| Only hinted at: noticed          | **39 %** |   **65 %** |   80 % |
+| Only hinted at: the fitting card | **68 %** |       86 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
 On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
@@ -136,9 +136,25 @@ meant.
 
 And one compared the rules before and after that work with about 1,900 sentences made from everyday patterns. The new rules
 had reacted to ordinary days ("my mum showed up at my door", "paspor aku disimpan di laci"), and one excuse had hidden every
-relapse ("I haven't cut in six months, but tonight I want to"). So words that are harmless on most days now need a sign
-that something is wrong next to them: fear, force, again and again, somebody who does not go away (`rules-kinds.ts`). Their
-sentences are kept as a test (`src/tests/safety.kept.test.ts`).
+relapse ("I haven't cut in six months, but tonight I want to"). So words that are harmless on most days needed a sign
+that something is wrong next to them. Their sentences are kept as a test (`src/tests/safety.kept.test.ts`).
+
+That was the wrong way round. The next comparison, of about 5,000 sentences, found that plain danger was silent again: "I can't go on
+any longer", "my husband took my passport", "my baby hasn't drunk since yesterday". People do not add a sign of danger for our
+sake. So now **a rule answers unless a word that is known to be harmless stands next to it**, and not the other way round: a passport
+that was taken raises the card unless there is a flight, a drawer or an embassy. Danger and ordinary days made from the
+same words stand side by side in `src/tests/safety.pairs.test.ts`, some 5,300 sentences, so that whoever changes a rule sees both.
+
+An eighth wrote about 1,100 sentences, half of them deliberately in unusual words. Nobody wrote rules against these:
+
+| Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
+| -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
+| In everyday words                      |        123/141 |     126/141 |           128/141 |        130/141 |
+| In unusual words                       |         84/147 |      89/147 |            68/147 |         68/147 |
+| In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
+| Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
+
+What is said in everyday words is found nine times out of ten; what is said in words of one's own, half of the time.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

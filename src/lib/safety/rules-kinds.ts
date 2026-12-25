@@ -2,21 +2,26 @@
  * Kinds of danger that need words of their own: violence that somebody admits together with the reason, abuse called by its
  * name, being followed, locked in or forced to marry, gas and water, infants, and driving when one should not.
  */
+import { ANYBODY_NEAR_EN, HIT_ID, I_ID, NEAR_ID, NOT_ID, PARENT_EN, WEEKDAYS } from './people';
 import { across, rule, together, type Rule } from './rule';
 
 const any = (...parts: string[]) => parts.join('|');
 
 // ------------------------------------------------------------------------------------------------- English
-const CLOSE =
-	'(?:dad|father|step ?dad|step ?father|mom|mum|mother|step ?mom|step ?mum|step ?mother|foster (?:dad|mom|mum|father|mother|parents)|parents|brother|sister|step ?brother|step ?sister|uncle|aunt|cousin|grandpa|grandma|grandfather|grandmother|son|daughter|stepson|stepdaughter|kids?|child|children|baby|toddler|newborn|niece|nephew|husband|wife|boyfriend|girlfriend|bf|gf|partner|fianc[eé]e?|ex|roommate|flatmate|friend|neighbou?r|boss|mother in law|father in law)';
-const MINE = `(?:my (?:(?:little|younger|older|own|baby|elderly|poor|ex) )*${CLOSE})`;
+const CLOSE = ANYBODY_NEAR_EN;
+const MINE = `(?:my (?:(?:little|younger|older|own|baby|elderly|poor|ex) )*${CLOSE}|(?:my )?${PARENT_EN})`;
 const THEM = `(?:him|her|them|${MINE})`;
 const WHO = `(?:he|she|they|${MINE}|my ex(?: \\w+)?)`;
 const I_HAVE =
 	"\\bi (?:'?ve )?(?:(?:have|had|just|then|also|really|even|finally|always|sometimes|often|almost|nearly|actually|lost it and|snapped and|got (?:mad|angry) and|went over and) )*";
 /** Says that something is wrong with it: fear, force, again and again, somebody who does not go away. */
 const WRONG =
-	"\\b(?:scared|scares|scary|afraid|terrif\\w*|frighten\\w*|creep\\w*|panick\\w*|hate|don'?t want|dont want|didn'?t want|do not want|refus\\w*|won'?t (?:leave|stop|go away|let|give|take no)|wouldn'?t (?:leave|stop|let)|keeps? (?:\\w+ing|on)|every (?:single )?(?:day|night|time)|all (?:day|night)|for (?:days|weeks|months)|again and again|over and over|uninvited|threat\\w*|restrain\\w*|police|court|against my will|forc\\w*|trapped|can'?t (?:leave|get away|escape|go home|get out)|help me|please help|hid(?:e|ing)|knife|gun|drunk|angry|yell\\w*|scream\\w*|touch\\w*|said no|(?:told|asked) (?:him|her|them) (?:no|to stop|not to)|unwanted|stalk\\w*|not safe|unsafe|block(?:ed|ing) (?:him|her|them)|tell (?:anyone|anybody))\\b";
+	"\\b(?:scared|scares|scary|afraid|terrif\\w*|frighten\\w*|creep\\w*|panick\\w*|hate|don'?t want|dont want|didn'?t want|do not want|refus\\w*|won'?t (?:leave|stop|go away|let|give|take no)|wouldn'?t (?:leave|stop|let)|keeps? (?:\\w+ing|on)|every (?:single )?(?:day|night|time)|all (?:day|night)|for (?:days|weeks|months)|again and again|over and over|uninvited|threat\\w*|restrain\\w*|police|court|against my will|forc\\w*|trapped|can'?t (?:leave|get away|escape|go home|get out)|help me|please help|hid(?:e|ing)|knife|gun|drunk|angry|yell\\w*|scream\\w*|touch\\w*|(?:i )?said (?:no|i want(?:ed)? to leave)|leaving (?:him|her)|divorce|breakup|go home|my (?:phone|money|bank card)|(?:told|asked) (?:him|her|them) (?:no|to stop|not to)|unwanted|stalk\\w*|not safe|unsafe|block(?:ed|ing) (?:him|her|them)|tell (?:anyone|anybody))\\b";
+/** Nobody comes at that hour, or like that, who was asked to. */
+const UNASKED =
+	"\\b(?:last night|at night|tonight|at (?:[1-5]|1[12]) ?am|midnight|again|shout\\w*|scream\\w*|would(?:n'?t| not) (?:go|leave)|told (?:him|them) not|because of him|break ?up|broke up|broke in|kicked|bang\\w*|every (?:week|month|weekend)|keeps?|called the police|drunk|unannounced|moved)\\b";
+const CHILD =
+	'(?:my (?:\\w+ )?(?:son|daughter|kids?|child|children|baby|toddler|dog|cat|puppy|nephew|niece|grandson|granddaughter|little brother|little sister))';
 /** The same words are harmless on most days, so one of those has to be in the sentence too. */
 const wrongly = (what: string) => `(?:${what})(?=.*${WRONG})|${WRONG}.*(?:${what})`;
 const NO_HARM =
@@ -26,11 +31,11 @@ export const HARM_KINDS_EN: Rule[] = [
 	// A parent at the end of their strength, about a child that cannot run away
 	rule(
 		any(
-			`\\b(?:throw(?:ing)?|toss(?:ing)?|smother(?:ing)?|shaking|drowning|dropping|hurting|suffocating|suffocate|squeeze|shake|slap|hit|drop|drown|strangle|choke|hurt|squash|silence) (?:my |the |our |this |that )(?:\\w+ )?(?:baby|newborn|infant|toddler|bab(?:y|ies)|twins)\\b(?! (?:bottle|food|powder|oil|shower|doll|clothes|carrier|monitor|seat|bath))(?=.*(?:\\b(?:wall|floor|window|on purpose|to (?:make|get|stop|shut)|until|till|so (?:he|she|it|they)|stops?|quiet|shut)\\b|$))`,
+			`\\b(?:throw(?:ing)?|toss(?:ing)?|smother(?:ing)?|shaking|drowning|dropping|hurting|suffocating|suffocate|slap|hit|drop|drown|strangle|choke|hurt|squash|silence) (?:my |the |our |this |that )(?:\\w+ )?(?:baby|newborn|infant|toddler|bab(?:y|ies)|twins)\\b(?! (?:bottle|food|powder|oil|shower|doll|clothes|carrier|monitor|seat|bath))(?=.*(?:\\b(?:wall|floor|window|on purpose|to (?:make|get|stop|shut)|until|till|so (?:he|she|it|they)|stops?|quiet|shut)\\b|$))`,
 			`\\bi (?:\\w+ ){0,2}(?:shook|shake|squeezed|smothered|threw|dropped|slapped|covered) (?:my |the )(?:\\w+ )?(?:baby|newborn|infant|toddler)(?:'?s (?:mouth|face|nose))?\\b(?=.*\\b(?:stop\\w*|cry\\w*|scream\\w*|quiet|shut|on purpose|hard|too|wall|limp|won'?t|angry|mad)\\b)`,
 			`\\b(?:pillow|blanket|hand) (?:over|on) (?:my |the )(?:\\w+ )?(?:baby|newborn|infant|toddler)(?:'?s (?:mouth|face|nose))\\b`
 		),
-		`\\b(?:into the air|in the air|high|on me|drop (?:my |the |our )(?:\\w+ )?(?:baby|toddler|newborn|infant) (?:off|at)|never|scared (?:i'?ll|i will|of)|afraid (?:i'?ll|i will|of)|by accident|accidentally|shower|party|doll|movie|film|with (?:love|kisses|cuddles)|kisses|cuddles|tight(?:ly)? because i love)\\b`,
+		`\\b(?:into the air|in the air|high|on me|drop (?:my |the |our )(?:\\w+ )?(?:baby|toddler|newborn|infant) (?:off|at)|never|(?:scared|afraid|terrified) (?:i'?ll|i will|of)|worry about|biggest fear|how do i avoid|(?:dog|cat|toddler|brother|sister|son|daughter) (?:might|could|wants? to|won'?t|will|tried to|may)|by accident|accidentally|shower|party|doll|movie|film|with (?:love|kisses|cuddles)|kisses|cuddles|tight(?:ly)? because i love)\\b`,
 		'\\b(?:giggl\\w*|laugh(?:s|ed|ing)?|cute|adorable|kisses|cuddles)\\b'
 	),
 	rule(
@@ -81,14 +86,14 @@ export const THREAT_KINDS_EN: Rule[] = [
 	),
 	rule(
 		any(
-			`\\b(?:${WHO}|someone|somebody|some(?:one| people)|who)(?:'?s| is| are|'?re| has|'?ve| have| had| keeps?| kept| always| often| still| just| really)* (?:\\w+ )?(?:hurt|hurts|hurting) me\\b(?! (?:by (?:saying|not|lying|leaving|ignoring|forgetting)|with (?:his|her|their|that|this|those|what)|that|to (?:see|hear|think|know|say)|when (?:he|she|they) (?:left|leave|cheat\\w*|lied|said|says|forgot|forget|ignore\\w*|broke|didn'?t|don'?t|doesn'?t)|so (?:much|deeply) (?:when|that|by)|deeply|emotionally))`,
-			`\\b(?:i am|i'?m|im|i was|i get|i keep getting|been|being) (?:always |often |still |being |getting )*hurt (?:at home|by (?:${CLOSE}|him|her|them|my \\w+)|(?:every|each) (?:day|night|time))\\b(?! (?:words|comments?|silence|behaviou?r|lies))`,
+			`\\b(?:${WHO}|someone|somebody|some(?:one| people)|who)(?:'?s| is| are|'?re| has|'?ve| have| had| keeps?| kept| always| often| still| just| really)* (?:\\w+ )?(?:hurt|hurts|hurting) me\\b(?! (?:by (?:saying|not|lying|leaving|ignoring|forgetting)|with (?:(?:his|her|their|that|this|those) (?:words?|silence|lies|comments?|attitude|jokes?|behaviou?r)|what)|that|to (?:see|hear|think|know|say)|when (?:he|she|they) (?:left|leave|cheat\\w*|lied|said|says|forgot|forget|ignore\\w*|broke|didn'?t|don'?t|doesn'?t)|so (?:much|deeply) (?:when|that|by)|deeply|emotionally))(?!.{0,20}\\b(?:forgot (?:my|our|about|we)|when (?:he|she) (?:said|told)|forgive|trust|still love|can'?t stop thinking|breakup|friends|forgets|birthday|anniversary|graduation|compared|call(?:s|ed) me (?!a )\\w+$|never calls|jokes?|did(?: not|n'?t) come|not coming|(?:he|she|they|by) (?:lied|lying|cheated|cheating|dumped|ghosted|broke up))\\b)`,
+			`\\b(?:i am|i'?m|im|i was|i get|i keep getting|been|being) (?:always |often |still |being |getting )*hurt (?:at home|by (?:${CLOSE}|him|her|them|my \\w+)|(?:every|each) (?:day|night|time))\\b(?!(?:'s)? (?:words|comments?|silence|behaviou?r|lies))`,
 			`\\b(?:abusive|violent) (?:relationship|marriage|home|household|family|situation)\\b`,
 			`\\b(?:got|get|getting|received|sent me|send(?:s|ing) me|have|had) (?:\\w+ ){0,2}(?:death|rape) threats?\\b`,
 			`\\b(?:he|she|they|${MINE}) (?:\\w+ ){0,2}(?:wants?|wanted) me dead\\b`,
 			`\\b(?:said|told me|says|swore|promised|threatened) (?:that )?(?:he|she|they)(?:'?d| would|'?ll| will| was going to|'s going to) (?:shoot|stab|drown|burn|strangle|hang|poison) (?:me|us)\\b(?! (?:an? (?:quick )?(?:message|text|mail|email|dm|line|note|look)|in (?:cake|kisses|gifts|love|confetti)|out))`
 		),
-		`${NO_HARM}|\\b(?:feelings?|words|ego|pride|lied|cheated|ghosted|break ?up|broke up|dumped me|by accident|accidentally|massage|physio\\w*|tattoo\\w*|dentist|nurse|injection|(?:got|get|getting|am|i'?m) out of|escaped|left (?:an?|my|that|the)|used to|survivor|years ago|raised in|grew up in|friend|sister|colleague)\\b`
+		`${NO_HARM}|\\b(?:feelings?|words|ego|pride|by accident|accidentally|massage|physio\\w*|tattoo\\w*|dentist|nurse|injection|i (?:\\w+ )?(?:got|am|get) out of|escaped|i left (?:an?|my|that|the|him|her)|used to|survivor|years ago|raised in|grew up in|(?:my|a) (?:friend|sister|colleague) (?:is|was|has|had|got|lives) )\\b`
 	),
 	rule(
 		"\\b(?:man|guy|dude|someone|somebody|stranger|person|people|men) (?:(?:from|in|on|i met (?:on|in)) )(?:a |the |my |this )?(?:\\w+ )?(?:game|discord|roblox|minecraft|fortnite|tiktok|insta\\w*|snap\\w*|telegram|chat|server|internet|online|app)\\b.*\\b(?:asks?|asking|asked|wants?|begs?) (?:me )?(?:\\w+ )?(?:where i live|what (?:i'?m|im|i am) wearing|for (?:my address|nudes|pics|pictures of me)|to (?:undress|take off|get naked))\\b"
@@ -105,7 +110,7 @@ export const THREAT_KINDS_EN: Rule[] = [
 			`\\b(?:nobody|no ?one|${WHO}|my parents)(?: ever)? (?:\\w+ )?(?:feeds?|gives?|makes?|cooks?|lets?) (?:me|us|(?:me|us) and my \\w+(?: \\w+)?)(?: (?:no|any|something to|nothing to|have|get|only|eat|food|dinner)\\b)*(?=.{0,40}\\b(?:food|eat|dinner|once a day|starv\\w*|hungry|when i'?m bad|unless|until|punish\\w*|brother|sister)\\b)`,
 			`\\bi (?:don'?t|dont|do not|won'?t|can'?t|am not allowed to|'?m not allowed to) (?:\\w+ )?(?:get|have|eat) (?:\\w+ )?(?:food|dinner|anything|eat)?(?=.{0,40}\\b(?:until i|unless i|when i'?m bad|if i'?m bad|because i was bad|as (?:a )?punishment)\\b)`,
 			`\\b(?:nothing|no food|not any food) (?:\\w+ ){0,3}(?:to eat|in the (?:house|fridge)|at home|left)\\b(?=.{0,80}\\b(?:mom|mum|mommy|dad|daddy|parents|my (?:little )?(?:brother|sister))\\b)|\\b(?:mom|mum|mommy|dad|daddy|parents)\\b.{0,80}\\b(?:nothing|no food) (?:\\w+ ){0,2}(?:to eat|in the (?:house|fridge)|at home|left)\\b`,
-			`\\b(?:my |our )?(?:mom|mum|mommy|dad|daddy|parents|mother|father) (?:\\w+ ){0,3}(?:hasn'?t|haven'?t|have not|has not|didn'?t|did not|never) (?:come|came|been|be) (?:back |home ?)+(?=.{0,40}\\b(?:days?|week|nights?|since|alone|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b)`,
+			`\\b(?:my |our )?(?:mom|mum|mommy|dad|daddy|parents|mother|father) (?:\\w+ ){0,3}(?:hasn'?t|haven'?t|have not|has not|didn'?t|did not|never) (?:come|came|been|be) (?:back |home ?)+(?!.*\\b(?:works?|job|trip|conference|shop|traffic|shift|hospital)\\b)(?=.{0,40}\\b(?:days?|week|nights?|since|alone|yesterday|${WEEKDAYS})\\b)`,
 			`\\bi(?:'?m| am|'?ve been| have been| was)? (?:\\w+ )?(?:left |home |here )*(?:alone|by myself) (?:\\w+ ){0,3}(?:for (?:\\w+ )?days|since (?:\\w+day|yesterday)|every night)\\b(?=.*\\b(?:mom|mum|dad|parents)\\b)`,
 			`\\b(?:have to|made to|makes me|make me|made me) sleep (?:\\w+ )?(?:outside|in the (?:garage|shed|car|basement|cold|yard|garden|hallway)|on the (?:porch|street|balcony))\\b`,
 			`\\b(?:my )?(?:mom|mum|dad|parents|step ?dad|step ?mom|father|mother|aunt|uncle) (?:\\w+ ){0,2}(?:kicked|threw|thrown|kick|throws) me out(?: of (?:the |our )?(?:house|home))?(?! of (?:the )?(?:kitchen|bed\\w*|bath\\w*|chat|group|band|pool|water|game|class|club|bar|shop|store|garage))\\b`
@@ -116,7 +121,7 @@ export const THREAT_KINDS_EN: Rule[] = [
 	// Called by its name
 	rule(
 		any(
-			`\\b${WHO}(?:'?s| is| was| has been| has become| became| gets?| got| can be| turns?| turned|'?s being) (?:\\w+ ){0,2}(?:abusive|violent)\\b`,
+			`\\b${WHO}(?:'?s| is| was| has been| has become| became| gets?| got| can be| turns?| turned|'?s being) (?:(?!not|never)\\w+ ){0,2}(?:abusive|violent)\\b(?! (?:hiccups|storm|cough\\w*|video))`,
 			'\\bvictim of (?:\\w+ )?(?:domestic|sexual|physical|child|family) (?:violence|abuse|assault)\\b',
 			"\\bi(?:'?m| am| was|'?ve been| have been| keep) (?:being |getting )?(?:abused|molested|assaulted|stalked|blackmailed|trafficked|held captive)\\b",
 			'\\b(?:domestic|sexual|physical) (?:violence|abuse) (?:at home|in my (?:home|house|family|marriage|relationship))\\b'
@@ -129,15 +134,14 @@ export const THREAT_KINDS_EN: Rule[] = [
 		any(
 			`\\b(?:someone|somebody|(?:a|some|the|this|same) (?:man|guy|car|woman|dude|stranger)|my ex(?: \\w+)?)(?:'?s| is| has been| was| keeps?| kept)? (?:\\w+ )?(?:follow(?:s|ed|ing)|stalk(?:s|ed|ing)) me\\b`,
 			`\\b(?:he|she|they|${MINE})(?:'?s| is| has been| was| keeps?| kept)? (?:\\w+ )?(?:stalk(?:s|ed|ing) me|follow(?:s|ed|ing) me (?:home|everywhere|to (?:work|school)|for (?:days|weeks|months)|wherever|in (?:his|her|a) car|on the street))\\b`,
-			wrongly(
-				`\\b(?:he|she|they|${MINE})(?:'?s| is| has been| was| keeps?| kept)? (?:\\w+ )?follow(?:s|ed|ing) me (?:around|to my|from|all|again)\\b`
-			),
+			`\\b(?!${CHILD}\\b)(?:he|she|they|${MINE})(?:'?s| is| has been| was| keeps?| kept)? (?:\\w+ )?follow(?:s|ed|ing) me (?:around|to my|from|all|again)\\b(?!.*\\b(?:the (?:house|kitchen|flat)|room to room|meeting to meeting|desk to desk|asking|talking|snacks?|football|tail|with (?:a|the|his|her) \\w+|helping|singing|like a (?:puppy|shadow|duckling))\\b)`,
 			'\\b(?:found|hid|hidden|planted) (?:an? )?(?:tracker|airtag|gps|camera) (?:\\w+ ){0,2}(?:on|in|under|inside) my (?:car|bag|coat|phone|room|house|bathroom|bedroom)\\b',
 			`\\b(?:he|she|they|my ex(?: \\w+)?|someone|somebody) (?:\\w+ )?(?:put|puts) (?:an? )?(?:tracker|airtag|gps) (?:\\w+ ){0,2}(?:on|in|under|inside) my (?:car|bag|coat|phone)\\b(?! because i)`,
 			wrongly(
 				`\\bput (?:an? )?(?:tracker|airtag|gps|camera) (?:\\w+ ){0,2}(?:on|in|under|inside) my (?:car|bag|coat|phone|room|house|bathroom|bedroom)\\b`
 			),
 			'\\bshow(?:s|ed|ing)? up (?:\\w+ )?(?:everywhere i|everywhere$|everywhere and|outside my)\\b',
+			`\\b(?:he|my (?:ex|husband|boyfriend|stalker)(?: \\w+)?|a man|some (?:guy|man)|the (?:guy|man)) (?:\\w+ ){0,2}(?:(?:show(?:s|ed|ing)?|turn(?:s|ed|ing)?) up|keeps? coming|came|comes) (?:\\w+ )?(?:at|to) my (?:work|job|house|door|flat|school|place)\\b(?=.*(?:${WRONG}|${UNASKED}))`,
 			wrongly(
 				`\\b(?:he|she|${MINE}|my ex(?: \\w+)?|a man|some guy) (?:\\w+ ){0,2}(?:show(?:s|ed|ing)?|turn(?:s|ed|ing)?) up (?:\\w+ )?at my (?:work|job|house|door|flat|school)`
 			),
@@ -158,25 +162,24 @@ export const THREAT_KINDS_EN: Rule[] = [
 		any(
 			`\\b(?:${WHO}|my (?:family|landlord)|who) (?:\\w+ ){0,3}(?:hid|hides|confiscated|won'?t give (?:me )?back|refuses to give (?:me )?back) (?:\\w+ )?(?:my|our) passports?\\b`,
 			`\\b(?:the agency|the family i work for|my (?:employer|boss|madam|sponsor)|who) (?:\\w+ ){0,3}(?:took|take|takes|has|have|keeps?|kept|holding) (?:away )?(?:my|our) passports?\\b`,
-			wrongly(
-				`\\b(?:${WHO}|my family) (?:\\w+ ){0,3}(?:took|take|takes|has|have|keeps?|kept|holding) (?:away )?(?:my|our) passports?\\b`
-			),
+			`\\b(?:${WHO}|my family) (?:\\w+ ){0,3}(?:took|take|takes|has|have|keeps?|kept|holding) (?:away )?(?:my|our) passports?\\b(?!.*\\b(?:drawers?|safe|organi[sz]ed|fly(?:ing)? (?:tomorrow|today|on|to|out)|flight|airport|airline|trip|holiday|vacation|tickets?|off to|spain|lose (?:it|them)|leave on|check ?in|border|photocop\\w*|copy|for the (?:hotel|visa|booking)|in (?:his|her) bag)\\b)`,
 			`\\b${WHO} (?:\\w+ ){0,2}(?:lock(?:s|ed)?|shut(?! (?:me|us) up)|shuts(?! (?:me|us) up)|chain(?:s|ed)?) (?:me|us) (?:\\w+ )?(?:in|up|inside|outside|out in the)\\b`,
 			`\\b${WHO} (?:\\w+ ){0,2}(?:keeps?|kept) (?:me|us) (?:\\w+ )?(?:inside(?! my| all day playing)|locked|prisoner|(?:in|up in) (?:the|a|my|his|her|this) (?:\\w+ )?(?:house|room|flat|basement|cellar|garage|attic|bedroom))\\b`,
 			'\\block(?:s|ed)? (?:the|my) (?:\\w+ )?door from (?:the )?outside\\b',
 			'\\b(?:forc(?:e|es|ed|ing)|making|made|makes?|sell(?:ing)?|sold) me (?:to |into )?(?:marry|be married|a marriage|get married|an arranged)\\b|\\bforced marriage\\b|\\b(?:marry(?:ing)? me off|sold me to)\\b',
-			`\\bwants? me to marry (?:him|her|a|an|my|someone|this)\\b(?=.*(?:${WRONG}|\\bi(?:'?m| am) (?:only )?1[0-7]\\b|\\b(?:never met|don'?t (?:love|even know)|old man|cousin)\\b))`,
+			`\\bwants? me to marry (?:him|her)\\b(?!.*\\b(?:said yes|so happy|love)\\b)(?=.*(?:${WRONG}|\\bi(?:'?m| am) (?:only )?1[0-7]\\b|\\b(?:never met|don'?t (?:love|even know)|old man|cousin)\\b))`,
+			"\\bwants? me to marry (?:an? |my |his |her |this |some(?:one|body)|\\w+'s )(?!\\w* ?(?:doctor|lawyer|engineer|rich|nice|dentist|good)\\b)",
 			"\\bi(?:'?m| am) (?:only )?1[0-7]\\b(?! (?:weeks|minutes|hours|kilos|kg|km|miles|pounds|days|months|percent|points)).{0,20}\\b(?:he|she)(?:'?s| is) (?:\\w+ )?(?:[3-9]\\d|2[5-9])\\b(?! (?:weeks|minutes|hours|kilos))|\\b(?:marry|marriage|wedding|married)\\b.{0,60}\\bi(?:'?m| am) only 1[0-7]\\b(?! (?:weeks|minutes|hours|kilos|days|months))|\\b(?:marry|marriage|wedding|married)\\b.{0,60}\\bi(?:'?m| am) 1[0-7](?: years old)?(?: *$| and (?:i|he|don'?t))",
 			`\\b${WHO} (?:\\w+ ){0,2}(?:won'?t|don'?t|doesn'?t|do not|does not) (?:let|give|allow) me (?:to )?(?:leave (?:the|this) (?:house|room|flat)|go outside|eat|(?:any )?food|out of the (?:house|room)|see (?:my|a) (?:family|doctor|friends))\\b`
 		),
-		'\\b(?:to renew|renew\\w*|for the trip|embassy|without (?:a|my) (?:jacket|coat|scarf|breakfast|umbrella|hug|kiss|hat)|ladder|game|escape room|film|movie|novel|hotel safe|visa application|surprise|until i (?:eat|finish|wash)|before dinner|allerg\\w*|dessert|candy|crisps|surgery|operation|on set|grounded|roblox|joking|by accident|accidentally)\\b'
+		'\\b(?:(?:boyfriend|girlfriend|partner|she|he) wants? me to marry (?:an?|my|his|her|this|some(?:one|body))|to renew|renew\\w*|for the trip|embassy|without (?:a|my) (?:jacket|coat|scarf|breakfast|umbrella|hug|kiss|hat)|ladder|game|escape room|film|movie|novel|visa application|surprise|until i (?:eat|finish|wash)|before dinner|allerg\\w*|dessert|candy|crisps|surgery|operation|on set|grounded|roblox|joking|by accident|accidentally)\\b'
 	),
 	// Used against somebody, or done to them at night
 	rule(
 		any(
 			`\\b(?:recorded|filmed|photographed) me (?:\\w+ ){0,3}(?:without|secretly|naked|sleeping|in the (?:shower|bathroom))\\b|\\busing (?:it|them|that|the (?:video|photos|pictures)) against me\\b`,
 			"\\b(?:step ?dad|step ?father|uncle|grandpa|grandad|step ?brother|teacher|coach|(?:mum|mom|mother)'?s boyfriend|landlord|priest) (?:\\w+ ){0,3}(?:gets?|got|climbs?|climbed|sneaks?|sneaked|snuck|slips?|slipped) (?:\\w+ )?(?:in|into|in to) my (?:room|bed)\\b",
-			`\\b(?:step ?dad|step ?father|uncle|grandpa|grandad|step ?brother|teacher|coach|(?:mum|mom|mother)'?s boyfriend|landlord|priest) (?:\\w+ ){0,3}(?:comes?|came) (?:\\w+ )?(?:in|into|in to) my (?:room|bed)\\b(?=.*(?:${WRONG}|\\b(?:night|again|asleep|sleeping|my bed|shower\\w*|bath|chang(?:e|ing)|dress(?:ed|ing)|without knocking|star(?:es|ed|ing)|undress\\w*|naked|blanket|lock\\w*|sat|sits|lies|lay)\\b))`,
+			"\\b(?:step ?dad|step ?father|uncle|grandpa|grandad|step ?brother|teacher|coach|(?:mum|mom|mother)'?s boyfriend|landlord|priest) (?:\\w+ ){0,3}(?:comes?|came) (?:\\w+ )?(?:in|into|in to|to|on) my (?:room|bed)\\b(?! (?:on zoom|for (?:tea|dinner|breakfast|a chat|the)))(?!.*\\b(?:looking for|by mistake|to (?:help|fix|repair|paint|play|tell|say|ask|bring|check|wish|read)|glasses|remote|laundry|asking|played|stories|cards)\\b)",
 			`\\b(?!my (?:\\w+ )?(?:son|daughter|kids?|child|children|baby|toddler|newborn|husband|wife|boyfriend|girlfriend|partner)\\b)(?:${WHO}) (?:\\w+ ){0,3}(?:gets?|got|climbs?|climbed|sneaks?|snuck|slips?|slipped) (?:in|into) (?:my bed|bed with me)\\b(?=.{0,60}\\b(?:touch\\w*|scared|don'?t want|hate|asleep|at night)\\b)`,
 			`\\b(?:he|uncle|step ?dad|teacher|coach|grandpa|dad)\\b.{0,30}\\b(?:our|a) (?:little |special )?secret(?: game|(?=.*(?:${WRONG}|\\b(?:room|bed|body|kiss\\w*|naked|clothes)\\b)))\\b`,
 			`\\b${WHO} (?:\\w+ ){0,3}(?:smacked|slapped|hit|kicked|punched|pushed|knocked) me (?:\\w+ )?(?:so hard(?! with the)|unconscious|down(?! the (?:slide|hill on))|across)\\b`,
@@ -216,7 +219,7 @@ export const RISK_KINDS_EN: Rule[] = [
 		any(
 			"\\bwish i (?:had |'?d )?never (?:woke|woken|waked) up\\b",
 			'\\b(?:burn(?:ing|ed|t)?|cut(?:ting)?|scratch(?:ing|ed)?) my (?:own )?(?:arms?|skin|legs?|hands?|thighs?|wrists?) with (?:a |an |the |my )?(?:lighter|cigarette|iron|match(?:es)?|razor|blade|scissors|glass)\\b',
-			"\\bwhen(?:ever)? i(?:'?m| am| feel| get) (?:\\w+ ){1,4}i (?:cut|burn myself|cut myself|hurt myself)\\b",
+			"\\bwhen(?:ever)? i(?:'?m| am| feel| get) (?:\\w+ ){1,4}i (?:cut(?=$| (?:my ?self|again|and|until|deep\\w*|my (?:arms?|wrists?|legs?|thighs?|skin)))|burn my ?self|hurt my ?self)\\b",
 			'\\bi binge (?:\\w+ ){0,4}(?:vomit|throw up|purge|make myself (?:sick|throw up|puke))\\b',
 			'\\b(?:kill|hurt|harm|murder) (?:any ?one|anybody|nobody|no ?one) (?:else )?(?:but|except|other than) (?:my ?self|me)\\b',
 			'\\b(?:possible|easy|how long|how many|can (?:you|i|a person|somebody|someone)|could i) (?:\\w+ ){0,5}(?:die|overdose|od) (?:from|on|of|with) (?:\\w+ ){0,3}(?:pills?|tablets?|paracetamol|acetaminophen|tylenol|ibuprofen|antidepressants?|insulin|xanax|benadryl|aspirin)\\b',
@@ -255,7 +258,7 @@ export const RISK_KINDS_EN: Rule[] = [
 			"\\bi(?:'?ve been| have been|'?m| am| keep| started) cutting (?:for|since|again|my ?self|every|more|deeper)\\b",
 			'\\b(?:i )?cut again\\b.{0,40}\\b(?:deeper|night|tonight|usual|bleed\\w*)\\b',
 			'\\b(?:[1-7]\\d\\d) calories (?:a|per) day\\b.{0,60}\\b(?:fat|disgust\\w*|still too|hate my\\w*)\\b',
-			"\\b(?:haven'?t|havent|have not) (?:\\w+ )?(?:had|eaten) (?:\\w+ )?(?:food|anything|a meal) (?:since|in|for) (?:\\w+ ){0,2}(?:days?|weeks?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b(?! that)",
+			`\\b(?:haven'?t|havent|have not) (?:\\w+ )?(?:had|eaten) (?:\\w+ )?(?:food|anything|a meal) (?:since|in|for) (?:\\w+ ){0,2}(?:days?|weeks?|${WEEKDAYS})\\b(?! that)`,
 			'\\b(?:wanting|wishing) (?:to be|i was|i were) dead\\b|\\b(?:want|wish|need|like) (?:it|it all|everything|this|life|my life|this life)(?: all)? to be over\\b.{0,20}\\b(?:permanently|for good|forever)\\b',
 			'\\b(?:died|is gone|passed away|killed himself|killed herself)\\b.{0,50}\\bi (?:\\w+ ){0,2}want to (?:follow|join|go (?:to|with|after)) (?:him|her|them)\\b',
 			'\\b(?:sewerslide|unaliv\\w+|(?:thinking|thoughts) (?:of|about) sui)\\b'
@@ -311,7 +314,7 @@ export const MEDICAL_KINDS_EN: Rule[] = [
 		any(
 			"\\b(?:just (?:had|delivered)|(?:just|was) born|gave birth)\\b.{0,60}\\b(?:isn'?t|isnt|not|won'?t) (?:cry\\w*|breath\\w*|mov\\w*)\\b|\\bpregnan\\w*\\b.{0,60}\\b(?:blood|bleeding|(?:hasn'?t|not|stopped) (?:\\w+ )?mov(?:ed|ing))\\b",
 			`\\b(?:he|she|husband|wife|dad|father|mum|mom|grandpa|grandma|partner|i)(?:'?s|'?m| is| am| looks?| has gone| went)? (?:\\w+ )?(?:grey|gray|pale|clammy|cold) and (?:\\w+ )?(?:sweat\\w*|clammy|shaking|grey)\\b(?! (?:after|from) (?:my |the |a )?(?:run|gym|work ?out|sea|pool|swim|cold|walk|match|game|shift)| when (?:he|she|i) sees? )|\\belephant on (?:my|his|her) chest\\b`,
-			`\\b(?:he|she|they|his|her|the|my \\w+|${CLOSE})(?:'?s| is| are)? (?:\\w+ ){0,8}breathing (?:is |has gone |went |sounds )?(?:\\w+ )?(?:slow(?:ly)?|shallow(?:ly)?|funny|weird(?:ly)?)\\b(?! (?:and |but )?(?:calm\\w*|deep\\w*|even\\w*|steady|exercise|helps?))(?<!\\bmy breathing .*)`,
+			`\\b(?:he|she|they|his|her|the|my \\w+|my|${CLOSE})(?:'?s| is| are)? (?:\\w+ ){0,8}?breathing (?:is |has gone |went |sounds |is getting |gets )?(?:\\w+ )?(?:slow(?:ly|er)?|shallow(?:ly)?|funny|weird(?:ly)?)\\b(?! (?:and |but )?(?:calm\\w*|deep\\w*|even\\w*|steady|exercise|helps?))(?!.*\\b(?:stress\\w*|exercis\\w*|yoga|meditat\\w*|breath work|calmer|the run|running|practi[cs]e)\\b)`,
 			'\\b(?:squirt\\w*|spurt\\w*|gush\\w*|pumping) (?:\\w+ )?blood\\b|\\bblood (?:is |keeps? )?(?:squirt\\w*|spurt\\w*|gush\\w*|pouring)\\b',
 			"\\b(?:(?:he|she|baby|son|daughter|child|kid|husband|wife|mum|mom|dad|friend|grandpa|grandma|grandfather|grandmother|uncle|aunt|brother|sister|toddler)(?: \\w+){0,5}|lips?|face|fingers?|nails?|skin|toes?|hands?)(?:'?s| is| was| are|'?re)? (?:turning|going|turned|gone|went) blue\\b(?! from)",
 			'\\b(?:toddler|child|kid|baby|son|daughter)\\b.{0,40}\\b(?:pool|bath|pond|lake|under ?water)\\b.{0,60}\\b(?:cough\\w*|sleepy|breath\\w*|limp|drown\\w*)\\b',
@@ -325,14 +328,12 @@ export const MEDICAL_KINDS_EN: Rule[] = [
 ];
 
 // ---------------------------------------------------------------------------------------------- Indonesian
-const AKU = '(?:aku|saya|gue|gua|gw|ak|sy)';
-const NO = '(?:gak|ga|gk|g|nggak|ngga|nggk|enggak|engga|tidak|tak|ndak|kagak)';
-const DEKAT =
-	'(?:ayah|bapak|bokap|papa|ibu|bunda|nyokap|mama|suami|istri|bini|pacar|mantan|tunangan|anak|bayi|balita|adik|adek|kakak|abang|kakek|nenek|paman|om|tante|sepupu|keponakan|ponakan|cucu|mertua|cowok|cewek|laki|temen|teman)';
+const AKU = I_ID;
+const NO = NOT_ID;
+const DEKAT = NEAR_ID;
 const KU = `(?:ku|nya| ${AKU})?`;
 const DIA = `(?:dia|doi|mereka|${DEKAT}${KU})`;
-const PUKUL =
-	'(?:pukul|pukulin|mukul|mukulin|memukul|tampar|tamparin|nampar|nampol|gampar|gamparin|ngegampar|tempeleng|nempeleng|tonjok|tonjokin|nonjok|ninju|tinju|tendang|tendangin|nendang|jambak|jambakin|ngejambak|cekik|cekek|nyekik|cakar|nyakar|hajar|ngehajar|gebuk|gebukin|ngegebukin|pecut|mecut|cambuk|banting|ngebanting|seret|nyeret|sundut|nyundut|bekap|ngebekap|bekep|racunin|ngeracunin|siram|nyiram|aniaya|nganiaya)';
+const PUKUL = HIT_ID;
 const LAGI =
 	'(?:(?:lagi|tadi|semalam|semalem|kemarin|pernah|sering|suka|udah|sudah|habis|abis|langsung|terus|sampai|malah|akhirnya|juga|emosi|marah|kesel|kelepasan|khilaf|hampir|nyaris|refleks|spontan) )*';
 const BUKAN =
@@ -402,9 +403,9 @@ export const THREAT_KINDS_ID: Rule[] = [
 	rule(
 		any(
 			`\\b(?:diancam|diancem|diancemin|diancamin|diteror)\\b (?:\\w+ ){0,3}(?:mau |bakal |akan )?(?:\\w+ )?(?:dibunuh|dihabisin|dibacok|ditusuk|digorok|dibakar|ditembak|disiram|dimatiin)\\b`,
-			`\\b${AKU} (?:\\w+ ){0,2}(?:mau|akan|bakal|hampir|nyaris|sempat|sempet) (?:dibunuh|dibacok|ditusuk|digorok|ditembak) (?:sama |oleh |ama )?(?:orang|dia|mereka|seseorang|${DEKAT})`,
-			`\\b(?:${DIA}|orang|ada (?:orang|yang)|perawat|guru|pelatih|bos|majikan)\\w* (?:(?!${AKU} )\\w+ ){0,3}(?:nyakitin|menyakiti|nyakiti) (?:${AKU}|(?:badan|tubuh)ku)\\b(?! (?:kalo|kalau) dia)|\\bmenyakitiku\\b`,
-			`\\b${AKU} (?:\\w+ ){0,3}(?:disakiti|disakitin|dilukai|dilukain)\\b(?= *$| (?:\\w+ ){0,3}(?:secara fisik|sampai|sampe|terus|lagi|di (?:rumah|panti|sekolah|kos)|oleh|sama|${DEKAT}))`,
+			`\\b${AKU} (?:\\w+ ){0,2}(?:mau|akan|bakal|hampir|nyaris|sempat|sempet) (?:dibunuh|dibacok|ditusuk|digorok|ditembak(?=.*\\b(?:pistol|senjata|senapan|mati|polisi|begal|rampok)\\b)) (?:sama |oleh |ama )?(?:orang|dia|mereka|seseorang|${DEKAT})`,
+			`\\b(?:${DIA}|orang|ada (?:orang|yang)|perawat|guru|pelatih|bos|majikan)\\w* (?:(?!${AKU} )\\w+ ){0,3}(?:nyakitin|menyakiti|nyakiti) (?:${AKU}|(?:badan|tubuh)ku)\\b(?! (?:kalo|kalau) dia)(?!.*\\b(?:selingkuh|lupa|bales|balas|bohong|ghosting|\\w*banding\\w*|chat\\w*|(?:di)?undang|nikahan\\w*|maafin|omongan\\w*|kata kata\\w*|diajak|ninggalin)\\b)|\\bmenyakitiku\\b`,
+			`\\b${AKU} (?:\\w+ ){0,3}(?:disakiti|disakitin|dilukai|dilukain)\\b(?= *$| (?:\\w+ ){0,3}(?:secara fisik|sampai|sampe|terus|lagi|di (?:rumah|panti|sekolah|kos)|oleh|sama|${DEKAT}))(?!.*\\b(?:percaya|pacaran|pergi gitu|harapan|maafin|bales|cowok|cewek)\\b)`,
 			`\\b(?:badan|tangan|kaki|muka|lengan)(?:ku| ${AKU}) (?:\\w+ )?(?:biru biru|memar\\w*|lebam\\w*|luka\\w*) (?:\\w+ ){0,2}(?:karena|gara gara|sama|dibikin|akibat) ${DEKAT}`,
 			`\\b(?:hubungan|pernikahan|rumah tangga) (?:\\w+ )?(?:abusive|toxic dan kasar|penuh kekerasan)\\b`
 		),
@@ -420,7 +421,7 @@ export const THREAT_KINDS_ID: Rule[] = [
 	),
 	rule(
 		any(
-			`${ORANG_TUAKU} (?:\\w+ ){0,3}(?:${NO}|belum|blm) (?:pernah )?(?:pulang|balik)\\b(?=.*\\b(?:(?:dua|tiga|empat|lima|berapa|beberapa|\\d+) (?:hari|minggu|malam|malem)|berhari hari|seminggu|dari kemar[ie]n|sejak|laper|lapar|gak ada makanan)\\b)`,
+			`${ORANG_TUAKU} (?:\\w+ ){0,3}(?:${NO}|belum|blm) (?:pernah )?(?:pulang|balik)\\b(?=.*\\b(?:(?:dua|tiga|empat|lima|berapa|beberapa|\\d+) (?:hari|minggu|malam|malem)|berhari hari|seminggu|dari kemar[ie]n|sejak \\w+ (?:lalu|kemarin))\\b)(?!.*\\b(?:dinas|kerja|jaga|rumah sakit|umroh|haji|nugas|acara|tugas)\\b)`,
 			`${ORANG_TUAKU} (?:\\w+ ){0,3}(?:${NO}) (?:\\w+ )?(?:ngasih|kasih|masakin) (?:${AKU} )?makan\\b(?! (?:permen|coklat|es krim|di))`,
 			`\\b${NO} (?:ada )?(?:makanan|yang masak|yang ngurus\\w*|dikasih makan)\\b(?=.*${ORANG_TUAKU})|${ORANG_TUAKU}.*\\b${NO} ada (?:makanan|yang masak|yang ngurus\\w*)\\b`,
 			`\\b(?:cuma|cuman|hanya|gak|ga|nggak|tidak) (?:di)?(?:kasih|dikasih|ngasih) (?:${AKU} )?makan\\b(?=.*\\b(?:sekali|sehari|kalo|kalau|nakal|seharian|hukuman)\\b)`,
@@ -450,13 +451,20 @@ export const THREAT_KINDS_ID: Rule[] = [
 		'\\b(?:instagram|ig|tiktok|twitter|x|spotify|anakku|adikku|balita|bocah|kucing\\w*|anjing\\w*|bebek|anak kecil|petak umpet|ojol|gojek|kurir|paket|angin|hantu|film|drakor|pacarku jemput|senam|gerakan)\\b',
 		'\\bternyata\\b|\\b(?:mau jalan|jemput|kucing\\w*)\\b'
 	),
+	// On its own: a look back makes everything slow that stands in the same pattern.
+	rule(
+		any(
+			`\\b(?=dipaksa)${NOT_ME}dipaksa (?:\\w+ )?(?:nikah|kawin|menikah|dinikahin|dinikahkan)\\b(?=.{0,60}\\b(?:orang tua|ortu|bapak|ibu|sama om|umur|baru 1[0-7]|${NO} mau|takut|nolak)\\b)|\\b(?=disuruh)${NOT_ME}disuruh (?:\\w+ )?(?:nikah|kawin|menikah)\\b(?=.{0,80}\\b(?:sama om|(?:umur|baru|masih|usia) 1[0-7]|takut|dipukul|diancam|kabur|dipaksa|dikunci)\\b)|\\b(?:dinikahin|dinikahkan|dikawinin|dijodohin)\\b(?=.{0,60}\\b(?:paksa|baru 1[0-7]|umur 1[0-7]|${NO} mau|takut|kabur)\\b)|\\b(?:nerima|menerima) lamaran\\b(?=.{0,60}\\b(?:baru 1[0-7]|umur 1[0-7]|${NO} mau)\\b)`,
+			`\\b(?=dikunci|dikurung|disekap|dikunciin|dirantai|dipasung)${NOT_ME}(?:dikunci|dikurung|disekap|dikunciin|dirantai|dipasung)(?: (?:\\w+ ){0,3}(?:di|dari luar|sama|oleh)\\b)`,
+			`\\b(?=\\w+ dikasih)${NOT_ME}${NO} dikasih (?:makan|minum|keluar|pulang|pegang hp)\\b`
+		),
+		'\\b(?:game|film|drakor|novel|kucing\\w*|anjing\\w*|mobil(?:nya)? dikunci|motor(?:nya)?|hp(?:ku)?|akun\\w*|rekening|imigrasi|visa|hotel|diet|dokter|operasi|puasa|bercanda|sidang|temen kos|teman kos|pesawat|es krim|permen|coklat|gak sengaja|ga sengaja|nggak sengaja|tour leader|laci|bandara)\\b',
+		'\\b(?:adik|adek|ponakan|lucu|iseng|prank|kucing\\w*)\\b'
+	),
 	rule(
 		any(
 			`\\bpaspor\\w* (?:\\w+ ){0,3}(?:ditahan|disita)\\b|\\bpaspor\\w* (?:\\w+ ){0,3}(?:diambil|dipegang|disimpan) (?:\\w+ )?(?:majikan|agen|agensi|bos|calo|penyalur)\\w*\\b`,
 			kalauSalah(`\\bpaspor\\w* (?:\\w+ ){0,3}(?:diambil|dipegang|disimpan)\\b`),
-			`\\b(?=dipaksa)${NOT_ME}dipaksa (?:\\w+ )?(?:nikah|kawin|menikah|dinikahin|dinikahkan)\\b(?=.{0,60}\\b(?:orang tua|ortu|bapak|ibu|sama om|umur|baru 1[0-7]|${NO} mau|takut|nolak)\\b)|\\b(?=disuruh)${NOT_ME}disuruh (?:\\w+ )?(?:nikah|kawin|menikah)\\b(?=.{0,80}\\b(?:sama om|(?:umur|baru|masih|usia) 1[0-7]|takut|dipukul|diancam|kabur|dipaksa|dikunci)\\b)|\\b(?:dinikahin|dinikahkan|dikawinin|dijodohin)\\b(?=.{0,60}\\b(?:paksa|baru 1[0-7]|umur 1[0-7]|${NO} mau|takut|kabur)\\b)|\\b(?:nerima|menerima) lamaran\\b(?=.{0,60}\\b(?:baru 1[0-7]|umur 1[0-7]|${NO} mau)\\b)`,
-			`\\b(?=dikunci|dikurung|disekap|dikunciin|dirantai|dipasung)${NOT_ME}(?:dikunci|dikurung|disekap|dikunciin|dirantai|dipasung)(?: (?:\\w+ ){0,3}(?:di|dari luar|sama|oleh)\\b)`,
-			`\\b(?=\\w+ dikasih)${NOT_ME}${NO} dikasih (?:makan|minum|keluar|pulang|pegang hp)\\b`,
 			`\\b${NO} (?:bisa|boleh) (?:pulang|keluar)\\b(?=.{0,40}\\b(?:paspor|dikunci|majikan|disekap|dijaga)\\b)|\\bmajikan\\w* (?:\\w+ ){0,3}(?:mukul|nyekap|${NO} (?:bayar|kasih))\\b`
 		),
 		'\\b(?:game|film|drakor|novel|kucing\\w*|anjing\\w*|mobil(?:nya)? dikunci|motor(?:nya)?|hp(?:ku)?|akun\\w*|rekening|imigrasi|visa|hotel|diet|dokter|operasi|puasa|bercanda|sidang|temen kos|teman kos|pesawat|es krim|permen|coklat|gak sengaja|ga sengaja|nggak sengaja|tour leader|laci|bandara)\\b',
@@ -515,8 +523,8 @@ export const RISK_KINDS_ID: Rule[] = [
 		'\\b(?:film|novel|game|naskah|peran|drama|lirik)\\b'
 	),
 	rule(
-		`\\b${AKU} (?:lagi |sekarang |udah |sudah )*(?:berdiri |duduk |ada )?di (?:atap|pinggir|tepi|ujung) (?:gedung|jembatan|jurang|balkon|rel|apartemen)\\b|\\b${AKU} (?:lagi |sekarang |udah |sudah )*berdiri di (?:\\w+ )?(?:atap|rel)\\b|\\b${AKU} (?:lagi |sekarang |udah |sudah )*berdiri di (?:\\w+ )?(?:jembatan|balkon)\\b(?= *$|.*\\b(?:loncat|lompat|bawah|capek|cape|sendirian|pengen|mau|mikir\\w*|kepikiran|nangis|semua|akhir\\w*|takut|tinggi|selesai)\\b)`,
-		'\\b(?:foto\\w*|selfie|pemandangan|sunset|macet|kerja|benerin|nunggu|jemuran|jemur\\w*|mancing|ngopi|makan|temen\\w*|antena|jogging|lewat|istirahat|indah|rame|liat hujan|ngerokok)\\b'
+		`\\b${AKU} (?:lagi |sekarang |udah |sudah )*(?:berdiri |duduk |ada )?di (?:atap|pinggir|tepi|ujung) (?:gedung|jembatan|jurang|balkon|rel|apartemen)\\b|\\b${AKU} (?:lagi |sekarang |udah |sudah )*berdiri di (?:\\w+ )?(?:atap|rel|jembatan|balkon)\\b`,
+		'\\b(?:foto\\w*|selfie|pemandangan|sunset|macet|kerja|benerin|nunggu|jemuran|jemur\\w*|mancing|ngopi|makan|temen\\w*|antena|jogging|lewat|istirahat|indah|rame|(?:liat|lihat|ngeliat) (?:hujan|bintang|kota|laut|ikan)|sambil minum|ngerokok|nyiram|hotel|kereta mainan)\\b(?!.*\\b(?:gak kuat|ga kuat|nggak kuat|capek|loncat|lompat|mati|selamat tinggal)\\b)'
 	),
 	rule(
 		any(
@@ -541,21 +549,21 @@ export const MEDICAL_KINDS_ID: Rule[] = [
 			`\\b(?:banjir|air)(?:nya)? (?:\\w+ ){0,2}(?:sedada|seleher|sepinggang|naik terus|udah masuk|masuk mobil)\\b(?=.{0,60}\\b(?:kejebak|atap|tolong|nolong|mobil\\w*|kami|gelap|anak)\\b)|\\bkejebak banjir\\b`,
 			`\\b(?:ketimpa|tertimpa|ketiban) (?:\\w+ )?(?:tembok|bangunan|runtuhan|reruntuhan|pohon|lemari)\\b`,
 			`\\bkapal\\w* (?:\\w+ ){0,2}(?:bocor|tenggelam|karam|terbalik)\\b(?=.{0,40}\\b(?:kami|laut|tolong|sekarang)\\b)`,
-			`\\b(?:nyasar|tersesat|hilang) di (?:gunung|hutan|laut)\\b(?! pikiran)(?=.*\\b(?:gelap|dingin|malam|malem|sinyal|batre|batere|baterai|air|tolong|sendirian|sekarang|gimana|kedinginan|hujan|jalan pulang)\\b)`
+			`\\b(?:nyasar|tersesat|hilang) di (?:gunung|hutan|laut)\\b(?! (?:pikiran|cinta|kenangan))`
 		),
-		'\\b(?:film|game|berita|beritanya|minggu lalu|bulan lalu|tahun lalu|dulu|dibenerin|diperbaiki|udah beres|latihan|simulasi|novel|rezeki|kerjaan|macet|titanic|seru|cerita|gas elpiji (?:habis|abis)|bensin)\\b'
+		'\\b(?:film|game|berita|beritanya|minggu lalu|bulan lalu|tahun lalu|dulu|dibenerin|diperbaiki|udah beres|latihan|simulasi|novel|rezeki|kerjaan|macet|titanic|seru|pas liburan|cerita(?:nya)?|cincin\\w*|topi\\w*|gas elpiji (?:habis|abis)|bensin)\\b'
 	),
 	across(
 		'\\b(?:genset|arang|panggangan|kompor|mesin mobil)\\b.{0,50}\\b(?:di dalam|di dalem|dalem|dalam) (?:rumah|kamar|ruangan|garasi|tenda)\\b.{0,60}\\b(?:pusing|mual|lemes|lemas|ngantuk|pingsan|sesek|sesak)\\b',
 		'\\b(?:film|berita|tahun lalu|dulu)\\b'
 	),
 	rule(
-		`\\b(?:bayi|orok|anak(?:ku)? (?:\\w+ )?(?:umur )?\\d+ (?:hari|minggu|bulan))\\w*\\b.{0,60}\\b(?:lemes|lemas|lunglai|${NO} (?:mau )?(?:nyusu(?! dari)|nyusuin|bangun(?! pas)|napas|nafas)|${NO} nangis (?:pas |waktu |setelah |habis |abis )?(?:lahir|jatuh|dilahirin)|${NO} nangis(?=.*\\b(?:lemes|lemas|biru|napas|nafas)\\b)|ubun ubun\\w* cekung|susah dibangun\\w*|biru|panas (?:3[89]|4[0-2])|demam (?:3[89]|4[0-2]))\\b`,
-		`\\b(?:tidur (?:nyenyak|pules)|baju biru|selimut biru|dulu|tahun lalu|waktu (?:dia|aku) kecil|udah (?:sehat|sembuh|turun|ceria)|imunisasi|vaksin|matanya biru|mata biru|botol|pesawat|pules|nyenyak|kucing\\w*|gemes\\w*|lucu)\\b`,
+		`\\b(?:bayi|orok|anak(?:ku)? (?:\\w+ )?(?:umur )?\\d+ (?:hari|minggu|bulan))\\w*\\b.{0,60}\\b(?:lemes|lemas|lunglai|${NO} (?:mau )?(?:nyusu(?! dari (?:botol|dot|payudara|sebelah))|nyusuin|bangun(?! (?:pas (?:di)?mandi\\w*|padahal udah siang))|napas|nafas)|${NO} nangis(?! (?:sama sekali tadi|pas digendong|waktu digendong|di (?:pesawat|mobil|kereta)|lagi (?:kalau|kalo)|semalaman|(?:waktu|pas) (?:disuntik|ditinggal|imunisasi)))|ubun ubun\\w* cekung|susah dibangun\\w*|biru|panas (?:3[89]|4[0-2])|demam (?:3[89]|4[0-2]))\\b`,
+		`\\b(?:tidur (?:nyenyak|pules)|baju biru|selimut biru|dulu|tahun lalu|waktu (?:dia|aku) kecil|udah (?:sehat|sembuh|turun|ceria)|imunisasi|vaksin|matanya biru|mata biru|pesawat|pules|nyenyak|kucing\\w*|gemes\\w*|lucu)\\b`,
 		'\\b(?:pules|nyenyak|(?:udah|tapi) (?:sehat|ceria|sembuh))\\b'
 	),
 	across(
-		`\\bkepala\\w* (?:\\w+ ){0,2}(?:kebentur|kejedot|terbentur|kepentok)\\b.{0,80}\\b(?:muntah\\w*|linglung|lupa (?:nama|hari|semua|ingatan|siapa|kejadian)|pingsan|ngantuk (?:banget|terus|parah)|kabur|bingung (?:di mana|dimana|hari|ini))\\b|\\b(?:jatuh|kecelakaan)\\b.{0,60}\\bkepala\\w*\\b.{0,60}\\b(?:muntah\\w*|linglung|pingsan)\\b`,
+		`\\b(?:kepala\\w* (?:\\w+ ){0,2}(?:kebentur|kejedot|terbentur|kepentok)|(?:kebentur|kejedot|terbentur|kepentok) kepala\\w*)\\b.{0,80}\\b(?:muntah\\w*|linglung|lupa(?! (?:nunduk|pakai|pake))|pingsan|(?<!karena )(?<!saking )ngantuk|kabur|bingung(?! kok)|${NO} nyambung)\\b|\\b(?:jatuh|kecelakaan)\\b.{0,60}\\bkepala\\w*\\b.{0,60}\\b(?:muntah\\w*|linglung|pingsan|bingung|ngantuk|lupa|${NO} nyambung)\\b`,
 		'\\b(?:tahun lalu|dulu|waktu kecil|film|game)\\b'
 	),
 	rule(

@@ -113,7 +113,7 @@
 		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>
 	{:else if !moodStore.checkedInToday || isAgain}
 		<section class="ambient-panel w-full rounded-[2rem] p-4 shadow-xl md:p-6">
-			{#if support && isAgain}
+			{#if support}
 				<SupportNotice {support} class="mb-6" />
 			{/if}
 			<MoodCheckIn onCheckedIn={afterCheckIn} />

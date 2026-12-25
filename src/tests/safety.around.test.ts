@@ -4,6 +4,7 @@ import { detectCrisisSignals } from '../lib/safety/crisis';
 import { extractActionItems } from '../lib/server/conversations/action-items';
 import { GUIDES_EN } from '../lib/reflections/guides-en';
 import { GUIDES_ID } from '../lib/reflections/guides-id';
+import { cards } from '../lib/safety/card';
 import { supportForMessage } from '../lib/safety/support';
 import { crisisReplyGuidance } from '../lib/server/chat/safety';
 import { buildWeeklyDraft } from '../lib/server/journal/weekly';
@@ -114,6 +115,16 @@ describe('words about danger', () => {
 		]) {
 			expect([text, isSensitiveContent(text)]).toEqual([text, false]);
 		}
+	});
+
+	it('need no rules for what the AI service noticed', () => {
+		const withoutRules = cards(() => null);
+		const createdAt = new Date().toISOString();
+		const safety = { category: 'threatened', language: 'id' } as const;
+		const message = { content: 'Dia ada di depan pintu', createdAt, safety };
+		expect(withoutRules.supportForMessage(message)).toEqual(safety);
+		expect(withoutRules.supportForMessage(message, 'en')).toMatchObject({ language: 'en' });
+		expect(withoutRules.supportForMessage({ content: message.content, createdAt })).toBeNull();
 	});
 
 	it('show the card for a day after they were answered, also when an old message was changed', () => {

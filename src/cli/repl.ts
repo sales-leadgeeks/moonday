@@ -208,6 +208,8 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 	const [command, ...rest] = input.slice(1).split(/\s+/);
 	const words = rest.filter(Boolean);
 	const arg = words.join(' ') || undefined;
+	// Words are often typed where a name or a number was asked for. These three look for themselves.
+	if (arg && !['mood', 'goals', 'search'].includes(command)) await showSupportFor(arg);
 
 	switch (command) {
 		case 'help':

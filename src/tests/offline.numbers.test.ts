@@ -7,7 +7,7 @@ it('names the same emergency number as the support card, in every time zone', ()
 	const page = readFileSync('static/offline.html', 'utf8');
 	const [, source] = /\/\* numbers \*\/\s*var ZONES = ([\s\S]*?);\s*\/\* end \*\//.exec(page)!;
 	const zones = new Function(`return ${source}`)() as Array<
-		[string, RegExp, Partial<Record<'police' | 'ambulance' | 'talk' | 'then', string>>?]
+		[string, RegExp, Partial<Record<'police' | 'ambulance' | 'women' | 'talk' | 'then', string>>?]
 	>;
 	const named = Intl.supportedValuesOf('timeZone').map((zone) => [
 		zone,
@@ -23,7 +23,10 @@ it('names the same emergency number as the support card, in every time zone', ()
 		const line = (about: RegExp) => lines.find(({ about: { en } }) => about.test(en));
 		expect([zone, others.ambulance]).toEqual([zone, line(/^ambulance/)?.number]);
 		expect([zone, others.police]).toEqual([zone, line(/^police/)?.number]);
-		const talk = lines.find(({ on }) => on.includes('self') && on.includes('anyone'));
+		expect([zone, others.women]).toEqual([zone, line(/women/)?.number]);
+		const talk = lines.find(
+			({ on }) => on.includes('self') && on.includes('others') && !on.includes('threatened')
+		);
 		expect([zone, others.talk, others.then]).toEqual([zone, talk?.number, talk?.extension]);
 	}
 });

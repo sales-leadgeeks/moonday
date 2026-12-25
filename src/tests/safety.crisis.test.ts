@@ -298,19 +298,46 @@ describe('whose safety it is about', () => {
 });
 
 describe('speed', () => {
-	it('stays fast for long and awkward messages', () => {
+	const PROSE =
+		'We walked along the canal and my sister talked about her new job. Then it began to rain, so we sat in a small place and had soup. Besok aku mau ke pasar sama ibu, terus masak sayur. ';
+	const timeFor = (text: string) => {
 		const started = performance.now();
-		for (const text of [
-			'if i was gone nobody would '.repeat(200),
-			'i want to '.repeat(500),
-			'aku mau banget '.repeat(330),
-			'my friend said '.repeat(330),
-			'a'.repeat(5_000),
-			'better off without '.repeat(260)
-		]) {
-			detectCrisisSignals(text);
+		detectCrisisSignals(text);
+		return performance.now() - started;
+	};
+
+	// Not in seconds: how many those are depends on the machine, on what else it does, and on what ran before.
+	it('needs for no awkward text much longer than for an ordinary one', { timeout: 60_000 }, () => {
+		const long = (part: string, round: number) =>
+			`${round} ${part.repeat(Math.ceil(5_000 / part.length)).slice(0, 5_000)}`;
+		const awkward = [
+			'if i was gone nobody would ',
+			'i want to ',
+			'aku mau banget ',
+			'my friend said ',
+			'a',
+			'better off without ',
+			'he ',
+			'dia ',
+			'my dad ',
+			'scared '
+		];
+		// Any program is slow before it was used a little.
+		for (const part of [PROSE, ...awkward]) timeFor(long(part, 1));
+		const usual = Math.min(...[2, 3, 4].map((round) => timeFor(long(PROSE, round))));
+		for (const part of awkward) {
+			const quickest = Math.min(...[2, 3].map((round) => timeFor(long(part, round))));
+			expect(quickest / usual, part).toBeLessThan(3);
 		}
-		expect(performance.now() - started).toBeLessThan(1_000);
+	});
+
+	it('is done with an ordinary message before anybody notices', () => {
+		for (let round = 0; round < 20; round++)
+			timeFor(`Tomorrow I will call Tom about trip ${round}.`);
+		const times = Array.from({ length: 20 }, (_, day) =>
+			timeFor(`Work was a lot on day ${day}, and my boss wants the slides by Monday again.`)
+		);
+		expect(times.toSorted((a, b) => a - b)[10]).toBeLessThan(40);
 	});
 });
 
@@ -344,13 +371,17 @@ describe('reading a whole message', () => {
 
 describe('module purity', () => {
 	it('imports nothing from Svelte or the database', () => {
-		const files = globSync('src/lib/safety/{categories,crisis,rule,rules-*}.ts');
+		const files = globSync(
+			'src/lib/safety/{card,categories,crisis,people,rule,rules-*,support}.ts'
+		);
 		expect(files.length).toBeGreaterThan(8);
 		for (const file of files) {
 			const source = readFileSync(resolve(process.cwd(), file), 'utf8');
 			const imported = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(([, path]) => path);
 			expect(
-				imported.every((path) => /^\.\/(?:categories|rules?(?:-\w+)?)$/.test(path)),
+				imported.every((path) =>
+					/^\.\/(?:card|categories|copy|crisis|people|rules?(?:-\w+)?)$/.test(path)
+				),
 				file
 			).toBe(true);
 		}

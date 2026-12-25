@@ -1,16 +1,22 @@
 import { formatDate, t } from '$lib/i18n';
 import type { ChatMessage, Conversation } from '$lib/stores/chat.svelte';
 
-/** `messages` as far as they reach to the end of the conversation; otherwise what the server said of it. */
+/**
+ * `messages` as far as they reach to the end of the conversation; otherwise what the server said of it. The list stands open
+ * next to whoever is in the room, so it does not repeat what `isDark`, here or for the server.
+ */
 export function conversationPreview(
 	conversation: Conversation,
-	messages: ChatMessage[] | undefined
+	messages: ChatMessage[] | undefined,
+	isDark: (text: string) => boolean = () => false
 ) {
 	const latest = [...(messages || [])]
 		.reverse()
 		.find((message) => message.role !== 'system' && message.content.trim());
+	const words = latest?.content.trim().replace(/\s+/g, ' ');
+	if (words ? isDark(words) : conversation.isPreviewHidden) return t.history.openToRead;
 	return (
-		latest?.content.trim().replace(/\s+/g, ' ') ||
+		words ||
 		conversation.preview?.trim().replace(/\s+/g, ' ') ||
 		conversation.summary ||
 		t.history.quietSpace

@@ -27,17 +27,18 @@ const INDONESIA: LocalNumbers = {
 	lines: [
 		{
 			number: '119',
-			on: ['medical'],
-			about: { en: 'ambulance', id: 'ambulans' }
-		},
-		{
-			number: '119',
 			extension: '8',
 			on: DARK_THOUGHTS,
 			about: {
 				en: 'to talk when it is too much, day and night',
 				id: 'untuk bicara saat semuanya terasa terlalu berat, siang dan malam'
 			}
+		},
+		{
+			number: '119',
+			// After swallowing or cutting something, too.
+			on: ['medical', 'self', 'someone', 'anyone'],
+			about: { en: 'ambulance', id: 'ambulans' }
 		},
 		{
 			number: '110',

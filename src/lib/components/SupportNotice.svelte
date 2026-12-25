@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { supportCardCopy } from '$lib/safety/copy';
-	import type { Support } from '$lib/safety/support';
+	import type { Support } from '$lib/safety/card';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SupportCard from './SupportCard.svelte';
 

@@ -1,5 +1,4 @@
-import type { Support } from '$lib/safety/support';
-import { SHOWN_FOR_MS } from '$lib/safety/categories';
+import { cards, type Support } from '$lib/safety/card';
 import { settingsStore } from './settings.svelte';
 
 /**
@@ -8,66 +7,88 @@ import { settingsStore } from './settings.svelte';
  * Whoever asked before is answered then. If they cannot be loaded at all, "Need a person right now?" is on the page all the
  * same, and what goes to the server is read there too.
  */
-type Rules = typeof import('$lib/safety/support');
+type Rules = typeof import('$lib/safety/crisis');
 
-let rules = $state.raw<Rules | null>(null);
-let loading = false;
+let read = $state.raw<Rules['detectCrisisSignals'] | null>(null);
+let loading: Promise<void> | null = null;
+let again = 0;
 
-/** After a failure the next letter tries again. */
-function load(): void {
-	if (rules || loading) return;
-	loading = true;
-	void import('$lib/safety/support')
-		.then(
-			(module) => (rules = module),
-			() => {}
-		)
-		.finally(() => (loading = false));
+async function fetchRules(): Promise<Rules> {
+	try {
+		return await import('$lib/safety/crisis');
+	} catch (error) {
+		// For as long as the page lives, a browser remembers under its address that a file could not be loaded.
+		const [address] = /https?:\/\/[^\s?]+\.js/.exec(String(error)) ?? [];
+		if (!address) throw error;
+		return (await import(/* @vite-ignore */ `${address}?again=${++again}`)) as Rules;
+	}
 }
 
-/** For the frame of all pages. Gives back what takes it back. */
-export function loadSupportRulesWhenIdle(): () => void {
+/** Without `requestIdleCallback`, as in Safari, a little later will do. Gives back what takes it back. */
+function whenIdle(work: () => void, timeout: number): () => void {
 	if ('requestIdleCallback' in window) {
-		const waiting = requestIdleCallback(load, { timeout: 2_000 });
+		const waiting = requestIdleCallback(work, { timeout });
 		return () => cancelIdleCallback(waiting);
 	}
-	const waiting = setTimeout(load, 500);
+	const waiting = setTimeout(work, timeout / 4);
 	return () => clearTimeout(waiting);
 }
 
-function rulesFor(text: string | null | undefined, at: string | number, now: number): Rules | null {
-	if (!text?.trim() || now - new Date(at).getTime() > SHOWN_FOR_MS) return null;
-	if (!rules) load();
-	return rules;
+/** Somebody has written something that nobody could read yet. */
+let isAwaited = false;
+/** Short enough to go unnoticed between two keys, and a little longer when a card may be waiting. */
+const atOnce = () => (isAwaited ? 30 : 10);
+
+/** Until they were used once, the rules would hold up whoever writes. Keys come first in any case. */
+async function prepare(steps: Generator<void>): Promise<void> {
+	for (let isDone = false; !isDone;) {
+		await new Promise<void>((goOn) => (isAwaited ? setTimeout(goOn) : whenIdle(() => goOn(), 200)));
+		const until = performance.now() + atOnce();
+		while (!isDone && performance.now() < until) isDone = Boolean(steps.next().done);
+	}
 }
 
+/** After a failure the next letter tries again. */
+function load(): Promise<void> {
+	if (read) return Promise.resolve();
+	loading ??= fetchRules()
+		.then(async ({ detectCrisisSignals, prepareRules }) => {
+			await prepare(prepareRules());
+			read = detectCrisisSignals;
+		})
+		.catch(() => {})
+		.finally(() => (loading = null));
+	return loading;
+}
+
+/** For the frame of all pages. */
+export const loadSupportRulesWhenIdle = (): (() => void) => whenIdle(() => void load(), 2_000);
+
+const inBrowser = cards((text) => {
+	if (!read) {
+		isAwaited = true;
+		void load();
+	}
+	return read && read(text);
+});
+
 /** The support card that belongs to something the user wrote or is writing, in the language of the settings. */
-export function supportFor(
+export const supportFor = (
 	text: string | null | undefined,
 	writtenAt: string | number = Date.now(),
 	now = Date.now()
-): Support | null {
-	return (
-		rulesFor(text, writtenAt, now)?.supportFor(
-			text,
-			writtenAt,
-			settingsStore.responseLanguage,
-			now
-		) ?? null
-	);
-}
+): Support | null => inBrowser.supportFor(text, writtenAt, settingsStore.responseLanguage, now);
 
-/** The same for a message of a conversation. `answeredAt`: see `supportForMessage` in `$lib/safety/support`. */
-export function supportForMessage(
-	message: Parameters<Rules['supportForMessage']>[0],
+/** The same for a message of a conversation; `answeredAt` as in `card.ts`. */
+export const supportForMessage = (
+	message: Parameters<typeof inBrowser.supportForMessage>[0],
 	answeredAt?: string
-): Support | null {
-	const latest = [message.createdAt, answeredAt ?? ''].toSorted().at(-1)!;
-	return (
-		rulesFor(message.content, latest, Date.now())?.supportForMessage(
-			message,
-			settingsStore.responseLanguage,
-			answeredAt
-		) ?? null
-	);
+): Support | null =>
+	inBrowser.supportForMessage(message, settingsStore.responseLanguage, answeredAt);
+
+/** Waits for the rules if they are still on their way. */
+export async function isAboutDanger(text: string): Promise<boolean> {
+	isAwaited = true;
+	await load();
+	return Boolean(read?.(text));
 }

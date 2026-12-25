@@ -1,4 +1,4 @@
-import type { Support } from '$lib/safety/support';
+import type { Support } from '$lib/safety/card';
 import { untrack } from 'svelte';
 import { t } from '$lib/i18n';
 import type { EmotionLabel } from '$lib/emotion/palette';

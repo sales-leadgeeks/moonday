@@ -7,6 +7,7 @@
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { Edit3, MessageCircle, Plus, Trash2 } from 'lucide-svelte';
 	import { conversationPreview, formatConversationDate } from '$lib/conversationPresentation';
+	import { supportFor } from '$lib/stores/support.svelte';
 
 	let {
 		onSelect,
@@ -150,7 +151,8 @@
 								conversation,
 								chatStore.hasNewerMessages[conversation.id]
 									? undefined
-									: chatStore.messages[conversation.id]
+									: chatStore.messages[conversation.id],
+								(text) => supportFor(text) !== null
 							)}
 						</span>
 						<span class="mt-1.5 block text-xs font-medium text-slate-gray">

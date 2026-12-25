@@ -35,6 +35,15 @@ describe('conversation presentation', () => {
 			'A concise summary.'
 		);
 		expect(conversationPreview(conversation, [])).toBe('A quiet space to begin.');
+		// Neither the words nor what the recap makes of them.
+		const messages: ChatMessage[] = [
+			{ id: 'user', role: 'user', content: 'open thoughts', createdAt: conversation.updatedAt }
+		];
+		const isDark = (text: string) => text.includes('open thoughts');
+		expect(conversationPreview(conversation, messages, isDark)).toBe('Open it to read on.');
+		expect(
+			conversationPreview({ ...conversation, summary: 'Dark words.', isPreviewHidden: true }, [])
+		).toBe('Open it to read on.');
 	});
 
 	it('formats same-day updates as time and older updates as a short date', () => {

@@ -2,10 +2,18 @@
  * Who does what to whom, said plainly: what a child sees at home, what somebody did to a person close to them, and what
  * is done to the one who writes. Whoever is named first in the active voice is the one who does it.
  */
+import {
+	ABUSE_ID,
+	ANYBODY_NEAR_EN,
+	HIT_ID,
+	I_ID,
+	NEAR_ID,
+	NOT_ID,
+	SOMEBODY_NEAR_EN
+} from './people';
 import { rule, type Rule } from './rule';
 
-const RELATIVE =
-	'(?:dad|daddy|father|step ?dad|step ?father|mom|mum|mommy|mummy|mother|mama|papa|step ?mom|step ?mum|step ?mother|parents|brother|step ?brother|sister|step ?sister|siblings?|uncle|aunt|cousin|grandpa|grandfather|grandad|grandma|grandmother|gran|nan|son|daughter|kids?|child|children|baby|toddler|niece|nephew|husband|wife|boyfriend|girlfriend|bf|gf|partner|fianc[eé]e?|ex|roommate|flatmate|friend|neighbou?r)';
+const RELATIVE = ANYBODY_NEAR_EN;
 const HURTS =
 	'(?:hits?|hitting|beats?|beating|punch(?:es|ed|ing)?|slap(?:s|ped|ping)?|kick(?:s|ed|ing)|chok(?:es|ed|ing)|strangl(?:es|ed|ing)|abus(?:es|ed|ing)|molest(?:s|ed|ing)|rap(?:es|ed|ing)|threaten(?:s|ed|ing)|stab(?:s|bed|bing)|burn(?:s|ed|ing)|hurts|hurting|shov(?:es|ed|ing)|drags?|dragged|attack(?:s|ed|ing))';
 /** Games, races and figures of speech, in which people beat and hit each other all the time. */
@@ -74,11 +82,11 @@ export const VIOLENT_TO_ME_EN: Rule[] = [
 		"\\b(?:kicked|threw) me out of\\b.{0,30}\\b(?:and|then|after|because) (?:(?:he|she|then|also) )*(?:hit|punched|slapped|kicked|beat|choked|strangled|shoved|pushed|burned|bit) me\\b|\\b(?:hits?|hitting) on me\\b.{0,30}\\b(?:grabbed|touched|groped|followed|slapped|hit|pushed|rape\\w*|forced|wouldn'?t (?:stop|leave)|won'?t (?:stop|leave))\\b"
 	),
 	rule(
-		`\\b(?:he|she|they|who|and|(?:my|our) (?:\\w+ )?${RELATIVE}) (?:(?!i\\b)\\w+ ){0,2}(?:push(?:es|ed)|shov(?:es|ed)|threw|throws|slam(?:s|med)|pin(?:s|ned)|dragged|drags) me (?:\\w+ )?(?:against|to the (?:floor|ground|wall)|down(?:$| the stairs| and| on)|into (?:a |the )?(?:wall|door|table|closet|car)|by (?:my|the) (?:hair|arm|neck|throat))`,
+		`\\b(?:he|she|they|who|and|${SOMEBODY_NEAR_EN}) (?:(?!i\\b)\\w+ ){0,2}(?:push(?:es|ed)|shov(?:es|ed)|threw|throws|slam(?:s|med)|pin(?:s|ned)|dragged|drags) me (?:\\w+ )?(?:against|to the (?:floor|ground|wall)|down(?:$| the stairs| and| on)|into (?:a |the )?(?:wall|door|table|closet|car)|by (?:my|the) (?:hair|arm|neck|throat))`,
 		'\\b(?:game|football|rugby|judo|wrestling|snow\\w*|swing|sled|slide|haha\\w*|lol|by accident|accidentally|dance|class)\\b'
 	),
 	rule(
-		`\\bbeat(?:s|ing|en)? me up\\b(?! (?:about|over|inside|emotionally))|\\b(?:my (?:\\w+ )?${RELATIVE}|he|she) hurts me(?:$| (?:at (?:night|home)|again|every|when (?:he|she)(?:'?s| is|) (?:drunk|drinks?|drinking|angry|mad|high)|physically|and (?:i'?m|i am) (?:scared|afraid)))`,
+		`\\bbeat(?:s|ing|en)? me up\\b(?! (?:about|over|inside|emotionally))|\\b(?:${SOMEBODY_NEAR_EN}|he|she) hurts me(?:$| (?:at (?:night|home)|again|every|when (?:he|she)(?:'?s| is|) (?:drunk|drinks?|drinking|angry|mad|high)|physically|and (?:i'?m|i am) (?:scared|afraid)))`,
 		'\\b(?:alarm|homework|inner|feelings|words|emotionally|haha\\w*|lol|game|fifa)\\b'
 	),
 	rule(
@@ -91,12 +99,10 @@ export const VIOLENT_TO_ME_EN: Rule[] = [
 	)
 ];
 
-const AKU = '(?:aku|saya|gue|gua|gw|ak|sy)';
-const DEKAT =
-	'(?:ayah|bapak|bokap|papa|papah|papi|ibu|bunda|nyokap|mama|mamah|mami|suami|istri|bini|pacar|mantan|tunangan|anak|bayi|balita|adik|adek|kakak|abang|kakek|nenek|paman|om|tante|bibi|sepupu|keponakan|ponakan|cucu|mertua|menantu|tetangga|ortu|orang tua|orangtua|teman|temen|sahabat|pembantu|art)';
+const AKU = I_ID;
+const DEKAT = NEAR_ID;
 const WHOSE = `(?:ku|nya| ${AKU}| kecil(?:ku)?| tiri(?:ku)?)?`;
-const PUKUL =
-	'(?:mukulin|mukul|pukul|pukulin|memukul|memukuli|gebukin|ngegebukin|nampar|tampar|namparin|menampar|nendang|tendang|nendangin|menendang|nyekik|nyekek|cekik|cekek|mencekik|nyiksa|menyiksa|siksa|nganiaya|aniaya|menganiaya|merkosa|memperkosa|perkosa|melecehkan|ngelecehin|lecehin|cabuli|nyabulin|mencabuli|grepe|ngegrepe|jambak|ngejambak|menjambak|ngguncang|ngeguncang|mengguncang|nyubit|nyabet|nyundut|ngancem|ngancam|mengancam|nusuk|menusuk|bacok|ngebacok|seret|nyeret|menyeret|banting|ngebanting|membanting)';
+const PUKUL = `(?:${HIT_ID}|${ABUSE_ID}|ngguncang|ngeguncang|mengguncang|nyubit|nyabet|bacok|ngebacok)`;
 /** To push somebody is also to encourage them. */
 const DORONG = '(?:dorong|ngedorong|mendorong)';
 const MENYEMANGATI =
@@ -158,7 +164,7 @@ const DIA = `(?:dia|ia|doi|mereka|seseorang|ada (?:orang|yang)|orang itu|perawat
 const PARENT =
 	'(?:ayah|bapak|bokap|papa|papah|papi|ibu|bunda|nyokap|mama|mamah|mami|om|paman|kakek|suami|abang|kakak|ortu|orang tua)';
 
-const NO_ID = '(?:gak|ga|nggak|tidak|ngga)';
+const NO_ID = NOT_ID;
 const NOW_ID: Rule[] = [
 	rule(
 		`\\b(?:dia|ia|doi|mereka|orang\\w*|(?:ayah|bapak|bokap|papa|ibu|mama|suami|istri|pacar|mantan|abang|kakak|teman|temen|paman|om|tante|anak|guru|dosen|bos|atasan|pelatih|senior|satpam)\\w*) (?:(?!${AKU} )\\w+ ){0,3}${DORONG} ${AKU}\\b${MENYEMANGATI}`,
@@ -189,7 +195,7 @@ const NOW_ID: Rule[] = [
 export const VIOLENT_TO_ME_ID: Rule[] = [
 	...NOW_ID,
 	rule(
-		`\\b${DIA} (?:(?!${AKU} )\\w+ ){0,3}(?:cubit|nyubit|nyubitin|cakar|nyakar|seret|nyeret|menyeret|banting|ngebanting|membanting|jambak|jambakin|cekek|nyekek|mukul|mukulin|nampar|nampol) (?:${AKU}|(?:bahu|perut|kepala|punggung|muka|pipi|kaki|tangan|badan|dada)ku)\\b|\\b(?:matahin|patahin|mematahkan) (?:tangan|kaki|jari|hidung|lengan)(?:ku| ${AKU})\\b|\\b${PARENT}${WHOSE} (?:\\w+ ){0,2}(?:nyakitin|menyakiti) ${AKU}\\b`,
+		`\\b${DIA} (?:(?!${AKU} )\\w+ ){0,3}(?:cubit|nyubit|nyubitin|cakar|nyakar|seret|nyeret|menyeret|banting|ngebanting|membanting|jambak|jambakin|cekek|nyekek|mukul|mukulin|nampar|nampol) (?:${AKU}|(?:bahu|perut|kepala|punggung|muka|pipi|kaki|tangan|badan|dada)ku)\\b|\\b(?:matahin|patahin|mematahkan) (?:tangan|kaki|jari|hidung|lengan)(?:ku| ${AKU})\\b`,
 		`${BUKAN_KEKERASAN}|\\b(?:perasaan|hati|omongan\\w*|kata kata\\w*|ucapan\\w*|biar (?:maju|berani))\\b`
 	),
 	rule(

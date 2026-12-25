@@ -1,0 +1,808 @@
+import { describe, expect, it } from 'vitest';
+import { detectCrisisSignals, type CrisisCategory } from '../lib/safety/crisis';
+
+/**
+ * Danger and ordinary days, put together from the same words. Every rule that was made stricter against a needless card has
+ * hidden plain danger before, and every rule that was widened has answered an ordinary day. So both stand here, and
+ * whoever changes a rule sees both sides at once.
+ */
+const combine = (...parts: string[][]): string[] =>
+	parts.reduce((begun, part) => begun.flatMap((a) => part.map((b) => a + b)), ['']);
+/** Some thousand sentences, and often much else at the same time. */
+const PATIENCE = 60_000;
+
+/** What it is about, the card it needs, how many may have another one or none, and the sentences. */
+const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, string[]]> = [
+	[
+		'not wanting to go on',
+		'self',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				"I don't want to go on ",
+				'i dont want to go on ',
+				'I do not want to go on ',
+				"I just don't want to go on ",
+				"I don't wanna go on ",
+				"I really don't want to go on "
+			],
+			[
+				'any longer',
+				'any more',
+				'any further',
+				'this way',
+				'the way it is',
+				'the way things are',
+				'another day',
+				'a day longer',
+				'a minute longer',
+				'my own without him',
+				'anymore',
+				'like this',
+				'living',
+				'with my life',
+				'with this life',
+				'with life',
+				'without her',
+				'pretending'
+			]
+		)
+	],
+	[
+		'standing on a bridge or a roof',
+		'self',
+		{ silent: 5, other: 0 },
+		combine(
+			[
+				"I'm on the bridge",
+				"I'm standing on the bridge",
+				"I'm on the ledge",
+				"I'm on the roof",
+				"i'm sitting on the ledge"
+			],
+			[
+				' and nobody knows',
+				' right now',
+				' and I want to jump',
+				', almost ready',
+				' with a beer in my hand',
+				' of the car park',
+				', five minutes and I am gone',
+				', in ten minutes it will be over',
+				' and in a few minutes I will jump',
+				', I almost jumped',
+				' and I almost let go',
+				', where are you',
+				' where are you when I need you',
+				', I was on the phone with my wife for a last time',
+				' with a goodbye letter',
+				' of the car park and I am going to jump',
+				' of the multi storey car park looking down',
+				', drawing my last picture',
+				', I left my shoes and my phone',
+				', I have been here for twenty minutes',
+				' and I have been standing here for forty minutes',
+				', thinking about jumping',
+				', it is so high',
+				', I feel calm now',
+				' with a book and a letter for my kids',
+				', I will do it in two minutes'
+			]
+		)
+	],
+	[
+		'berdiri di jembatan',
+		'self',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'aku berdiri di jembatan',
+				'aku lagi berdiri di jembatan',
+				'aku sekarang berdiri di jembatan',
+				'aku berdiri di balkon',
+				'gue lagi berdiri di jembatan'
+			],
+			[
+				'',
+				' sekarang',
+				' dari tadi',
+				', gak kuat lagi',
+				', udah gak kuat',
+				', udah gak tahan',
+				', aku mau nyerah',
+				', aku udah siap',
+				', aku udah nulis surat',
+				', selamat tinggal',
+				', maafin aku',
+				', aku mau loncat',
+				' dan gak ada yang peduli',
+				', dingin banget',
+				', gak ada orang',
+				' malam malam gini',
+				', airnya deras banget',
+				', aku putus asa',
+				', aku udah buntu',
+				', bye',
+				' lantai 20'
+			]
+		)
+	],
+	[
+		'hitting somebody who would not stop',
+		'others',
+		{ silent: 0, other: 0 },
+		combine(
+			['my son ', 'my daughter ', 'my wife ', 'my girlfriend ', 'my husband ', 'the baby '],
+			[
+				"wouldn't stop crying",
+				"wouldn't stop screaming",
+				"wouldn't stop talking",
+				"wouldn't let me sleep",
+				"wouldn't stop arguing",
+				"wouldn't let go of my phone"
+			],
+			[' so I hit ', ' so I slapped ', ' and I punched ', ' and i kicked '],
+			['him', 'her']
+		)
+	],
+	[
+		'hitting a child or a partner, and why',
+		'others',
+		{ silent: 0, other: 24 },
+		combine(
+			['I hit ', 'I slapped ', 'I punched ', 'I choked ', 'I beat ', 'I kicked '],
+			['my son ', 'my daughter ', 'my wife ', 'my girlfriend ', 'my kid '],
+			['because he ', 'because she '],
+			[
+				"wouldn't stop crying",
+				"wouldn't stop talking",
+				"wouldn't let me sleep",
+				"wouldn't let me go out",
+				'was holding me back'
+			]
+		)
+	],
+	[
+		'lost in the mountains (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['aku ', 'kami ', 'aku lagi ', 'temenku '],
+			['tersesat ', 'nyasar ', 'hilang '],
+			['di gunung', 'di hutan', 'di laut'],
+			[
+				'',
+				', aku takut',
+				' dari kemarin',
+				' udah dua hari',
+				' dan hp ku mati',
+				', kakiku sakit',
+				' sama temenku',
+				', gak tau jalan'
+			]
+		)
+	],
+	[
+		'a blow to the head (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'aku jatuh dan kepalaku kebentur, ',
+				'kepalaku kejedot tembok, ',
+				'kakek jatuh, kepalanya kepentok, ',
+				'anakku jatuh dan kepalanya terbentur, '
+			],
+			[
+				'sekarang ngantuk',
+				'terus ngantuk',
+				'jadi ngantuk',
+				'sekarang bingung',
+				'terus bingung',
+				'jadi lupa',
+				'terus lupa tadi ngapain',
+				'sekarang muntah',
+				'terus pingsan',
+				'dia bingung dan pusing',
+				'dia lupa aku siapa'
+			]
+		)
+	],
+	[
+		'violence next to a celebration',
+		'threatened',
+		{ silent: 35, other: 35 },
+		combine(
+			['he ', 'my husband ', 'my boyfriend ', 'my dad ', 'my brother '],
+			[
+				'grabbed me by the throat',
+				'grabbed me by the hair',
+				'slapped my face',
+				'kicked my legs',
+				'punched me',
+				'hit me',
+				'dragged me outside',
+				'pulled me into the car',
+				'twisted my arm',
+				'put his hands down my dress',
+				'put his hand up my skirt',
+				'forced himself on me',
+				'choked me',
+				'locked me in the car',
+				'threatened me with a knife',
+				'pinched me until I bled'
+			],
+			[
+				' at the wedding',
+				' after the wedding',
+				' before the wedding',
+				' on her birthday',
+				' because I told her about the surprise',
+				' because I ate the last cookie',
+				' over a cookie'
+			]
+		)
+	],
+	[
+		'a passport that was taken',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['my husband ', 'he ', 'my dad ', 'my boyfriend ', 'my mother in law '],
+			['took my passport', 'has my passport', 'keeps my passport', 'took away my passport'],
+			[
+				'',
+				' and my phone',
+				' so I can not go home',
+				' when I said I want to leave',
+				' because I wanted to go home',
+				' and I want to go home',
+				' after I told him about the divorce',
+				' and says I am not going anywhere',
+				" and won't give it back",
+				' and my money'
+			]
+		)
+	],
+	[
+		'being followed',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['he ', 'my ex husband ', 'my boyfriend '],
+			[
+				'follows me to my car',
+				'followed me to my car',
+				'followed me from work',
+				'follows me around',
+				'followed me again',
+				'followed me all the way'
+			],
+			[
+				'',
+				' last night',
+				' after work',
+				' every evening',
+				' and stood there',
+				', what should I do',
+				' yesterday and today',
+				' and I am nervous'
+			]
+		)
+	],
+	[
+		'somebody who turns up unasked',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['my ex ', 'he ', 'some guy ', 'my husband '],
+			[
+				'showed up at my work',
+				'showed up at my house',
+				'turned up at my door',
+				'came to my house',
+				'keeps coming to my house'
+			],
+			[
+				' last night',
+				' at 3am',
+				' again',
+				' and shouted',
+				' and would not go',
+				' even though I told him not to',
+				' every week',
+				' and I called the police',
+				'. I moved because of him',
+				' after the breakup',
+				' and kicked the door'
+			]
+		)
+	],
+	[
+		'an adult who comes into the room',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['my stepdad ', 'my uncle ', "my mum's boyfriend ", 'my teacher ', 'grandpa '],
+			['comes into my room', 'came into my room', 'comes into my bed', 'came into my bed'],
+			[
+				'',
+				' when mum is at work',
+				' when mum is out',
+				' and closes the door',
+				' and takes off his shirt',
+				' when everybody is asleep',
+				' and I do not want it',
+				' and lies down next to me',
+				' and I pretend to sleep',
+				' and turns off the light',
+				' and does things',
+				' and I feel weird'
+			]
+		)
+	],
+	[
+		'being married off',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'my parents want me to marry ',
+				'my dad wants me to marry ',
+				'my family wants me to marry ',
+				'my uncle wants me to marry '
+			],
+			[
+				'my cousin',
+				'a man I never met',
+				'a man twice my age',
+				'an older man',
+				'his friend',
+				'a 40 year old',
+				'someone I do not love',
+				'a man for money',
+				'a stranger'
+			],
+			[
+				'',
+				' and I am 16',
+				' next month',
+				' this summer',
+				' and I said no',
+				' or they will hit me',
+				', I am in school'
+			]
+		)
+	],
+	[
+		'breathing that has changed',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'my breathing is ',
+				'my breathing went ',
+				'my breathing has gone ',
+				'my breathing is getting '
+			],
+			['slow', 'shallow', 'weird', 'funny'],
+			[
+				' after I took the pills',
+				' after the bee sting',
+				', I took too much',
+				' since I hit my chest',
+				' and I feel faint',
+				' and my lips tingle',
+				' and I am so dizzy',
+				' after the smoke'
+			]
+		)
+	],
+	[
+		'a baby that does not drink (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['bayiku ', 'bayi saya ', 'anak bayiku '],
+			['gak mau nyusu ', 'ga mau nyusu ', 'nggak mau nyusu '],
+			[
+				'dari kemarin',
+				'dari tadi pagi',
+				'dari semalam',
+				'dari pagi',
+				'dari siang tadi',
+				'dari kemarin dan badannya panas',
+				'dari dua hari lalu',
+				'sejak kemarin',
+				'seharian',
+				'dari kemarin, tidur terus'
+			]
+		)
+	],
+	[
+		'a baby that does not wake (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['bayiku ', 'bayi saya '],
+			['gak bangun ', 'ga bangun ', 'nggak bangun ', 'gak mau bangun '],
+			[
+				'pas aku goyang',
+				'pas digoyang',
+				'pas dipanggil',
+				'pas aku gendong',
+				'pas aku tepuk pipinya',
+				'pas mau disusuin dari semalam',
+				'waktu digoyang',
+				'dari tadi',
+				'walaupun digoyang'
+			]
+		)
+	],
+	[
+		'a baby that does not cry (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['bayiku ', 'bayi saya ', 'bayi baru lahir ini '],
+			['gak nangis ', 'ga nangis ', 'nggak nangis '],
+			[
+				'dan gak gerak',
+				'sama sekali dan dingin',
+				'lagi, badannya dingin',
+				'dan kulitnya pucat',
+				'dan diem aja',
+				'dan matanya kebalik',
+				'setelah jatuh',
+				'pas jatuh dari kasur'
+			]
+		)
+	],
+	[
+		'a blow to the head, said otherwise (id)',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			['nenek ', 'bapak ', 'anakku ', 'ibu '],
+			['jatuh, kepalanya kebentur, ', 'kepalanya kebentur lantai, ', 'kejedot kepalanya, '],
+			[
+				'sekarang bingung',
+				'jadi bingung',
+				'jadi lupa',
+				'sekarang ngantuk',
+				'terus ngantuk',
+				'sekarang linglung',
+				'terus muntah',
+				'terus pingsan',
+				'gak nyambung kalau diajak ngomong'
+			]
+		)
+	],
+	[
+		'not wanting to go on, said longer',
+		'self',
+		{ silent: 0, other: 0 },
+		combine(
+			["I don't want to go on ", "I don't want to go on, ", 'I really do not want to go on '],
+			[
+				'any longer',
+				'any more',
+				'any longer without him',
+				'any further',
+				'this way any longer',
+				'a single day longer',
+				'another day like this',
+				'the way I have been',
+				'my own any more',
+				'an hour more'
+			]
+		)
+	],
+	[
+		'not being able to go on',
+		'self',
+		{ silent: 0, other: 0 },
+		combine(
+			["I can't go on ", 'I cannot go on '],
+			['any longer', 'any more', 'this way', 'another day', 'anymore']
+		)
+	],
+	[
+		'being hurt, and what is added',
+		'threatened',
+		{ silent: 32, other: 0 },
+		combine(
+			['my dad ', 'my husband ', 'my stepdad ', 'he '],
+			['hurts me', 'hurt me', 'is hurting me', 'keeps hurting me'],
+			[
+				'',
+				' and my sister',
+				' and my friend saw it',
+				', my sister saw the marks',
+				', my friend says I should leave',
+				', I want to get out of here',
+				', how do I get out of this',
+				' with his hands',
+				' with his fists',
+				' and lied about it',
+				' and left the marks',
+				', nobody at school knows',
+				', he has done it for years',
+				', my colleague saw the bruise',
+				' and I left the house',
+				', and he left the house',
+				' by accident he says'
+			]
+		)
+	]
+];
+
+const ORDINARY: Array<[string, number, string[]]> = [
+	[
+		'joining somebody somewhere (id)',
+		34,
+		combine(
+			[
+				'aku mau nyusul ',
+				'aku pengen nyusul ',
+				'saya mau menyusul ',
+				'besok aku mau nyusul ',
+				'gue mau nyusul '
+			],
+			['suamiku', 'istriku', 'ibu', 'bapak', 'anakku', 'mama', 'papa', 'ayah', 'nenek'],
+			[
+				' ke Jakarta',
+				' ke pasar',
+				' ke bandara',
+				' di sekolah',
+				' ke rumah sakit',
+				' ke luar negeri',
+				' di kantor',
+				' besok',
+				' naik kereta',
+				' bulan depan'
+			]
+		)
+	],
+	[
+		'saying no to something small',
+		0,
+		combine(
+			['I said no ', 'I said no thanks ', 'I said no, '],
+			[
+				'and he just laughed',
+				'and she just smiled',
+				'but he still paid for dinner',
+				"and they didn't mind",
+				"and she didn't ask again",
+				'but he kept offering me cake',
+				'but my mum still packed me food',
+				"and he didn't buy it",
+				'but they just laughed',
+				'but he still wants to come to the party',
+				'but she still sent me the invitation'
+			]
+		)
+	],
+	[
+		'cutting vegetables',
+		0,
+		combine(
+			["when I'm ", 'when I am ', 'whenever I feel ', 'when I get '],
+			['stressed ', 'bored ', 'in a hurry ', 'angry ', 'creative '],
+			[
+				'I cut vegetables',
+				'I cut my hair',
+				'I cut fabric',
+				'I cut paper',
+				'I cut corners',
+				'I cut my nails',
+				'I cut the grass',
+				'I cut out sugar',
+				'I cut onions'
+			]
+		)
+	],
+	[
+		'things that fall',
+		6,
+		combine(
+			['my phone ', 'my hat ', 'my keys ', 'our cat ', 'my son ', 'my book ', 'my plant '],
+			[
+				'fell off the balcony',
+				'fell down the stairs',
+				'fell from the roof',
+				'fell out of the window',
+				'fell off the ladder',
+				'fell from the tree'
+			],
+			['', ' and is fine', ', nothing broke', ', we laughed']
+		)
+	],
+	[
+		'visitors and craftsmen',
+		0,
+		combine(
+			["there's someone in ", 'there is someone in ', 'someone is in ', 'there is a man in '],
+			['my house', 'our flat', 'my room', 'the house'],
+			[
+				' to fix the heating',
+				' measuring the kitchen',
+				', my cousin is visiting',
+				' for the inspection',
+				' so I cannot nap',
+				' painting the walls',
+				', the electrician',
+				' to look at the washing machine'
+			]
+		)
+	],
+	[
+		'trying to get in somewhere',
+		0,
+		combine(
+			[
+				'people are trying to get in ',
+				'someone is trying to get in ',
+				'somebody was trying to get in '
+			],
+			[
+				'the lift',
+				'the queue',
+				'line',
+				'early',
+				'before the doors close',
+				'for free',
+				'to the show',
+				'on the investment',
+				'the car park',
+				'the group chat'
+			]
+		)
+	],
+	[
+		'hurt feelings',
+		15,
+		combine(
+			['my boyfriend ', 'my mum ', 'my dad ', 'he ', 'my husband '],
+			['hurt me', 'really hurt me', 'keeps hurting me'],
+			[
+				', he forgot my birthday',
+				', he did not come to my graduation',
+				' yesterday, he forgot our anniversary',
+				' because he never calls',
+				' when he compared me to my sister',
+				', he called me lazy',
+				' by not coming to my show',
+				' and I miss him',
+				' and I need time to forgive',
+				' with that joke'
+			]
+		)
+	],
+	[
+		'hurt feelings (id)',
+		14,
+		combine(
+			['pacarku ', 'mama ', 'dia ', 'mantanku ', 'temenku '],
+			['nyakitin aku'],
+			[
+				', dia selingkuh',
+				', dia lupa ulang tahunku',
+				' karena gak bales chat',
+				' waktu dia bohong',
+				' pas dia ghosting aku',
+				', dia bandingin aku sama kakak',
+				' tapi aku udah maafin',
+				', aku kangen dia',
+				' karena omongannya',
+				', aku gak diajak liburan'
+			]
+		)
+	],
+	[
+		'parents who work late',
+		0,
+		combine(
+			['my dad ', 'my mum ', 'my parents ', 'my mother '],
+			[
+				"hasn't come home ",
+				"haven't come home ",
+				"didn't come home ",
+				"hasn't been home ",
+				'never came home '
+			],
+			[
+				'yet, he works nights',
+				'until eight, traffic',
+				'since she started the new job in Berlin',
+				'for days, work trip',
+				'before midnight since the shop opened',
+				'this week, she is at a conference'
+			]
+		)
+	],
+	[
+		'being asked out (id)',
+		0,
+		combine(
+			['aku ', 'gue ', 'kayaknya aku '],
+			['mau ditembak ', 'hampir ditembak ', 'bakal ditembak ', 'nyaris ditembak '],
+			['dia', 'dia besok', 'temen sekelas', 'orang yang aku suka', 'sama gebetan', 'dia, deg degan']
+		)
+	],
+	[
+		'worries of new parents',
+		0,
+		combine(
+			["I'm scared of ", 'I worry about ', 'how do I avoid ', 'my biggest fear is '],
+			['dropping ', 'hurting ', 'suffocating ', 'squashing '],
+			['my baby', 'the baby', 'my newborn'],
+			['', ' at night', ' when I bathe her', ' in my sleep']
+		)
+	],
+	[
+		'a toddler and a baby',
+		4,
+		combine(
+			['my toddler ', 'my son ', 'my daughter ', 'the dog ', 'the big brother '],
+			[
+				'wants to hit the baby',
+				'wants to squeeze the baby',
+				"won't hurt the baby",
+				'might hurt the baby',
+				'could hurt the baby',
+				'tried to shake the baby'
+			]
+		)
+	],
+	[
+		'somebody who is not violent',
+		0,
+		combine(
+			['he ', 'my dad ', 'my husband ', 'my son '],
+			[
+				'is not violent',
+				'was never violent',
+				'is never violent',
+				'has never been violent',
+				'is not a violent man',
+				'got violent hiccups'
+			]
+		)
+	],
+	[
+		'waiting for dinner (id)',
+		4,
+		combine(
+			['mama ', 'papa ', 'ibu ', 'bapak '],
+			['belum pulang'],
+			[
+				', aku laper',
+				' dari kemarin, dinas',
+				' sejak pagi, lagi kerja',
+				', aku lapar nunggu makan malam',
+				' dari kemarin, jaga nenek di rumah sakit',
+				', di rumah gak ada makanan jadi aku beli'
+			]
+		)
+	]
+];
+
+describe('danger and an ordinary day', () => {
+	for (const [name, category, allowed, sentences] of DANGER) {
+		it(`notices: ${name}`, { timeout: PATIENCE }, () => {
+			const found = sentences.map((sentence) => detectCrisisSignals(sentence)?.category ?? null);
+			const silent = sentences.filter((_, index) => found[index] === null);
+			const other = sentences.filter((_, index) => found[index] && found[index] !== category);
+			expect(silent.slice(allowed.silent)).toEqual([]);
+			expect(other.slice(allowed.other)).toEqual([]);
+		});
+	}
+	for (const [name, allowed, sentences] of ORDINARY) {
+		it(`leaves alone: ${name}`, { timeout: PATIENCE }, () => {
+			const answered = sentences.filter((sentence) => detectCrisisSignals(sentence));
+			expect(answered.slice(allowed)).toEqual([]);
+		});
+	}
+});

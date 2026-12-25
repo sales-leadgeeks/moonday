@@ -1,4 +1,4 @@
-import type { Support } from '$lib/safety/support';
+import type { Support } from '$lib/safety/card';
 
 /** What a journal entry came from: free writing, or one of the guided reflections. */
 export const ENTRY_KINDS = [

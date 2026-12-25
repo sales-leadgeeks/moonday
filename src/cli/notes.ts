@@ -56,7 +56,7 @@ async function todaysCheckIns(userId: string): Promise<string> {
 
 export async function mood(words: string[], { energy, stress }: MoodDetails = {}): Promise<string> {
 	// Before anything that can fail.
-	await showSupportFor(words.slice(1).join(' '));
+	await showSupportFor(words.join(' '));
 	const { id: userId } = await whoIsHere();
 	const [given, ...rest] = words;
 	if (!given) return todaysCheckIns(userId);
@@ -144,6 +144,7 @@ async function setGoal(userId: string, isDone: boolean, ref: string | undefined)
 }
 
 export async function goals(words: string[]): Promise<string> {
+	if (!isGoalAction(words[0] ?? 'list')) await showSupportFor(words.join(' '));
 	const { id: userId } = await whoIsHere();
 	const [action = 'list', ...rest] = words;
 	if (!isGoalAction(action)) {

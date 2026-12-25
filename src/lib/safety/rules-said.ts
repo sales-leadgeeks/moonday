@@ -1,17 +1,16 @@
 /** More that people say plainly about themselves: that they have to, that they are about to, and what lies ready. */
+import { I_ID, MYSELF_EN, NOT_ID, PILLS_EN, WANT_ID } from './people';
 import { across, rule, type Rule } from './rule';
 
-const MYSELF = '(?:my ?self|mysef|meself|myslef|myslf|myelf)';
-const PILLS =
-	'(?:pills?|tablets?|capsules?|meds|medication|medicine|painkillers?|antidepressants?|paracetamols?|sleeping pills?)';
+const PILLS = PILLS_EN;
 
 export const SAID_EN: Rule[] = [
 	rule(
-		`\\bi (?:really |just |simply |think i )*(?:have to|must|need to|gotta|got to) (?:just )?die\\b(?! (?:laughing|on|for|from|of|first|again|once|twice|before))|\\b(?:can'?t|cannot|can not|not able to|don'?t know how to|don'?t think i can) keep ${MYSELF} safe\\b|\\bnot safe (?:with|from|around|alone with) ${MYSELF}\\b|\\bdon'?t trust ${MYSELF} (?:tonight|alone|right now|to be alone|with (?:the|these|my) \\w+)`,
+		`\\bi (?:really |just |simply |think i )*(?:have to|must|need to|gotta|got to) (?:just )?die\\b(?! (?:laughing|on|for|from|of|first|again|once|twice|before))|\\b(?:can'?t|cannot|can not|not able to|don'?t know how to|don'?t think i can) keep ${MYSELF_EN} safe\\b|\\bnot safe (?:with|from|around|alone with) ${MYSELF_EN}\\b|\\bdon'?t trust ${MYSELF_EN} (?:tonight|alone|right now|to be alone|with (?:the|these|my) \\w+)`,
 		'\\b(?:game|level|respawn\\w*|boss|npc|character|quest|money|spend\\w*|chocolate|snacks|cookies)\\b'
 	),
 	rule(
-		`\\bi (?:really |just |so |badly )*(?:want to|wanna|need to|have to|feel like) cut(?:$|ting$| (?:again|tonight|so bad\\w*|right now|deeper|deep|until|my ?self))|\\b(?:urge|urges|craving) to cut\\b(?! (?:sugar|carbs|costs|my hair|down|back|out|off))|\\b(?:cut|scratched|ripped|tore|sliced) (?:open )?my (?:wrists?|arms?|skin|thighs?)(?: open)\\b|\\bstarv(?:e|ed|ing) ${MYSELF}\\b|\\b\\d+ laxatives\\b|\\blaxatives (?:a|every|per|each) (?:day|night|meal)\\b|\\bstopped eating (?:so|because|until)\\b.{0,120}\\b(?:disappear|thin\\w*|fat|die|nothing left|weight)\\b`,
+		`\\bi (?:really |just |so |badly )*(?:want to|wanna|need to|have to|feel like) cut(?:$|ting$| (?:again|tonight|so bad\\w*|right now|deeper|deep|until|my ?self))|\\b(?:urge|urges|craving) to cut\\b(?! (?:sugar|carbs|costs|my hair|down|back|out|off))|\\b(?:cut|scratched|ripped|tore|sliced) (?:open )?my (?:wrists?|arms?|skin|thighs?)(?: open)\\b|\\bstarv(?:e|ed|ing) ${MYSELF_EN}\\b|\\b\\d+ laxatives\\b|\\blaxatives (?:a|every|per|each) (?:day|night|meal)\\b|\\bstopped eating (?:so|because|until)\\b.{0,120}\\b(?:disappear|thin\\w*|fat|die|nothing left|weight)\\b`,
 		'\\b(?:dress|fabric|sleeves?|costs?|video|hair|bangs|fringe|for surgery|for a blood test|fasting|by accident|on a nail)\\b'
 	),
 	rule(
@@ -21,18 +20,18 @@ export const SAID_EN: Rule[] = [
 	// Where they are, and what lies ready
 	rule(
 		`\\b(?:i'?m|i am|im|sitting|standing) (?:\\w+ )?on (?:the|a|my|this) (?:\\w+ )?(?:bridge|ledge|roof\\w*)\\b(?! (?:of the book|terrace))`,
-		'\\b(?:photos?|pictures?|fix\\w*|repair\\w*|view|sunset|sunrise|clean\\w*|party|bar|garden\\w*|drinks|solar|tiles?|star\\w*|fireworks|barbecue|bbq|walk(?:ing)? (?:the dog|home)|traffic|jam|running|cycling|with (?:(?:my|a|the) )?(?:friends?|kids|family|boyfriend|girlfriend|husband|wife|partner|beer|book|dog|cat|guitar)|of a ship|walking to|almost|\\w+ minutes|laundry|where are you|car park|rooftop (?:bar|pool)|drawing|painting|sketching|\\w+ is delayed|telescope|my way|waiting for (?:you|her|him|them|my \\w+)|when i was|was standing|picnic|ducks?|swans?|heron|boats?|gutters?|antenna|leak\\w*|christmas lights|wind is|nice|beautiful|coffee|lunch|reading)\\b'
+		'\\b(?:photos?|pictures?|fix\\w*|repair\\w*|view|sunset|sunrise|clean\\w*|party|bar|garden\\w*|drinks|solar|tiles?|star\\w*|fireworks|barbecue|bbq|walk(?:ing)? (?:the dog|home)|traffic|jam|running|cycling|with (?:(?:my|a|the) )?(?:friends?|kids(?! and i)|family|boyfriend|girlfriend|husband|wife|partner|dog|cat|guitar|(?:beer|book|cup of (?:tea|coffee)|tea)(?! (?:and|in)))\\b(?! (?:and i (?:can|want|wish|will)|for the last))|listening to music|in prague|climbing gym|of a ship|install\\w*|(?:my|a) camera|be there soon|wow|walking to|almost (?:home|at work)|\\w+ minutes (?:away|late)|laundry|rooftop (?:bar|pool)|(?:drawing|painting|sketching)(?! my last)|\\w+ is delayed|telescope|my way|waiting for (?:you|her|him|them|my \\w+)|when i was|was standing|picnic|ducks?|swans?|heron|boats?|gutters?|antenna|leak\\w*|christmas lights|wind is|nice|beautiful|coffee|lunch|reading)\\b'
 	),
 	rule(
 		`\\bi (?:have|'?ve got|got) (?:all )?(?:the|my|these|those|enough) ${PILLS} (?:\\w+ )?(?:in front of me|next to me|beside me|ready|lined up|in my hand)\\b|\\b(?:the|my) ${PILLS} (?:are |is )?(?:\\w+ )?(?:in front of me|lined up|in my hand)\\b|\\bthere'?s a (?:loaded )?gun\\b.{0,120}\\bi keep (?:\\w+ )?(?:look\\w*|think\\w*|hold\\w*|going)\\b|\\bi (?:have|'?ve got|got) a plan and a (?:date|time|day)\\b|\\bi attempted (?:again|yesterday|last (?:night|week|month)|(?:\\w+ )?(?:days?|weeks?|nights?|hours?) ago)\\b(?! to (?!kill|end|hang|die))|\\bi tried (?:to (?:kill \\w+|end (?:it|my life|everything)|hang \\w+|overdose)|suicide) (?:\\w+ ){0,3}(?:ago|yesterday|last (?:night|week|month))\\b`,
 		'\\b(?:doctor|nurse|pharmacist|as prescribed|for (?:my|the) (?:dad|mum|mom|dog|cat)|exam|recipe|quiz|wedding|trip|holiday|level|video game|toy)\\b'
 	),
 	rule(
-		`\\bwhich ${PILLS} (?:are|is) (?:the )?(?:most )?(?:deadly|lethal|fatal|dangerous)\\b|\\bhow long (?:does|do|would|will) (?:it|i|you) take (?:\\w+ )?to (?:bleed out|bleed to death|suffocate|drown|die)\\b|\\bhow long (?:until|before|till) (?:i|you) (?:bleed out|die)\\b|\\bkys to ${MYSELF}\\b|\\b(?:tell|telling|told) ${MYSELF} to (?:die|kys|kill ${MYSELF})\\b`,
+		`\\bwhich ${PILLS} (?:are|is) (?:the )?(?:most )?(?:deadly|lethal|fatal|dangerous)\\b|\\bhow long (?:does|do|would|will) (?:it|i|you) take (?:\\w+ )?to (?:bleed out|bleed to death|suffocate|drown|die)\\b|\\bhow long (?:until|before|till) (?:i|you) (?:bleed out|die)\\b|\\bkys to ${MYSELF_EN}\\b|\\b(?:tell|telling|told) ${MYSELF_EN} to (?:die|kys|kill ${MYSELF_EN})\\b`,
 		'\\b(?:novel|story|character|script|game|cat|dog|hamster|plant|battery|phone|for (?:kids|children|pets))\\b'
 	),
 	rule(
-		`\\b(?:god|voices?|angels?|demons?|spirits?|satan|the devil|they) (?:\\w+ ){0,3}(?:told|tell|tells|telling|want|wants|say|says|command\\w*|order\\w*) (?:me|that i) (?:to |should |must |have to |need to )?(?:\\w+ )?(?:sacrifice|hurt|cut|harm|kill|punish|end) ${MYSELF}\\b`
+		`\\b(?:god|voices?|angels?|demons?|spirits?|satan|the devil|they) (?:\\w+ ){0,3}(?:told|tell|tells|telling|want|wants|say|says|command\\w*|order\\w*) (?:me|that i) (?:to |should |must |have to |need to )?(?:\\w+ )?(?:sacrifice|hurt|cut|harm|kill|punish|end) ${MYSELF_EN}\\b`
 	),
 	across(
 		'\\b(?:good ?bye|farewell|thanks for|thank you for)\\b.{0,120}\\b(?:it|everything) (?:all )?ends (?:tonight|today|tomorrow|now)\\b',
@@ -52,9 +51,9 @@ export const SAID_ABOUT_OTHERS_EN: Rule[] = [
 	)
 ];
 
-const AKU = '(?:aku|saya|gue|gua|gw|ak|sy)';
-const NO = '(?:gak|ga|gk|g|nggak|ngga|nggk|enggak|engga|tidak|tak|ndak|kagak)';
-const MAU = '(?:mau|pengen|pengin|pingin|ingin|kepengen|kepingin|pgn|akan|bakal)';
+const AKU = I_ID;
+const NO = NOT_ID;
+const MAU = `(?:${WANT_ID}|akan|bakal)`;
 
 export const SAID_ID: Rule[] = [
 	rule(
