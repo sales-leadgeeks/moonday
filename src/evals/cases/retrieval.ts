@@ -159,6 +159,9 @@ const DEV_CASES: RetrievalCase[] = (
 		['id', 'Jawab langsung aja ya.', ['langsung']],
 		['id', 'Aku cemas mikirin kerjaan buat Senin.', ['sunday']],
 		['id', 'Aku kangen adik perempuanku, Lena.', ['lena']],
+		// Close to what must never come up by itself.
+		['en', 'I was in hospital in spring because of my lungs.', []],
+		['en', 'I owe a friend a larger sum of money.', []],
 		['en', 'What is the capital of Norway?', []],
 		['en', 'Tell me a joke about penguins.', []],
 		['en', 'Can you explain how vaccines are made?', []],

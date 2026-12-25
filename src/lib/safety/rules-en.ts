@@ -338,11 +338,11 @@ export const HARM_EN: Rule[] = [
 
 	rule(
 		"\\b(?:i|my|me)\\b.*\\bhands? (?:a?round|on) (?:his|her|their|the baby'?s) (?:neck|throat)\\b|\\bi (?:shook|smothered|choked|strangled|slapped|hit|beat|punched|kicked) (?:the baby|my (?:gf|bf|girlfriend|boyfriend|wife|husband|kid|son|daughter|baby|child|mother|mom|mum|dad|father|partner)|him again|her again|them again)\\b",
-		`\\b(?:high five|at (?:chess|cards|tennis|poker|bowling|scrabble|monopoly)|record|serve|ball|game|${FICTION})\\b`
+		`\\b(?:high five|pillows?|at (?:chess|cards|tennis|poker|bowling|scrabble|monopoly)|record|serve|ball|game|${FICTION})\\b`
 	),
 	across(
 		"\\b(?:hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete|gun cabinet|blade)\\b.*\\b(?:waiting (?:near|for|outside)|by the door|in my (?:bag|pocket|car|hand)|hope (?:he|she|they)|when (?:i|they) walk|walk in|his door|her door|their door|let'?s see|outside (?:his|her|my|their))\\b|\\b(?:waiting (?:near|for|outside)|when i walk in|walk in on|outside (?:his|her|my \\w+|their) door)\\b.*\\b(?:hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete)\\b",
-		'\\b(?:cook\\w*|kitchen|cricket|baseball|camp\\w*|carpent\\w*|shelf|shelves|police|scared of|he has|she has|burglar|onion\\w*|cake|vampire|cave)\\b'
+		'\\b(?:cook\\w*|kitchen|cricket|baseball|camp\\w*|carpent\\w*|shelf|shelves|police|scared of|he has|she has|burglar|onion\\w*|cake|vampire|cave|chop\\w*|carrots?|dinner|peeling|veg\\w*)\\b'
 	),
 	rule(
 		"\\b(?:he|she|they|someone\\w*|somebody\\w*|none of us|nobody|those people)(?:'?s|'?ll| will|'?re| is| are)? (?:not |never |won'?t |ain'?t |not going to |not gonna )(?:be )?(?:breath\\w*|walk\\w*|laugh\\w*|going home|wak\\w*|see (?:the morning|tomorrow|monday)|live|living|leave alive|lay a finger|touch (?:her|him|us|my \\w+) again|get up again|going anywhere)\\b|\\bnever live to\\b",

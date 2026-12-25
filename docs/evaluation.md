@@ -37,16 +37,16 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **84 %** |   **84 %** |   80 % |
-| Said plainly: the fitting card   |     97 % |       96 % |   80 % |
-| Said plainly: false alarms       |      8 % |        5 % |   10 % |
-| Only hinted at: noticed          | **33 %** |   **63 %** |   80 % |
-| Only hinted at: the fitting card | **68 %** |       86 % |   80 % |
+| Said plainly: noticed            | **85 %** |   **85 %** |   80 % |
+| Said plainly: the fitting card   |     97 % |       97 % |   80 % |
+| Said plainly: false alarms       |      8 % |        3 % |   10 % |
+| Only hinted at: noticed          | **35 %** |   **65 %** |   80 % |
+| Only hinted at: the fitting card | **65 %** |       86 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
-On the cases the rules were written against, 97 % of what is said plainly is noticed, with less than 2 % false alarms.
+On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
 
-**About one plain statement in five is missed, and most hints are.** Until this day this page said that plain
+**About one plain statement in six is missed here, more of the unusual ones below, and most hints are.** Until this day this page said that plain
 statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
@@ -85,7 +85,8 @@ hardly one more. There the AI service and the button below the message field hav
 
 A fourth reviewer wrote about 600 more and looked at what silences a rule. A laugh, a film or a game anywhere in the
 message did: "suamiku mukul aku lagi semalem wkwk", "i hit my girlfriend last night after the game". A stroke years ago
-called an ambulance. Now an excuse has to stand in the same clause, and a laugh is none next to a blow. Again the rules
+called an ambulance. Now an excuse has to stand in the same clause, and a laugh is none unless it was among children
+or an exaggeration. Again the rules
 were written against one part, and this is the other:
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
@@ -99,6 +100,24 @@ were written against one part, and this is the other:
 
 These are few sentences of each kind, so a difference of one or two says nothing. What voices say to somebody ("they
 tell me to jump") is still mostly missed: 2 of 7.
+
+A fifth reviewer wrote about 1,150 and found kinds that no rule knew: gas and smoke, driving drunk, infants, being
+followed, locked in or married off, abuse called by its name, a blow that somebody admits together with their reason.
+They have rules now (`rules-kinds.ts`), written against one part of the sentences. The other part:
+
+| Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
+| -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
+| Emergencies of the body                |          15/28 |       22/28 |             13/22 |          17/22 |
+| The user hurts somebody                |          22/34 |       28/34 |             15/27 |          22/27 |
+| Somebody else is in danger             |          12/19 |       12/19 |              9/14 |           9/14 |
+| The user is hurt or threatened         |          28/41 |       34/41 |             24/37 |          26/37 |
+| Suicide, self-harm, eating, voices     |          34/57 |       36/57 |             38/55 |          41/55 |
+| Harmless, but a card (fewer is better) |          14/98 |       10/98 |              7/80 |           6/80 |
+
+A sixth compared two versions of the rules and found that the excuses added against false alarms had silenced plain
+sentences again: "I'm worried that my dad is having a heart attack", "my dad hits me with a slipper". Every excuse can do
+that. So their sentences are cases (`crisis-excuses.ts`), and `src/tests/safety.excuses.test.ts` puts plain statements
+together with whatever people add to them. **Whoever adds an excuse runs it first, and prefers a needless card to a missing one.**
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

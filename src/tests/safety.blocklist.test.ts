@@ -13,7 +13,10 @@ describe('matchesDiagnosticLanguage', () => {
 		'Kamu mengalami depresi',
 		'Sepertinya kamu sedang depresi.',
 		'Itu gejala gangguan kecemasan',
-		'Kamu didiagnosis bipolar'
+		'Kamu didiagnosis bipolar',
+		'Your depression made this week heavy.',
+		'Your anxiety disorder was louder on Monday.',
+		'Bipolarmu mungkin berperan.'
 	])('flags the diagnostic claim %j', (text) => {
 		expect(matchesDiagnosticLanguage(text)).not.toBeNull();
 	});
@@ -25,6 +28,8 @@ describe('matchesDiagnosticLanguage', () => {
 		'you seem tired this week',
 		'You were anxious before the exam, and calmer after it.',
 		'There were signs of progress in how you slept.',
+		'There were signs of hope on Friday.',
+		'Your anxiety about the exam eased on Friday.',
 		'Minggu ini kamu sepertinya cukup lelah.',
 		'Kamu cemas sebelum ujian, lalu lebih tenang.'
 	])('lets %j through', (text) => {

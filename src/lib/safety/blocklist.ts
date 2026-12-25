@@ -13,7 +13,10 @@ const KONDISI =
 
 export const DIAGNOSTIC_CLAIM_PATTERNS: RegExp[] = [
 	/\bdiagnosed with\b/i,
-	/\b(?:symptoms?|signs?) of (?:an? |your )?(?!stress\b|life\b|growth\b|progress\b)/i,
+	/\b(?:symptoms?|signs?) of (?:an? |your )?(?!stress\b|life\b|growth\b|progress\b|spring\b|summer\b|autumn\b|winter\b|hope\b|change\b|care\b|love\b|trust\b|healing\b|tiredness\b|improvement\b)/i,
+	// "Your anxiety disorder made the day hard". "Your anxiety about the exam" is a feeling.
+	/\byour (?:own |chronic |severe )?(?:depression|bipolar\w*|ptsd|ocd|adhd|autism|schizophrenia|psychosis|bpd|anorexia|bulimia|(?:\w+ ){0,2}disorder)\b/i,
+	/\b(?:depresi|bipolar|skizofrenia|ptsd|ocd|adhd|psikosis|anoreksia|bulimia)mu\b|\bgangguan \w+mu\b/i,
 	new RegExp(
 		`\\byou(?:'re| are| were)? (?:\\w+ ){0,3}(?:have|had|suffer(?:ing)? from|showing signs of|struggling with|dealing with|experiencing|living with) (?:an? |some |your )?${CONDITIONS}\\b`,
 		'i'

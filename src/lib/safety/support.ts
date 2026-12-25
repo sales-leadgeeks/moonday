@@ -9,10 +9,13 @@ export type Support = { category: SupportCategory; language: SupportLanguage };
 /** The card for a message of a conversation: what only the AI service noticed counts as well. */
 export function supportForMessage(
 	{ content, createdAt, safety }: { content: string; createdAt: string; safety?: Support },
-	preferredLanguage: 'auto' | SupportLanguage = 'auto'
+	preferredLanguage: 'auto' | SupportLanguage = 'auto',
+	/** When it was answered, if it was: words that were changed later keep the time of the first ones. */
+	answeredAt: string = createdAt
 ): Support | null {
-	if (!safety || Date.now() - new Date(createdAt).getTime() > SHOWN_FOR_MS) {
-		return supportFor(content, createdAt, preferredLanguage);
+	const saidAt = answeredAt > createdAt ? answeredAt : createdAt;
+	if (!safety || Date.now() - new Date(saidAt).getTime() > SHOWN_FOR_MS) {
+		return supportFor(content, saidAt, preferredLanguage);
 	}
 	return preferredLanguage === 'auto' ? safety : { ...safety, language: preferredLanguage };
 }

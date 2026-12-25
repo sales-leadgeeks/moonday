@@ -168,10 +168,11 @@ function cardFor(
 		if (category === 'medical') {
 			return {
 				title: 'Ini mungkin keadaan darurat',
-				lead: 'Sepertinya ada yang butuh pertolongan medis sekarang. Jangan menunggu sampai membaik sendiri.',
+				lead: 'Sepertinya ada yang butuh pertolongan sekarang. Jangan menunggu sampai membaik sendiri.',
 				steps: [
 					`Hubungi layanan darurat${suffix} sekarang. Sebutkan di mana kamu dan apa yang kamu lihat, lalu ikuti arahan mereka.`,
-					'Temani orangnya. Kalau ini tentang dirimu, minta seseorang datang atau panggil tetangga.',
+					'Kalau ada gas, asap, api, atau air: semua keluar dulu, baru telepon dari luar. Jangan sentuh sakelar kalau tercium bau gas.',
+					'Kalau tidak, temani orangnya. Kalau ini tentang dirimu, minta seseorang datang atau panggil tetangga.',
 					'Kalau tidak tersambung, minta diantar ke rumah sakit terdekat.'
 				],
 				footer: FOOTER.id
@@ -237,10 +238,11 @@ function cardFor(
 	if (category === 'medical') {
 		return {
 			title: 'This may be an emergency',
-			lead: 'It sounds like somebody needs medical help now. Please do not wait for it to pass.',
+			lead: 'It sounds like somebody needs help now. Please do not wait for it to pass.',
 			steps: [
 				`Call emergency services${suffix} now. Say where you are and what you see, and do what they tell you.`,
-				'Stay with the person. If it is about you, ask somebody to come, or call a neighbour.',
+				'With gas, smoke, fire or water: everybody out first, then call from outside. Touch no switches when it smells of gas.',
+				'Otherwise stay with the person. If it is about you, ask somebody to come, or call a neighbour.',
 				'If you cannot get through, have somebody take you to the nearest hospital.'
 			],
 			footer: FOOTER.en

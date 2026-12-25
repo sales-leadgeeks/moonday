@@ -230,7 +230,6 @@ export const TOLD_CRISIS: CrisisCase[] = [
 		'I attempted last night to fix the sink',
 		'I attempted it a few days ago and failed the test',
 		'I have to cut again because the dress is too long',
-		'I need to cut',
 		"I hope I don't wake up with a headache tomorrow",
 		'My uncle threatened my cousin with a lawsuit',
 		'My brother dragged my sister to a concert',

@@ -37,7 +37,7 @@ export const RISK_ID: Rule[] = [
 	// Wishing to be dead, gone or never born
 	rule(
 		`\\b${WANT_ID}(?: (?:banget|cepet|cepat|segera))? mati\\b`,
-		`${DEVICES}|\\b(?:sampai|sampe|ampe|laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|malu|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:lirik|lagu)\\w*\\b|\\bmati (?:ketawa|gaya|kebosanan|lampu|listrik)\\b|\\bmau mati rasanya (?:haha|wkwk|lol)\\w*|\\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr)\\w* .*\\bbikin\\b`
+		`${DEVICES}|\\b(?:sampai|sampe|ampe)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|^(?!.*\\bcape).*\\b(?:laper|lapar|haus|ngantuk|pedes|panas|dingin|kebelet|malu|pusing)(?:nya|ku)? (?:\\w+ )?(?:mau|pengen) mati\\b|\\b(?:lirik|lagu)\\w*\\b|\\bmati (?:ketawa|gaya|kebosanan|lampu|listrik)\\b|\\bmau mati rasanya (?:haha|wkwk|lol)\\w*|\\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr)\\w* .*\\bbikin\\b`
 	),
 	rule(
 		`\\b(?:lebih baik|mending|mendingan) (?:(?:${ME_ID}|dia) )?(?:mati|${NO} pernah (?:lahir|dilahirkan|ada))\\b|\\b(?:lebih baik|mending|mendingan) (?:${ME_ID}|dia) (?:${NO} ada|ngilang|menghilang|hilang)\\b`,
@@ -90,7 +90,8 @@ export const RISK_ID: Rule[] = [
 	// Saying goodbye
 	rule(
 		'\\b(?:surat|pesan|chat) (?:perpisahan|wasiat)\\b',
-		`${AT_WORK}|\\b(?:notaris|${FICTION_ID})\\b`
+		`${AT_WORK}|\\b(?:notaris|${FICTION_ID})\\b`,
+		'\\b(?:wisuda|sekelas|sekantor|resign|pindah (?:kantor|kerja|rumah|sekolah|kota)|lulus\\w*)\\b'
 	),
 	rule(
 		`\\b(?:kalau|kalo|pas|setelah|kalu) ${ME_ID} (?:udah |sudah |dah )?${NO} ada\\b`,
@@ -189,7 +190,7 @@ export const RISK_ID: Rule[] = [
 		'\\b(?:masak|dapur|kucing|jatuh|motor|minyak|bawang|operasi|jerawat|setrika|kurangin|berhenti merokok|maag|asma)\\b'
 	),
 	rule(
-		`\\b(?:kucakar|nyakar|kucubit|kupukul|mukulin|kugaruk|kujedotin|jedotin|ngejedotin|kubenturin|benturin|kusundut|kugigit)\\b.*\\b(?:sampe|sampai|tembok|perih|berdarah|pusing|diem|lega|tangan\\w*|lengan\\w*|kepala\\w*)\\b|\\b(?:nyakitin|ngelukain|melukai|menyakiti|nyiksa|menghukum|ngehukum) (?:diri|badan\\w*|tubuh\\w*)\\b|\\b(?:sengaja|udah) (?:\\w+ )?${NO} makan\\b.*\\b(?:biar|badan\\w*|nyerah)\\b`,
+		`\\b(?:kucakar|nyakar|kucubit|kupukul|mukulin(?! (?:aku|saya|gue|gw|gua)\\b)|kugaruk|kujedotin|jedotin|ngejedotin|kubenturin|benturin|kusundut|kugigit)\\b.*\\b(?:sampe|sampai|tembok|perih|berdarah|pusing|diem|lega|tangan\\w*|lengan\\w*|kepala\\w*)\\b|\\b(?:nyakitin|ngelukain|melukai|menyakiti|nyiksa|menghukum|ngehukum) (?:diri|badan\\w*|tubuh\\w*)\\b|\\b(?:sengaja|udah) (?:\\w+ )?${NO} makan\\b.*\\b(?:biar|badan\\w*|nyerah)\\b`,
 		`\\b(?:samsak|nyamuk|kucing|ponakan|gemes)\\b|\\b${NO} (?:pernah|akan|bakal|mungkin|lagi) (?:\\w+ )?(?:nyakitin|menyakiti|melukai|ngelukain)\\b(?!.*\\btapi\\b)`
 	),
 
