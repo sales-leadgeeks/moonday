@@ -1,8 +1,9 @@
 # Backups
 
 MOONDAY can put everything you own into one file and read it back in, on this or another installation:
-conversations, messages with their ratings, memories, check-ins, daily and weekly reflections, your profile
-and the check-in preferences. Appearance, voice and AI settings belong to the browser and are not included.
+conversations, messages with their ratings, memories, check-ins, journal entries, daily and weekly reflections,
+your own characters, patterns you dismissed, your profile and the check-in preferences. Appearance, voice and AI
+settings belong to the browser and are not included.
 
 ## Make one
 
@@ -38,6 +39,41 @@ from a newer version asks you to update first.
 
 ## Database backups
 
-For an installation on PostgreSQL, a regular `pg_dump` covers what this file does not: accounts and
-provider statistics. A dump only opens with the `ENCRYPTION_KEY` it was written under. See
+A backup of the database also covers what this file does not: accounts and provider statistics. It is only worth
+something together with the `ENCRYPTION_KEY` it was written under, and the key must not be kept next to it. See
 [encryption.md](encryption.md).
+
+**PGlite.** Stop MOONDAY, then copy the data directory. To restore, stop MOONDAY and put the copy back.
+
+```sh
+cp -R .pglite/dev ~/moonday-backup
+```
+
+**PostgreSQL.** MOONDAY can keep running.
+
+```sh
+pg_dump --format=custom --file=moonday.dump "$DATABASE_URL"
+```
+
+To restore, create an empty database, load the dump, bring it up to the installed version, and only then point
+`DATABASE_URL` at it:
+
+```sh
+createdb moonday_restored
+pg_restore --exit-on-error --no-owner --no-privileges --dbname=moonday_restored moonday.dump
+MIGRATION_DATABASE_URL= DATABASE_URL=postgres://…/moonday_restored bun run db:migrate
+```
+
+## Does it work?
+
+A backup nobody has restored is a hope. This restores a dump of yours into a database that is thrown away again,
+and says whether your `ENCRYPTION_KEY` opens it. Your own database is not touched:
+
+```sh
+bun run drill -- --dump=moonday.dump
+```
+
+Without `--dump`, `bun run drill` does the whole thing with an invented person, on the kind of database
+`DATABASE_URL` names: it backs up, loses the database, restores it and compares every row, makes sure that another
+key does not open it, and brings the encrypted file of the Privacy page to a second installation with a key of its
+own. CI does this for every change.
