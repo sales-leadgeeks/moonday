@@ -79,8 +79,14 @@ export async function outboundFetch(
 	init: RequestInit = {},
 	{ mustBeLocal = false }: { mustBeLocal?: boolean } = {}
 ): Promise<Response> {
-	if (!mustBeLocal && !isLocalOnly()) return globalThis.fetch(input, init);
 	const url = new URL(input);
+	if (!mustBeLocal && !isLocalOnly()) {
+		// A proxy cannot help with an address on this machine, but it would read everything that is sent there. Bun offers no
+		// way around one for a single request, and reads `NO_PROXY` only when it starts, so whoever runs it has to say so.
+		const isHere = /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/.test(url.hostname);
+		if (isHere) assertNoProxy(url);
+		return globalThis.fetch(input, init);
+	}
 	if (!(await isLocalHost(url.hostname))) throw new LocalOnlyError(url.hostname);
 	assertNoProxy(url);
 	return globalThis.fetch(input, { ...init, redirect: 'error' });
