@@ -3,6 +3,8 @@
 // can still make an intentional deployment decision by setting them explicitly.
 process.env.HOST ||= '127.0.0.1';
 process.env.PORT ||= '3000';
+// `.env.example` leaves it empty, which means "not set" here, but the adapter refuses to start with it.
+if (!process.env.ORIGIN?.trim()) delete process.env.ORIGIN;
 // The adapter's default of 512 KB would reject attachments, recordings and backups. Every route enforces
 // its own limit; the largest is that of `/api/import`.
 process.env.BODY_SIZE_LIMIT ||= '65M';
