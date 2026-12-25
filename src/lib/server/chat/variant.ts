@@ -15,7 +15,8 @@ import {
 	loadPromptContext,
 	toHistoryRecord,
 	readEmotion,
-	recordUserMessage,
+	readTone,
+	storeUserMessage,
 	type TurnEmotion
 } from './context';
 import { getConversation } from '../db/queries/conversations';
@@ -150,6 +151,16 @@ async function findRerollTarget(
 	};
 }
 
+async function storeAndRead(
+	conversationId: string,
+	content: string,
+	signal: AbortSignal,
+	provider: AIProviderName | undefined
+) {
+	const message = await storeUserMessage(conversationId, content);
+	return { message, emotion: await readTone(message, signal, provider) };
+}
+
 export async function prepareVariantTurn(
 	userId: string,
 	request: ChatRequest,
@@ -168,7 +179,7 @@ export async function prepareVariantTurn(
 		? await editMessage(conversation, editId, request.message, signal, provider)
 		: reroll
 			? await findRerollTarget(conversation.id, signal, provider)
-			: await recordUserMessage(conversation.id, request.message, signal, provider);
+			: await storeAndRead(conversation.id, request.message, signal, provider);
 	throwIfCancelled(signal);
 	// Checked on the text being answered: for a reroll, that is the stored message.
 	const turnSafety = evaluateTurnSafety(message.content, emotion.danger);

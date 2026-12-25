@@ -119,5 +119,9 @@ export const memories = messages({
 		en: (title: string) => `Open again: ${title}`,
 		id: (title) => `Buka lagi: ${title}`
 	},
-	rememberThis: { en: 'Remember this', id: 'Ingat ini' }
+	rememberThis: { en: 'Remember this', id: 'Ingat ini' },
+	showMore: {
+		en: (left: number) => `Show more (${left} left)`,
+		id: (left) => `Tampilkan lagi (${left} lagi)`
+	}
 });

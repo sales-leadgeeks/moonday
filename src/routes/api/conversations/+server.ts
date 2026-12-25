@@ -20,13 +20,17 @@ import {
 async function loadPage(
 	userId: string,
 	conversationId: string,
-	{ fromId, ...cursor }: MessagePageCursor & { fromId?: string } = {}
+	{ fromId, afterId, ...cursor }: MessagePageCursor & { fromId?: string; afterId?: string } = {}
 ) {
-	const page = fromId
-		? await getMessagesFrom(userId, conversationId, fromId)
-		: await getMessagePage(userId, conversationId, cursor);
+	const start = fromId ?? afterId;
+	const page = start
+		? await getMessagesFrom(userId, conversationId, start, {
+				goOn: !fromId,
+				limit: cursor.limit
+			})
+		: { hasNewer: false, ...(await getMessagePage(userId, conversationId, cursor)) };
 	if (!page) throw notFound('message');
-	const { messages, hasMore } = page;
+	const { messages, hasMore, hasNewer } = page;
 	const feedback = await getFeedbackForMessages(
 		userId,
 		messages.filter(({ role }) => role === 'assistant').map(({ id }) => id)
@@ -37,17 +41,25 @@ async function loadPage(
 				? { ...message, feedbackType: feedback.get(message.id) ?? null }
 				: message
 		),
-		hasMore
+		hasMore,
+		hasNewer
 	};
 }
 
 const listSchema = z.object({
-	/** With an ID, one page of that conversation; without, every conversation and its newest page. */
+	/**
+	 * With an ID, one page of that conversation. Without, every conversation, each with the beginning of its
+	 * last message, and the newest page of the one that is open.
+	 */
 	conversationId: z.uuid().optional(),
 	before: z.coerce.date().optional(),
 	beforeId: z.uuid().optional(),
-	/** Instead of a page: from shortly before this message up to the newest. */
+	/** A page that begins shortly before this message. */
 	fromId: z.uuid().optional(),
+	/** The page after this message. */
+	afterId: z.uuid().optional(),
+	/** Without `conversationId`: which conversation is open. The newest one, if this is not there. */
+	open: z.uuid().optional(),
 	limit: z.coerce.number().int().min(10).max(100).default(MESSAGE_PAGE_SIZE)
 });
 
@@ -60,7 +72,7 @@ export const GET = userRoute(
 			message: () => say.refusals.conversationsNotLoaded
 		}
 	},
-	async ({ user, query: { conversationId, ...cursor } }) => {
+	async ({ user, query: { conversationId, open, ...cursor } }) => {
 		if (conversationId) {
 			const [conversation] = await listConversations(user.id, conversationId);
 			if (!conversation) throw notFound('conversation');
@@ -68,13 +80,12 @@ export const GET = userRoute(
 		}
 
 		const conversations = await listConversations(user.id);
-		const pages = await Promise.all(
-			conversations.map(async ({ id }) => ({ id, ...(await loadPage(user.id, id)) }))
-		);
+		const shown = conversations.find(({ id }) => id === open) ?? conversations[0];
+		const page = shown && (await loadPage(user.id, shown.id));
 		return json({
 			conversations,
-			messages: Object.fromEntries(pages.map(({ id, messages }) => [id, messages])),
-			hasOlderMessages: Object.fromEntries(pages.map(({ id, hasMore }) => [id, hasMore]))
+			messages: shown ? { [shown.id]: page.messages } : {},
+			hasOlderMessages: shown ? { [shown.id]: page.hasMore } : {}
 		});
 	}
 );

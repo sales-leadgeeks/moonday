@@ -1,8 +1,3 @@
-import { z } from 'zod';
-
-// Zod probes for `eval` to compile its validators. The content security policy forbids that in the
-// browser, where the probe would only leave a violation report behind.
-if (typeof window !== 'undefined') z.config({ jitless: true });
 import {
 	DEFAULT_SETTINGS,
 	EMERGENCY_NUMBER_MAX_LENGTH,
@@ -12,8 +7,8 @@ import {
 /**
  * Settings that are synced to the server (`user_profiles.preferences`). Every other
  * setting (theme, voice, provider/model, check-in reminders) stays on the device.
- * Client-safe: imported by the settings store, the `/api/settings` route and the
- * database schema (type only).
+ * It also runs in the browser, so it checks values itself; the schema of the API is in
+ * `src/lib/server/settings/schema.ts` and rests on the same checks.
  */
 export const SYNCED_PREFERENCE_KEYS = [
 	'proactiveCheckInsEnabled',
@@ -25,27 +20,38 @@ export const SYNCED_PREFERENCE_KEYS = [
 
 export type SyncedPreferenceKey = (typeof SYNCED_PREFERENCE_KEYS)[number];
 
-const emergencyNumberSchema = z
-	.string()
-	.max(EMERGENCY_NUMBER_MAX_LENGTH * 4)
-	// '' is a deliberate clear; any other value must still contain a digit after sanitising.
-	.refine((value) => value.trim() === '' || sanitizeEmergencyNumber(value) !== '', {
-		message: 'Emergency number must contain at least one digit'
-	})
-	.transform((value) => sanitizeEmergencyNumber(value));
+export type SyncedPreferences = {
+	proactiveCheckInsEnabled: boolean;
+	proactiveCheckInFrequency: 'daily' | 'weekdays';
+	proactiveCheckInTime: 'morning' | 'afternoon' | 'evening';
+	localEmergencyNumber: string;
+	onboardingCompleted: boolean;
+};
+export type UserPreferences = Partial<SyncedPreferences>;
 
-const preferenceShape = {
-	proactiveCheckInsEnabled: z.boolean(),
-	proactiveCheckInFrequency: z.enum(['daily', 'weekdays']),
-	proactiveCheckInTime: z.enum(['morning', 'afternoon', 'evening']),
-	localEmergencyNumber: emergencyNumberSchema,
-	onboardingCompleted: z.boolean()
-} satisfies Record<SyncedPreferenceKey, z.ZodType>;
+/** The value as it is kept, or `undefined` when it is not one. */
+type Parsers = {
+	[Key in SyncedPreferenceKey]: (value: unknown) => SyncedPreferences[Key] | undefined;
+};
+const flag = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+const oneOf =
+	<const Choice extends string>(...choices: Choice[]) =>
+	(value: unknown) =>
+		choices.find((choice) => choice === value);
 
-export const userPreferencesSchema = z.object(preferenceShape).partial();
-
-export type UserPreferences = z.infer<typeof userPreferencesSchema>;
-export type SyncedPreferences = Required<UserPreferences>;
+export const parsePreference: Parsers = {
+	proactiveCheckInsEnabled: flag,
+	proactiveCheckInFrequency: oneOf('daily', 'weekdays'),
+	proactiveCheckInTime: oneOf('morning', 'afternoon', 'evening'),
+	localEmergencyNumber: (value) => {
+		if (typeof value !== 'string' || value.length > EMERGENCY_NUMBER_MAX_LENGTH * 4)
+			return undefined;
+		const number = sanitizeEmergencyNumber(value);
+		// '' is a deliberate clear; any other value must still contain a digit.
+		return number !== '' || value.trim() === '' ? number : undefined;
+	},
+	onboardingCompleted: flag
+};
 
 export function isSyncedPreferenceKey(value: unknown): value is SyncedPreferenceKey {
 	return typeof value === 'string' && (SYNCED_PREFERENCE_KEYS as readonly string[]).includes(value);
@@ -61,8 +67,8 @@ export function sanitizePreferences(raw: unknown): UserPreferences {
 	const record = raw as Record<string, unknown>;
 	for (const key of SYNCED_PREFERENCE_KEYS) {
 		if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
-		const parsed = preferenceShape[key].safeParse(record[key]);
-		if (parsed.success) result[key] = parsed.data;
+		const parsed = parsePreference[key](record[key]);
+		if (parsed !== undefined) result[key] = parsed;
 	}
 	return result as UserPreferences;
 }

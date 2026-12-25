@@ -19,8 +19,17 @@ export class EmbeddingUnavailableError extends Error {
 }
 
 export interface EmbeddingService {
-	getEmbedding(text: string): Promise<number[]>;
+	/**
+	 * With `wait: false` it fails at once while the model is not there yet, and gets it in the meantime: loading
+	 * takes seconds the first time, and a reply must not wait for it.
+	 */
+	getEmbedding(text: string, options?: { wait?: boolean }): Promise<number[]>;
+	/** Begins to load the model. Never fails; without it, memories are recalled by their words. */
+	prepare(): Promise<void>;
 }
+
+/** How long to leave it alone after the model could not be loaded, for example without a network. */
+const REST_MS = 10 * 60 * 1000;
 
 export type FeatureExtractor = (
 	text: string,
@@ -116,6 +125,9 @@ function validateEmbedding(data: ArrayLike<number>): number[] {
 
 export class HuggingFaceEmbeddingService implements EmbeddingService {
 	private extractorPromise: Promise<FeatureExtractor> | null = null;
+	private isReady = false;
+	private restsUntil = 0;
+	private lastFailure: unknown;
 	private readonly modelName: string;
 	private readonly pipelineFactory: EmbeddingPipelineFactory;
 
@@ -126,6 +138,9 @@ export class HuggingFaceEmbeddingService implements EmbeddingService {
 
 	private getExtractor(): Promise<FeatureExtractor> {
 		if (!this.extractorPromise) {
+			if (Date.now() < this.restsUntil) {
+				return Promise.reject(new EmbeddingUnavailableError('initialization', this.lastFailure));
+			}
 			this.extractorPromise = this.pipelineFactory('feature-extraction', this.modelName, {
 				device: 'cpu',
 				session_options: {
@@ -133,22 +148,39 @@ export class HuggingFaceEmbeddingService implements EmbeddingService {
 					intraOpNumThreads: 1,
 					interOpNumThreads: 1
 				}
-			}).catch((cause) => {
-				// A failed lazy initialization must not poison every later attempt.
-				this.extractorPromise = null;
-				throw new EmbeddingUnavailableError('initialization', cause);
-			});
+			}).then(
+				(extractor) => {
+					this.isReady = true;
+					return extractor;
+				},
+				(cause) => {
+					// Not forever: the model may be downloaded or the network may be back later.
+					this.extractorPromise = null;
+					this.restsUntil = Date.now() + REST_MS;
+					this.lastFailure = cause;
+					throw new EmbeddingUnavailableError('initialization', cause);
+				}
+			);
 		}
 		return this.extractorPromise;
 	}
 
-	async getEmbedding(text: string): Promise<number[]> {
+	async prepare(): Promise<void> {
+		await this.getExtractor().catch(() => {});
+	}
+
+	async getEmbedding(text: string, { wait = true } = {}): Promise<number[]> {
+		if (!wait && !this.isReady) {
+			void this.prepare();
+			throw new EmbeddingUnavailableError('initialization', 'still loading');
+		}
 		const extractor = await this.getExtractor();
 		try {
 			const output = await extractor(text, { pooling: 'mean', normalize: true });
 			return validateEmbedding(output.data);
 		} catch (cause) {
 			this.extractorPromise = null;
+			this.isReady = false;
 			if (cause instanceof EmbeddingUnavailableError) throw cause;
 			const phase: EmbeddingFailurePhase =
 				cause instanceof Error && cause.message.includes('Expected a finite')

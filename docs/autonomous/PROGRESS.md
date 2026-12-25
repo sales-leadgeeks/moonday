@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-6.1 Performance budgets.
+6.5 Dependency and Actions audit.
 
 ## Environment notes
 
@@ -352,10 +352,18 @@ first and resumes at **Next**.
 
 ### Phase 6: Performance and release readiness
 
-- [ ] 6.1 Budgets measured, fixed, enforced
-- [ ] 6.2 Server-only packages never reach the client bundle
-- [ ] 6.3 Embedding cold start off the first reply
-- [ ] 6.4 Backup and restore drill in CI
+- [x] 6.1 Budgets measured, fixed, enforced (`docs/performance.md`)
+  - `bun run measure` with five years of invented data. First word 480 → 180 ms, opening the chat 2.3 MB → 140 KB,
+    the memories page 3.6 s → 0.45 s.
+  - A conversation keeps at most 200 messages on screen and can be read in both directions without moving.
+- [x] 6.2 Server-only packages never reach the client bundle
+  - `e2e/budgets.spec.ts` looks through every file of the browser. Zod was among them and is not any more.
+- [x] 6.3 Embedding cold start off the first reply
+  - Loaded in the background when the server starts; a reply never waits for it. Not measured with the real model.
+- [x] 6.4 Backup and restore drill in CI
+  - `bun run drill`, on PGlite and PostgreSQL: dump, loss, restore, every row compared, wrong key refused, the
+    Privacy page's file taken to another installation. It notices a changed value, a lost row and a damaged text
+    (tried). `-- --dump=<file>` checks a real dump.
 - [ ] 6.5 Dependency and Actions audit
 - [ ] 6.6 README and documents rewritten, fresh-clone run
 

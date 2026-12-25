@@ -18,8 +18,18 @@ import { composerDraft, forget } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
+/**
+ * As many as are on screen at most. Whoever reads further back or on leaves the other end behind; it is loaded
+ * again when they return. A page with thousands of messages would hardly move.
+ */
+export const MOST_ON_SCREEN = 200;
 
-type MessagePage = { conversation?: Conversation; messages: ServerMessage[]; hasMore: boolean };
+type MessagePage = {
+	conversation?: Conversation;
+	messages: ServerMessage[];
+	hasMore: boolean;
+	hasNewer?: boolean;
+};
 
 /**
  * Conversations and their messages as the server has them. Nothing is cached in the browser, which
@@ -30,7 +40,10 @@ export class ConversationStore {
 	activeId = $state<string | null>(null);
 	messages = $state<Record<string, ChatMessage[]>>({}); // Indexed by conversation ID
 	hasOlderMessages = $state<Record<string, boolean>>({});
+	/** The newest messages are not on screen, because the reader is further back. */
+	hasNewerMessages = $state<Record<string, boolean>>({});
 	loadingOlderConversationId = $state<string | null>(null);
+	isLoadingNewer = $state(false);
 	isLoading = $state<boolean>(false);
 	/** The saved conversations could not be loaded; `reload()` tries again. */
 	loadFailed = $state<boolean>(false);
@@ -53,6 +66,11 @@ export class ConversationStore {
 		return this.messages[this.activeId] || [];
 	});
 
+	/** The open conversation is known, but not its messages yet. */
+	isOpening = $derived(
+		this.isLoading || (this.activeId !== null && this.messages[this.activeId] === undefined)
+	);
+
 	constructor() {
 		if (!browser) return;
 		this.sync = createConversationSync({
@@ -62,6 +80,7 @@ export class ConversationStore {
 		this.firstLoad = this.reload();
 		connection.onReturn(() => {
 			if (this.loadFailed) void this.reload();
+			else void this.loadOpen();
 		});
 	}
 
@@ -101,12 +120,13 @@ export class ConversationStore {
 				conversations: Conversation[];
 				messages: Record<string, ServerMessage[]>;
 				hasOlderMessages?: Record<string, boolean>;
-			}>('/api/conversations');
+			}>(`/api/conversations${this.activeId ? `?open=${this.activeId}` : ''}`);
 			if (data.conversations.length === 0) {
 				// Whatever is on screen no longer exists.
 				this.conversations = [];
 				this.messages = {};
 				this.hasOlderMessages = {};
+				this.hasNewerMessages = {};
 				this.activeId = null;
 				this.artifacts = null;
 				await this.createNewConversation();
@@ -114,6 +134,7 @@ export class ConversationStore {
 			}
 			this.conversations = data.conversations;
 			this.hasOlderMessages = data.hasOlderMessages || {};
+			this.hasNewerMessages = {};
 			this.messages = Object.fromEntries(
 				Object.entries(data.messages).map(([id, messages]) => [
 					id,
@@ -124,6 +145,7 @@ export class ConversationStore {
 			if (!data.conversations.some(({ id }) => id === this.activeId)) {
 				this.activeId = data.conversations[0].id;
 			}
+			void this.loadOpen();
 		} catch (error) {
 			console.warn(t.errors.conversationsNotLoaded, error);
 			this.loadFailed = true;
@@ -138,7 +160,8 @@ export class ConversationStore {
 	 * Messages that never reached the server are kept. Returns whether it worked.
 	 */
 	async refreshConversation(id: string): Promise<boolean> {
-		if (this.isReplying(id)) return false;
+		// Whoever reads further back is not pulled away, and gets the newest on the way there.
+		if (this.isReplying(id) || this.hasNewerMessages[id]) return false;
 		try {
 			const params = new SvelteURLSearchParams({ conversationId: id });
 			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
@@ -179,6 +202,7 @@ export class ConversationStore {
 	async loadOlderMessages(conversationId: string) {
 		if (
 			this.loadingOlderConversationId ||
+			this.isReplying(conversationId) ||
 			this.hasOlderMessages[conversationId] === false ||
 			!this.messages[conversationId]?.length
 		) {
@@ -199,14 +223,85 @@ export class ConversationStore {
 			const existingIds = new SvelteSet(this.messages[conversationId].map(({ id }) => id));
 			const older = page.messages.filter(({ id }) => !existingIds.has(id)).map(toClientMessage);
 
-			this.messages[conversationId] = [...older, ...this.messages[conversationId]];
+			const all = [...older, ...this.messages[conversationId]];
+			this.messages[conversationId] = all.slice(0, MOST_ON_SCREEN);
 			this.hasOlderMessages = { ...this.hasOlderMessages, [conversationId]: page.hasMore };
+			if (all.length > MOST_ON_SCREEN) {
+				this.rememberLastMessage(conversationId, all);
+				this.hasNewerMessages = { ...this.hasNewerMessages, [conversationId]: true };
+			}
 			return older.length;
 		} catch (error) {
 			this.fail('action', describeError(error, t.errors.earlierNotLoaded));
 			return 0;
 		} finally {
 			this.loadingOlderConversationId = null;
+		}
+	}
+
+	/** For the list of conversations, when the end of one is about to leave the screen. */
+	private rememberLastMessage(conversationId: string, messages: ChatMessage[]) {
+		if (this.hasNewerMessages[conversationId]) return;
+		const conversation = this.conversations.find(({ id }) => id === conversationId);
+		const last = messages.findLast(({ content }) => content.trim());
+		if (conversation && last) conversation.preview = last.content;
+	}
+
+	/** Goes on towards the newest messages. */
+	async loadNewerMessages(conversationId: string): Promise<void> {
+		const last = this.messages[conversationId]?.findLast(({ persisted }) => persisted);
+		if (this.isLoadingNewer || !this.hasNewerMessages[conversationId] || !last) return;
+		this.isLoadingNewer = true;
+		this.error = null;
+		try {
+			const params = new SvelteURLSearchParams({ conversationId, afterId: last.id });
+			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
+			const all = [...(this.messages[conversationId] ?? []), ...page.messages.map(toClientMessage)];
+			this.messages[conversationId] = page.hasNewer
+				? all.slice(-MOST_ON_SCREEN)
+				: withUnsent(conversationId, all.slice(-MOST_ON_SCREEN));
+			this.hasNewerMessages = {
+				...this.hasNewerMessages,
+				[conversationId]: Boolean(page.hasNewer)
+			};
+			if (all.length > MOST_ON_SCREEN) {
+				this.hasOlderMessages = { ...this.hasOlderMessages, [conversationId]: true };
+			}
+		} catch (error) {
+			this.fail('action', describeError(error, t.errors.laterNotLoaded));
+		} finally {
+			this.isLoadingNewer = false;
+		}
+	}
+
+	/**
+	 * Puts the end of a conversation on screen, if it is not there: it may not be loaded yet, or the reader is
+	 * further back. Resolves whether it is there now.
+	 */
+	async loadNewest(id: string): Promise<boolean> {
+		if (this.messages[id] && !this.hasNewerMessages[id]) return true;
+		if (!this.conversations.some((conversation) => conversation.id === id)) return false;
+		return this.loadConversation(id);
+	}
+
+	/** Gets the messages of the open conversation, unless they are here. */
+	async loadOpen(): Promise<void> {
+		if (this.activeId && !this.messages[this.activeId]) await this.loadNewest(this.activeId);
+	}
+
+	private async loadConversation(id: string): Promise<boolean> {
+		try {
+			const params = new SvelteURLSearchParams({ conversationId: id });
+			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
+			this.messages[id] = withUnsent(id, page.messages.map(toClientMessage));
+			this.hasOlderMessages = { ...this.hasOlderMessages, [id]: page.hasMore };
+			this.hasNewerMessages = { ...this.hasNewerMessages, [id]: false };
+			return true;
+		} catch (error) {
+			if (this.activeId === id) {
+				this.fail('connection', describeError(error, t.errors.conversationNotShown));
+			}
+			return false;
 		}
 	}
 
@@ -299,7 +394,7 @@ export class ConversationStore {
 	}
 
 	/**
-	 * Opens a conversation at one message, which may be far back; then everything from there on is loaded.
+	 * Opens a conversation at one message, which may be far back. What comes after it is loaded as one reads on.
 	 * Resolves whether the message is there now.
 	 */
 	async openAtMessage(conversationId: string, messageId: string): Promise<boolean> {
@@ -312,11 +407,17 @@ export class ConversationStore {
 			const params = new SvelteURLSearchParams({ conversationId, fromId: messageId });
 			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
 			if (this.isReplying(conversationId)) return false;
-			this.messages[conversationId] = [
-				...page.messages.map(toClientMessage),
-				...(this.messages[conversationId] ?? []).filter(({ unsent }) => unsent)
-			];
+			const found = page.messages.map(toClientMessage);
+			if (page.hasNewer) {
+				this.rememberLastMessage(conversationId, this.messages[conversationId] ?? []);
+			}
+			// What could not be sent belongs to the end.
+			this.messages[conversationId] = page.hasNewer ? found : withUnsent(conversationId, found);
 			this.hasOlderMessages = { ...this.hasOlderMessages, [conversationId]: page.hasMore };
+			this.hasNewerMessages = {
+				...this.hasNewerMessages,
+				[conversationId]: Boolean(page.hasNewer)
+			};
 			return true;
 		} catch (error) {
 			this.fail('action', describeError(error, t.errors.earlierNotLoaded));
@@ -329,6 +430,7 @@ export class ConversationStore {
 		if (!conversation) return;
 		if (this.activeId !== id) this.artifacts = null;
 		this.activeId = id;
+		void this.loadOpen();
 		if (conversation.characterKey) characterStore.selectCharacter(conversation.characterKey);
 	}
 
@@ -338,13 +440,13 @@ export class ConversationStore {
 		forgetUnsent(id);
 		forget(composerDraft(id));
 		delete this.messages[id];
-		const pagination = { ...this.hasOlderMessages };
-		delete pagination[id];
-		this.hasOlderMessages = pagination;
+		delete this.hasOlderMessages[id];
+		delete this.hasNewerMessages[id];
 		if (this.activeId !== id) return;
 		this.activeId = this.conversations[0]?.id ?? null;
 		this.artifacts = null;
-		if (!this.activeId) void this.createNewConversation();
+		if (this.activeId) void this.loadOpen();
+		else void this.createNewConversation();
 	}
 
 	async deleteConversation(id: string) {

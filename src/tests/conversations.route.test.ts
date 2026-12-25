@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { apiEvent } from './helpers/api-event';
 import { databaseAvailable } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { DELETE, PATCH } from '../routes/api/conversations/[id]/+server';
-import { POST as createConversation } from '../routes/api/conversations/+server';
+import {
+	GET as listConversations,
+	POST as createConversation
+} from '../routes/api/conversations/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations, messages, users } from '../lib/server/db/schema';
 import { eq, inArray } from 'drizzle-orm';
@@ -95,6 +99,47 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 			.where(eq(conversations.id, conversationId));
 		expect(deleted).toBeUndefined();
 		conversationId = '';
+	});
+
+	it('lists every conversation with the beginning of its last message, and only the open one in full', async () => {
+		const rows = await db
+			.insert(conversations)
+			.values(['Quiet', 'Long', 'Empty'].map((title) => ({ userId, title })))
+			.returning();
+		const [quiet, long, empty] = rows.map(({ id }) => id);
+		try {
+			await db.insert(messages).values(
+				[
+					[quiet, 'user', 'The first thing.'],
+					[quiet, 'assistant', 'And\n\n  the last one.'],
+					[long, 'user', `${'x'.repeat(159)}🌙🌙🌙`]
+				].map(([conversationId, role, content], index) => ({
+					conversationId,
+					role,
+					content,
+					createdAt: new Date(Date.UTC(2026, 5, 1, 8, index))
+				}))
+			);
+			const response = await listConversations(apiEvent('GET', `/api/conversations?open=${quiet}`));
+			const body = await response.json();
+			const previews = Object.fromEntries(
+				body.conversations.map(({ id, preview }: { id: string; preview: string }) => [id, preview])
+			);
+			expect(previews[quiet]).toBe('And the last one.');
+			expect(previews[long]).toBe(`${'x'.repeat(159)}🌙`);
+			expect(previews[empty]).toBeNull();
+			expect(Object.keys(body.messages)).toEqual([quiet]);
+			expect(body.messages[quiet]).toHaveLength(2);
+
+			// One that is gone, or somebody else's: the newest one is open instead.
+			const other = await listConversations(
+				apiEvent('GET', `/api/conversations?open=${crypto.randomUUID()}`)
+			);
+			const { conversations: all, messages: open } = await other.json();
+			expect(Object.keys(open)).toEqual([all[0].id]);
+		} finally {
+			await db.delete(conversations).where(inArray(conversations.id, [quiet, long, empty]));
+		}
 	});
 
 	it('copies each message emotion, including its confidence, into a branch', async () => {

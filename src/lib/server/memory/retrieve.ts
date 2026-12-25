@@ -25,7 +25,7 @@ const SHARE_OF_BEST = 0.8;
 async function similarities(userId: string, text: string): Promise<Map<string, number>> {
 	try {
 		const embedding = await promiseWithTimeout(
-			embeddingService.getEmbedding(text),
+			embeddingService.getEmbedding(text, { wait: false }),
 			DEFAULT_SEMANTIC_RETRIEVAL_TIMEOUT_MS,
 			'Semantic memory retrieval timed out.'
 		);

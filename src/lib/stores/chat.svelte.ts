@@ -66,6 +66,8 @@ export class ChatStore extends ConversationStore {
 	/** The last message is stored but has no reply: the provider failed, or the reply was stopped. */
 	awaitsReply = $derived.by(() => {
 		const last = this.activeMessages.at(-1);
+		// Further back, an answer may well come next.
+		if (this.activeId && this.hasNewerMessages[this.activeId]) return false;
 		return !this.isThinking && !this.isStreaming && last?.role === 'user' && !!last.persisted;
 	});
 
@@ -143,9 +145,14 @@ export class ChatStore extends ConversationStore {
 	async sendMessage(content: string, options: SendMessageOptions = {}): Promise<boolean> {
 		if (!content.trim() || this.isBusy) return false;
 		if (!this.activeId) await this.createNewConversation();
-		if (!this.activeId || this.isBusy) return false;
-
+		// From here on it belongs to this conversation, whichever is opened in the meantime.
 		const conversationId = this.activeId;
+		if (!conversationId) return false;
+		// What is written now goes to its end, so that has to be on screen.
+		const isAtEnd = this.messages[conversationId] && !this.hasNewerMessages[conversationId];
+		if (!isAtEnd && !(await this.loadNewest(conversationId))) return false;
+		if (this.isBusy) return false;
+
 		const sharedContext = sharedContextFor(options);
 		const userMsg: ChatMessage = {
 			id: crypto.randomUUID(),
@@ -216,7 +223,8 @@ export class ChatStore extends ConversationStore {
 		const index = before.findIndex((m) => m.id === messageId);
 		if (index === -1) return;
 
-		// Everything after the edited message is about to be replaced.
+		// Everything after the edited message is about to be replaced, also what is not on screen.
+		this.hasNewerMessages = { ...this.hasNewerMessages, [conversationId]: false };
 		this.messages[conversationId] = [
 			...before.slice(0, index),
 			{ ...before[index], content: newContent }
@@ -285,6 +293,11 @@ export class ChatStore extends ConversationStore {
 	async retryLastMessage() {
 		if (this.isBusy) return;
 		if (this.loadFailed) return this.reload();
+		if (this.activeId && !this.messages[this.activeId]) {
+			this.error = null;
+			await this.loadOpen();
+			return;
+		}
 		const messages = this.activeMessages;
 		const last = messages[lastIndexOfRole(messages, 'user')];
 		if (!last) return;

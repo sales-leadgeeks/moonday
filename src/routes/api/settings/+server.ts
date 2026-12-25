@@ -6,7 +6,7 @@ import {
 	getPreferences,
 	updatePreferences
 } from '$lib/server/db/queries/profiles';
-import { userPreferencesSchema } from '$lib/settings/preferences';
+import { userPreferencesSchema } from '$lib/server/settings/schema';
 
 /**
  * Synced check-in preferences (`user_profiles.preferences`). The settings store treats localStorage

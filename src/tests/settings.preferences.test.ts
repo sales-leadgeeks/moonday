@@ -3,9 +3,9 @@ import {
 	SYNCED_PREFERENCE_KEYS,
 	mergePreferences,
 	sanitizePreferences,
-	userPreferencesSchema,
 	type SyncedPreferences
 } from '$lib/settings/preferences';
+import { userPreferencesSchema } from '$lib/server/settings/schema';
 
 const defaults: SyncedPreferences = {
 	proactiveCheckInsEnabled: true,

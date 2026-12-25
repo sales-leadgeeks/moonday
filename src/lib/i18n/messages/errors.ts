@@ -38,6 +38,14 @@ export const errors = messages({
 		en: 'MOONDAY could not reach the server, so your saved conversations are not shown yet.',
 		id: 'MOONDAY tidak bisa menghubungi server, jadi percakapanmu belum ditampilkan.'
 	},
+	laterNotLoaded: {
+		en: 'Unable to load later messages.',
+		id: 'Pesan sesudahnya tidak bisa dimuat.'
+	},
+	conversationNotShown: {
+		en: 'This conversation could not be loaded.',
+		id: 'Percakapan ini tidak bisa dimuat.'
+	},
 	earlierNotLoaded: {
 		en: 'Unable to load earlier messages.',
 		id: 'Pesan sebelumnya tidak bisa dimuat.'

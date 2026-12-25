@@ -29,6 +29,11 @@ export const init: ServerInit = async () => {
 	await import('$lib/server/db/client');
 	const { assertKeyMatchesData } = await import('$lib/server/db/key-check');
 	await assertKeyMatchesData();
+	if (getConfig().features.vectorSearch) {
+		// In the background: the first reply must not wait for a model that takes seconds to load.
+		const { embeddingService } = await import('$lib/server/ai/embeddings');
+		void embeddingService.prepare();
+	}
 	if (getConfig().auth.required) {
 		const { prepareDecoy } = await import('$lib/server/auth/password');
 		void prepareDecoy();

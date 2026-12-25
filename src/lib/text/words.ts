@@ -239,22 +239,44 @@ for (const line of SAME_MEANING.split('\n')) {
 	}
 }
 
+/** What a word is compared by, or `null` for filler. */
+function keyOf(word: string): string | null {
+	if (word.length < 2 || FILLER.has(word) || FILLER.has(word.replace(/'.*$/, ''))) return null;
+	const root = stem(word);
+	const key = GROUPS.get(word) ?? GROUPS.get(root) ?? root;
+	return FILLER.has(key) ? null : key;
+}
+
+/**
+ * Thousands of memories are compared with every message, and most of their words are the same few thousand.
+ * Forgotten as a whole now and then, so that it cannot grow without end.
+ */
+const KNOWN_KEYS = new Map<string, string | null>();
+const MOST_KEYS = 20_000;
+
+function cachedKeyOf(word: string): string | null {
+	const known = KNOWN_KEYS.get(word);
+	if (known !== undefined) return known;
+	if (KNOWN_KEYS.size >= MOST_KEYS) KNOWN_KEYS.clear();
+	const key = keyOf(word);
+	KNOWN_KEYS.set(word, key);
+	return key;
+}
+
 /** Every word that carries meaning: what the user wrote, and what it is compared by. */
 export function meaningfulWords(text: string): Array<{ written: string; key: string }> {
-	return (
-		text
-			.normalize('NFKC')
-			.toLowerCase()
-			.replace(/[‘’ʼ]/g, "'")
-			.match(/[\p{L}\p{N}']+/gu) ?? []
-	)
-		.map((word) => word.replace(/^'+|'+$/g, ''))
-		.filter((word) => word.length > 1 && !FILLER.has(word) && !FILLER.has(word.replace(/'.*$/, '')))
-		.map((word) => {
-			const root = stem(word);
-			return { written: word, key: GROUPS.get(word) ?? GROUPS.get(root) ?? root };
-		})
-		.filter(({ key }) => !FILLER.has(key));
+	const words = text
+		.normalize('NFKC')
+		.toLowerCase()
+		.replace(/[‘’ʼ]/g, "'")
+		.match(/[\p{L}\p{N}']+/gu);
+	const found: Array<{ written: string; key: string }> = [];
+	for (const raw of words ?? []) {
+		const written = raw.replace(/^'+|'+$/g, '');
+		const key = cachedKeyOf(written);
+		if (key !== null) found.push({ written, key });
+	}
+	return found;
 }
 
 /** The subject of a text as a set, for comparing. */

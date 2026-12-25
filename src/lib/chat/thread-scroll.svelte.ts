@@ -42,24 +42,42 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		if (scrollFrame !== null) return;
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = null;
-			stickToBottom = isNearBottom();
+			// The end of what is loaded is not the end of the conversation.
+			stickToBottom = isNearBottom() && !chatStore.hasNewerMessages[chatStore.activeId ?? ''];
 		});
 	}
 
-	async function loadEarlierMessages() {
+	/**
+	 * Changes what is loaded without moving what the reader looks at: the first message on screen stays where it
+	 * is, whatever is added or taken away around it.
+	 */
+	async function withoutMoving(change: (conversationId: string) => Promise<unknown>) {
 		const container = getContainer();
-		if (!container || !chatStore.activeId) return;
 		const conversationId = chatStore.activeId;
-		const previousHeight = container.scrollHeight;
-		const previousTop = container.scrollTop;
-		const loaded = await chatStore.loadOlderMessages(conversationId);
-		if (!loaded || chatStore.activeId !== conversationId) return;
-
+		if (!container || !conversationId) return;
+		const { top: edge } = container.getBoundingClientRect();
+		const row = [...container.querySelectorAll<HTMLElement>('[data-message-id]')].find(
+			(candidate) => candidate.getBoundingClientRect().bottom > edge
+		);
+		const id = row?.dataset.messageId;
+		const before = row?.getBoundingClientRect().top ?? 0;
+		stickToBottom = false;
+		await change(conversationId);
 		await tick();
-		const scrollContainer = getContainer();
-		if (scrollContainer) {
-			scrollContainer.scrollTop = previousTop + (scrollContainer.scrollHeight - previousHeight);
-			stickToBottom = false;
+		if (!id || chatStore.activeId !== conversationId) return;
+		// Rows get their real height only when they are near, so it is corrected once more.
+		for (let round = 0; round < 2; round++) {
+			const same = container.querySelector(`[data-message-id="${CSS.escape(id)}"]`);
+			if (same) container.scrollTop += same.getBoundingClientRect().top - before;
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+		}
+	}
+	const loadEarlierMessages = () => withoutMoving((id) => chatStore.loadOlderMessages(id));
+	const loadLaterMessages = () => withoutMoving((id) => chatStore.loadNewerMessages(id));
+
+	async function goToNewest() {
+		if (chatStore.activeId && (await chatStore.loadNewest(chatStore.activeId))) {
+			await scrollToBottom('auto');
 		}
 	}
 
@@ -172,6 +190,8 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		scrollToBottom,
 		showMessage,
 		loadEarlierMessages,
+		loadLaterMessages,
+		goToNewest,
 		dispose
 	};
 }

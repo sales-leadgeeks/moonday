@@ -1,3 +1,4 @@
+import { getMessagesByConversationId } from '../lib/server/db/queries/messages';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiEvent } from './helpers/api-event';
 import { databaseAvailable } from './helpers/database';
@@ -23,12 +24,14 @@ async function search(query: string, after?: string) {
 const kinds = ({ hits }: SearchResults) => hits.map(({ kind }) => kind);
 
 describe.skipIf(!databaseAvailable)('/api/search', () => {
+	let owner: string;
 	let conversationId: string;
 	let ids: string[];
 
 	beforeAll(async () => {
 		await db.delete(users);
 		const { id: userId } = await getOrCreateLocalUser();
+		owner = userId;
 		const stranger = await createUser({ displayName: 'Somebody else' });
 		for (const [owner, word] of [
 			[userId, 'lantern'],
@@ -136,7 +139,23 @@ describe.skipIf(!databaseAvailable)('/api/search', () => {
 		const page = (await response.json()) as { messages: Array<{ id: string }>; hasMore: boolean };
 		expect(page.messages.findIndex(({ id }) => id === target)).toBe(10);
 		expect(page.hasMore).toBe(true);
-		expect(page.messages.length).toBeGreaterThan(800);
+		expect(page.messages).toHaveLength(10 + 1 + 40);
+
+		// Reading on, page by page, leaves nothing out and repeats nothing.
+		const read = page.messages.map(({ id }) => id);
+		for (let hasNewer = true; hasNewer;) {
+			const next = await conversation(
+				apiEvent(
+					'GET',
+					`/api/conversations?conversationId=${conversationId}&afterId=${read.at(-1)}&limit=100`
+				)
+			);
+			const later = (await next.json()) as { messages: Array<{ id: string }>; hasNewer: boolean };
+			read.push(...later.messages.map(({ id }) => id));
+			hasNewer = later.hasNewer;
+		}
+		const all = (await getMessagesByConversationId(owner, conversationId)).map(({ id }) => id);
+		expect(read).toEqual(all.slice(all.indexOf(read[0])));
 
 		const gone = await conversation(
 			apiEvent(

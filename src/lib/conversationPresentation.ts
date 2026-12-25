@@ -1,6 +1,7 @@
 import { formatDate, t } from '$lib/i18n';
 import type { ChatMessage, Conversation } from '$lib/stores/chat.svelte';
 
+/** `messages` as far as they reach to the end of the conversation; otherwise what the server said of it. */
 export function conversationPreview(
 	conversation: Conversation,
 	messages: ChatMessage[] | undefined
@@ -9,7 +10,10 @@ export function conversationPreview(
 		.reverse()
 		.find((message) => message.role !== 'system' && message.content.trim());
 	return (
-		latest?.content.trim().replace(/\s+/g, ' ') || conversation.summary || t.history.quietSpace
+		latest?.content.trim().replace(/\s+/g, ' ') ||
+		conversation.preview?.trim().replace(/\s+/g, ' ') ||
+		conversation.summary ||
+		t.history.quietSpace
 	);
 }
 

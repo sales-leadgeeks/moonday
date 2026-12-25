@@ -76,6 +76,8 @@ export interface Conversation {
 	memoryExtractionEnabled?: boolean;
 	lastEmotionLabel?: string;
 	lastMoodScore?: number;
+	/** The beginning of its last message, for the list. */
+	preview?: string | null;
 	createdAt: string;
 	updatedAt: string;
 }

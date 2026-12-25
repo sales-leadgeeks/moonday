@@ -22,6 +22,8 @@ const routerState = vi.hoisted(() => ({
 	streamFailAfter: null as null | number,
 	streamFailWith: null as null | { message: string; status?: number },
 	hang: false,
+	/** Reading the tone waits until this is over. */
+	beforeTone: null as null | Promise<void>,
 	calls: [] as Array<{ taskType: string; options: Record<string, unknown> }>
 }));
 
@@ -29,6 +31,7 @@ vi.mock('$lib/server/ai/router', () => {
 	const generateChat = vi.fn(async (taskType: string, options: Record<string, unknown>) => {
 		routerState.calls.push({ taskType, options });
 		if (taskType === 'emotional_reason') {
+			await routerState.beforeTone;
 			return {
 				content: JSON.stringify(routerState.emotion),
 				provider: 'deepseek',
@@ -84,12 +87,14 @@ const memoryState = vi.hoisted(() => ({
 	relevant: [] as Array<{ id: string; title: string; content: string; type: string }>,
 	extractResult: [] as Array<Record<string, unknown>>,
 	retrieveCalls: 0,
+	onRetrieve: null as null | (() => void),
 	extractCalls: 0
 }));
 
 vi.mock('$lib/server/memory/retrieve', () => ({
 	retrieveRelevantMemories: vi.fn(async () => {
 		memoryState.retrieveCalls++;
+		memoryState.onRetrieve?.();
 		return memoryState.relevant;
 	}),
 	findRelevantMemories: vi.fn(async () => memoryState.relevant)
@@ -193,6 +198,8 @@ function resetMocks() {
 	routerState.streamFailAfter = null;
 	routerState.streamFailWith = null;
 	routerState.hang = false;
+	routerState.beforeTone = null;
+	memoryState.onRetrieve = null;
 	routerState.calls = [];
 	memoryState.relevant = [];
 	memoryState.extractResult = [];
@@ -219,6 +226,14 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(tokens.map((token) => token.content).join('')).toBe('Hello world');
 		const done = events.at(-1);
 		expect(done).toMatchObject({ type: 'done', provider: 'deepseek', model: 'mock-chat' });
+	});
+
+	it('gathers the memories while the tone is still being read', async () => {
+		// The tone is not read before somebody asked for the memories: one after the other, this would never end.
+		routerState.beforeTone = new Promise((resolve) => (memoryState.onRetrieve = resolve));
+		const events = await collectEvents(runChatTurn({ message: 'both at once' }));
+		expect(events.at(-1)?.type).toBe('done');
+		expect(memoryState.retrieveCalls).toBe(1);
 	});
 
 	it('persists both messages and generates a title', async () => {

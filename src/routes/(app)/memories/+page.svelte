@@ -2,7 +2,7 @@
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolveRoute } from '$app/paths';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -66,11 +66,17 @@
 	let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
 	async function focusMemory(id: string) {
-		if (!memoryStore.list.some((memory) => memory.id === id)) {
+		const position = memoryStore.list.findIndex((memory) => memory.id === id);
+		if (position === -1) {
 			focusStatus = t.memories.noLongerSaved;
 			return;
 		}
 		focusStatus = null;
+		// Whatever was looked for before, now it is this one.
+		searchQuery = '';
+		selectedType = 'all';
+		await tick();
+		shown = Math.max(shown, position + 1);
 		await tick();
 		const card = document.querySelector<HTMLElement>(`[data-memory-id="${CSS.escape(id)}"]`);
 		if (!card) return;
@@ -87,12 +93,15 @@
 		}, 2000);
 	}
 
+	// Also while this page is open already, for example from the search.
+	const wanted = $derived(page.url.searchParams.get('focus'));
+	$effect(() => {
+		if (wanted && memoryStore.loaded) untrack(() => void focusMemory(wanted));
+	});
+
 	onMount(() => {
-		const focusId = page.url.searchParams.get('focus');
 		if (page.url.searchParams.get('show') === 'ongoing') selectedType = 'ongoing';
-		void memoryStore.loadMemories().then(() => {
-			if (focusId) void focusMemory(focusId);
-		});
+		void memoryStore.loadMemories();
 		return () => {
 			if (highlightTimer) clearTimeout(highlightTimer);
 		};
@@ -119,6 +128,16 @@
 		}
 
 		return list;
+	});
+
+	/** Thousands of cards at once would keep a phone busy for seconds. */
+	const PAGE_SIZE = 40;
+	let shown = $state(PAGE_SIZE);
+	$effect(() => {
+		// Another search or category begins at the top again.
+		void searchQuery;
+		void selectedType;
+		shown = PAGE_SIZE;
 	});
 
 	function promptDelete(memory: Memory) {
@@ -343,7 +362,7 @@
 		<Waiting />
 	{:else}
 		<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-			{#each filteredMemories as memory (memory.id)}
+			{#each filteredMemories.slice(0, shown) as memory (memory.id)}
 				<MemoryCard
 					{memory}
 					isHighlighted={highlightedId === memory.id}
@@ -377,6 +396,14 @@
 				</div>
 			{/each}
 		</div>
+		{#if filteredMemories.length > shown}
+			<button
+				type="button"
+				onclick={() => (shown += PAGE_SIZE)}
+				class="min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
+				>{t.memories.showMore(filteredMemories.length - shown)}</button
+			>
+		{/if}
 	{/if}
 
 	{#if memoryStore.list.length > 0}

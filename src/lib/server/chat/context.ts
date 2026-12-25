@@ -85,25 +85,26 @@ export async function recordEmotion(
 		.where(eq(conversations.id, conversationId));
 }
 
-/**
- * Stores the user's message before anything that can fail or be cancelled, so what they sent is
- * never silently lost, then reads its emotional tone.
- */
-export async function recordUserMessage(
-	conversationId: string,
-	content: string,
-	signal?: AbortSignal,
-	chosen?: AIProviderName
-): Promise<{ message: Message; emotion: TurnEmotion }> {
+/** Stores the user's message, before anything that can fail or be cancelled, so it is never silently lost. */
+export async function storeUserMessage(conversationId: string, content: string): Promise<Message> {
 	const [message] = await db
 		.insert(messages)
 		.values({ conversationId, role: 'user', content })
 		.returning();
+	return message;
+}
+
+/** Reads the tone of a stored message and labels it with that. */
+export async function readTone(
+	{ id, conversationId, content }: Pick<Message, 'id' | 'conversationId' | 'content'>,
+	signal?: AbortSignal,
+	chosen?: AIProviderName
+): Promise<TurnEmotion> {
 	throwIfCancelled(signal);
 	const emotion = await readEmotion(content, signal, chosen);
-	if (!emotion.isGuess) rememberJudgement(message.id, emotion.danger ?? null);
-	await recordEmotion(conversationId, message.id, emotion);
-	return { message, emotion };
+	if (!emotion.isGuess) rememberJudgement(id, emotion.danger ?? null);
+	await recordEmotion(conversationId, id, emotion);
+	return emotion;
 }
 
 /**
@@ -177,12 +178,11 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 	const { userId, character, conversation, message, recallMemories, language, signal } = options;
 	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
 	// never inserted into ordinary chat context.
-	const usedMemories = recallMemories
-		? await retrieveRelevantMemories(userId, message.content)
-		: [];
-	throwIfCancelled(signal);
-	const history = await loadHistory(conversation, message.id);
-	const persona = await loadPersona(userId);
+	const [usedMemories, history, persona] = await Promise.all([
+		recallMemories ? retrieveRelevantMemories(userId, message.content) : [],
+		loadHistory(conversation, message.id),
+		loadPersona(userId)
+	]);
 	throwIfCancelled(signal);
 
 	const systemPrompt = buildSystemPrompt(

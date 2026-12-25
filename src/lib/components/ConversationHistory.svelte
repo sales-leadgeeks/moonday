@@ -17,6 +17,9 @@
 
 	let renameId = $state<string | null>(null);
 	let renameValue = $state('');
+	/** Older ones follow when asked for; the search finds every one. */
+	const PAGE_SIZE = 40;
+	let shown = $state(PAGE_SIZE);
 	let toDelete = $state.raw<Conversation | null>(null);
 	let deleteOpen = $state(false);
 	let list = $state<HTMLDivElement | null>(null);
@@ -92,7 +95,7 @@
 	</div>
 
 	<div bind:this={list} class="flex-1 space-y-2 overflow-y-auto pr-1">
-		{#each chatStore.conversations as conversation (conversation.id)}
+		{#each chatStore.conversations.slice(0, shown) as conversation (conversation.id)}
 			{@const isActive = chatStore.activeId === conversation.id}
 			<article
 				class="group relative rounded-2xl border p-3 transition-colors {isActive
@@ -124,7 +127,12 @@
 							{conversation.title}
 						</span>
 						<span class="mt-1 line-clamp-1 text-xs leading-5 text-slate-gray">
-							{conversationPreview(conversation, chatStore.messages[conversation.id])}
+							{conversationPreview(
+								conversation,
+								chatStore.hasNewerMessages[conversation.id]
+									? undefined
+									: chatStore.messages[conversation.id]
+							)}
 						</span>
 						<span class="mt-1.5 block text-xs font-medium text-slate-gray">
 							{formatConversationDate(conversation.updatedAt)}
@@ -179,6 +187,14 @@
 				</button>
 			</div>
 		{/each}
+		{#if chatStore.conversations.length > shown}
+			<button
+				type="button"
+				onclick={() => (shown += PAGE_SIZE)}
+				class="min-h-11 w-full cursor-pointer rounded-xl text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
+				>{t.journal.moreEntries}</button
+			>
+		{/if}
 	</div>
 </div>
 

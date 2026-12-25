@@ -39,6 +39,8 @@ bunx vitest run src/tests/<name>.test.ts   # a single test file
 bun run test:e2e       # builds, then Playwright against the built server with scripted AI replies
 bun run test:e2e:update                    # rewrite visual snapshots
 bun run eval           # measures crisis detection, memory, recall and language on invented cases
+bun run drill          # backs up, loses and restores an invented installation; `-- --dump=<file>` checks a dump
+bun run measure        # times the built server and its pages with five years of invented data (docs/performance.md)
 ```
 
 Database and services:
@@ -200,7 +202,9 @@ Chat responses stream as SSE from `src/routes/api/chat/+server.ts`. `ChatStore` 
 adds replies to `ConversationStore` (`chat/conversation-store.svelte.ts`). Send, edit and reroll share
 `reply()` and **one** private streaming path, `streamAssistantReply()`; reading the stream lives in
 `chat/reply-stream.ts`. After a failure the store asks the server whether the message was stored: a
-stored message is answered again, an unsent one is sent again, never both. Open tabs tell each other
+stored message is answered again, an unsent one is sent again, never both. Only the open conversation is loaded, and at
+most 200 of its messages are on screen (`hasOlderMessages`, `hasNewerMessages`); whoever sends goes back to the end
+first. Open tabs tell each other
 which conversation changed over a `BroadcastChannel`; only IDs travel over it.
 
 While something loads there is `Waiting`, when it could not be loaded `Trouble`; an empty state only once it is

@@ -5,7 +5,7 @@ import { traitsSchema } from '../characters/schema';
 import { ENTRY_KINDS } from '../../types/journal';
 import { MEMORY_TYPES } from '../../types/memory';
 import { RESPONSE_FEEDBACK_TYPES } from '../../types/feedback';
-import { userPreferencesSchema } from '../../settings/preferences';
+import { userPreferencesSchema } from '../settings/schema';
 
 /**
  * The backup file: everything a user owns, in a form that does not depend on this installation's

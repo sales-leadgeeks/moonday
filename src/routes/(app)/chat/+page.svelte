@@ -49,8 +49,10 @@
 	});
 	onDestroy(() => uiStore.setPersonaId(null));
 	let messages = $derived(chatStore.activeMessages);
+	const hasNewer = $derived(Boolean(activeConv && chatStore.hasNewerMessages[activeConv.id]));
+	/** The reply that can be written anew. Further back there is none, because the last one is not on screen. */
 	let lastAssistantId = $derived(
-		[...messages].reverse().find((message) => message.role === 'assistant')?.id
+		hasNewer ? undefined : messages.findLast((message) => message.role === 'assistant')?.id
 	);
 	let isThinkingOrStreaming = $derived(chatStore.isThinking || chatStore.isStreaming);
 	let lastMessage = $derived(messages[messages.length - 1]);
@@ -99,7 +101,13 @@
 		getContent: () => threadContent,
 		isActive: () => true
 	});
-	const { scrollToBottom, handleMessagesScroll, loadEarlierMessages } = threadScroll;
+	const {
+		scrollToBottom,
+		handleMessagesScroll,
+		loadEarlierMessages,
+		loadLaterMessages,
+		goToNewest
+	} = threadScroll;
 	createVoicePlayback();
 
 	// The open conversation is part of the address, so a reload or a link comes back to it.
@@ -279,6 +287,8 @@
 			onOpenCoViewer={() => (coViewerOpen = true)}
 			onDismissDailyPrompt={() => (dailyPromptDismissed = true)}
 			onLoadEarlier={loadEarlierMessages}
+			onLoadLater={loadLaterMessages}
+			onToNewest={goToNewest}
 			bind:scrollContainer
 			bind:threadContent
 			onscroll={handleMessagesScroll}

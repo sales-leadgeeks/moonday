@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { builtinCharacter, DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
 import { t } from '../../../i18n';
 import { characterKey } from '../../characters/resolve';
@@ -75,11 +75,33 @@ export async function getConversation(userId: string, id: string): Promise<Conve
 	return conversation ?? null;
 }
 
-/**
- * Most recently active first, with the character each one was started with. With an ID,
- * only that conversation.
- */
+/** As much of the last message as a list of conversations shows. */
+const PREVIEW_LENGTH = 160;
+
+/** On one line, and without cutting an emoji in half. */
+function beginningOf(text: string): string | null {
+	const line = text
+		.trim()
+		.replace(/\s+/g, ' ')
+		.slice(0, PREVIEW_LENGTH * 2);
+	return Array.from(line).slice(0, PREVIEW_LENGTH).join('') || null;
+}
+
+/** The user's conversations, the one used last first, each with the beginning of its last message. */
 export async function listConversations(userId: string, id?: string) {
+	// One look into the index for each conversation, instead of reading all messages for their last ones.
+	const last = db
+		.select({ content: messages.content })
+		.from(messages)
+		.where(
+			and(
+				eq(messages.conversationId, conversations.id),
+				inArray(messages.role, ['user', 'assistant'])
+			)
+		)
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(1)
+		.as('last_message');
 	const rows = await db
 		.select({
 			conversation: conversations,
@@ -87,15 +109,18 @@ export async function listConversations(userId: string, id?: string) {
 				id: characterProfiles.id,
 				userId: characterProfiles.userId,
 				tone: characterProfiles.tone
-			}
+			},
+			last: last.content
 		})
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
+		.leftJoinLateral(last, sql`true`)
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, character }) => ({
+	return rows.map(({ conversation, character, last }) => ({
 		...conversation,
-		characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY
+		characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
+		preview: last ? beginningOf(last) : null
 	}));
 }
 

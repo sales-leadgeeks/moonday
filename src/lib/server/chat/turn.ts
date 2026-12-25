@@ -7,7 +7,8 @@ import {
 	findOrStartConversation,
 	loadPromptContext,
 	toHistoryRecord,
-	recordUserMessage,
+	readTone,
+	storeUserMessage,
 	type ResponseLanguagePreference
 } from './context';
 import { classifyChatTurnError } from './errors';
@@ -65,24 +66,24 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const character = await resolveCharacter(userId, options.characterId);
 	const conversation = await findOrStartConversation(userId, options.conversationId, character);
 
-	const { message: userMessage, emotion } = await recordUserMessage(
-		conversation.id,
-		message,
-		signal,
-		options.provider
-	);
+	const userMessage = await storeUserMessage(conversation.id, message);
+	throwIfCancelled(signal);
+	// Both take a while, and neither needs the other. What the tone says about somebody's safety is added to
+	// the prompt below, when both are there.
+	const [emotion, { systemPrompt, history, usedMemories }] = await Promise.all([
+		readTone(userMessage, signal, options.provider),
+		loadPromptContext({
+			userId,
+			character,
+			conversation,
+			message: userMessage,
+			recallMemories: options.enableMemoryRetrieval !== false && features.vectorSearch,
+			language: options.language,
+			signal
+		})
+	]);
 	const turnSafety = evaluateTurnSafety(message, emotion.danger);
 	throwIfCancelled(signal);
-
-	const { systemPrompt, history, usedMemories } = await loadPromptContext({
-		userId,
-		character,
-		conversation,
-		message: userMessage,
-		recallMemories: options.enableMemoryRetrieval !== false && features.vectorSearch,
-		language: options.language,
-		signal
-	});
 	const privacyNote = transientContext
 		? `\n\n[Transient context]\nUser-provided ${transientContextLabel} context is for this response only. Do not claim it is saved, do not suggest it as a memory, and do not refer to it in later turns unless the user shares it again.`
 		: '';

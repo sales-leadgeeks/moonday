@@ -24,7 +24,14 @@
 	}
 
 	let kept = $state<string[]>(readKept());
-	const pairs = $derived(findSimilarPairs(memories, new Set(kept)));
+	let pairs = $state.raw<SimilarPair<Memory>[]>([]);
+	// Comparing thousands of memories takes a moment, and the page is there first.
+	$effect(() => {
+		const known = memories;
+		const settled = new Set(kept);
+		const timer = setTimeout(() => (pairs = findSimilarPairs(known, settled)));
+		return () => clearTimeout(timer);
+	});
 
 	function keepBoth({ key }: SimilarPair<Memory>) {
 		kept = [...kept, key];

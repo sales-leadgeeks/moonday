@@ -33,7 +33,8 @@ describe('HuggingFace embedding runtime', () => {
 		);
 	});
 
-	it('resets a failed lazy initialization so a later request can retry', async () => {
+	it('leaves a model alone that could not be loaded, and tries again later', async () => {
+		vi.useFakeTimers();
 		let attempts = 0;
 		const factory = vi.fn<EmbeddingPipelineFactory>(async () => {
 			attempts += 1;
@@ -46,8 +47,41 @@ describe('HuggingFace embedding runtime', () => {
 			code: 'EMBEDDING_UNAVAILABLE',
 			phase: 'initialization'
 		});
+		// Without a network, every message would wait for another attempt.
+		await expect(service.getEmbedding('right after')).rejects.toMatchObject({
+			code: 'EMBEDDING_UNAVAILABLE',
+			phase: 'initialization'
+		});
+		expect(attempts).toBe(1);
+		vi.advanceTimersByTime(11 * 60 * 1000);
 		await expect(service.getEmbedding('second attempt')).resolves.toHaveLength(EMBEDDING_DIMENSION);
 		expect(attempts).toBe(2);
+		vi.useRealTimers();
+	});
+
+	it('does not keep a reply waiting while the model is still loading', async () => {
+		let arrive: (extractor: Awaited<ReturnType<EmbeddingPipelineFactory>>) => void = () => {};
+		const factory = vi.fn<EmbeddingPipelineFactory>(
+			() => new Promise((resolve) => (arrive = resolve))
+		);
+		const service = new HuggingFaceEmbeddingService({ pipelineFactory: factory });
+		const quick = () => service.getEmbedding('now, please', { wait: false });
+		await expect(quick()).rejects.toMatchObject({ code: 'EMBEDDING_UNAVAILABLE' });
+		await expect(quick()).rejects.toMatchObject({ code: 'EMBEDDING_UNAVAILABLE' });
+		// Asked once, and what was asked for arrives in the meantime.
+		expect(factory).toHaveBeenCalledTimes(1);
+		arrive(validExtractor());
+		await service.prepare();
+		await expect(quick()).resolves.toHaveLength(EMBEDDING_DIMENSION);
+	});
+
+	it('never fails to prepare', async () => {
+		const service = new HuggingFaceEmbeddingService({
+			pipelineFactory: async () => {
+				throw new Error('no network');
+			}
+		});
+		await expect(service.prepare()).resolves.toBeUndefined();
 	});
 
 	it('wraps inference failures with a typed failure and permits reinitialization', async () => {

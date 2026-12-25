@@ -27,6 +27,8 @@
 		onOpenCoViewer,
 		onDismissDailyPrompt,
 		onLoadEarlier,
+		onLoadLater,
+		onToNewest,
 		scrollContainer = $bindable(null),
 		threadContent = $bindable(null),
 		onscroll
@@ -46,11 +48,15 @@
 		onOpenCoViewer: () => void;
 		onDismissDailyPrompt: () => void;
 		onLoadEarlier: () => void;
+		onLoadLater: () => void;
+		onToNewest: () => void;
 		scrollContainer?: HTMLDivElement | null;
 		threadContent?: HTMLDivElement | null;
 		onscroll: () => void;
 	} = $props();
 
+	const pageButtonClass =
+		'min-h-11 cursor-pointer rounded-full border border-cyan-glow/15 bg-deep-navy/50 px-4 text-xs font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white disabled:cursor-wait disabled:opacity-60';
 	const suggestions = $derived(
 		chatStore.pendingMemories.filter(
 			({ sourceConversationId }) => sourceConversationId === activeConv?.id
@@ -90,7 +96,7 @@
 					disabled={chatStore.loadingOlderConversationId === activeConv.id ||
 						chatStore.isStreaming ||
 						chatStore.isThinking}
-					class="rounded-full border border-cyan-glow/15 bg-deep-navy/50 px-4 py-2 text-xs font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white disabled:cursor-wait disabled:opacity-60"
+					class={pageButtonClass}
 				>
 					{chatStore.loadingOlderConversationId === activeConv.id
 						? t.chat.loadingEarlier
@@ -101,7 +107,7 @@
 		{#if continuity}
 			<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
 		{/if}
-		{#if chatStore.isLoading && messages.length === 0}
+		{#if chatStore.isOpening && messages.length === 0}
 			<Waiting text={t.chat.lookingForLast} class="justify-center py-10" />
 		{:else if !hasConversationMessages && !awaitingFirstToken && !chatStore.loadFailed}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">
@@ -122,6 +128,21 @@
 				/>
 			{/if}
 		{/each}
+
+		{#if activeConv && chatStore.hasNewerMessages[activeConv.id]}
+			<div class="flex justify-center gap-2 py-3">
+				<button
+					type="button"
+					onclick={onLoadLater}
+					disabled={chatStore.isLoadingNewer}
+					class={pageButtonClass}
+				>
+					{chatStore.isLoadingNewer ? t.chat.loadingLater : t.chat.loadLater}
+				</button>
+				<button type="button" onclick={onToNewest} class={pageButtonClass}>{t.chat.toNewest}</button
+				>
+			</div>
+		{/if}
 
 		<!-- After the reply they belong to, and only once it is complete, so nothing jumps while it is read. -->
 		{#if !awaitingFirstToken && !chatStore.isStreaming}
@@ -149,7 +170,7 @@
 
 		{#if !settingsStore.answering && !awaitingFirstToken}
 			<NobodyAnswers />
-		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isLoading && !chatStore.loadFailed}
+		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isOpening && !chatStore.loadFailed}
 			<div class="max-w-lg mx-auto w-full px-2 pb-6 pt-3 text-center">
 				<p class="font-display text-sm font-semibold text-pale-silver">{t.chat.needAnOpening}</p>
 				<p class="mt-1 text-xs text-slate-gray">{t.chat.borrowOne}</p>

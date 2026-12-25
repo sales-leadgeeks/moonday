@@ -143,33 +143,42 @@ export async function getMessagePage(
 const LEAD_IN = 10;
 
 /**
- * Everything from shortly before one message up to the newest, oldest first: what a reader needs who comes
- * from a search. `null` when the conversation has no such message.
+ * One page that begins at a message, oldest first: with a little of what came before it when it is opened from
+ * a search, and without the message itself when a reader goes on from there. `null` when the conversation has
+ * no such message.
  */
-export async function getMessagesFrom(userId: string, conversationId: string, messageId: string) {
+export async function getMessagesFrom(
+	userId: string,
+	conversationId: string,
+	messageId: string,
+	{ goOn = false, limit = MESSAGE_PAGE_SIZE }: { goOn?: boolean; limit?: number } = {}
+) {
 	const own = inOwnConversation(userId, conversationId);
 	const [target] = await db
-		.select({ id: messages.id })
+		.select()
 		.from(messages)
 		.where(and(own, eq(messages.id, messageId)))
 		.limit(1);
 	if (!target) return null;
-	const [before, since] = await Promise.all([
-		db
-			.select()
-			.from(messages)
-			.where(and(own, sortsBefore(conversationId, messageId)))
-			.orderBy(desc(messages.createdAt), desc(messages.id))
-			.limit(LEAD_IN + 1),
-		db
-			.select()
-			.from(messages)
-			.where(and(own, not(sortsBefore(conversationId, messageId)!)))
-			.orderBy(asc(messages.createdAt), asc(messages.id))
+	const [before, after] = await Promise.all([
+		goOn
+			? []
+			: db
+					.select()
+					.from(messages)
+					.where(and(own, sortsBefore(conversationId, messageId)))
+					.orderBy(desc(messages.createdAt), desc(messages.id))
+					.limit(LEAD_IN + 1),
+		getMessagesSince(conversationId, messageId, limit + 1, { from: 'oldest' })
 	]);
 	return {
-		messages: [...before.slice(0, LEAD_IN).reverse(), ...since],
-		hasMore: before.length > LEAD_IN
+		messages: [
+			...before.slice(0, LEAD_IN).reverse(),
+			...(goOn ? [] : [target]),
+			...after.slice(0, limit)
+		],
+		hasMore: goOn || before.length > LEAD_IN,
+		hasNewer: after.length > limit
 	};
 }
 

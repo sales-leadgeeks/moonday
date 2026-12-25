@@ -161,6 +161,9 @@ export const chat = messages({
 	closeRecap: { en: 'Close the recap', id: 'Tutup rangkuman' },
 	possibleNextSteps: { en: 'Possible next steps', id: 'Langkah yang mungkin berikutnya' },
 	loadingEarlier: { en: 'Loading earlier messages…', id: 'Memuat pesan sebelumnya…' },
+	loadingLater: { en: 'Loading later messages…', id: 'Memuat pesan sesudahnya…' },
+	loadLater: { en: 'Load later messages', id: 'Muat pesan sesudahnya' },
+	toNewest: { en: 'To the newest', id: 'Ke yang terbaru' },
 	loadEarlier: { en: 'Load earlier messages', id: 'Muat pesan sebelumnya' },
 	emptyGreeting: {
 		en: (name: string) => `Hi, I’m ${name}. What’s on your mind?`,
