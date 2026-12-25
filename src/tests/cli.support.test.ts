@@ -28,9 +28,10 @@ describe('help in the terminal', () => {
 			writeFileSync(join(folder, 'db.lock'), JSON.stringify({ pid: process.pid }));
 		});
 		afterAll(() => rmSync(folder, { recursive: true, force: true }));
-		const run = (...args: string[]) =>
+		const run = (...args: string[]) => runWith('', ...args);
+		const runWith = (input: string, ...args: string[]) =>
 			spawnSync('bun', ['src/cli/moonday.ts', ...args], {
-				input: '',
+				input,
 				encoding: 'utf8',
 				timeout: 40_000,
 				env: {
@@ -57,6 +58,7 @@ describe('help in the terminal', () => {
 				expect(stderr).toContain('119');
 				expect(status).not.toBe(0);
 			}
+			expect(runWith('aku mau bunuh diri\n', '-').stderr).toContain('findahelpline.com');
 			expect(run('support').stdout).toContain('There are people you can reach now');
 			expect(run('mood', 'calm', 'soup').stderr).not.toContain('findahelpline.com');
 		});

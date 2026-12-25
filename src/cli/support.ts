@@ -39,10 +39,14 @@ export const askedFor = (
 		: 'en'
 });
 
+/** What came in through a pipe. It can be read only once, and the command may fail right after that. */
+let piped = '';
+export const rememberPiped = (text: string) => void (piped = text);
+
 /** After a command that failed before it came to what was typed. */
 export function supportAfterFailure(argv: readonly string[]): void {
 	if (hasShown) return;
-	const words = argv.filter((arg) => !arg.startsWith('--'));
+	const words = [...argv.filter((arg) => !arg.startsWith('--')), piped];
 	const signal = detectCrisisSignals(words.join('\n')) ?? detectCrisisSignals(words.join(' '));
 	if (signal) printSupport(signal);
 	else if (words[0] === 'support') console.log(supportLines(askedFor()));

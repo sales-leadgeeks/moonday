@@ -81,7 +81,7 @@ export function describeQueryError(error: unknown): string | null {
 	if (classifyDatabaseError(error) === 'unreachable') {
 		return `The database cannot be reached${suffix}.`;
 	}
-	if (code && MISSING_IN_SCHEMA.has(code)) {
+	if (typeof code === 'string' && MISSING_IN_SCHEMA.has(code)) {
 		return `The database is older than this version of MOONDAY${suffix}. Run \`bun run db:migrate\`.`;
 	}
 	return `A database query failed${suffix}: ${failed.query.trim().slice(0, 200)}`;

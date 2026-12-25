@@ -10,6 +10,7 @@ import {
 	type TransientContextMetadata
 } from '../lib/server/context/budget';
 import { CliError } from './errors';
+import { rememberPiped } from './support';
 
 /**
  * Explicit user-provided context for the terminal client.
@@ -199,6 +200,7 @@ export async function gatherExplicitContext(options: {
 	if (options.stdin) {
 		const piped = await readPipedStdinDetailed(options.stdin, remainingBytes);
 		if (piped && piped.text.trim()) {
+			rememberPiped(piped.text);
 			sources.push({
 				kind: 'stdin',
 				text: piped.text.trimEnd(),
