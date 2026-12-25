@@ -11,7 +11,8 @@ const PHOTO = Buffer.concat([
 	Buffer.from(MARK)
 ]);
 
-async function choose(page: Page) {
+const BEACH = { name: 'beach.png', mimeType: 'image/png', buffer: PHOTO };
+async function choose(page: Page, file = BEACH) {
 	const choice = page.getByRole('menuitem', { name: 'Add image or link' });
 	// The history drawer may still be closing over the button on small screens.
 	await expect(async () => {
@@ -21,11 +22,8 @@ async function choose(page: Page) {
 		await expect(choice).toBeVisible({ timeout: 1_000 });
 	}).toPass();
 	await choice.click();
-	await page
-		.locator('input[type="file"]')
-		.first()
-		.setInputFiles({ name: 'beach.png', mimeType: 'image/png', buffer: PHOTO });
-	await expect(page.getByRole('button', { name: 'Remove beach.png' })).toBeVisible();
+	await page.locator('input[type="file"]').first().setInputFiles(file);
+	await expect(page.getByRole('button', { name: `Remove ${file.name}` })).toBeVisible();
 }
 
 test('a photo is gone from the browser and the server after the reply', async ({ page }) => {
@@ -72,7 +70,7 @@ test('a photo that was only chosen goes along, and again when the reply is asked
 		page.waitForRequest((request) => request.url().endsWith('/api/chat')).then((r) => r.postData());
 	const first = sent();
 	await composer(page).fill('What is on this picture? [[fake:cut]]');
-	await composer(page).press('Enter');
+	await page.getByRole('button', { name: 'Send message' }).click();
 	expect(await first).toContain('beach.png');
 	const again = sent();
 	await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click();
@@ -109,4 +107,46 @@ test('what is added later comes on top of what is there, and a typed link is not
 		.first()
 		.setInputFiles({ name: 'not.png', mimeType: 'image/png', buffer: Buffer.from('words') });
 	await expect(page.getByRole('alert')).toContainText('Choose a PNG');
+});
+
+test('a photo as large as phones take them goes along, smaller', async ({ page }) => {
+	await openNewConversation(page);
+	// Noise is what no format can make small, so this one has more than the three megabytes a message may carry.
+	const url = await page.evaluate(() => {
+		const canvas = Object.assign(document.createElement('canvas'), { width: 2600, height: 1950 });
+		const context = canvas.getContext('2d')!;
+		const image = context.createImageData(canvas.width, canvas.height);
+		let seed = 7;
+		for (let index = 0; index < image.data.length; index++)
+			image.data[index] = index % 4 === 3 ? 255 : (seed = (seed * 16807) % 2147483647) % 97;
+		context.putImageData(image, 0, 0);
+		return canvas.toDataURL('image/jpeg', 0.97);
+	});
+	const buffer = Buffer.from(url.split(',')[1], 'base64');
+	expect(buffer.length).toBeGreaterThan(3 * 1024 * 1024);
+	await choose(page, { name: 'beach.jpg', mimeType: 'image/jpeg', buffer });
+	await expect(page.getByRole('alert')).toBeHidden();
+});
+
+test('a link that was only typed is not left behind in silence', async ({ page }) => {
+	await openNewConversation(page);
+	const choice = page.getByRole('menuitem', { name: 'Bring something you saw' });
+	await expect(async () => {
+		if (!(await choice.isVisible()))
+			await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+		await expect(choice).toBeVisible({ timeout: 1_000 });
+	}).toPass();
+	await choice.click();
+	await page.getByRole('button', { name: 'Add a link' }).click();
+	await page.getByRole('textbox', { name: 'Link to preview' }).fill('https://example.com/post');
+	await page.getByRole('textbox', { name: 'What you saw' }).fill('What do you think of this?');
+	const ask = page.getByRole('button', { name: 'Ask MOONDAY' });
+	await ask.click();
+	await expect(page.getByRole('alert').filter({ hasText: /link/i })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Link to preview' })).toHaveValue(
+		'https://example.com/post'
+	);
+	await page.getByRole('textbox', { name: 'Link to preview' }).fill('');
+	await ask.click();
+	await expect(page.getByText('What do you think of this?').last()).toBeVisible();
 });

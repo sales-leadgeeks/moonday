@@ -630,3 +630,36 @@ test('a half-written message stays with its conversation and survives a reload',
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 	await expect(composer(page)).toHaveValue('');
 });
+
+test.describe('with movement, as most people have it', () => {
+	test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+	test('the reply to a long message is written where one can see it', async ({ page }) => {
+		await openNewConversation(page);
+		await send(page, 'A first word.');
+		await expect(lastBubble(page)).toContainText('What is one small next step');
+		await page.route('**/api/chat', async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 700));
+			await route.continue();
+		});
+		const long = 'It was a long day and I walked home along the river in the rain. '.repeat(14);
+		await send(page, long);
+		await expect(lastBubble(page)).toContainText('What is one small next step');
+		await expect(lastBubble(page).getByText('What is one small next step')).toBeInViewport();
+	});
+});
+
+test('help is there while somebody still hesitates to send', async ({ page }) => {
+	await openNewConversation(page);
+	const help = page.getByRole('button', { name: 'Put this away' });
+	await composer(page).fill('I think about');
+	await expect(help).toBeHidden();
+	await composer(page).fill('I think about killing myself tonight');
+	await expect(help).toBeVisible();
+	await expect(
+		page.getByText("You don't have to carry this alone", { exact: true })
+	).toBeInViewport();
+	await help.click();
+	await expect(help).toBeHidden();
+	await expect(composer(page)).toHaveValue('I think about killing myself tonight');
+});

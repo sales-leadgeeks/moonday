@@ -19,11 +19,12 @@ type Unsent = {
 const PREFIX = 'unsent/';
 const nameOf = (conversationId: string, id = '') => `${PREFIX}${conversationId}/${id}`;
 
+/** Says whether it could be kept. */
 export function keepUnsent(
 	conversationId: string,
 	{ id, content, createdAt, doNotRemember, mayHaveArrived }: ChatMessage,
 	after: string | null
-): void {
+): boolean {
 	const message: Unsent = {
 		id,
 		conversationId,
@@ -33,7 +34,7 @@ export function keepUnsent(
 		mayHaveArrived,
 		after
 	};
-	keep(nameOf(conversationId, id), message);
+	return keep(nameOf(conversationId, id), message);
 }
 
 /** The conversations that have some. */

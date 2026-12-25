@@ -61,10 +61,21 @@ test('a message written offline stays on screen and is sent once when asked', as
 	await expect.poll(() => roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
 });
 
-test('pressing Enter many times sends one message', async ({ page }) => {
+test('sending many times sends one message', async ({ page, isMobile }) => {
 	const conversationId = await openNewConversation(page);
-	await composer(page).fill('[[fake:slow=40]] Only once.');
-	for (let press = 0; press < 5; press++) await composer(page).press('Enter');
+	if (isMobile) {
+		// The keyboard of a phone has no Shift+Enter, so there it begins a new line.
+		await composer(page).fill('[[fake:slow=40]] Only once.');
+		await composer(page).press('Enter');
+		await expect(composer(page)).toHaveValue('[[fake:slow=40]] Only once.\n');
+		const button = page.getByRole('button', { name: 'Send message' });
+		await button.evaluate((element: HTMLElement) => {
+			for (let press = 0; press < 5; press++) element.click();
+		});
+	} else {
+		await composer(page).fill('[[fake:slow=40]] Only once.');
+		for (let press = 0; press < 5; press++) await composer(page).press('Enter');
+	}
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 	await expect.poll(() => roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
 });
@@ -376,7 +387,10 @@ test('a double click sends, and does not stop', async ({ page }) => {
 	await composer(page).fill('[[fake:slow=40]] Clicked twice.');
 	await page.getByRole('button', { name: 'Send message' }).dblclick();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-	await expect.poll(() => roles(page, id)).toEqual(['assistant', 'user', 'assistant']);
+	const said = async () => (await savedMessages(page, id)).slice(1).map(({ content }) => content);
+	await expect
+		.poll(said)
+		.toEqual(['[[fake:slow=40]] Clicked twice.', expect.stringContaining('Clicked twice.')]);
 });
 
 test('a reflection that could not be saved is in the journal, also after a reload', async ({

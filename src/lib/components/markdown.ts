@@ -26,6 +26,14 @@ const renderer = new marked.Renderer();
 // Assistant responses are untrusted model output. Keep Markdown formatting,
 // but render raw HTML and unsafe links as text instead of executable markup.
 renderer.html = ({ text }) => escapeHtml(text);
+/**
+ * Behind a tag such as `<kbd>`, which opens nothing here, `marked` takes all text for finished HTML and leaves it as it is.
+ * So whatever it says about that, text is escaped; only what is an entity already stays one.
+ */
+renderer.text = function (token) {
+	if ('tokens' in token && token.tokens) return this.parser.parseInline(token.tokens);
+	return token.text.replace(/&(?!(?:#\d{1,7}|#x[\da-f]{1,6}|\w+);)|[<>"']/gi, escapeHtml);
+};
 renderer.link = function ({ href, title, tokens }) {
 	const label = this.parser.parseInline(tokens);
 	const url = safeUrl(href);

@@ -337,7 +337,11 @@ test('the calendar leads to every day by keyboard, and not to the future', async
 	}
 	await cell.focus();
 	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(new RegExp(`/journal/day/${day}$`));
 	await expect(page.getByRole('article').filter({ hasText: 'Old rain' }).first()).toBeVisible();
+	// Whoever looks through a month comes back to it, not to this one.
+	await page.goBack();
+	await expect(cell).toBeVisible();
 
 	await page.goto('/journal/day/2126-01-01');
 	await expect(page.getByText('That day has not come yet.')).toBeVisible();
@@ -386,4 +390,21 @@ test('entries from long ago, and drafts among them, can still be reached', async
 	for (let step = 1; step < 13; step++) await more.click();
 	await expect(page.getByText('Entry 129')).toBeVisible();
 	await expect(more).toBeHidden();
+});
+
+test('an entry that cannot be loaded just now is not called gone', async ({ page }) => {
+	const created = await page.request.post('/api/journal/entries', {
+		data: { kind: 'free', day: anEarlierDay(3), content: 'Still there' }
+	});
+	const { id } = (await created.json()) as { id: string };
+	const address = `**/api/journal/entries/${id}`;
+	await page.route(address, (route) =>
+		route.fulfill({ status: 429, json: { error: { code: 'RATE_LIMITED', message: 'Slow down.' } } })
+	);
+	await page.goto(`/journal/write/${id}`);
+	const again = page.getByRole('button', { name: 'Try again' });
+	await expect(again).toBeVisible();
+	await page.unroute(address);
+	await again.click();
+	await expect(words(page)).toHaveValue('Still there');
 });

@@ -22,6 +22,9 @@ describe('shouldSubmitOnEnter', () => {
 	it('does not submit on keyCode 229', () => {
 		expect(shouldSubmitOnEnter(key({ keyCode: 229 }))).toBe(false);
 	});
+	it('begins a new line where the keyboard is on the screen and has no Shift+Enter', () => {
+		expect(shouldSubmitOnEnter(key({}), true)).toBe(false);
+	});
 	it('ignores other keys', () => {
 		expect(shouldSubmitOnEnter(key({ key: 'a' }))).toBe(false);
 	});

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { connection } from '$lib/connection.svelte';
 	import { t } from '$lib/i18n';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
@@ -7,8 +8,15 @@
 	import { Home, RefreshCw } from 'lucide-svelte';
 
 	let retrying = $state(false);
+	/** What a page said itself, in the language of the user. The framework only knows English. */
+	const why = $derived(
+		['Internal Error', 'Not Found'].includes(page.error?.message ?? '') ? '' : page.error?.message
+	);
 
 	const copy = $derived.by(() => {
+		if (connection.isLost) {
+			return { eyebrow: t.app.stalledEyebrow, title: t.app.stalledTitle, body: t.app.serverLost };
+		}
 		if (page.status === 404) {
 			return {
 				eyebrow: t.app.notFoundEyebrow,
@@ -78,7 +86,7 @@
 		</div>
 
 		<p class="mt-6 text-xs text-slate-gray/70">
-			{page.error?.message ? `${page.status} · ${page.error.message}` : page.status}
+			{why ? `${page.status} · ${why}` : page.status}
 		</p>
 	</div>
 </div>

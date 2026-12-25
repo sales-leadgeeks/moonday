@@ -34,6 +34,7 @@
 	const attachments = createContextAttachments({ allowVideo: false });
 	let mode = $state<CoViewerMode>('read_the_room');
 	let linkOpen = $state(false);
+	let linkWaits = $state(false);
 	let url = $state('');
 	let submitting = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
@@ -47,6 +48,7 @@
 	const imagesFull = $derived(attachments.images.length >= MAX_CONTEXT_IMAGES);
 
 	async function addLink() {
+		linkWaits = false;
 		if (await attachments.fetchPreview(url)) {
 			url = '';
 			linkOpen = false;
@@ -55,6 +57,9 @@
 
 	async function submit() {
 		if (!canSubmit) return;
+		// Typed, but nothing leaves this machine for a link before somebody has asked for that.
+		linkWaits = linkOpen && Boolean(url.trim());
+		if (linkWaits) return;
 		submitting = true;
 		try {
 			await onSubmit({
@@ -103,7 +108,10 @@
 	<div class="mt-2 flex flex-wrap gap-2">
 		<button
 			type="button"
-			onclick={() => (linkOpen = !linkOpen)}
+			onclick={() => {
+				linkOpen = !linkOpen;
+				linkWaits = false;
+			}}
 			aria-expanded={linkOpen}
 			aria-controls="co-viewer-link"
 			class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-gray/15 px-3 py-1.5 text-xs text-pale-silver hover:border-violet-glow/50 md:min-h-9"
@@ -217,8 +225,10 @@
 		</div>
 	{/if}
 
-	{#if attachments.error}
-		<p class="mt-2 text-xs text-soft-red" role="alert">{attachments.error}</p>
+	{#if linkWaits || attachments.error}
+		<p class="mt-2 text-xs text-soft-red" role="alert">
+			{linkWaits ? sharingTexts.sharing.linkWaits : attachments.error}
+		</p>
 	{/if}
 
 	<div class="mt-3 flex flex-wrap gap-2">

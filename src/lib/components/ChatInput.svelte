@@ -3,6 +3,7 @@
 	import { t } from '$lib/i18n';
 	import { untrack } from 'svelte';
 	import VoiceStatus from './chat/VoiceStatus.svelte';
+	import UnsavedGuard from './UnsavedGuard.svelte';
 	import VoiceButton from './VoiceButton.svelte';
 	import Popover from './Popover.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -23,7 +24,8 @@
 		doNotRemember = false,
 		onToggleDoNotRemember,
 		onAddContext,
-		onAddCoViewer
+		onAddCoViewer,
+		written = $bindable('')
 	}: {
 		/** `onTaken` is called once the message stands in its conversation. */
 		onSend: (text: string, onTaken: (conversationId: string) => void) => unknown;
@@ -37,6 +39,8 @@
 		onToggleDoNotRemember?: () => void;
 		onAddContext?: () => void;
 		onAddCoViewer?: () => void;
+		/** What stands in the field, for whoever has to know it while it is written. */
+		written?: string;
 	} = $props();
 
 	const canResearch = $derived(Boolean(settingsStore.answering?.searchesWeb));
@@ -73,11 +77,14 @@
 			textValue = join(textValue, words);
 		});
 	});
+	$effect(() => {
+		written = textValue;
+	});
 	let keptHere: string | null = null;
 	$effect(() => {
 		const name = composerDraft(writtenFor);
 		if (textValue.trim()) {
-			keep(name, textValue);
+			uiStore.keepsWords = keep(name, textValue);
 			keptHere = textValue;
 			return;
 		}
@@ -169,7 +176,7 @@
 
 	// Submit on Enter key (without Shift)
 	function handleKeyDown(event: KeyboardEvent) {
-		if (shouldSubmitOnEnter(event)) {
+		if (shouldSubmitOnEnter(event, matchMedia('(hover: none) and (pointer: coarse)').matches)) {
 			event.preventDefault();
 			void handleSend(event);
 		}
@@ -207,6 +214,13 @@
 		dictated = null;
 	}
 </script>
+
+<!-- Nothing else holds them then. -->
+<UnsavedGuard
+	dirty={!uiStore.keepsWords &&
+		(textValue.trim() !== '' || chatStore.activeMessages.some(({ unsent }) => unsent))}
+	onlyUnload
+/>
 
 <div
 	class="composer-shell relative rounded-3xl border border-cyan-glow/12 p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow short:p-1"

@@ -71,3 +71,30 @@ test('a correction that was begun stays while one looks for another memory', asy
 	await expect(page.getByRole('heading', { name: boat })).toBeVisible();
 	await expect(card.getByRole('textbox', { name: 'Content' })).toHaveValue('Half a correction');
 });
+
+test.describe('with movement, as most people have it', () => {
+	test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+	test('a memory that was looked for is on the screen, also far down a long list', async ({
+		page
+	}) => {
+		const title = 'Harbour';
+		const id = '20000000-0000-4000-8000-000000000046';
+		await page.route('**/api/memories', async (route) => {
+			const createdAt = new Date().toISOString();
+			const memory = { type: 'preference', confidence: 0.9, isSensitive: false, createdAt };
+			const all = Array.from({ length: 46 }, (_, index) => ({
+				...memory,
+				id: `20000000-0000-4000-8000-0000000000${String(index + 1).padStart(2, '0')}`,
+				title: index === 45 ? title : `Note ${index}`,
+				content: `One of many.${index % 3 ? '' : ' It has been like this for years.'.repeat(25)}`,
+				importance: index === 45 ? 1 : 5,
+				updatedAt: createdAt
+			}));
+			await route.fulfill({ json: all });
+		});
+		await page.goto(`/memories?focus=${id}`);
+		await expect(page.locator(`[data-memory-id="${id}"]`)).toBeFocused();
+		await expect(page.getByRole('heading', { name: title })).toBeInViewport();
+	});
+});

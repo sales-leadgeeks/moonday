@@ -2,7 +2,9 @@
 	import { sectionTexts } from '$lib/i18n/sections-page';
 	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
+	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 	import { apiJson } from '$lib/api/client';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
@@ -16,7 +18,12 @@
 	let { today }: { today: string } = $props();
 
 	// svelte-ignore state_referenced_locally
-	let month = $state(today.slice(0, 7));
+	let month = $state(page.state.month ?? today.slice(0, 7));
+	function show(other: string) {
+		month = other;
+		// Whoever opens a day comes back to its month.
+		replaceState('', { ...page.state, month });
+	}
 	let days = $state.raw<ReadonlyMap<string, CalendarDay>>(new Map());
 	let phase = $state<'loading' | 'ready' | 'failed'>('loading');
 
@@ -91,7 +98,7 @@
 		<div class="flex">
 			<button
 				type="button"
-				onclick={() => (month = previousMonth)}
+				onclick={() => show(previousMonth)}
 				aria-label={journalTexts.journal.previousMonth}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
 			>
@@ -99,7 +106,7 @@
 			</button>
 			<button
 				type="button"
-				onclick={() => (month = nextMonth)}
+				onclick={() => show(nextMonth)}
 				disabled={isCurrent}
 				aria-label={journalTexts.journal.nextMonth}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white disabled:cursor-default disabled:opacity-30"

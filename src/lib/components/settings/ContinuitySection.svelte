@@ -66,7 +66,8 @@
 			></div>
 		</button>
 	</div>
-	{#if notificationsAvailable}
+	<!-- Without the check-ins there is nothing to remind of. -->
+	{#if notificationsAvailable && settingsStore.proactiveCheckInsEnabled}
 		<div
 			class="flex items-center justify-between rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 		>

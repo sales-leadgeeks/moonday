@@ -81,6 +81,8 @@
 			aria-invalid={error !== null && !fields.content.trim()}
 			aria-describedby={error ? `${id}-error` : undefined}></textarea>
 	</div>
+	<!-- Where somebody is looking who writes, also on a phone. -->
+	<SupportNotice {support} />
 	<div class="grid grid-cols-2 gap-4">
 		<div class="space-y-1">
 			<label for="{id}-type" class={labelClass}>{memoryTexts.memories.category}</label>
@@ -104,7 +106,6 @@
 			/>
 		</div>
 	</div>
-	<SupportNotice {support} />
 	{#if error}
 		<p id="{id}-error" role="alert" class="text-xs text-soft-red">{error}</p>
 	{/if}

@@ -9,7 +9,11 @@
 	 * Asks before words get lost that are only in a form. A reload or a closed tab is asked about by the browser itself.
 	 * What is kept somewhere else while the page changes, such as in a store, needs only that (`onlyUnload`).
 	 */
-	let { dirty, onlyUnload = false }: { dirty: boolean; onlyUnload?: boolean } = $props();
+	let {
+		dirty,
+		onlyUnload = false,
+		note = t.common.unsavedNote
+	}: { dirty: boolean; onlyUnload?: boolean; note?: string } = $props();
 
 	let open = $state(false);
 	let leave: (() => void) | null = null;
@@ -46,7 +50,7 @@
 <Dialog
 	bind:open
 	title={t.common.unsavedTitle}
-	description={t.common.unsavedNote}
+	description={note}
 	variant="destructive"
 	confirmLabel={t.common.leaveAnyway}
 	cancelLabel={t.common.stayHere}

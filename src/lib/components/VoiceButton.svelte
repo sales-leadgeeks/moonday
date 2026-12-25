@@ -5,6 +5,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { onMount } from 'svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { Mic, Square } from 'lucide-svelte';
 
 	let {
@@ -48,6 +49,11 @@
 		else void dictation.start();
 	}
 </script>
+
+<UnsavedGuard
+	dirty={dictation.isListening || dictation.isTranscribing || dictation.canRetry}
+	note={chatTexts.chat.recordingUnsaved}
+/>
 
 {#if settingsStore.voiceInputEnabled}
 	<!-- Not disabled: whoever wonders why it does nothing can ask it. -->

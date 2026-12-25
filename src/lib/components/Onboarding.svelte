@@ -61,7 +61,12 @@
 
 <Dialog bind:open role="dialog" title={step.title} onconfirm={complete} oncancel={complete}>
 	<div
-		class="max-h-[55dvh] space-y-3 overflow-y-auto pr-1 text-sm leading-relaxed text-pale-silver"
+		{@attach (text) => {
+			// Every step begins at its beginning.
+			void stepIndex;
+			text.scrollTop = 0;
+		}}
+		class="max-h-[55dvh] space-y-3 overflow-x-clip overflow-y-auto pr-1 text-sm leading-relaxed text-pale-silver"
 	>
 		<p class="text-xs font-semibold tracking-wide text-slate-gray uppercase">
 			{t.onboarding.step(stepIndex + 1, copy.steps.length)}

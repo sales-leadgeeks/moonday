@@ -10,11 +10,14 @@ export function charactersLeft(text: string): number | null {
 /**
  * True only for a plain Enter that should send the message. Shift+Enter inserts
  * a newline, and Enter while an IME is composing (keyCode 229 on some browsers)
- * confirms the composition instead of sending.
+ * confirms the composition instead of sending. A keyboard on the screen has no Shift+Enter, so there Enter begins a new line,
+ * and the button next to the field sends.
  */
 export function shouldSubmitOnEnter(
-	e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing' | 'keyCode'>
+	e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing' | 'keyCode'>,
+	isTouchOnly = false
 ): boolean {
+	if (isTouchOnly) return false;
 	if (e.isComposing || e.keyCode === 229) return false;
 	return e.key === 'Enter' && !e.shiftKey;
 }

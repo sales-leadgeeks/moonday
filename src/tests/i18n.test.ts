@@ -125,6 +125,9 @@ const ALLOWED_IN_CODE = [
 	': Enter',
 	': Tab',
 	'[tabindex]',
+	// What the framework says in English, so that it is not shown.
+	'ErrorPage.svelte: Internal Error',
+	'ErrorPage.svelte: Not Found',
 	// Names of voices.
 	': Google',
 	': Natural',

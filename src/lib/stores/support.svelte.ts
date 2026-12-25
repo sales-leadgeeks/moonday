@@ -1,4 +1,5 @@
 import { cards, type Support } from '$lib/safety/card';
+import { connection } from '$lib/connection.svelte';
 import { settingsStore } from './settings.svelte';
 
 /**
@@ -62,7 +63,15 @@ function load(): Promise<void> {
 }
 
 /** For the frame of all pages. */
-export const loadSupportRulesWhenIdle = (): (() => void) => whenIdle(() => void load(), 2_000);
+export function loadSupportRulesWhenIdle(): () => void {
+	const takeBack = whenIdle(() => void load(), 2_000);
+	// Whoever wrote something while the rules could not be loaded does not have to write one letter more.
+	const stop = connection.onReturn(() => void load());
+	return () => {
+		takeBack();
+		stop();
+	};
+}
 
 const inBrowser = cards((text) => {
 	if (!read) {

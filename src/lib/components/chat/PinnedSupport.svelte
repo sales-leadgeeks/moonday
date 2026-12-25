@@ -6,12 +6,15 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { supportCardCopy } from '$lib/safety/copy';
 	import type { ChatMessage } from '$lib/chat/types';
-	import { supportForMessage } from '$lib/stores/support.svelte';
+	import { supportFor, supportForMessage } from '$lib/stores/support.svelte';
+
+	/** What is in the message field and has not been sent. Perhaps it never will be. */
+	let { written = '' }: { written?: string } = $props();
 
 	/**
 	 * The support card stands under the message it belongs to, and the reply pushes it out of sight. So the way to a
 	 * person also stays above the message field, for as many messages as MOONDAY itself stays careful
-	 * (`chat/safety.ts` on the server), or until it is put away.
+	 * (`chat/safety.ts` on the server), or until it is put away. It is there as well while somebody writes and hesitates to send.
 	 */
 	const FOR_MESSAGES = 6;
 	const supportOf = (message: ChatMessage) =>
@@ -22,9 +25,19 @@
 			.slice(-FOR_MESSAGES)
 			.findLast((message) => supportOf(message))
 	);
+	/** Put away for what is being written, until the field is empty again. */
+	let isHushed = $state(false);
+	$effect(() => {
+		if (!written.trim()) isHushed = false;
+	});
+	const writing = $derived(isHushed ? null : supportFor(written));
 	const support = $derived(
-		meant && !chatStore.supportPutAway.has(meant.id) ? supportOf(meant) : null
+		writing ?? (meant && !chatStore.supportPutAway.has(meant.id) ? supportOf(meant) : null)
 	);
+	function putAway() {
+		if (writing) isHushed = true;
+		else if (meant) chatStore.supportPutAway.add(meant.id);
+	}
 	const copy = $derived(
 		support &&
 			supportCardCopy(
@@ -69,7 +82,7 @@
 		</button>
 		<button
 			type="button"
-			onclick={() => meant && chatStore.supportPutAway.add(meant.id)}
+			onclick={putAway}
 			aria-label={t.support.putAway}
 			title={t.support.putAway}
 			class="-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white"

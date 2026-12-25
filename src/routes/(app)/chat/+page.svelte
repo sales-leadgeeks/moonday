@@ -38,6 +38,7 @@
 	let threadContent = $state<HTMLDivElement | null>(null);
 	let drawerOpen = $state(false);
 	let drawerWanted = $state(false);
+	let written = $state('');
 	$effect(() => {
 		if (drawerOpen) drawerWanted = true;
 	});
@@ -363,8 +364,9 @@
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
-			<PinnedSupport />
+			<PinnedSupport {written} />
 			<ChatInput
+				bind:written
 				onSend={handleSend}
 				attached={attached &&
 					chatTexts.chat.attachedNow(attached.images.length, attached.videos.length)}

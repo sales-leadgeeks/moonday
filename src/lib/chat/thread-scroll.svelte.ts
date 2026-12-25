@@ -128,6 +128,8 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 					// child render changes scrollHeight between layout passes.
 					pin(scrollContainer);
 				} else {
+					// The field has just become smaller again, and the browser moved the thread up for it. Nobody did that by hand.
+					lastTop = scrollContainer.scrollTop;
 					scrollContainer.scrollTo({
 						top: newest(scrollContainer),
 						behavior: 'smooth'

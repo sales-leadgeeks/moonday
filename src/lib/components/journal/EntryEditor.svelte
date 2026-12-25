@@ -129,10 +129,13 @@
 	 */
 	const keptName = () => `entry/${isStored ? entryId : 'new'}`;
 	type Kept = { id: string; basedOn?: string; fields: Fields };
-	/** Whether it could be: storage may be full or switched off. */
-	let isKept = $state(true);
 	function keepNewest() {
-		if (newest) isKept = keep(keptName(), { id: entryId, basedOn, fields: newest } satisfies Kept);
+		if (newest)
+			uiStore.keepsWords = keep(keptName(), {
+				id: entryId,
+				basedOn,
+				fields: newest
+			} satisfies Kept);
 	}
 	function changed() {
 		newest = $state.snapshot(fields);
@@ -226,8 +229,9 @@
 			basedOn = entry.updatedAt;
 			phase = 'ready';
 		} catch (error) {
-			phase =
-				error instanceof ApiRequestError && error.status < 500 && error.status ? 'gone' : 'failed';
+			// Too many requests, for example, say nothing about the entry.
+			const isGone = error instanceof ApiRequestError && [400, 404].includes(error.status);
+			phase = isGone ? 'gone' : 'failed';
 		}
 	}
 
@@ -538,7 +542,9 @@
 <Dialog
 	bind:open={leaveOpen}
 	title={journalTexts.journal.leaveTitle}
-	description={isSigningOut || !isKept ? t.common.unsavedNote : journalTexts.journal.leaveNote}
+	description={isSigningOut || !uiStore.keepsWords
+		? t.common.unsavedNote
+		: journalTexts.journal.leaveNote}
 	confirmLabel={journalTexts.journal.leaveAnyway}
 	cancelLabel={journalTexts.journal.stayHere}
 	onconfirm={() => {

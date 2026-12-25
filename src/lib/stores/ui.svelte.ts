@@ -48,6 +48,8 @@ function inactiveBreathing(): BreathingSession {
 
 export class UIStore {
 	notice = $state<UINotice | null>(null);
+	/** Whether this browser could keep the words that were written last. Storage may be full or switched off. */
+	keepsWords = $state(true);
 	/** Whether the support card the user asked for is open. */
 	supportOpen = $state(false);
 	/** What it is about, when it belongs to something that was written. */

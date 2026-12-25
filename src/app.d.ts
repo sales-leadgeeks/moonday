@@ -10,7 +10,10 @@ declare global {
 			session: ActiveSession | null;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The month the calendar of the journal shows, for whoever comes back to it. */
+			month?: string;
+		}
 		// interface Platform {}
 	}
 }

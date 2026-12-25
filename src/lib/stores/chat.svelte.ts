@@ -267,7 +267,7 @@ export class ChatStore extends ConversationStore {
 		this.messages[conversationId] = [...(this.messages[conversationId] || []), userMsg];
 		this.lastSent = { userMessageId: userMsg.id, options };
 		// The page may be closed before anybody answers. Until the server has it, it is kept here.
-		keepUnsent(
+		uiStore.keepsWords = keepUnsent(
 			conversationId,
 			{ ...userMsg, mayHaveArrived: true },
 			this.messages[conversationId].findLast(({ persisted }) => persisted)?.id ?? null
@@ -752,7 +752,11 @@ export class ChatStore extends ConversationStore {
 			now.findIndex(({ id }) => id === message.id)
 		);
 		const unsent = { ...message, unsent: true, mayHaveArrived: !accepted && !refused };
-		keepUnsent(conversationId, unsent, before.findLast(({ persisted }) => persisted)?.id ?? null);
+		uiStore.keepsWords = keepUnsent(
+			conversationId,
+			unsent,
+			before.findLast(({ persisted }) => persisted)?.id ?? null
+		);
 		this.updateUserMessageIn(conversationId, message.id, unsent);
 	}
 
@@ -883,11 +887,14 @@ export class ChatStore extends ConversationStore {
 				// Keep partial text and flag it so the bubble offers a retry; a reply without any text is
 				// no reply. Done before streaming goes idle, so the announcement never reads an
 				// interrupted reply as complete.
+				// After a second try that was cut off, it is still the one from before the first.
+				const whole =
+					replaced?.replaced ?? (replaced?.persisted && replaced.content ? replaced : undefined);
 				if (getMessage()?.content) {
 					updateMessage({
 						interrupted: true,
 						...(stopped ? { stopped: true } : {}),
-						...(replaced?.persisted && replaced.content ? { replaced } : {})
+						...(whole ? { replaced: whole } : {})
 					});
 				} else if (replaced) {
 					updateMessage(replaced);

@@ -344,6 +344,10 @@ export const chat = messages({
 		en: 'because it is close to what you wrote',
 		id: 'karena dekat dengan yang kamu tulis'
 	},
+	recordingUnsaved: {
+		en: 'What you said has not become text yet and would be gone.',
+		id: 'Yang kamu ucapkan belum menjadi teks dan akan hilang.'
+	},
 	tooManyPictures: {
 		en: (most: number) => `Up to ${most} pictures go with one message. The others were left out.`,
 		id: (most: number) => `Paling banyak ${most} gambar untuk satu pesan. Yang lain tidak ikut.`

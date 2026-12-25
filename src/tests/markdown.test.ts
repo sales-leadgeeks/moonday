@@ -10,6 +10,52 @@ describe('safe assistant markdown', () => {
 		expect(html).toContain('&lt;img');
 	});
 
+	it('lets no HTML through that it did not write itself, however the pieces are put together', () => {
+		// `marked` took everything behind `<kbd>` for finished HTML.
+		expect(renderSafeMarkdown('a <kbd><img/src=x class=y> b')).toContain('&lt;img/src=x');
+		const pieces = [
+			...['<kbd>', '</kbd>', '<code>', '<pre>', '<script>', '<style>', '<!--', '<![CDATA[', '<'],
+			...['<img/src=x', ' onerror=alert(1)', '>', '<svg/onload=1>', '<form/action=/api/data id=x>'],
+			...[
+				'**',
+				'*',
+				'`',
+				'```\n',
+				'[a](',
+				')',
+				'![b](',
+				'"',
+				"'",
+				'|a|b|\n|-|-|\n|',
+				'\n\n',
+				'\n',
+				'- '
+			],
+			...[
+				'&lt;',
+				'&#60;',
+				'&',
+				'\\\\',
+				'\\\\<',
+				'https://a.test/?q=<b>',
+				'javascript:alert(1)',
+				'words ',
+				'~~',
+				'> '
+			]
+		];
+		const OWN =
+			/^<(?:\/?(?:p|strong|em|del|code|pre|ul|ol|li|blockquote|h[1-6]|table|thead|tbody|tr)|br|hr|\/a|\/t[hd]|t[hd](?: align="(?:left|right|center)")?|ol start="\d+"|code class="language-[^"<>]*"|input (?:checked="" )?disabled="" type="checkbox"|a href="(?:https?:|mailto:|tel:|\/(?!\/)|\.{1,2}\/|#)[^"<>]*"(?: title="[^"<>]*")?(?: target="_blank")? rel="noreferrer noopener")>$/;
+		let seed = 11;
+		const next = (most: number) => (seed = (seed * 48_271) % 2_147_483_647) % most;
+		for (let round = 0; round < 6_000; round++) {
+			const text = Array.from({ length: 2 + next(9) }, () => pieces[next(pieces.length)]).join('');
+			const html = renderSafeMarkdown(text);
+			const foreign = (html.match(/<[^>]*>?/g) ?? []).filter((tag) => !OWN.test(tag));
+			expect(foreign, JSON.stringify(text)).toEqual([]);
+		}
+	});
+
 	it('removes executable and tracking-prone URLs', () => {
 		const html = renderSafeMarkdown(
 			'[run](javascript:alert(1)) ![pixel](data:image/svg+xml,<svg>)'

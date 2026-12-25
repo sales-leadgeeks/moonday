@@ -11,8 +11,8 @@ export const sharing = messages({
 	addLink: { en: 'Add a link', id: 'Tambahkan tautan' },
 	addScreenshot: { en: 'Add a screenshot', id: 'Tambahkan tangkapan layar' },
 	screenshotLimits: {
-		en: 'Screenshots: 3 MB each, max 2',
-		id: 'Tangkapan layar: masing-masing 3 MB, paling banyak 2'
+		en: 'Up to 2 screenshots',
+		id: 'Paling banyak 2 tangkapan layar'
 	},
 	linkToPreview: { en: 'Link to preview', id: 'Tautan untuk dipratinjau' },
 	fetching: { en: 'Fetching…', id: 'Mengambil…' },
@@ -42,8 +42,8 @@ export const sharing = messages({
 	},
 	addImageOrVideo: { en: 'Add image or video', id: 'Tambahkan gambar atau video' },
 	mediaLimits: {
-		en: 'Images: 3 MB, max 2 · Video: 6 MB, max 1 · cannot mix',
-		id: 'Gambar: 3 MB, paling banyak 2 · Video: 6 MB, paling banyak 1 · tidak bisa dicampur'
+		en: 'Up to 2 pictures, or 1 video of 6 MB',
+		id: 'Paling banyak 2 gambar, atau 1 video 6 MB'
 	},
 	selectedNamed: {
 		en: (name: string) => `Selected context: ${name}`,
@@ -66,8 +66,8 @@ export const sharing = messages({
 		id: 'Pilih gambar PNG, JPEG, WebP, atau GIF.'
 	},
 	imageTooLarge: {
-		en: 'Images must be 3 MB or smaller.',
-		id: 'Gambar tidak boleh lebih dari 3 MB.'
+		en: 'This picture is too large. A GIF may have 3 MB.',
+		id: 'Gambar ini terlalu besar. GIF paling besar 3 MB.'
 	},
 	videoTooLarge: {
 		en: 'Videos must be 6 MB or smaller.',

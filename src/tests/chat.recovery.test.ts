@@ -478,6 +478,34 @@ describe('chat recovery', () => {
 		expect(store.messages['conv-1'].at(-1)).toMatchObject({ interrupted: true, stopped: true });
 	});
 
+	it('can still go back to the first reply after a second try was stopped as well', async () => {
+		const first = saved('a1', 'assistant', 'The first reply.');
+		const question = saved('u1', 'user', 'hello');
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+			if (String(url).endsWith('/stop')) return Response.json({});
+			if (init?.method !== 'POST') return page([question, first]);
+			const lines = sseBody({ tokens: TOKENS, end: 'none' });
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.enqueue(new TextEncoder().encode(lines));
+						init?.signal?.addEventListener('abort', () =>
+							controller.error(new DOMException('Aborted', 'AbortError'))
+						);
+					}
+				})
+			);
+		});
+		const store = newStore([question, first]);
+		for (let round = 0; round < 2; round++) {
+			const again = store.rerollLastMessage();
+			await vi.waitFor(() => expect(thread(store).at(-1)).toBe('assistant: I hear you.'));
+			store.stopReply();
+			await again;
+			expect(store.messages['conv-1'].at(-1)?.replaced?.content).toBe('The first reply.');
+		}
+	});
+
 	it('loads the conversations again when that is what failed', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const fetchSpy = vi

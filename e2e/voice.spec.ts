@@ -102,7 +102,9 @@ test('a recording that did not arrive is kept for another try', async ({ page })
 	await expect(problem).toBeHidden();
 });
 
-test('dictation can be called off, and leaving the page ends it', async ({ page }) => {
+test('dictation can be called off, and leaving the page asks before it ends it', async ({
+	page
+}) => {
 	await pretendDevices(page);
 	await openNewConversation(page);
 	const uploads: string[] = [];
@@ -116,7 +118,13 @@ test('dictation can be called off, and leaving the page ends it', async ({ page 
 
 	await microphone(page).click();
 	await expect(page.getByRole('timer')).toBeVisible();
-	await page.getByRole('link', { name: 'Memories' }).filter({ visible: true }).click();
+	const memories = page.getByRole('link', { name: 'Memories' }).filter({ visible: true });
+	await memories.click();
+	await expect(page.getByText('What you said has not become text yet')).toBeVisible();
+	await page.getByRole('button', { name: 'Stay here' }).click();
+	await expect(page.getByRole('timer')).toBeVisible();
+	await memories.click();
+	await page.getByRole('button', { name: 'Leave', exact: true }).click();
 	await expect(page).toHaveURL(/\/memories$/);
 	await page.goBack();
 	await expect(microphone(page)).toBeVisible();

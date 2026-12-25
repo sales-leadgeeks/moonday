@@ -125,3 +125,22 @@ test('the command for the appearance changes what is on screen, also when that f
 	await page.getByRole('option', { name: /dark/i }).first().click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('"Stay here" begins no new conversation', async ({ page }) => {
+	await seedSettings(page);
+	await mockSettingsApi(page);
+	await page.goto('/memories');
+	await page.getByRole('button', { name: 'Add something yourself' }).click();
+	await page.getByRole('textbox', { name: 'Content' }).fill('Not saved yet');
+	const begun: string[] = [];
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().endsWith('/api/conversations'))
+			begun.push(request.url());
+	});
+	await page.keyboard.press('Control+k');
+	await field(page).fill('Start a new conversation');
+	await page.keyboard.press('Enter');
+	await page.getByRole('button', { name: 'Stay here' }).click();
+	await expect(page).toHaveURL(/\/memories$/);
+	expect(begun).toEqual([]);
+});

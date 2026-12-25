@@ -45,7 +45,7 @@
 				onclick={() => settingsStore.toggleVoiceInput()}
 				aria-label={settingsTexts.settings.toggleDictation}
 				aria-pressed={settingsStore.voiceInputEnabled}
-				class="h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 {settingsStore.voiceInputEnabled
+				class="relative h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 after:absolute after:-inset-3 {settingsStore.voiceInputEnabled
 					? 'bg-cyan-glow'
 					: 'bg-slate-gray/30'}"
 				disabled={!dictation.isSupported}
@@ -71,7 +71,7 @@
 				onclick={() => settingsStore.toggleVoiceOutput()}
 				aria-label={settingsTexts.settings.toggleReadAloud}
 				aria-pressed={settingsStore.voiceOutputEnabled}
-				class="h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 {settingsStore.voiceOutputEnabled
+				class="relative h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 after:absolute after:-inset-3 {settingsStore.voiceOutputEnabled
 					? 'bg-violet-glow'
 					: 'bg-slate-gray/30'}"
 			>

@@ -6,7 +6,6 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolveRoute } from '$app/paths';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { catchFocus } from '$lib/focus';
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -82,10 +81,11 @@
 		await tick();
 		const card = document.querySelector<HTMLElement>(`[data-memory-id="${CSS.escape(id)}"]`);
 		if (!card) return;
-		card.scrollIntoView({
-			behavior: prefersReducedMotion.current ? 'auto' : 'smooth',
-			block: 'center'
-		});
+		// Not gently: long ones above it grow on the way, and it would stop short. Once more when they have.
+		for (let round = 0; round < 2; round++) {
+			card.scrollIntoView({ behavior: 'auto', block: 'center' });
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+		}
 		card.focus({ preventScroll: true });
 		highlightedId = id;
 		if (highlightTimer) clearTimeout(highlightTimer);

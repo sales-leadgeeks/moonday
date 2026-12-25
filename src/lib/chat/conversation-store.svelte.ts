@@ -21,7 +21,7 @@ import {
 	type ServerMessage
 } from './types';
 import { arrived, forgetUnsent, withUnsent, conversationsWithUnsent } from './unsent';
-import { composerDraft, forget } from '$lib/kept';
+import { composerDraft, forget, keptNames, recall } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
@@ -202,6 +202,16 @@ export class ConversationStore {
 				messages: Record<string, ServerMessage[]>;
 				hasOlderMessages?: Record<string, boolean>;
 			}>(`/api/conversations${this.activeId ? `?open=${this.activeId}` : ''}`);
+			const known = new SvelteSet(data.conversations.map(({ id }) => id));
+			this.takeUnsentAlong(conversationsWithUnsent().filter((id) => !known.has(id)));
+			for (const name of keptNames(composerDraft(''))) {
+				if (name === composerDraft(null) || known.has(name.slice(composerDraft('').length)))
+					continue;
+				this.composerDraft = [this.composerDraft, recall<string>(name)]
+					.filter(Boolean)
+					.join('\n\n');
+				forget(name);
+			}
 			if (data.conversations.length === 0) {
 				// Whatever is on screen no longer exists.
 				this.conversations = [];
@@ -214,7 +224,6 @@ export class ConversationStore {
 				return;
 			}
 			this.conversations = data.conversations;
-			this.takeUnsentAlong(conversationsWithUnsent().filter((id) => !this.isKnown(id)));
 			this.hasOlderMessages = data.hasOlderMessages || {};
 			this.hasNewerMessages = {};
 			// What is being answered right now is ahead of what was asked for before.

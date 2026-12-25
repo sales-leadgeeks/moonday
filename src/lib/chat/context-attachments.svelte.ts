@@ -18,6 +18,8 @@ export const CONTEXT_VIDEO_TYPES: readonly VideoAttachment['mediaType'][] = [
 	'video/quicktime'
 ];
 export const MAX_CONTEXT_IMAGE_BYTES = 3 * 1024 * 1024;
+/** What a phone takes is larger, and becomes smaller here before it goes anywhere (`photo.ts`). */
+const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 export const MAX_CONTEXT_VIDEO_BYTES = 6 * 1024 * 1024;
 
 function isImageType(type: string): type is ImageAttachment['mediaType'] {
@@ -52,7 +54,8 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 			error = allowVideo ? sharingTexts.sharing.wrongFile : sharingTexts.sharing.wrongImage;
 			return;
 		}
-		if (image && file.size > MAX_CONTEXT_IMAGE_BYTES) {
+		const isDrawnAgain = file.type !== 'image/gif';
+		if (image && file.size > (isDrawnAgain ? MAX_PHOTO_BYTES : MAX_CONTEXT_IMAGE_BYTES)) {
 			error = sharingTexts.sharing.imageTooLarge;
 			return;
 		}
@@ -74,6 +77,11 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		}
 		try {
 			const picture = { ...named, ...(await pictureOf(file)) };
+			// In a message three bytes are written as four letters.
+			if (picture.dataUrl.length > (MAX_CONTEXT_IMAGE_BYTES * 4) / 3 + 100) {
+				error = sharingTexts.sharing.imageTooLarge;
+				return;
+			}
 			videos = [];
 			if (images.length === MAX_CONTEXT_IMAGES)
 				error = sharingTexts.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
