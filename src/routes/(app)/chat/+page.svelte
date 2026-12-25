@@ -19,11 +19,13 @@
 	import type { DailyContinuity } from '$lib/types/continuity';
 	import ChatInput from '$lib/components/ChatInput.svelte';
 	import type { CoViewerSubmission } from '$lib/chat/co-viewer-payload';
+	import { MAX_CONTEXT_IMAGES } from '$lib/types/multimodal';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 	import type MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import ChatHeader from '$lib/components/chat/ChatHeader.svelte';
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
@@ -235,8 +237,15 @@
 					? chatTexts.chat.sharedImages(attached.images.length)
 					: chatTexts.chat.sharedLink
 	);
-	function attach(context: Attached) {
-		attached = context;
+	/** Together with what is there already. A video goes alone, and so do the pictures that replace one. */
+	function attach({ images, videos, urlContext }: Attached) {
+		const before = attached;
+		const all = images.length ? [] : videos.length ? videos : (before?.videos ?? []);
+		attached = {
+			videos: all,
+			images: all.length ? [] : [...(before?.images ?? []), ...images].slice(-MAX_CONTEXT_IMAGES),
+			urlContext: urlContext ?? before?.urlContext
+		};
 		closePanel();
 	}
 
@@ -373,7 +382,9 @@
 
 	<!-- Right Drawer (Remembered Context / Memories & Settings Drawer) -->
 	{#if drawerWanted}
-		{#await import('$lib/components/chat/CompanionContextDrawer.svelte') then { default: ContextDrawer }}
+		{#await import('$lib/components/chat/CompanionContextDrawer.svelte')}
+			<div class="absolute top-16 right-4 z-10"><Waiting /></div>
+		{:then { default: ContextDrawer }}
 			<ContextDrawer
 				bind:open={drawerOpen}
 				{activeConv}

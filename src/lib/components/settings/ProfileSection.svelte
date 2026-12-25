@@ -16,6 +16,8 @@
 	} from '$lib/settings/communicationStyle';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	type Fields = Record<'name' | 'bio' | 'occupation' | 'communicationStyle', string>;
@@ -339,6 +341,8 @@
 					{form.error.bio[0]}
 				</span>
 			{/if}
+			<!-- Only for what is being written now. -->
+			<SupportNotice support={typed.bio === (profile.bio ?? '') ? null : supportFor(typed.bio)} />
 		</div>
 
 		<!-- Communication Style GUI Form -->

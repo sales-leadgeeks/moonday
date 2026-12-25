@@ -12,10 +12,15 @@
 	let {
 		memory,
 		isHighlighted = false,
+		isEditing = $bindable(false),
 		onForget
-	}: { memory: Memory; isHighlighted?: boolean; onForget: () => void } = $props();
+	}: {
+		memory: Memory;
+		isHighlighted?: boolean;
+		isEditing?: boolean;
+		onForget: () => void;
+	} = $props();
 
-	let isEditing = $state(false);
 	const isDone = $derived(Boolean(memory.completedAt));
 	const actionClass =
 		'inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-deep-navy/40 text-slate-gray transition-colors duration-300 cursor-pointer md:h-8 md:w-8';

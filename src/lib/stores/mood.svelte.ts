@@ -1,3 +1,4 @@
+import { deviceStorage } from '$lib/device-storage';
 import { t } from '$lib/i18n';
 import { SvelteDate } from 'svelte/reactivity';
 import { MOOD_SCORES } from '$lib/emotion/moods';
@@ -36,6 +37,9 @@ const NOT_GIVEN = { energyLevel: null, stressLevel: null, note: '' };
 const isOn = (day: string, moment: string) => dayIn(localTimeZone(), new Date(moment)) === day;
 
 /** Check-ins as the server has them. Nothing is cached in the browser. */
+/** Trying again within this time is about the same check-in, also with a word more. */
+const SAME_MOMENT_MS = 15 * 60_000;
+
 export class MoodStore {
 	logs = $state<MoodLog[]>([]);
 	/** False until the first load has finished, whether or not it worked. */
@@ -82,7 +86,7 @@ export class MoodStore {
 	 * sent now, and the readable copy is removed once nothing in it would be lost.
 	 */
 	private async moveLegacyCache(saved: MoodLog[]): Promise<MoodLog[]> {
-		const raw = localStorage.getItem(LEGACY_CACHE_KEY);
+		const raw = deviceStorage.get(LEGACY_CACHE_KEY);
 		if (raw === null) return [];
 		let cached: MoodLog[] = [];
 		try {
@@ -100,7 +104,7 @@ export class MoodStore {
 				if (!(error instanceof ApiRequestError && error.status === 400)) return moved;
 			}
 		}
-		localStorage.removeItem(LEGACY_CACHE_KEY);
+		deviceStorage.remove(LEGACY_CACHE_KEY);
 		return moved;
 	}
 
@@ -114,9 +118,15 @@ export class MoodStore {
 
 	/** Stays the same until it is saved, so that trying again after a lost answer makes one check-in, not two. */
 	private nextId: string = crypto.randomUUID();
+	/** When it was last sent. Hours later, somebody tells of another moment, and the first may have arrived after all. */
+	private lastTried = 0;
 
 	/** Saves the current check-in. Resolves `false`, with everything still filled in, if that fails. */
 	async submitCheckIn(): Promise<boolean> {
+		if (this.lastTried && Date.now() - this.lastTried > SAME_MOMENT_MS) {
+			this.nextId = crypto.randomUUID();
+		}
+		this.lastTried = Date.now();
 		const log: MoodLog = {
 			id: this.nextId,
 			...$state.snapshot(this.currentCheckIn),
@@ -138,6 +148,7 @@ export class MoodStore {
 			return false;
 		}
 		this.nextId = crypto.randomUUID();
+		this.lastTried = 0;
 		this.logs = [log, ...this.logs];
 		// Whoever went on writing while it was saved keeps what they wrote.
 		if (this.currentCheckIn.note === log.note) Object.assign(this.currentCheckIn, NOT_GIVEN);

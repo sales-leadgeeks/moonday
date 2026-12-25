@@ -1,5 +1,6 @@
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
+import { deviceStorage } from '$lib/device-storage';
 import { SETTINGS_STORAGE_KEY } from '$lib/settings/persistence';
 import { SETTINGS_DIRTY_STORAGE_KEY, SYNCED_PREFERENCE_KEYS } from '$lib/settings/preferences';
 import { reloadOtherTabs } from '$lib/tabs';
@@ -19,7 +20,7 @@ const SIGNED_OUT_KEY = 'moonday_signed_out';
 export function forgetPerson(): void {
 	let device: Record<string, unknown> = {};
 	try {
-		device = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as typeof device;
+		device = JSON.parse(deviceStorage.get(SETTINGS_STORAGE_KEY) ?? '{}') as typeof device;
 	} catch {
 		// Unreadable settings are not worth keeping.
 	}
@@ -27,11 +28,10 @@ export function forgetPerson(): void {
 	// Who may read somebody's words is their own decision.
 	delete device.chosenProvider;
 	delete device.provider;
-	localStorage.clear();
-	sessionStorage.clear();
-	localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(device));
+	deviceStorage.clear();
+	deviceStorage.set(SETTINGS_STORAGE_KEY, JSON.stringify(device));
 	// Nothing to send to the server for whoever comes next.
-	localStorage.setItem(SETTINGS_DIRTY_STORAGE_KEY, '[]');
+	deviceStorage.set(SETTINGS_DIRTY_STORAGE_KEY, '[]');
 }
 
 /**
@@ -39,9 +39,9 @@ export function forgetPerson(): void {
  * storage with a delay, so another tab may have written something down after it was cleared here.
  */
 export function finishSigningOut(): void {
-	if (!localStorage.getItem(SIGNED_OUT_KEY)) return;
+	if (!deviceStorage.get(SIGNED_OUT_KEY)) return;
 	forgetPerson();
-	localStorage.setItem(SIGNED_OUT_KEY, 'true');
+	deviceStorage.set(SIGNED_OUT_KEY, 'true');
 }
 
 /**
@@ -59,12 +59,12 @@ export async function signIn(
 		method: 'POST',
 		body: { username, password }
 	});
-	const previous = localStorage.getItem(ACCOUNT_KEY);
+	const previous = deviceStorage.get(ACCOUNT_KEY);
 	// Before accounts there was only the owner, so settings without a name on them are theirs.
 	const isSamePerson = previous ? previous === account.userId : account.role === 'owner';
 	if (!isSamePerson) forgetPerson();
-	localStorage.setItem(ACCOUNT_KEY, account.userId);
-	localStorage.removeItem(SIGNED_OUT_KEY);
+	deviceStorage.set(ACCOUNT_KEY, account.userId);
+	deviceStorage.remove(SIGNED_OUT_KEY);
 	reloadOtherTabs();
 	return { mustChangePassword };
 }
@@ -77,7 +77,7 @@ export function changePassword(current: string, next: string): Promise<void> {
 export async function signOut({ everywhere = false } = {}): Promise<void> {
 	await apiSend('/api/session', { method: 'DELETE', body: { everywhere } });
 	forgetPerson();
-	localStorage.setItem(SIGNED_OUT_KEY, 'true');
+	deviceStorage.set(SIGNED_OUT_KEY, 'true');
 	reloadOtherTabs();
 	if (browser) window.location.assign('/login');
 }

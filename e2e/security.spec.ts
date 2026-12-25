@@ -95,7 +95,8 @@ test('the profile form can be saved', async ({ page }) => {
 
 test('another website cannot tell from a picture that MOONDAY runs here', async ({ request }) => {
 	for (const path of ['/icons/icon-192.png', '/offline.html', '/']) {
-		expect((await request.get(path)).headers()).toMatchObject({
+		// Bun 1.3.5 sometimes drops a kept connection after it has sent a file. A browser asks again by itself.
+		expect((await request.get(path, { maxRetries: 2 })).headers()).toMatchObject({
 			'cross-origin-resource-policy': 'same-origin',
 			'x-frame-options': 'DENY'
 		});

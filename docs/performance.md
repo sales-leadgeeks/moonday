@@ -11,7 +11,8 @@ They are enforced where they do not depend on the machine:
 
 | What                                                              |                Limit | Where                                  |
 | ----------------------------------------------------------------- | -------------------: | -------------------------------------- |
-| Script a page loads, compressed                                   | 131 to 254 KB a page | `e2e/budgets.spec.ts`                  |
+| Script a page loads, compressed                                   | 120 to 175 KB a page | `e2e/budgets.spec.ts`                  |
+| The crisis rules, which come once a page is at rest               |               105 KB | `e2e/budgets.spec.ts`                  |
 | Server-only packages in the browser's files                       |                 none | `e2e/budgets.spec.ts`                  |
 | Elements on the memories page with 5,000 memories                 |                4,000 | `e2e/budgets.spec.ts`                  |
 | Messages of one conversation on screen at once                    |                  200 | `src/tests/chat.window.test.ts`        |
@@ -41,6 +42,12 @@ What helped:
 - At most 200 messages are on screen. Reading further back or on leaves the other end behind, and what one looks
   at does not move.
 - Memories, conversations and journal entries appear in steps.
+- The rules that notice danger are 100 KB, compressed: as much as everything else on most pages. They have to work without a
+  server and without an AI service, but no page has to wait for them: they are loaded once it is at rest
+  (`stores/support.svelte.ts`). That took them out of what four pages need before they can be used. Rules that no known sentence needs were tried without:
+  sentences made at random from their own patterns showed that most of them would be missed, so they stay.
+- A page of text takes the rules some 50 ms. What they found is remembered by a fingerprint of the text, the list of
+  conversations reads only the line it shows, and longer work lets others have their turn in between.
 
 ## What has not been measured
 
@@ -49,11 +56,6 @@ What helped:
   took about 200 MB of memory. The first word of a reply then came after 210 ms instead of 180. The first start
   ever also downloads the real one.
 - Real phones, and real AI services.
-- The rules that notice danger are 84 KB, compressed. They have to work without a server and without an AI service, so every
-  page on which somebody can write or read their own words loads them; Settings and Privacy do not, and the first page of
-  the journal only with the form that needs them. Twice the limits grew with them. Since then the texts of single pages
-  have been taken out of what every page loads instead. Rules that no known sentence needs were tried without: sentences
-  made at random from their own patterns showed that most of them would be missed, so they stay.
 - Both languages of the interface are in the same files. Splitting them would save half of
   that on every page, at the price of a build step; it did not seem worth it for an app that is served from the
   same house.

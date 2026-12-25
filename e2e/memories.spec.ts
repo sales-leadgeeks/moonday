@@ -56,3 +56,18 @@ test('words in a form are not lost by a wrong step', async ({ page }) => {
 	await question.getByRole('button', { name: 'Leave' }).click();
 	await expect(page).toHaveURL(/\/journal$/);
 });
+
+test('a correction that was begun stays while one looks for another memory', async ({
+	page
+}, info) => {
+	const [mill, boat] = [`Mill ${unique(info)}`, `Boat ${unique(info)}x`];
+	const { id } = await remember(page, mill, 'The old one by the river.');
+	await remember(page, boat, 'Painted green.');
+	await page.goto(`/memories?focus=${id}`);
+	const card = page.locator(`[data-memory-id="${id}"]`);
+	await card.getByRole('button', { name: `Edit memory: ${mill}` }).click();
+	await card.getByRole('textbox', { name: 'Content' }).fill('Half a correction');
+	await page.getByRole('textbox', { name: /search/i }).fill(boat);
+	await expect(page.getByRole('heading', { name: boat })).toBeVisible();
+	await expect(card.getByRole('textbox', { name: 'Content' })).toHaveValue('Half a correction');
+});

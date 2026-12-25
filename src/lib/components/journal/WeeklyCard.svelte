@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-svelte';
@@ -226,6 +228,7 @@
 					{journalTexts.journal.saveCorrection}
 				</button>
 			</div>
+			<SupportNotice support={supportFor(correction)} class="mt-3" />
 		{/if}
 	{:else if weekly?.status === 'dismissed'}
 		<p class="mt-4 text-sm text-slate-gray">

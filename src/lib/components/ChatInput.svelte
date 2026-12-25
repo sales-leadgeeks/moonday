@@ -51,7 +51,8 @@
 		const id = chatStore.activeId;
 		untrack(() => {
 			if (id === writtenFor) return;
-			const typed = writtenFor ? '' : textValue;
+			const isHomeless = !writtenFor || writtenFor === chatStore.deletedElsewhere;
+			const typed = isHomeless ? textValue : '';
 			writtenFor = id;
 			textValue = join(id && recall<string>(composerDraft(id)), typed);
 			if (!id) return;
@@ -68,10 +69,23 @@
 			textValue = join(textValue, words);
 		});
 	});
+	let keptHere: string | null = null;
 	$effect(() => {
-		const text = textValue;
-		if (text.trim()) keep(composerDraft(writtenFor), text);
-		else forget(composerDraft(writtenFor));
+		const name = composerDraft(writtenFor);
+		if (textValue.trim()) {
+			keep(name, textValue);
+			keptHere = textValue;
+			return;
+		}
+		// Another tab may have begun something of its own in the same conversation.
+		if (recall<string>(name) === keptHere) forget(name);
+		keptHere = null;
+	});
+	// There is one place for each conversation, and the other tab may have used it since.
+	$effect(() => {
+		const keepOnceMore = () => textValue.trim() && keep(composerDraft(writtenFor), textValue);
+		addEventListener('pagehide', keepOnceMore);
+		return () => removeEventListener('pagehide', keepOnceMore);
 	});
 	let contextMenuOpen = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);

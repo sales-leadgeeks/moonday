@@ -9,15 +9,18 @@ import { mockSettingsApi, seedSettings } from './helpers/settings-seed';
  * `bun run measure`; what the numbers were and why these limits are where they are is in `docs/performance.md`.
  */
 const SCRIPT_KB: Record<string, number> = {
-	'/': 202,
-	'/chat': 254,
+	'/': 120,
+	'/chat': 175,
 	'/journal': 135,
-	'/journal/write': 201,
-	'/memories': 205,
+	'/journal/write': 120,
+	'/memories': 123,
 	'/settings': 131,
 	'/privacy': 136
 };
 const CLIENT = join('build', 'client', '_app', 'immutable');
+
+/** The crisis rules come once a page is at rest, and have a limit of their own. */
+const RULES_KB = 105;
 
 function filesIn(directory: string): string[] {
 	return readdirSync(directory).flatMap((name) => {
@@ -32,6 +35,25 @@ test.beforeEach(async ({ page }, info) => {
 	test.skip(info.project.name !== 'chromium', 'the same files for every browser');
 });
 
+const rulesFile = () =>
+	filesIn(CLIENT).find(
+		(file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes('sewerslide')
+	)!;
+
+test(`the crisis rules are at most ${RULES_KB} KB, and no page waits for them`, async ({
+	page
+}) => {
+	expect(gzipSync(readFileSync(rulesFile())).byteLength / 1024).toBeLessThan(RULES_KB);
+	const name = rulesFile().split('/').at(-1)!;
+	await seedSettings(page);
+	for (const path of Object.keys(SCRIPT_KB)) {
+		expect(await (await page.request.get(path)).text(), path).not.toContain(name);
+		const asked = page.waitForRequest((request) => request.url().endsWith(name));
+		await page.goto(path);
+		await asked;
+	}
+});
+
 for (const [path, limit] of Object.entries(SCRIPT_KB)) {
 	test(`${path} needs at most ${limit} KB of script`, async ({ page }) => {
 		await seedSettings(page);
@@ -43,7 +65,9 @@ for (const [path, limit] of Object.entries(SCRIPT_KB)) {
 		});
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
-		const total = [...scripts.values()].reduce((sum, size) => sum + size, 0) / 1024;
+		const rules = rulesFile().split('/').at(-1)!;
+		const own = [...scripts].filter(([url]) => !url.endsWith(rules));
+		const total = own.reduce((sum, [, size]) => sum + size, 0) / 1024;
 		expect(scripts.size).toBeGreaterThan(5);
 		expect(total).toBeLessThan(limit);
 	});

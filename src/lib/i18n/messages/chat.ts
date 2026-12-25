@@ -318,12 +318,12 @@ export const chat = messages({
 		en: 'I shared a link preview for context.',
 		id: 'Aku membagikan pratinjau tautan sebagai konteks.'
 	},
-	clearTitle: { en: 'Clear chat history?', id: 'Hapus riwayat obrolan?' },
+	clearTitle: { en: 'Delete this conversation?', id: 'Hapus percakapan ini?' },
 	clearDescription: {
-		en: 'This will delete the messages in this conversation. Your saved memories will not be affected.',
-		id: 'Semua pesan di percakapan ini akan dihapus. Ingatan yang tersimpan tidak terpengaruh.'
+		en: 'It goes with all its messages, and cannot be brought back. Your saved memories stay.',
+		id: 'Percakapan ini hilang bersama semua pesannya dan tidak bisa dikembalikan. Ingatan yang tersimpan tetap ada.'
 	},
-	clearConfirm: { en: 'Clear chat', id: 'Hapus obrolan' },
+	clearConfirm: { en: 'Delete', id: 'Hapus' },
 	noDictationLocal: {
 		en: 'MOONDAY stays on this machine, so it cannot turn speech into text',
 		id: 'MOONDAY tetap di mesin ini, jadi tidak bisa mengubah suara menjadi teks'

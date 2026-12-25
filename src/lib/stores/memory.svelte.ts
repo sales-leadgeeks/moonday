@@ -1,3 +1,4 @@
+import { deviceStorage } from '$lib/device-storage';
 import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
@@ -34,7 +35,7 @@ export class MemoryStore {
 	failed = $state(false);
 
 	constructor() {
-		if (browser) localStorage.removeItem(LEGACY_CACHE_KEY);
+		if (browser) deviceStorage.remove(LEGACY_CACHE_KEY);
 	}
 
 	async loadMemories() {

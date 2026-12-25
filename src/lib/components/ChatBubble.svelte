@@ -23,7 +23,7 @@
 	import SupportCard from './SupportCard.svelte';
 	import UnsavedGuard from './UnsavedGuard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { supportForMessage } from '$lib/safety/support';
+	import { supportForMessage } from '$lib/stores/support.svelte';
 	import {
 		Bookmark,
 		ChevronDown,
@@ -187,6 +187,8 @@
 	const emotionTag = $derived.by(() => {
 		if (
 			message.role !== 'user' ||
+			// "You might be feeling happy" is no answer to that, however calm it sounded.
+			supportCard ||
 			!isEmotionLabel(message.emotionLabel) ||
 			message.emotionLabel === 'neutral'
 		)
@@ -197,9 +199,7 @@
 	});
 
 	const supportCard = $derived(
-		message.role === 'user'
-			? supportForMessage(message, settingsStore.responseLanguage, chatStore.answeredAt(message.id))
-			: null
+		message.role === 'user' ? supportForMessage(message, chatStore.answeredAt(message.id)) : null
 	);
 
 	// True only for the reply currently being streamed into.

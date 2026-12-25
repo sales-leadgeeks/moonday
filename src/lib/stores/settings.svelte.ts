@@ -1,5 +1,6 @@
 import { forgetLanguage } from '$lib/i18n/choose';
 import { browser } from '$app/environment';
+import { deviceStorage } from '$lib/device-storage';
 import { apiJson, apiSend } from '$lib/api/client';
 import { isStillTheSamePerson } from '$lib/auth/person';
 import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
@@ -35,21 +36,8 @@ const PATCH_DEBOUNCE_MS = 300;
 
 export type PreferencesSyncState = 'local' | 'synced' | 'error';
 
-function readStorage(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
 function writeStorage(key: string, value: unknown) {
-	if (!isStillTheSamePerson()) return;
-	try {
-		localStorage.setItem(key, JSON.stringify(value));
-	} catch {
-		// Storage full or blocked: the in-memory state still applies for this session.
-	}
+	if (isStillTheSamePerson()) deviceStorage.set(key, JSON.stringify(value));
 }
 
 export class SettingsStore {
@@ -108,32 +96,41 @@ export class SettingsStore {
 	private dirty: SyncedPreferenceKey[] = [];
 	/** Writes that have not reached the server yet (`moonday_settings_pending_sync`). */
 	private pending: UserPreferences = {};
+	/** What another tab wrote last, until something is changed here. */
+	private taken: string | null = null;
 	private initialSyncInFlight = false;
 	private patchTimer: ReturnType<typeof setTimeout> | null = null;
 	private queuedKeys: SyncedPreferenceKey[] = [];
 
 	constructor() {
 		if (browser) {
-			const saved = parseSettings(localStorage.getItem(SETTINGS_STORAGE_KEY));
+			const saved = parseSettings(deviceStorage.get(SETTINGS_STORAGE_KEY));
 			this.take(saved);
 			// What was changed in another tab holds here, too. Otherwise the next change here would write the old values back.
 			window.addEventListener('storage', ({ key, newValue }) => {
 				if (newValue === null) return;
-				if (key === SETTINGS_STORAGE_KEY) this.take(parseSettings(newValue));
+				if (key === SETTINGS_STORAGE_KEY) {
+					this.take(parseSettings(newValue));
+					this.taken = JSON.stringify(serializeSettings(this));
+				}
 				if (key === SETTINGS_DIRTY_STORAGE_KEY) this.dirty = parseDirtyKeys(newValue) ?? this.dirty;
 				if (key === SETTINGS_PENDING_SYNC_STORAGE_KEY) this.pending = parsePendingSync(newValue);
 			});
 
-			const dirty = parseDirtyKeys(readStorage(SETTINGS_DIRTY_STORAGE_KEY));
+			const dirty = parseDirtyKeys(deviceStorage.get(SETTINGS_DIRTY_STORAGE_KEY));
 			// Missing (not merely empty): first run after upgrade, push pre-existing choices once.
 			this.dirty = dirty ?? seedDirtyKeys(pickSyncedPreferences(saved));
 			if (dirty === null) this.persistDirty();
-			this.pending = parsePendingSync(readStorage(SETTINGS_PENDING_SYNC_STORAGE_KEY));
+			this.pending = parsePendingSync(deviceStorage.get(SETTINGS_PENDING_SYNC_STORAGE_KEY));
 
 			// Auto save settings when changed
 			$effect.root(() => {
 				$effect(() => {
-					writeStorage(SETTINGS_STORAGE_KEY, serializeSettings(this));
+					const now = serializeSettings(this);
+					// Another tab wrote this. Written back, it could undo what was typed there in the meantime.
+					if (JSON.stringify(now) === this.taken) return;
+					this.taken = null;
+					writeStorage(SETTINGS_STORAGE_KEY, now);
 				});
 			});
 
@@ -354,7 +351,7 @@ export class SettingsStore {
 			console.error('Failed to clear the data:', error);
 			return false;
 		}
-		localStorage.clear();
+		deviceStorage.clear();
 		forgetLanguage();
 		reloadOtherTabs();
 		window.location.reload();

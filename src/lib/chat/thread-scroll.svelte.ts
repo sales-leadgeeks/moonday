@@ -186,11 +186,15 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	$effect(() => {
 		const threadContent = getContent();
 		if (!threadContent || typeof ResizeObserver === 'undefined') return;
+		let height = getContainer()?.clientHeight ?? 0;
 		const observer = new ResizeObserver(() => {
 			const scrollContainer = getContainer();
-			if (stickToBottom && scrollContainer) {
-				pin(scrollContainer);
-			}
+			if (!stickToBottom || !scrollContainer) return;
+			const lost = height - scrollContainer.clientHeight;
+			height = scrollContainer.clientHeight;
+			// A growing message field takes its room from below, so what stood right above it stays there.
+			if (lost > 0 && readAlong !== null) scrollContainer.scrollTop += lost;
+			pin(scrollContainer);
 		});
 		observer.observe(threadContent);
 		const container = getContainer();

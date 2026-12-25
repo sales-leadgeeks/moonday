@@ -34,6 +34,8 @@
 		retrying = true;
 		try {
 			await invalidateAll();
+			// Where the page itself could not be loaded, only the browser can try again.
+			if (page.error) location.reload();
 		} finally {
 			retrying = false;
 		}

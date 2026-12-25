@@ -10,8 +10,7 @@
 	import { characterStore } from '$lib/stores/character.svelte';
 	import StillOpen from '$lib/components/StillOpen.svelte';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
-	import { settingsStore } from '$lib/stores/settings.svelte';
-	import { supportFor } from '$lib/safety/support';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { emotionDisplay } from '$lib/emotion/palette';
 	import { HeartPulse, MessageCircle, NotebookPen, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
@@ -31,7 +30,7 @@
 	 */
 	const support = $derived.by(() => {
 		for (const { note, createdAt } of moodStore.logs.slice(0, 20)) {
-			const found = supportFor(note, createdAt, settingsStore.responseLanguage);
+			const found = supportFor(note, createdAt);
 			if (found) return found;
 		}
 		return null;

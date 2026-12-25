@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceStorage } from '$lib/device-storage';
 	import { memoryTexts } from '$lib/i18n/memories-page';
 	import { formatDate } from '$lib/i18n';
 	import { browser } from '$app/environment';
@@ -17,7 +18,7 @@
 	function readKept(): string[] {
 		if (!browser) return [];
 		try {
-			const kept: unknown = JSON.parse(localStorage.getItem(KEPT_PAIRS_KEY) ?? '[]');
+			const kept: unknown = JSON.parse(deviceStorage.get(KEPT_PAIRS_KEY) ?? '[]');
 			return Array.isArray(kept) ? kept.filter((key) => typeof key === 'string') : [];
 		} catch {
 			return [];
@@ -36,7 +37,7 @@
 
 	function keepBoth({ key }: SimilarPair<Memory>) {
 		kept = [...kept, key];
-		localStorage.setItem(KEPT_PAIRS_KEY, JSON.stringify(kept));
+		deviceStorage.set(KEPT_PAIRS_KEY, JSON.stringify(kept));
 	}
 </script>
 

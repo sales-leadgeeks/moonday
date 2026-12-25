@@ -13,7 +13,7 @@
 	bind:open
 	side="left"
 	label={chatTexts.chat.history}
-	class="w-[min(320px,88vw)] bg-surface-raised"
+	class="w-[min(20rem,88vw)] bg-surface-raised"
 >
 	<ConversationHistory {onSelect}>
 		{#snippet closeControl()}

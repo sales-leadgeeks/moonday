@@ -328,3 +328,31 @@ test('worrying words in the journal are met with support, and go nowhere else', 
 	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
 	expect([...seenBy]).toEqual(['/api/journal/entries']);
 });
+
+test('entries from long ago, and drafts among them, can still be reached', async ({ page }) => {
+	const entry = (index: number, isDraft = false) => ({
+		id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+		kind: 'free',
+		day: new Date(Date.UTC(2026, 5, 1) - index * 86_400_000).toISOString().slice(0, 10),
+		title: `${isDraft ? 'Draft' : 'Entry'} ${index}`,
+		content: 'Words.',
+		isDraft,
+		mood: null,
+		conversation: null,
+		createdAt: '2026-01-01T00:00:00.000Z',
+		updatedAt: '2026-01-01T00:00:00.000Z'
+	});
+	const all = Array.from({ length: 130 }, (_, index) => entry(index));
+	await page.route('**/api/journal/entries?*', (route) => {
+		const query = new URL(route.request().url()).searchParams;
+		if (query.get('drafts') === 'true') return route.fulfill({ json: [entry(900, true)] });
+		const to = query.get('to');
+		return route.fulfill({ json: all.filter(({ day }) => !to || day <= to).slice(0, 100) });
+	});
+	await page.goto('/journal');
+	await expect(page.getByRole('link', { name: /Draft 900/ })).toBeVisible();
+	const more = page.getByRole('button', { name: 'Show more' });
+	for (let step = 1; step < 13; step++) await more.click();
+	await expect(page.getByText('Entry 129')).toBeVisible();
+	await expect(more).toBeHidden();
+});

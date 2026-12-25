@@ -4,34 +4,64 @@
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { apiJson } from '$lib/api/client';
+	import { apiJson, describeError } from '$lib/api/client';
 	import { formatDate, t } from '$lib/i18n';
 	import { keptNames, recall } from '$lib/kept';
+	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { JournalEntry } from '$lib/types/journal';
 	import EntryList from './EntryList.svelte';
 
 	/** What the user wrote for themselves: first what is not finished, then the newest. */
 	const SHOWN_AT_ONCE = 10;
 
-	let entries = $state<JournalEntry[]>([]);
+	/** As many as the server gives at once. */
+	const AT_ONCE = 100;
+
+	let unfinished = $state<JournalEntry[]>([]);
+	let finished = $state<JournalEntry[]>([]);
 	let phase = $state<'loading' | 'ready' | 'failed'>('loading');
 	let shown = $state(SHOWN_AT_ONCE);
-	const drafts = $derived(
-		entries.filter(({ id, isDraft }) => isDraft && !kept.some((words) => words.id === id))
-	);
-	const finished = $derived(entries.filter(({ isDraft }) => !isDraft));
+	let hasEarlier = $state(false);
+	let isLoadingEarlier = $state(false);
+	const drafts = $derived(unfinished.filter(({ id }) => !kept.some((words) => words.id === id)));
 
 	onMount(() => {
 		findKept();
 		void load();
 	});
+	const entriesOf = (query: string) =>
+		apiJson<JournalEntry[]>(`/api/journal/entries?limit=${AT_ONCE}&${query}`);
 	async function load() {
 		phase = 'loading';
 		try {
-			entries = await apiJson<JournalEntry[]>('/api/journal/entries');
+			[unfinished, finished] = await Promise.all([
+				entriesOf('drafts=true'),
+				entriesOf('drafts=false')
+			]);
+			hasEarlier = finished.length === AT_ONCE;
 			phase = 'ready';
 		} catch {
 			phase = 'failed';
+		}
+	}
+
+	async function showMore() {
+		if (finished.length >= shown + SHOWN_AT_ONCE || !hasEarlier) {
+			shown += SHOWN_AT_ONCE;
+			return;
+		}
+		isLoadingEarlier = true;
+		try {
+			// The last day may go on, so it comes once more.
+			const earlier = await entriesOf(`drafts=false&to=${finished.at(-1)!.day}`);
+			const added = earlier.filter(({ id }) => !finished.some((entry) => entry.id === id));
+			finished = [...finished, ...added];
+			hasEarlier = earlier.length === AT_ONCE && added.length > 0;
+			shown += SHOWN_AT_ONCE;
+		} catch (error) {
+			uiStore.setNotice(describeError(error, journalTexts.journal.entriesNotLoaded), 'error');
+		} finally {
+			isLoadingEarlier = false;
 		}
 	}
 
@@ -100,13 +130,14 @@
 		<div class="mt-3">
 			<EntryList
 				entries={finished.slice(0, shown)}
-				onDeleted={(id) => (entries = entries.filter((entry) => entry.id !== id))}
+				onDeleted={(id) => (finished = finished.filter((entry) => entry.id !== id))}
 			/>
 		</div>
-		{#if finished.length > shown}
+		{#if finished.length > shown || hasEarlier}
 			<button
 				type="button"
-				onclick={() => (shown += SHOWN_AT_ONCE)}
+				onclick={showMore}
+				disabled={isLoadingEarlier}
 				class="mt-3 min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
 			>
 				{t.history.moreEntries}

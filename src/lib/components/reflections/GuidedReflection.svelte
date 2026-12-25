@@ -9,9 +9,8 @@
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { forget, keep } from '$lib/kept';
 	import { composeEntry, type Guide } from '$lib/reflections/guides';
-	import { supportFor } from '$lib/safety/support';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
-	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { dayIn, localTimeZone } from '$lib/time/day';
 	import type { JournalEntry } from '$lib/types/journal';
@@ -32,9 +31,7 @@
 
 	const isAtEnd = $derived(index === guide.steps.length);
 	const started = Date.now();
-	const support = $derived(
-		supportFor(answers.join('\n'), new Date(started), settingsStore.responseLanguage, started)
-	);
+	const support = $derived(supportFor(answers.join('\n'), started, started));
 	/** What is asked, which is something else once an answer may be about danger. */
 	const steps = $derived(
 		guide.steps.map((step) => (support && step.inDanger ? { ...step, ...step.inDanger } : step))

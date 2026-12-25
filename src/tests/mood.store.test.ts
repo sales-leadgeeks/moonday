@@ -50,6 +50,25 @@ describe('MoodStore check-in drives the moon', () => {
 		expect(sent()).toEqual({ energyLevel: null, stressLevel: null, note: '' });
 	});
 
+	it('repeats the same check-in under its ID, and gives another one an ID of its own', async () => {
+		const store = new MoodStore();
+		const id = () => JSON.parse(String(vi.mocked(fetch).mock.lastCall![1]!.body)).id;
+		store.selectMood('happy');
+		store.currentCheckIn.note = 'A long walk';
+		vi.mocked(fetch).mockRejectedValue(new TypeError('network'));
+		expect(await store.submitCheckIn()).toBe(false);
+		const first = id();
+		expect(await store.submitCheckIn()).toBe(false);
+		expect(id()).toBe(first);
+		// Hours later, with something else to tell. The first may have arrived after all.
+		const later = Date.now() + 3 * 60 * 60_000;
+		vi.spyOn(Date, 'now').mockReturnValue(later);
+		store.selectMood('sad');
+		vi.mocked(fetch).mockImplementation(async () => new Response('{}'));
+		expect(await store.submitCheckIn()).toBe(true);
+		expect(id()).not.toBe(first);
+	});
+
 	it('ignores labels outside the emotion palette', async () => {
 		const store = new MoodStore();
 		store.currentCheckIn.moodLabel = 'ecstatic';

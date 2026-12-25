@@ -1,8 +1,6 @@
+import { SHOWN_FOR_MS } from './categories';
 import type { SupportCategory, SupportLanguage } from './copy';
 import { detectCrisisSignals } from './crisis';
-
-/** After this the card is gone. Meeting it again while reading old conversations would only hurt. */
-const SHOWN_FOR_MS = 24 * 60 * 60 * 1000;
 
 export type Support = { category: SupportCategory; language: SupportLanguage };
 
@@ -26,7 +24,7 @@ export function supportForMessage(
  */
 export function supportFor(
 	text: string | null | undefined,
-	writtenAt: string | Date,
+	writtenAt: string | number | Date,
 	preferredLanguage: 'auto' | SupportLanguage = 'auto',
 	now = Date.now()
 ): Support | null {

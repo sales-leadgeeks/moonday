@@ -30,7 +30,8 @@ let seedCounter = 0;
  * defaults instead of overwriting them with a partial object.
  *
  * Every seed runs once per tab: a reload keeps whatever the app itself persisted,
- * which lets specs check that a choice survives a reload.
+ * which lets specs check that a choice survives a reload. The mark is in the name of the window, because the app
+ * clears all storage when everything is deleted.
  */
 export async function seedSettings(page: Page, overrides: Record<string, unknown> = {}) {
 	const settings = { ...E2E_DEFAULT_SETTINGS, ...overrides };
@@ -38,9 +39,9 @@ export async function seedSettings(page: Page, overrides: Record<string, unknown
 	await page.addInitScript(
 		({ settings, marker }) => {
 			try {
-				if (sessionStorage.getItem(marker)) return;
+				if (window.name.includes(marker)) return;
 				localStorage.setItem('moonday_settings', JSON.stringify(settings));
-				sessionStorage.setItem(marker, '1');
+				window.name += ` ${marker} `;
 			} catch {
 				// Storage is unavailable on about:blank; the real navigation re-runs this.
 			}

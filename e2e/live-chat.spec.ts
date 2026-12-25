@@ -406,6 +406,8 @@ test('people who can help are one step away, whatever a message says', async ({ 
 
 test('the support card needs neither server nor network', async ({ page, context }) => {
 	const conversationId = await openNewConversation(page);
+	// The rules come once the page is at rest.
+	await page.waitForLoadState('networkidle');
 	await context.setOffline(true);
 	await send(page, 'Kayaknya semua orang bakal lebih bahagia tanpa aku');
 	const card = page.getByRole('note', { name: 'Support options' });

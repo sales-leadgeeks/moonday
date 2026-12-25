@@ -6,7 +6,7 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { supportCardCopy } from '$lib/safety/copy';
 	import type { ChatMessage } from '$lib/chat/types';
-	import { supportForMessage } from '$lib/safety/support';
+	import { supportForMessage } from '$lib/stores/support.svelte';
 
 	/**
 	 * The support card stands under the message it belongs to, and the reply pushes it out of sight. So the way to a
@@ -15,7 +15,7 @@
 	 */
 	const FOR_MESSAGES = 6;
 	const supportOf = (message: ChatMessage) =>
-		supportForMessage(message, settingsStore.responseLanguage, chatStore.answeredAt(message.id));
+		supportForMessage(message, chatStore.answeredAt(message.id));
 	const meant = $derived(
 		chatStore.activeMessages
 			.filter(({ role }) => role === 'user')

@@ -54,6 +54,10 @@ export const errors = messages({
 		en: 'Unable to load later messages.',
 		id: 'Pesan sesudahnya tidak bisa dimuat.'
 	},
+	conversationGone: {
+		en: 'That conversation is not there any more.',
+		id: 'Percakapan itu sudah tidak ada.'
+	},
 	conversationNotShown: {
 		en: 'This conversation could not be loaded.',
 		id: 'Percakapan ini tidak bisa dimuat.'

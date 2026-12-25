@@ -225,6 +225,14 @@ test('a setting that was changed in another tab is not put back by this one', as
 	await expect(other.getByLabel('Local emergency number')).toHaveValue('555 0100');
 	const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('moonday_settings')!));
 	expect(stored).toMatchObject({ theme: 'light', localEmergencyNumber: '555 0100' });
+
+	// Typed one after the other, while the other tab hears of every single digit.
+	const number = page.getByLabel('Local emergency number');
+	await number.fill('');
+	await number.pressSequentially('0211234567', { delay: 60 });
+	await expect(number).toHaveValue('0211234567');
+	await expect(other.getByLabel('Local emergency number')).toHaveValue('0211234567');
+	await expect(number).toHaveValue('0211234567');
 });
 
 test('whoever scrolls up while a reply is written stays there', async ({ page }) => {

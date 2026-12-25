@@ -1,15 +1,10 @@
 import { browser } from '$app/environment';
+import { deviceStorage } from '$lib/device-storage';
 
 /** Whose data this browser last showed. An ID, never a name. */
 export const ACCOUNT_KEY = 'moonday_account';
 
-const whoIsHere = () => {
-	try {
-		return localStorage.getItem(ACCOUNT_KEY);
-	} catch {
-		return null;
-	}
-};
+const whoIsHere = () => deviceStorage.get(ACCOUNT_KEY);
 
 const openedBy = browser ? whoIsHere() : null;
 

@@ -888,10 +888,7 @@ export class ChatStore extends ConversationStore {
 	}
 }
 
-/**
- * No sparkles after a message about danger. The rules are large, and this store is part of every page; where somebody can
- * write a message they are there already.
- */
+/** No sparkles after a message about danger. The rules may still be on their way (`support.svelte.ts`), so they are waited for. */
 async function calmDownFor(message: string) {
 	const { detectCrisisSignals } = await import('$lib/safety/crisis');
 	if (detectCrisisSignals(message)) uiStore.setGentle(SAFETY_GENTLE_MS);

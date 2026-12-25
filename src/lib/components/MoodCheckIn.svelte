@@ -3,8 +3,7 @@
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { emotionDisplay } from '$lib/emotion/palette';
-	import { supportFor, type Support } from '$lib/safety/support';
-	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import SupportNotice from './SupportNotice.svelte';
 	import UnsavedGuard from './UnsavedGuard.svelte';
 	import MoodIcon from './MoodIcon.svelte';
@@ -29,11 +28,11 @@
 	let saving = $state(false);
 
 	/** While the note is written, also when it cannot be saved; and after it was, where the form stays (the tour). */
-	const typed = $derived(
-		supportFor(moodStore.currentCheckIn.note, new Date(), settingsStore.responseLanguage)
+	const typed = $derived(supportFor(moodStore.currentCheckIn.note));
+	let savedNote = $state('');
+	const support = $derived(
+		typed ?? (moodStore.currentCheckIn.note.trim() ? null : supportFor(savedNote))
 	);
-	let saved = $state.raw<Support | null>(null);
-	const support = $derived(typed ?? (moodStore.currentCheckIn.note.trim() ? null : saved));
 
 	function handleMoodSelect(mood: (typeof MOODS)[number]) {
 		picked = mood.label;
@@ -49,11 +48,11 @@
 		if (!picked) return true;
 		if (saving) return false;
 		saving = true;
-		const written = typed;
+		const written = moodStore.currentCheckIn.note;
 		try {
 			if (!(await moodStore.submitCheckIn())) return false;
 			picked = null;
-			saved = written;
+			savedNote = written;
 			uiStore.setNotice(t.mood.saved);
 			onCheckedIn?.();
 			return true;

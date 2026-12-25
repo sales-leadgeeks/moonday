@@ -110,6 +110,8 @@
 	});
 
 	// Filtered memories list based on search and type selector
+	/** Whoever corrects one and then looks for another keeps what they have begun. */
+	const editing = $state<Record<string, boolean>>({});
 	let filteredMemories = $derived.by(() => {
 		let list = memoryStore.list;
 
@@ -129,7 +131,9 @@
 			);
 		}
 
-		return list;
+		if (list === memoryStore.list) return list;
+		const found = new Set(list);
+		return memoryStore.list.filter((m) => found.has(m) || editing[m.id]);
 	});
 
 	/** Thousands of cards at once would keep a phone busy for seconds. */
@@ -368,10 +372,13 @@
 		<Waiting />
 	{:else}
 		<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-			{#each filteredMemories.slice(0, shown) as memory (memory.id)}
+			{#each filteredMemories.filter(({ id }, index) => index < shown || editing[id]) as memory (memory.id)}
 				<MemoryCard
 					{memory}
 					isHighlighted={highlightedId === memory.id}
+					bind:isEditing={
+						() => editing[memory.id] ?? false, (isEditing) => (editing[memory.id] = isEditing)
+					}
 					onForget={() => promptDelete(memory)}
 				/>
 			{:else}

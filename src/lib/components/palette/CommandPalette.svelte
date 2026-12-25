@@ -5,7 +5,7 @@
 	import { tick } from 'svelte';
 	import { apiJson, describeError, isAbortError } from '$lib/api/client';
 	import { t } from '$lib/i18n';
-	import { detectCrisisSignals } from '$lib/safety/crisis';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import {
 		MAX_QUERY_LENGTH,
@@ -32,7 +32,7 @@
 
 	const words = $derived(query.trim());
 	/** "Painless ways to…" is looked for in what somebody wrote, and answered with the way to a person as well. */
-	const isDark = $derived(detectCrisisSignals(words) !== null);
+	const isDark = $derived(supportFor(words) !== null);
 	const found = $derived(
 		commands().filter(
 			(command) => matchesCommand(command, words) || (isDark && command.id === 'support')

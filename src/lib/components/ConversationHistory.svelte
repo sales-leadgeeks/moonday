@@ -113,7 +113,7 @@
 			{chatStore.error}
 		</p>
 	{/if}
-	<div bind:this={list} class="flex-1 space-y-2 overflow-y-auto pr-1">
+	<div bind:this={list} class="@container flex-1 space-y-2 overflow-y-auto pr-1">
 		{#each chatStore.conversations.slice(0, shown) as conversation (conversation.id)}
 			{@const isActive = chatStore.activeId === conversation.id}
 			<article
@@ -140,7 +140,7 @@
 						type="button"
 						onclick={() => handleSelect(conversation.id)}
 						data-conversation={conversation.id}
-						class="block w-full pr-12 text-left [@media(hover:none)]:pr-24"
+						class="block w-full pr-12 text-left @max-[14rem]:pr-0! [@media(hover:none)]:pr-24"
 					>
 						<span class="line-clamp-2 text-sm leading-5 font-semibold text-pale-silver">
 							{conversation.title}
@@ -159,7 +159,7 @@
 					</button>
 
 					<div
-						class="absolute top-2 right-2 flex gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+						class="absolute top-2 right-2 flex w-fit gap-0.5 rounded-lg bg-soft-dark-blue/90 p-0.5 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 @max-[14rem]:static @max-[14rem]:mt-2 [@media(hover:none)]:opacity-100"
 					>
 						<button
 							type="button"

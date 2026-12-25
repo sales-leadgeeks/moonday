@@ -13,8 +13,7 @@
 	import { formatDate, t } from '$lib/i18n';
 	import { Autosave } from '$lib/journal/autosave.svelte';
 	import { forget, keep, recall } from '$lib/kept';
-	import { supportFor } from '$lib/safety/support';
-	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { dayIn, localTimeZone } from '$lib/time/day';
 	import {
@@ -65,9 +64,7 @@
 	let deleteOpen = $state(false);
 	let isFinishing = $state(false);
 
-	const support = $derived(
-		supportFor(`${fields.title}\n${fields.content}`, new Date(), settingsStore.responseLanguage)
-	);
+	const support = $derived(supportFor(`${fields.title}\n${fields.content}`));
 	const conversations = $derived([
 		...(linked && !about?.conversations.some((talk) => talk.id === linked?.id) ? [linked] : []),
 		...(about?.conversations ?? [])

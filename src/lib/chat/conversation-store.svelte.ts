@@ -2,7 +2,14 @@ import { connection } from '$lib/connection.svelte';
 import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
-import { apiJson, apiRequest, describeError, type ApiRequestOptions } from '$lib/api/client';
+import {
+	apiJson,
+	apiRequest,
+	ApiRequestError,
+	describeError,
+	type ApiRequestOptions
+} from '$lib/api/client';
+import { uiStore } from '$lib/stores/ui.svelte';
 import { characterStore } from '$lib/stores/character.svelte';
 import type { ResponseFeedbackType } from '$lib/types/feedback';
 import { createConversationSync, type ConversationSync } from './conversation-sync';
@@ -14,7 +21,7 @@ import {
 	type ServerMessage
 } from './types';
 import { arrived, forgetUnsent, withUnsent } from './unsent';
-import { composerDraft, forget, recall } from '$lib/kept';
+import { composerDraft, forget } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
@@ -95,6 +102,9 @@ export class ConversationStore {
 		this.isLoading || (this.activeId !== null && this.messages[this.activeId] === undefined)
 	);
 
+	/** The conversation that another tab has just deleted. */
+	deletedElsewhere: string | null = null;
+
 	/** When a message in the open conversation got the reply it has now. */
 	answeredAt(messageId: string): string | undefined {
 		const index = this.activeMessages.findIndex(({ id }) => id === messageId);
@@ -110,10 +120,9 @@ export class ConversationStore {
 				else void this.refreshConversation(id);
 			},
 			deleted: (id) => {
-				// What is being typed into it here belongs to nobody who deleted it there.
-				const words = this.activeId === id ? recall<string>(composerDraft(id)) : null;
+				// What is being typed into it here goes on in the next one: nobody who deleted it there has seen that.
+				this.deletedElsewhere = id;
 				this.forgetConversation(id);
-				if (words) this.composerDraft = words;
 			}
 		});
 		this.firstLoad = this.reload();
@@ -216,6 +225,7 @@ export class ConversationStore {
 			]);
 			// Keep the selected conversation when refreshing; otherwise open the most recent one.
 			if (!data.conversations.some(({ id }) => id === this.activeId)) {
+				if (this.activeId) uiStore.setNotice(t.errors.conversationGone, 'error');
 				this.activeId = data.conversations[0].id;
 			}
 			characterStore.followConversation(this.activeConversation?.characterKey);
@@ -416,7 +426,12 @@ export class ConversationStore {
 			this.hasNewerMessages = { ...this.hasNewerMessages, [id]: false };
 			return true;
 		} catch (error) {
-			if (this.activeId === id) {
+			// Deleted somewhere else, for example on a phone. What stands in the message field goes on in the next one.
+			if (error instanceof ApiRequestError && error.status === 404) {
+				this.deletedElsewhere = id;
+				this.forgetConversation(id);
+				uiStore.setNotice(t.errors.conversationGone, 'error');
+			} else if (this.activeId === id) {
 				this.fail('connection', describeError(error, t.errors.conversationNotShown), id);
 			}
 			return false;

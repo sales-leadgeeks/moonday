@@ -4,9 +4,8 @@
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
-	import { supportFor } from '$lib/safety/support';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import type { Memory } from '$lib/stores/memory.svelte';
-	import { settingsStore } from '$lib/stores/settings.svelte';
 
 	type Fields = Pick<Memory, 'title' | 'content' | 'type' | 'importance'>;
 
@@ -33,7 +32,7 @@
 	const support = $derived(
 		fields.content === initial.content && fields.title === initial.title
 			? null
-			: supportFor(`${fields.title}\n${fields.content}`, new Date(), settingsStore.responseLanguage)
+			: supportFor(`${fields.title}\n${fields.content}`)
 	);
 
 	async function submit(event: SubmitEvent) {
@@ -56,9 +55,7 @@
 	const labelClass = 'block text-xs uppercase font-bold text-slate-gray';
 </script>
 
-<UnsavedGuard
-	dirty={!isSaving && (fields.title !== initial.title || fields.content !== initial.content)}
-/>
+<UnsavedGuard dirty={fields.title !== initial.title || fields.content !== initial.content} />
 <form onsubmit={submit} class="space-y-4">
 	<div class="space-y-1">
 		<label for="{id}-title" class={labelClass}>{memoryTexts.memories.titleField}</label>

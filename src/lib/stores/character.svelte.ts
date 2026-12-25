@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { deviceStorage } from '$lib/device-storage';
 import { apiJson, apiSend } from '$lib/api/client';
 import { isStillTheSamePerson } from '$lib/auth/person';
 import { builtinList, DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
@@ -34,12 +35,12 @@ export class CharacterStore {
 	constructor() {
 		if (!browser) return;
 		// One of the user's own may not be known yet; `load` checks it.
-		this.activeId = localStorage.getItem(ACTIVE_KEY) ?? DEFAULT_CHARACTER_KEY;
-		this.isChosen = localStorage.getItem(CHOSEN_KEY) !== null;
+		this.activeId = deviceStorage.get(ACTIVE_KEY) ?? DEFAULT_CHARACTER_KEY;
+		this.isChosen = deviceStorage.get(CHOSEN_KEY) !== null;
 		$effect.root(() => {
 			$effect(() => {
 				const { activeId } = this;
-				if (isStillTheSamePerson()) localStorage.setItem(ACTIVE_KEY, activeId);
+				if (isStillTheSamePerson()) deviceStorage.set(ACTIVE_KEY, activeId);
 			});
 		});
 	}
@@ -66,7 +67,7 @@ export class CharacterStore {
 	chooseCharacter(id: string) {
 		this.selectCharacter(id);
 		this.isChosen = true;
-		if (browser) localStorage.setItem(CHOSEN_KEY, 'true');
+		if (browser) deviceStorage.set(CHOSEN_KEY, 'true');
 	}
 
 	/** Whoever a conversation was held with goes on, unless somebody else was chosen for what comes next. */
@@ -83,7 +84,7 @@ export class CharacterStore {
 	/** The one that was chosen has answered, and the conversation knows them now. */
 	forgetChoice() {
 		this.isChosen = false;
-		if (browser) localStorage.removeItem(CHOSEN_KEY);
+		if (browser) deviceStorage.remove(CHOSEN_KEY);
 	}
 
 	private selectCharacter(id: string) {

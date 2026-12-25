@@ -8,6 +8,7 @@
 	import { dictation } from '$lib/voice/dictation.svelte';
 	import { speech } from '$lib/voice/speech.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { loadSupportRulesWhenIdle } from '$lib/stores/support.svelte';
 	import { applyTheme, resolveTheme } from '$lib/theme/theme';
 	import { describeError } from '$lib/api/client';
 	import { signOut } from '$lib/auth/session';
@@ -20,8 +21,10 @@
 	import Notice from '$lib/components/Notice.svelte';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolveRoute } from '$app/paths';
+	import { afterNavigate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { keepFocus } from '$lib/focus-keeper';
+	import { scrollBackTo } from '$lib/scroll-back';
 	import {
 		Bookmark,
 		HeartHandshake,
@@ -31,6 +34,8 @@
 		Search,
 		Settings
 	} from 'lucide-svelte';
+
+	import type { Snapshot } from './$types';
 
 	let { children, data } = $props();
 
@@ -108,6 +113,18 @@
 	});
 
 	onMount(keepFocus);
+	onMount(loadSupportRulesWhenIdle);
+
+	// The pages scroll inside this frame, which stays when one follows the other. SvelteKit looks after the window only.
+	let content = $state<HTMLElement>();
+	afterNavigate(({ type, from, to }) => {
+		if (type === 'enter' || type === 'popstate' || to?.url.hash) return;
+		if (from?.url.pathname !== to?.url.pathname) content?.scrollTo({ top: 0, behavior: 'instant' });
+	});
+	export const snapshot: Snapshot<number> = {
+		capture: () => content?.scrollTop ?? 0,
+		restore: (top) => content && scrollBackTo(content, top)
+	};
 
 	let paletteWanted = $state(false);
 	$effect(() => {
@@ -278,6 +295,7 @@
 	<!-- Main App Content Area -->
 	<main
 		id="content"
+		bind:this={content}
 		tabindex="-1"
 		class="relative z-[1] flex min-h-0 min-w-0 flex-1 scroll-pt-4 flex-col overflow-y-auto outline-none md:pb-0 short:pb-0 {isChatRoute
 			? 'pb-[calc(4rem+env(safe-area-inset-bottom))]'

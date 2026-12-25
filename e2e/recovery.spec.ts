@@ -84,6 +84,45 @@ test('a second tab shows what the first one wrote', async ({ page, context }) =>
 	await expect.poll(async () => (await roles(page, conversationId)).length).toBe(5);
 });
 
+test('words that are being typed survive what another tab does with the conversation', async ({
+	page,
+	context
+}) => {
+	const conversationId = await openNewConversation(page);
+	const second = await context.newPage();
+	await second.goto(`/chat?conversation=${conversationId}`);
+	await expect(lastBubble(second)).toBeVisible();
+	await second.waitForLoadState('networkidle');
+
+	const said = `From the other tab, ${conversationId}.`;
+	await composer(page).fill('Not finished yet');
+	await send(second, said);
+	await expect(lastBubble(second)).toContainText('What is one small next step');
+	await page.reload();
+	await expect(composer(page)).toHaveValue('Not finished yet');
+
+	await page.waitForLoadState('networkidle');
+	await second.bringToFront();
+	expect(
+		await second.evaluate(async (id) => {
+			const channel = new BroadcastChannel('moonday-conversations');
+			const { status } = await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
+			channel.postMessage({ type: 'deleted', id });
+			return status;
+		}, conversationId)
+	).toBeLessThan(300);
+	await expect(page.locator('.chat-message-row').last()).not.toContainText(said);
+	await expect(composer(page)).toHaveValue('Not finished yet');
+});
+
+test('a link to a conversation that is gone opens another one and says so', async ({ page }) => {
+	await openNewConversation(page);
+	await page.goto('/chat?conversation=00000000-0000-4000-8000-000000000000');
+	await expect(page.getByText('That conversation is not there any more.')).toBeVisible();
+	await expect(lastBubble(page)).toBeVisible();
+	await expect(page).not.toHaveURL(/00000000-0000/);
+});
+
 test('a database that is down is explained, and loading can be tried again', async ({ page }) => {
 	await openNewConversation(page);
 	const refuse = { code: 'DATABASE_UNAVAILABLE', message: 'MOONDAY cannot reach its database.' };
