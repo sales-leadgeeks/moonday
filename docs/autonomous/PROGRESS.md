@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything found so far is fixed. Audit three from scratch with fresh reviewers, then audit four: two in a row have to
-find nothing critical or major.
+7.2 Everything found in audits one to three is fixed. Audit four from scratch with fresh reviewers, and a separate review of
+`ba24f17..e314e63`; then audit five. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -498,6 +498,22 @@ find nothing critical or major.
     a crash, [x] rights to write, the last `sslmode`, the character on two devices, the shown name after a restore.
   - Left as they are, for a reason: tests inside a file that build on each other; a few pixels of sideways scrolling in
     Settings in Indonesian with text at 200 % on a phone.
+- [x] 7.2 Audit three (2026-12-25, five fresh reviewers at `ba24f17`): nothing critical, 19 major (two of them found twice),
+      about 60 minor. All major ones are fixed (`a708af6`, `dc2e1ff`, `7351b1d`, `e314e63`):
+  - Safety: [x] no card at a check-in about danger, [x] emergencies missed more often than noticed, [x] violence that somebody
+    sees at home, [x] what only the AI service noticed was forgotten for titles, next steps, memories and the next day, [x]
+    the terminal showed an error instead of the card while the web app had the database.
+  - Server: [x] "Stop" stopped nothing under Bun.
+  - Security: [x] the linked command took its settings from any directory, [x] deleted texts in old log files after a crash.
+  - Browser: [x] "Not sent" for a message that had arrived, [x] words lost before their conversation was there, [x] another
+    try without the picture, [x] a button out of reach on phones, [x] typed dates, [x] the colours of the trend line, [x] the
+    day's opening out of sight.
+  - Operations: [x] every deployment after the first failed, [x] browser tests in a fresh clone.
+  - Left as they are: single odd sentences no rule finds; the emergency number and mood names are stored readable, and the
+    documents say so; the weekly narrative does not follow a local model chosen on one device only (it sends numbers);
+    a check-in card cannot be put away before the day is over; `searxng:latest` and the Kokoro models are not pinned; the
+    deploy workflow builds and connects in one job.
+- [ ] 7.2 Audit four, then five: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -575,6 +591,13 @@ find nothing critical or major.
   nobody was guessed at, and the first person to need a number was the one who had none.
 - 2026-12-25: "Refresh" writes a new text for a week and keeps what the user said about the old one.
 - 2026-12-25: A message that is changed in a branch counts on the day it is changed; its original keeps its own.
+- 2026-12-25: A lost connection does not stop a reply any more; only "Stop" does, by an ID the browser makes up. The runtime
+  does not report lost connections, and somebody who reloads still wants the answer.
+- 2026-12-25: What the AI service makes of somebody's safety is remembered for a week instead of twelve hours, still in memory
+  only, so that MOONDAY does not suggest going on with it the next morning.
+- 2026-12-25: `moonday` refuses to start outside its own directory except through its launcher. Whoever linked it before has to
+  run `bun link` once more.
+- 2026-12-25: The two browsers under test have a server and a database each; the phone one always uses the embedded database.
 - 2026-12-25: An embedded database encrypts by itself what an old release left readable, but only once the key is known to be
   right. A PostgreSQL server is changed only by commands, so that a release can still be taken back.
 - 2026-12-25: A forgotten memory can be taken back for half a minute from the memory of the server, not from the browser.

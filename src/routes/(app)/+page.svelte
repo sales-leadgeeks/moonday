@@ -51,7 +51,7 @@
 		await tick();
 		if (wasAgain) againButton?.focus({ preventScroll: Boolean(support) });
 		// Whoever wrote something like that is still looking at the end of the form.
-		if (support) supportPlace?.scrollIntoView({ block: 'center' });
+		if (support) supportPlace?.scrollIntoView({ block: 'start' });
 	}
 
 	let greetingMessage = $derived.by(() => {
