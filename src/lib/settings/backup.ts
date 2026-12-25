@@ -1,4 +1,5 @@
 import { t } from '$lib/i18n';
+import { privacyTexts } from '$lib/i18n/privacy-page';
 import { apiJson, apiRequest } from '$lib/api/client';
 import {
 	DATA_SECTIONS,
@@ -19,7 +20,7 @@ export type BackupFile = { name: string; content: Record<string, unknown>; encry
 
 /** Reads a file the user chose. Only the server decides whether it is a valid backup. */
 export async function openBackupFile(file: File): Promise<BackupFile> {
-	if (file.size > MAX_BACKUP_BYTES) throw new Error(t.privacy.fileTooLarge);
+	if (file.size > MAX_BACKUP_BYTES) throw new Error(privacyTexts.page.fileTooLarge);
 	let content: unknown;
 	try {
 		content = JSON.parse(await file.text());
@@ -27,7 +28,7 @@ export async function openBackupFile(file: File): Promise<BackupFile> {
 		content = null;
 	}
 	if (typeof content !== 'object' || content === null || Array.isArray(content)) {
-		throw new Error(t.privacy.notABackup);
+		throw new Error(privacyTexts.page.notABackup);
 	}
 	const app = (content as { app?: { kind?: unknown } }).app;
 	return {

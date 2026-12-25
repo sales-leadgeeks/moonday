@@ -112,7 +112,9 @@ export function textReadOnImport(path: string): string[] {
 		if (
 			node.type === 'MemberExpression' &&
 			node.object?.type === 'MemberExpression' &&
-			['t', 'say'].includes(node.object.object?.name)
+			['t', 'say', 'privacyTexts', 'characterTexts', 'loginTexts'].includes(
+				node.object.object?.name
+			)
 		) {
 			found.push(`${node.object.object.name}.${node.object.property?.name}.${node.property?.name}`);
 		}

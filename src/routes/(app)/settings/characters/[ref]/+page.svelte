@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
+	import { characterTexts } from '$lib/i18n/character-page';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -35,13 +36,13 @@
 	const initial = $derived.by((): CharacterDraft | null => {
 		if (!isNew) return source?.isCustom ? draftOf(source) : null;
 		return source
-			? { ...draftOf(source), name: t.characters.myVersion(source.name).slice(0, 60) }
+			? { ...draftOf(source), name: characterTexts.characters.myVersion(source.name).slice(0, 60) }
 			: blank;
 	});
 </script>
 
 <svelte:head>
-	<title>{t.characters.pageTitle(isNew)}</title>
+	<title>{characterTexts.characters.pageTitle(isNew)}</title>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-2xl space-y-6">
@@ -50,10 +51,10 @@
 		<h1
 			class="mt-2 font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl"
 		>
-			{isNew ? t.characters.newHeading : t.characters.editHeading}
+			{isNew ? characterTexts.characters.newHeading : characterTexts.characters.editHeading}
 		</h1>
 		<p class="mt-2 text-sm text-slate-gray">
-			{t.characters.onlyYou}
+			{characterTexts.characters.onlyYou}
 		</p>
 	</div>
 	{#if !loaded}
@@ -64,9 +65,9 @@
 		{/key}
 	{:else}
 		<p class="text-sm text-pale-silver">
-			{t.characters.gone}
+			{characterTexts.characters.gone}
 			<a class="underline underline-offset-4" href={resolve('/settings')}>
-				{t.characters.backToSettings}
+				{characterTexts.characters.backToSettings}
 			</a>
 		</p>
 	{/if}

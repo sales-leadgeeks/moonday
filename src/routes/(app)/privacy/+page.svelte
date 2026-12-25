@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
+	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import { onMount, type Snippet } from 'svelte';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -43,7 +44,7 @@
 		// Reloads the page once everything is gone.
 		if (await settingsStore.clearAllData()) return;
 		isDeleting = false;
-		uiStore.setNotice(t.privacy.deletionUnconfirmed, 'error');
+		uiStore.setNotice(privacyTexts.page.deletionUnconfirmed, 'error');
 		await load();
 	}
 </script>
@@ -97,21 +98,21 @@
 {#snippet protection()}
 	<dl class="space-y-3 text-xs">
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">{t.privacy.encryptedTitle}</dt>
+			<dt class="text-sm font-semibold text-soft-white">{privacyTexts.page.encryptedTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				{t.privacy.encryptedNote}
+				{privacyTexts.page.encryptedNote}
 			</dd>
 		</div>
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">{t.privacy.readableTitle}</dt>
+			<dt class="text-sm font-semibold text-soft-white">{privacyTexts.page.readableTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				{t.privacy.readableDataNote}
+				{privacyTexts.page.readableDataNote}
 			</dd>
 		</div>
 		<div>
-			<dt class="text-sm font-semibold text-soft-white">{t.privacy.browserTitle}</dt>
+			<dt class="text-sm font-semibold text-soft-white">{privacyTexts.page.browserTitle}</dt>
 			<dd class="mt-0.5 text-slate-gray">
-				{t.privacy.browserNote}
+				{privacyTexts.page.browserNote}
 			</dd>
 		</div>
 	</dl>
@@ -120,20 +121,20 @@
 {#snippet notKept()}
 	<ul class="list-disc space-y-2 pl-4 text-xs text-slate-gray marker:text-violet-ink">
 		<li>
-			<span class="font-semibold text-pale-silver">{t.privacy.mediaTitle}</span>
-			{t.privacy.mediaNote}
+			<span class="font-semibold text-pale-silver">{privacyTexts.page.mediaTitle}</span>
+			{privacyTexts.page.mediaNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">{t.privacy.recordingsTitle}</span>
-			{t.privacy.recordingsNote}
+			<span class="font-semibold text-pale-silver">{privacyTexts.page.recordingsTitle}</span>
+			{privacyTexts.page.recordingsNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">{t.privacy.linksTitle}</span>
-			{t.privacy.linksNote}
+			<span class="font-semibold text-pale-silver">{privacyTexts.page.linksTitle}</span>
+			{privacyTexts.page.linksNote}
 		</li>
 		<li>
-			<span class="font-semibold text-pale-silver">{t.privacy.servicesTitle}</span>
-			{t.privacy.servicesNote}
+			<span class="font-semibold text-pale-silver">{privacyTexts.page.servicesTitle}</span>
+			{privacyTexts.page.servicesNote}
 		</li>
 	</ul>
 {/snippet}
@@ -148,35 +149,35 @@
 {/snippet}
 
 <svelte:head>
-	<title>{t.privacy.pageTitle}</title>
+	<title>{privacyTexts.page.pageTitle}</title>
 </svelte:head>
 
 <div class="w-full space-y-6">
 	<div class="space-y-2">
-		<p class="eyebrow">{t.privacy.eyebrow}</p>
+		<p class="eyebrow">{privacyTexts.page.eyebrow}</p>
 		<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
 			{t.privacy.heading}
 		</h1>
 		<p class="text-sm text-slate-gray">
-			{t.privacy.intro}
+			{privacyTexts.page.intro}
 		</p>
 	</div>
 
-	{@render card(t.privacy.keepsTitle, storedData, t.privacy.keepsNote)}
-	{@render card(t.privacy.leavesTitle, dataFlows)}
-	{@render card(t.privacy.notKeptTitle, notKept)}
-	{@render card(t.privacy.protectionTitle, protection)}
-	{@render card(t.privacy.takeTitle, takeAway)}
-	{@render card(t.privacy.bringTitle, bringBack, t.privacy.bringNote)}
+	{@render card(privacyTexts.page.keepsTitle, storedData, privacyTexts.page.keepsNote)}
+	{@render card(privacyTexts.page.leavesTitle, dataFlows)}
+	{@render card(privacyTexts.page.notKeptTitle, notKept)}
+	{@render card(privacyTexts.page.protectionTitle, protection)}
+	{@render card(privacyTexts.page.takeTitle, takeAway)}
+	{@render card(privacyTexts.page.bringTitle, bringBack, privacyTexts.page.bringNote)}
 
 	<section
-		aria-label={t.privacy.deleteEverything}
+		aria-label={privacyTexts.page.deleteEverything}
 		class="space-y-4 rounded-3xl border border-soft-red/15 bg-soft-red/5 p-5 md:p-6"
 	>
 		<div class="space-y-1">
-			<h2 class="text-base font-bold text-soft-red">{t.privacy.deleteEverything}</h2>
+			<h2 class="text-base font-bold text-soft-red">{privacyTexts.page.deleteEverything}</h2>
 			<p class="text-sm text-slate-gray">
-				{t.privacy.deleteEverythingNote(isMember)}
+				{privacyTexts.page.deleteEverythingNote(isMember)}
 			</p>
 		</div>
 		<button
@@ -185,16 +186,16 @@
 			onclick={() => (deleteOpen = true)}
 			class="min-h-11 cursor-pointer rounded-xl border border-soft-red/30 bg-soft-red/5 px-4 text-xs font-semibold tracking-wide text-soft-red transition-colors hover:bg-soft-red/15 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 		>
-			{isDeleting ? t.privacy.deleting : t.privacy.deleteEverything}
+			{isDeleting ? privacyTexts.page.deleting : privacyTexts.page.deleteEverything}
 		</button>
 	</section>
 </div>
 
 <Dialog
 	bind:open={deleteOpen}
-	title={t.privacy.deleteEverythingTitle}
-	description={t.privacy.deleteEverythingDescription(isMember)}
+	title={privacyTexts.page.deleteEverythingTitle}
+	description={privacyTexts.page.deleteEverythingDescription(isMember)}
 	variant="destructive"
-	confirmLabel={t.privacy.deleteEverything}
+	confirmLabel={privacyTexts.page.deleteEverything}
 	onconfirm={deleteEverything}
 />

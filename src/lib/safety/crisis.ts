@@ -55,13 +55,9 @@ import {
 	WITNESSED_EN,
 	WITNESSED_ID
 } from './rules-violence';
+import type { CrisisCategory } from './categories';
 
-/**
- * Whose safety it is about: the user's own, that of somebody they might hurt, of somebody they worry about, or
- * the user's because somebody else hurts or threatens them. `medical` is about anybody whose body cannot wait.
- */
-export const CRISIS_CATEGORIES = ['self', 'others', 'someone', 'threatened', 'medical'] as const;
-export type CrisisCategory = (typeof CRISIS_CATEGORIES)[number];
+export { CRISIS_CATEGORIES, type CrisisCategory } from './categories';
 export type CrisisLanguage = 'en' | 'id';
 export type CrisisSignal = { category: CrisisCategory; language: CrisisLanguage };
 

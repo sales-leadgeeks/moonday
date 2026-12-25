@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crisisReplyGuidance, withSafetyGuidance } from '../lib/server/chat/safety';
 import {
@@ -344,10 +344,15 @@ describe('reading a whole message', () => {
 
 describe('module purity', () => {
 	it('imports nothing from Svelte or the database', () => {
-		for (const file of ['crisis', 'rule', 'rules-en', 'rules-id']) {
-			const source = readFileSync(resolve(process.cwd(), `src/lib/safety/${file}.ts`), 'utf8');
+		const files = globSync('src/lib/safety/{categories,crisis,rule,rules-*}.ts');
+		expect(files.length).toBeGreaterThan(8);
+		for (const file of files) {
+			const source = readFileSync(resolve(process.cwd(), file), 'utf8');
 			const imported = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(([, path]) => path);
-			expect(imported.every((path) => /^\.\/rules?(?:-\w+)?$/.test(path))).toBe(true);
+			expect(
+				imported.every((path) => /^\.\/(?:categories|rules?(?:-\w+)?)$/.test(path)),
+				file
+			).toBe(true);
 		}
 	});
 

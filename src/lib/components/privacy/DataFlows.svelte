@@ -1,79 +1,86 @@
 <script lang="ts">
 	import { formatList, t } from '$lib/i18n';
+	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import type { ExternalServices } from '$lib/types/privacy';
 
 	let { services }: { services: ExternalServices } = $props();
 
 	const NO_AI = t.privacy.nobodyAi;
-	const NO_VISION = t.privacy.nobodyVision;
+	const NO_VISION = privacyTexts.page.nobodyVision;
 	const named = (services: string[], nobody: string) =>
 		services.length ? formatList(services, 'and') : nobody;
 
 	/** What becomes of the words of a message, by how many services may see them. */
 	const sharing = $derived(
 		services.localOnly || services.ai.length === 1
-			? t.privacy.sharingOne
+			? privacyTexts.page.sharingOne
 			: services.staysWith
-				? t.privacy.sharingLocal(services.staysWith)
-				: t.privacy.sharingMany
+				? privacyTexts.page.sharingLocal(services.staysWith)
+				: privacyTexts.page.sharingMany
 	);
 	const flows = $derived([
 		{
-			what: t.privacy.whenMessage,
+			what: privacyTexts.page.whenMessage,
 			to: services.staysWith ?? named(services.ai, NO_AI),
-			detail: t.privacy.whenMessageDetail(sharing)
+			detail: privacyTexts.page.whenMessageDetail(sharing)
 		},
 		{
-			what: t.privacy.whenReflection,
+			what: privacyTexts.page.whenReflection,
 			to: services.staysWith ?? named(services.ai, NO_AI),
-			detail: t.privacy.whenReflectionDetail
+			detail: privacyTexts.page.whenReflectionDetail
 		},
 		{
-			what: t.privacy.whenPreview,
+			what: privacyTexts.page.whenPreview,
 			to: services.staysWith ?? named(services.ai, NO_AI),
-			detail: t.privacy.whenPreviewDetail
+			detail: privacyTexts.page.whenPreviewDetail
 		},
 		{
-			what: t.privacy.whenPhoto,
+			what: privacyTexts.page.whenPhoto,
 			to: services.staysWith ?? named(services.images, NO_VISION),
-			detail: t.privacy.whenPhotoDetail
+			detail: privacyTexts.page.whenPhotoDetail
 		},
 		{
-			what: t.privacy.whenVideo,
+			what: privacyTexts.page.whenVideo,
 			to: named(services.videos, NO_VISION),
-			detail: t.privacy.whenVideoDetail
+			detail: privacyTexts.page.whenVideoDetail
 		},
 		...(services.localOnly
 			? []
 			: [
 					{
-						what: t.privacy.whenLink,
+						what: privacyTexts.page.whenLink,
 						to: services.staysWith ?? named(services.ai, t.privacy.nobodyAi),
-						detail: t.privacy.whenLinkDetail
+						detail: privacyTexts.page.whenLinkDetail
 					}
 				]),
 		{
-			what: t.privacy.whenDictate,
-			to: services.transcription ?? t.privacy.nobodyDictation,
-			detail: services.transcription ? t.privacy.whenDictateDetail : t.privacy.neverRecords
+			what: privacyTexts.page.whenDictate,
+			to: services.transcription ?? privacyTexts.page.nobodyDictation,
+			detail: services.transcription
+				? privacyTexts.page.whenDictateDetail
+				: privacyTexts.page.neverRecords
 		},
 		{
-			what: t.privacy.whenResearch,
-			to: named(services.webSearch, t.privacy.noSearchService),
-			detail: services.localOnly ? t.privacy.noResearchLocal : t.privacy.whenResearchDetail
+			what: privacyTexts.page.whenResearch,
+			to: named(services.webSearch, privacyTexts.page.noSearchService),
+			detail: services.localOnly
+				? privacyTexts.page.noResearchLocal
+				: privacyTexts.page.whenResearchDetail
 		},
 		{
-			what: t.privacy.whenSpoken,
-			to: t.privacy.nobodySpoken,
-			detail: services.localOnly ? t.privacy.whenSpokenLocal : t.privacy.whenSpokenDetail
+			what: privacyTexts.page.whenSpoken,
+			to: privacyTexts.page.nobodySpoken,
+			detail: services.localOnly
+				? privacyTexts.page.whenSpokenLocal
+				: privacyTexts.page.whenSpokenDetail
 		},
 		...(services.localOnly
 			? []
 			: [
 					{
-						what: t.privacy.whenFirstStarted,
-						to: t.privacy.modelLibrary,
-						detail: t.privacy.whenFirstStartedDetail
+						what: privacyTexts.page.whenFirstStarted,
+						to: privacyTexts.page.modelLibrary,
+						detail: privacyTexts.page.whenFirstStartedDetail
 					}
 				])
 	]);
@@ -81,7 +88,7 @@
 
 {#if services.localOnly}
 	<p class="mb-3 rounded-xl border border-cyan-glow/25 bg-cyan-glow/5 p-3 text-sm text-pale-silver">
-		{t.privacy.staysLocal}
+		{privacyTexts.page.staysLocal}
 	</p>
 {/if}
 <dl class="divide-y divide-slate-gray/10">
@@ -97,6 +104,6 @@
 </dl>
 {#if !services.localOnly}
 	<p class="text-xs text-slate-gray">
-		{t.privacy.ownRules}
+		{privacyTexts.page.ownRules}
 	</p>
 {/if}

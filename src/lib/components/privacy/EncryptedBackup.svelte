@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import { describeError } from '$lib/api/client';
 	import { downloadEncryptedBackup } from '$lib/settings/backup';
 	import { MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
@@ -14,7 +14,7 @@
 		if (isWorking) return;
 		if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
 			status = {
-				text: t.privacy.passphraseTooShort(MIN_PASSPHRASE_LENGTH),
+				text: privacyTexts.page.passphraseTooShort(MIN_PASSPHRASE_LENGTH),
 				failed: true
 			};
 			return;
@@ -24,10 +24,10 @@
 		try {
 			await downloadEncryptedBackup(passphrase);
 			passphrase = '';
-			status = { text: t.privacy.backupDownloaded, failed: false };
+			status = { text: privacyTexts.page.backupDownloaded, failed: false };
 		} catch (error) {
 			status = {
-				text: describeError(error, t.privacy.backupFailed),
+				text: describeError(error, privacyTexts.page.backupFailed),
 				failed: true
 			};
 		} finally {
@@ -39,8 +39,8 @@
 <form onsubmit={download} class="space-y-3">
 	<PasswordField
 		bind:value={passphrase}
-		label={t.privacy.backupPassphrase}
-		hint={t.privacy.backupPassphraseHint}
+		label={privacyTexts.page.backupPassphrase}
+		hint={privacyTexts.page.backupPassphraseHint}
 		autocomplete="new-password"
 		disabled={isWorking}
 	/>
@@ -49,7 +49,7 @@
 		disabled={isWorking}
 		class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 	>
-		{isWorking ? t.privacy.encrypting : t.privacy.downloadBackup}
+		{isWorking ? privacyTexts.page.encrypting : privacyTexts.page.downloadBackup}
 	</button>
 	<p
 		role="status"

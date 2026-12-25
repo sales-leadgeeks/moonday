@@ -1,7 +1,6 @@
 import { reader } from './define';
 import { app } from './messages/app';
 import { breathing } from './messages/breathing';
-import { characters } from './messages/characters';
 import { chat } from './messages/chat';
 import { common } from './messages/common';
 import { continuity } from './messages/continuity';
@@ -20,7 +19,6 @@ import {
 	sections,
 	styles
 } from './messages/kinds';
-import { login } from './messages/login';
 import { memories } from './messages/memories';
 import { mood } from './messages/mood';
 import { moon } from './messages/moon';
@@ -38,7 +36,6 @@ export const MESSAGES = {
 	app,
 	breathing,
 	builtin,
-	characters,
 	chat,
 	common,
 	continuity,
@@ -50,7 +47,6 @@ export const MESSAGES = {
 	history,
 	home,
 	journal,
-	login,
 	memories,
 	memoryTypes,
 	mood,
@@ -70,7 +66,7 @@ export const MESSAGES = {
 };
 
 /**
- * Every text of the interface in the language of whoever reads it: `t.chat.sendMessage`,
+ * Every text of the interface but those of single pages (`privacy-page.ts` and its neighbours), in the language of whoever reads it: `t.chat.sendMessage`,
  * `t.common.useAtLeast(8)`. What only the server says is in `$lib/server/messages`.
  */
 export const t = reader(MESSAGES);

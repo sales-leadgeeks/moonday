@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import { characterTexts } from '$lib/i18n/character-page';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiJson, describeError } from '$lib/api/client';
@@ -29,7 +30,7 @@
 	const begun = JSON.stringify($state.snapshot(draft));
 	let isSaving = $state(false);
 	let error = $state<string | null>(null);
-	let sample = $state(t.characters.sampleMessage);
+	let sample = $state(characterTexts.characters.sampleMessage);
 	let reply = $state<string | null>(null);
 	let isTrying = $state(false);
 	/** A message to try out can be a message all the same. Needs no answer to show. */
@@ -38,39 +39,39 @@
 	const SLIDERS: Array<{ trait: Trait; label: string; low: string; high: string }> = [
 		{
 			trait: 'warmth',
-			label: t.characters.warmth,
-			low: t.characters.warmthLow,
-			high: t.characters.warmthHigh
+			label: characterTexts.characters.warmth,
+			low: characterTexts.characters.warmthLow,
+			high: characterTexts.characters.warmthHigh
 		},
 		{
 			trait: 'humor',
-			label: t.characters.humor,
-			low: t.characters.humorLow,
-			high: t.characters.humorHigh
+			label: characterTexts.characters.humor,
+			low: characterTexts.characters.humorLow,
+			high: characterTexts.characters.humorHigh
 		},
 		{
 			trait: 'sarcasm',
-			label: t.characters.sarcasm,
-			low: t.characters.sarcasmLow,
-			high: t.characters.sarcasmHigh
+			label: characterTexts.characters.sarcasm,
+			low: characterTexts.characters.sarcasmLow,
+			high: characterTexts.characters.sarcasmHigh
 		},
 		{
 			trait: 'honesty',
-			label: t.characters.candor,
-			low: t.characters.candorLow,
-			high: t.characters.candorHigh
+			label: characterTexts.characters.candor,
+			low: characterTexts.characters.candorLow,
+			high: characterTexts.characters.candorHigh
 		},
 		{
 			trait: 'formality',
-			label: t.characters.formality,
-			low: t.characters.formalityLow,
-			high: t.characters.formalityHigh
+			label: characterTexts.characters.formality,
+			low: characterTexts.characters.formalityLow,
+			high: characterTexts.characters.formalityHigh
 		},
 		{
 			trait: 'moralDirectness',
-			label: t.characters.guidance,
-			low: t.characters.guidanceLow,
-			high: t.characters.guidanceHigh
+			label: characterTexts.characters.guidance,
+			low: characterTexts.characters.guidanceLow,
+			high: characterTexts.characters.guidanceHigh
 		}
 	];
 
@@ -78,7 +79,7 @@
 		event.preventDefault();
 		if (isSaving) return;
 		if (!draft.name.trim()) {
-			error = t.characters.needsName;
+			error = characterTexts.characters.needsName;
 			return;
 		}
 		isSaving = true;
@@ -87,11 +88,13 @@
 			const saved = await characterStore.save(draft, id);
 			if (!id) characterStore.chooseCharacter(saved.id);
 			uiStore.setNotice(
-				id ? t.characters.isUpdated(saved.name) : t.characters.nowCompanion(saved.name)
+				id
+					? characterTexts.characters.isUpdated(saved.name)
+					: characterTexts.characters.nowCompanion(saved.name)
 			);
 			await goto(resolve('/settings'));
 		} catch (reason) {
-			error = describeError(reason, t.characters.notSaved);
+			error = describeError(reason, characterTexts.characters.notSaved);
 		} finally {
 			isSaving = false;
 		}
@@ -108,14 +111,14 @@
 				// It may not have a name yet.
 				body: {
 					...draft,
-					name: draft.name.trim() || t.characters.unnamed,
+					name: draft.name.trim() || characterTexts.characters.unnamed,
 					message: sample,
 					provider: settingsStore.provider
 				}
 			});
 			reply = answer.reply;
 		} catch (reason) {
-			uiStore.setNotice(describeError(reason, t.characters.noAnswer), 'error');
+			uiStore.setNotice(describeError(reason, characterTexts.characters.noAnswer), 'error');
 		} finally {
 			isTrying = false;
 		}
@@ -141,7 +144,9 @@
 			/>
 		</div>
 		<div>
-			<label for="character-description" class={labelClass}>{t.characters.inASentence}</label>
+			<label for="character-description" class={labelClass}>
+				{characterTexts.characters.inASentence}
+			</label>
 			<input
 				id="character-description"
 				bind:value={draft.description}
@@ -151,7 +156,7 @@
 			/>
 		</div>
 		<div>
-			<label for="character-look" class={labelClass}>{t.characters.movesLike}</label>
+			<label for="character-look" class={labelClass}>{characterTexts.characters.movesLike}</label>
 			<select id="character-look" bind:value={draft.look} class="select-dark mt-1 w-full text-sm">
 				{#each BUILTIN_CHARACTERS as { key } (key)}
 					<option value={key}>{t.builtin[key]}</option>
@@ -159,7 +164,7 @@
 			</select>
 		</div>
 		<fieldset>
-			<legend class={labelClass}>{t.characters.howItSounds}</legend>
+			<legend class={labelClass}>{characterTexts.characters.howItSounds}</legend>
 			<div class="mt-2 grid gap-4 sm:grid-cols-2">
 				{#each SLIDERS as { trait, label, low, high } (trait)}
 					<div>
@@ -182,17 +187,19 @@
 			</div>
 		</fieldset>
 		<div>
-			<label for="character-guide" class={labelClass}>{t.characters.anythingElse}</label>
+			<label for="character-guide" class={labelClass}>
+				{characterTexts.characters.anythingElse}
+			</label>
 			<textarea
 				id="character-guide"
 				bind:value={draft.guide}
 				rows="4"
 				maxlength={CHARACTER_LIMITS.guide}
 				aria-describedby="character-boundaries"
-				placeholder={t.characters.guidePlaceholder}
+				placeholder={characterTexts.characters.guidePlaceholder}
 				class={inputClass}></textarea>
 			<p id="character-boundaries" class="mt-2 text-xs text-slate-gray">
-				{t.characters.onlyManner}
+				{characterTexts.characters.onlyManner}
 			</p>
 		</div>
 	</div>
@@ -201,9 +208,11 @@
 		aria-labelledby="try-heading"
 		class="ambient-panel space-y-3 rounded-3xl p-5 shadow-xl md:p-6"
 	>
-		<h2 id="try-heading" class="text-sm font-bold text-soft-white">{t.characters.hearIt}</h2>
+		<h2 id="try-heading" class="text-sm font-bold text-soft-white">
+			{characterTexts.characters.hearIt}
+		</h2>
 		<label for="character-sample" class="block text-sm text-slate-gray">
-			{t.characters.samplePrivacy}
+			{characterTexts.characters.samplePrivacy}
 		</label>
 		<div class="flex flex-col gap-2 sm:flex-row">
 			<input
@@ -219,7 +228,7 @@
 				disabled={isTrying || !sample.trim()}
 				class="min-h-11 cursor-pointer rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink hover:bg-cyan-glow/10 disabled:cursor-default disabled:opacity-60"
 			>
-				{isTrying ? t.characters.listening : t.characters.tryIt}
+				{isTrying ? characterTexts.characters.listening : characterTexts.characters.tryIt}
 			</button>
 		</div>
 		<div aria-live="polite">
@@ -245,7 +254,11 @@
 			disabled={isSaving}
 			class="primary-action min-h-11 cursor-pointer rounded-xl px-5 text-sm font-bold disabled:opacity-60"
 		>
-			{isSaving ? t.common.saving : id ? t.common.saveChanges : t.characters.saveAndChoose}
+			{isSaving
+				? t.common.saving
+				: id
+					? t.common.saveChanges
+					: characterTexts.characters.saveAndChoose}
 		</button>
 		<a
 			href={resolve('/settings')}

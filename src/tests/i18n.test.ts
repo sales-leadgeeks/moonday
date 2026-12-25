@@ -2,13 +2,22 @@ import { globSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES, t } from '$lib/i18n';
 import { chooseLocale, LOCALES } from '$lib/i18n/locale';
+import { CHARACTER_MESSAGES } from '$lib/i18n/character-page';
+import { LOGIN_MESSAGES } from '$lib/i18n/login-page';
+import { PAGE_MESSAGES } from '$lib/i18n/privacy-page';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { inLocale } from '$lib/server/locale';
 import { SERVER_MESSAGES, say } from '$lib/server/messages';
 import { textInCode, textInTemplate, textReadOnImport } from './helpers/visible-text';
 
 type Text = string | ((...values: unknown[]) => string);
-const entries = Object.entries({ ...MESSAGES, ...SERVER_MESSAGES }).flatMap(([section, texts]) =>
+const entries = Object.entries({
+	...MESSAGES,
+	...CHARACTER_MESSAGES,
+	...LOGIN_MESSAGES,
+	...PAGE_MESSAGES,
+	...SERVER_MESSAGES
+}).flatMap(([section, texts]) =>
 	Object.entries(texts as Record<string, Record<string, Text>>).map(
 		([key, languages]) => [`${section}.${key}`, languages] as const
 	)

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatList, t } from '$lib/i18n';
+	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import {
@@ -21,13 +22,13 @@
 	const MODES: Array<{ value: RestoreMode; label: string; detail: string }> = [
 		{
 			value: 'merge',
-			label: t.privacy.merge,
-			detail: t.privacy.mergeNote
+			label: privacyTexts.page.merge,
+			detail: privacyTexts.page.mergeNote
 		},
 		{
 			value: 'replace',
-			label: t.privacy.replace,
-			detail: t.privacy.replaceNote
+			label: privacyTexts.page.replace,
+			detail: privacyTexts.page.replaceNote
 		}
 	];
 
@@ -50,16 +51,16 @@
 			preview.profile.length === 0 &&
 			describe(preview, 'added') === ''
 	);
-	const announcement = $derived(result ?? (nothingToDo ? t.privacy.nothingToAdd : ''));
+	const announcement = $derived(result ?? (nothingToDo ? privacyTexts.page.nothingToAdd : ''));
 	/** The last column says what matters for the chosen way of restoring. */
 	const lastColumn = $derived(
 		mode === 'merge'
 			? {
-					label: t.privacy.alreadyHere,
+					label: privacyTexts.page.alreadyHere,
 					of: (section: DataSection) => preview!.sections[section].kept
 				}
 			: {
-					label: t.privacy.removed,
+					label: privacyTexts.page.removed,
 					of: (section: DataSection) => preview!.sections[section].removed
 				}
 	);
@@ -80,7 +81,7 @@
 		try {
 			file = await openBackupFile(chosen);
 		} catch (reason) {
-			error = describeError(reason, t.privacy.fileUnreadable);
+			error = describeError(reason, privacyTexts.page.fileUnreadable);
 		}
 	}
 
@@ -99,9 +100,9 @@
 			file = null;
 			preview = null;
 			passphrase = '';
-			result = added ? t.privacy.restored(added) : t.privacy.nothingRestored;
+			result = added ? privacyTexts.page.restored(added) : privacyTexts.page.nothingRestored;
 		} catch (reason) {
-			error = describeError(reason, t.privacy.restoreUnclear);
+			error = describeError(reason, privacyTexts.page.restoreUnclear);
 		} finally {
 			busy = null;
 		}
@@ -113,7 +114,7 @@
 		<label
 			class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cyan-glow hover:border-violet-glow/50 md:min-h-9"
 		>
-			{file ? t.privacy.chooseAnother : t.privacy.chooseFile}
+			{file ? privacyTexts.page.chooseAnother : privacyTexts.page.chooseFile}
 			<input
 				type="file"
 				accept=".json,application/json"
@@ -131,14 +132,16 @@
 		{#if file.encrypted}
 			<PasswordField
 				bind:value={() => passphrase, (value) => ((passphrase = value), forgetPreview())}
-				label={t.privacy.thisPassphrase}
+				label={privacyTexts.page.thisPassphrase}
 				onEnter={() => passphrase && !preview && void run('preview')}
 				disabled={busy !== null}
 			/>
 		{/if}
 
 		<fieldset class="space-y-2" disabled={busy !== null}>
-			<legend class="mb-2 text-xs font-semibold text-pale-silver">{t.privacy.howToRestore}</legend>
+			<legend class="mb-2 text-xs font-semibold text-pale-silver">
+				{privacyTexts.page.howToRestore}
+			</legend>
 			{#each MODES as option (option.value)}
 				<label
 					class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3 has-checked:border-violet-glow/50"
@@ -162,12 +165,16 @@
 		{#if preview}
 			<div class="overflow-x-auto rounded-xl border border-slate-gray/10">
 				<table class="w-full text-left text-xs text-pale-silver">
-					<caption class="sr-only">{t.privacy.previewCaption}</caption>
+					<caption class="sr-only">{privacyTexts.page.previewCaption}</caption>
 					<thead class="bg-deep-navy/35 whitespace-nowrap text-slate-gray">
 						<tr>
-							<th scope="col" class="px-3 py-2 font-semibold">{t.privacy.kind}</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">{t.privacy.inFile}</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">{t.privacy.added}</th>
+							<th scope="col" class="px-3 py-2 font-semibold">{privacyTexts.page.kind}</th>
+							<th scope="col" class="px-3 py-2 text-right font-semibold">
+								{privacyTexts.page.inFile}
+							</th>
+							<th scope="col" class="px-3 py-2 text-right font-semibold">
+								{privacyTexts.page.added}
+							</th>
 							<th scope="col" class="px-3 py-2 text-right font-semibold">{lastColumn.label}</th>
 						</tr>
 					</thead>
@@ -187,7 +194,7 @@
 			</div>
 			{#if preview.profile.length > 0}
 				<p class="text-xs text-pale-silver">
-					{t.privacy.profileChanges(
+					{privacyTexts.page.profileChanges(
 						formatList(
 							preview.profile.map((part) => t.profileParts[part]),
 							'and'
@@ -198,13 +205,13 @@
 			{#if preview.emergencyNumber !== null}
 				<p class="text-xs font-semibold text-moon-yellow">
 					{preview.emergencyNumber
-						? t.privacy.newEmergencyNumber(preview.emergencyNumber)
-						: t.privacy.noEmergencyNumber}
+						? privacyTexts.page.newEmergencyNumber(preview.emergencyNumber)
+						: privacyTexts.page.noEmergencyNumber}
 				</p>
 			{/if}
 			{#if preview.unreadable > 0}
 				<p class="text-xs text-pale-silver">
-					{t.privacy.unreadableEntries(preview.unreadable)}
+					{privacyTexts.page.unreadableEntries(preview.unreadable)}
 				</p>
 			{/if}
 		{/if}
@@ -220,7 +227,7 @@
 						? 'border border-soft-red/40 bg-soft-red/10 text-soft-red hover:bg-soft-red/20'
 						: 'bg-cyan-glow/90 text-deep-navy hover:bg-cyan-glow'}"
 				>
-					{busy === 'restore' ? t.privacy.restoring : t.privacy.restoreThis}
+					{busy === 'restore' ? privacyTexts.page.restoring : privacyTexts.page.restoreThis}
 				</button>
 			{:else if !preview}
 				<button
@@ -229,9 +236,9 @@
 					onclick={() => run('preview')}
 					class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 				>
-					{busy === 'preview' ? t.privacy.readingFile : t.privacy.previewIt}
+					{busy === 'preview' ? privacyTexts.page.readingFile : privacyTexts.page.previewIt}
 				</button>
-				<p class="text-xs text-slate-gray">{t.privacy.nothingYet}</p>
+				<p class="text-xs text-slate-gray">{privacyTexts.page.nothingYet}</p>
 			{/if}
 		</div>
 	{/if}
@@ -246,11 +253,11 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title={t.privacy.replaceTitle}
+	title={privacyTexts.page.replaceTitle}
 	description={preview && describe(preview, 'removed')
-		? t.privacy.replaceDescription(describe(preview, 'removed'))
-		: t.privacy.replaceEmpty}
+		? privacyTexts.page.replaceDescription(describe(preview, 'removed'))
+		: privacyTexts.page.replaceEmpty}
 	variant="destructive"
-	confirmLabel={t.privacy.replace}
+	confirmLabel={privacyTexts.page.replace}
 	onconfirm={() => run('restore')}
 />

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { formatDate, t } from '$lib/i18n';
+	import { characterTexts } from '$lib/i18n/character-page';
+	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { describeCounts } from '$lib/settings/backup';
@@ -25,52 +27,52 @@
 	}> = [
 		{
 			kind: 'conversations',
-			label: t.privacy.conversations,
+			label: privacyTexts.page.conversations,
 			sections: ['conversations', 'messages'],
-			detail: t.privacy.conversationsNote,
-			consequence: t.privacy.conversationsKeep
+			detail: privacyTexts.page.conversationsNote,
+			consequence: privacyTexts.page.conversationsKeep
 		},
 		{
 			kind: 'memories',
-			label: t.privacy.memories,
+			label: privacyTexts.page.memories,
 			sections: ['memories'],
-			detail: t.privacy.memoriesNote,
-			consequence: t.privacy.memoriesGone
+			detail: privacyTexts.page.memoriesNote,
+			consequence: privacyTexts.page.memoriesGone
 		},
 		{
 			kind: 'moodLogs',
 			label: t.sections.moodLogs,
 			sections: ['moodLogs'],
-			detail: t.privacy.moodsNote,
-			consequence: t.privacy.moodsGone
+			detail: privacyTexts.page.moodsNote,
+			consequence: privacyTexts.page.moodsGone
 		},
 		{
 			kind: 'journalEntries',
-			label: t.privacy.journalEntries,
+			label: privacyTexts.page.journalEntries,
 			sections: ['journalEntries'],
-			detail: t.privacy.journalNote,
-			consequence: t.privacy.journalKeep
+			detail: privacyTexts.page.journalNote,
+			consequence: privacyTexts.page.journalKeep
 		},
 		{
 			kind: 'reflections',
-			label: t.privacy.reflections,
+			label: privacyTexts.page.reflections,
 			sections: ['dailyReflections', 'weeklyReflections', 'dismissedPatterns'],
-			detail: t.privacy.reflectionsNote,
-			consequence: t.privacy.reflectionsKeep
+			detail: privacyTexts.page.reflectionsNote,
+			consequence: privacyTexts.page.reflectionsKeep
 		},
 		{
 			kind: 'characters',
-			label: t.privacy.characters,
+			label: privacyTexts.page.characters,
 			sections: ['characters'],
-			detail: t.privacy.charactersNote,
-			consequence: t.characters.deleteDescription
+			detail: privacyTexts.page.charactersNote,
+			consequence: characterTexts.characters.deleteDescription
 		},
 		{
 			kind: 'profile',
-			label: t.privacy.profile,
+			label: privacyTexts.page.profile,
 			sections: [],
-			detail: t.privacy.profileNote,
-			consequence: t.privacy.profileGone
+			detail: privacyTexts.page.profileNote,
+			consequence: privacyTexts.page.profileGone
 		}
 	];
 
@@ -102,12 +104,12 @@
 		try {
 			await deleteStoredData([kind]);
 			await ondeleted();
-			status = { text: t.privacy.kindDeleted(label), failed: false };
+			status = { text: privacyTexts.page.kindDeleted(label), failed: false };
 		} catch (error) {
 			// The request may have arrived even if the answer did not.
 			await ondeleted().catch(() => {});
 			status = {
-				text: describeError(error, t.privacy.deleteUnclear),
+				text: describeError(error, privacyTexts.page.deleteUnclear),
 				failed: true
 			};
 		} finally {
@@ -124,11 +126,11 @@
 				<p class="mt-0.5 text-xs text-slate-gray">{item.detail}</p>
 				<p class="mt-1 text-xs text-pale-silver">
 					{#if isEmpty(item)}
-						{t.privacy.nothingStored}
+						{privacyTexts.page.nothingStored}
 					{:else if item.kind === 'profile'}
-						{t.privacy.somethingStored}
+						{privacyTexts.page.somethingStored}
 					{:else}
-						{t.privacy.storedSince(stored(item.sections), since(item.sections))}
+						{privacyTexts.page.storedSince(stored(item.sections), since(item.sections))}
 					{/if}
 				</p>
 			</div>
@@ -139,10 +141,10 @@
 					chosen = item;
 					confirmOpen = true;
 				}}
-				aria-label={t.privacy.deleteKind(item.label.toLowerCase())}
+				aria-label={privacyTexts.page.deleteKind(item.label.toLowerCase())}
 				class="min-h-11 shrink-0 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:border-slate-gray/15 disabled:text-slate-gray disabled:hover:bg-transparent md:min-h-9"
 			>
-				{deleting === item.kind ? t.privacy.deleting : t.common.delete}
+				{deleting === item.kind ? privacyTexts.page.deleting : t.common.delete}
 			</button>
 		</li>
 	{/each}
@@ -156,14 +158,14 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title={t.privacy.deleteKindTitle(chosen?.label.toLowerCase() ?? '')}
+	title={privacyTexts.page.deleteKindTitle(chosen?.label.toLowerCase() ?? '')}
 	description={chosen
-		? t.privacy.deleteKindDescription(
+		? privacyTexts.page.deleteKindDescription(
 				chosen.sections.length ? stored(chosen.sections) : '',
 				chosen.consequence
 			)
 		: undefined}
 	variant="destructive"
-	confirmLabel={t.privacy.deleteKind(chosen?.label.toLowerCase() ?? '')}
+	confirmLabel={privacyTexts.page.deleteKind(chosen?.label.toLowerCase() ?? '')}
 	onconfirm={remove}
 />

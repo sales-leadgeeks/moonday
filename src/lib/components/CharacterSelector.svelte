@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import { characterTexts } from '$lib/i18n/character-page';
 	import { onMount } from 'svelte';
 	import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-svelte';
 	import { resolve } from '$app/paths';
@@ -19,7 +20,7 @@
 	function select(character: Character) {
 		const changed = characterStore.activeId !== character.id;
 		characterStore.chooseCharacter(character.id);
-		if (changed) uiStore.setNotice(t.characters.nowCompanion(character.name));
+		if (changed) uiStore.setNotice(characterTexts.characters.nowCompanion(character.name));
 		onSelect?.(character.id);
 	}
 
@@ -27,17 +28,17 @@
 		if (!toDelete) return;
 		try {
 			await characterStore.remove(toDelete.id);
-			uiStore.setNotice(t.characters.isGone(toDelete.name));
+			uiStore.setNotice(characterTexts.characters.isGone(toDelete.name));
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.characters.notDeleted), 'error');
+			uiStore.setNotice(describeError(error, characterTexts.characters.notDeleted), 'error');
 		}
 	}
 
 	const SHOWN: Array<{ trait: Trait; label: string; color: string }> = [
-		{ trait: 'warmth', label: t.characters.warmth, color: 'text-moon-amber' },
-		{ trait: 'humor', label: t.characters.humor, color: 'text-cyan-ink' },
-		{ trait: 'sarcasm', label: t.characters.sarcasm, color: 'text-soft-red' },
-		{ trait: 'honesty', label: t.characters.candor, color: 'text-violet-ink' }
+		{ trait: 'warmth', label: characterTexts.characters.warmth, color: 'text-moon-amber' },
+		{ trait: 'humor', label: characterTexts.characters.humor, color: 'text-cyan-ink' },
+		{ trait: 'sarcasm', label: characterTexts.characters.sarcasm, color: 'text-soft-red' },
+		{ trait: 'honesty', label: characterTexts.characters.candor, color: 'text-violet-ink' }
 	];
 	/** Traits go to ten; five dots are easier to take in. */
 	const dots = (value: number) => Math.round(value / 2);
@@ -75,7 +76,7 @@
 						<span
 							class="min-w-0 rounded border border-slate-gray/10 bg-deep-navy/50 px-2 py-0.5 text-xs font-semibold tracking-wider [overflow-wrap:anywhere] text-slate-gray uppercase"
 						>
-							{character.mood ?? t.characters.yours}
+							{character.mood ?? characterTexts.characters.yours}
 						</span>
 					</span>
 					<span class="mb-4 flex-1 text-sm leading-relaxed text-pale-silver">
@@ -91,7 +92,7 @@
 								<span class={color} aria-hidden="true">
 									{'●'.repeat(level)}{'○'.repeat(5 - level)}
 								</span>
-								<span class="sr-only">{t.characters.levelOf(level)}</span>
+								<span class="sr-only">{characterTexts.characters.levelOf(level)}</span>
 							</span>
 						{/each}
 					</span>
@@ -101,7 +102,7 @@
 						<a
 							href={resolve('/(app)/settings/characters/[ref]', { ref: character.id })}
 							class={actionClass}
-							aria-label={t.characters.editNamed(character.name)}
+							aria-label={characterTexts.characters.editNamed(character.name)}
 						>
 							<Pencil size={14} aria-hidden="true" />
 							{t.common.edit}
@@ -113,10 +114,10 @@
 							ref: 'new'
 						})}?from={encodeURIComponent(character.id)}"
 						class={actionClass}
-						aria-label={t.characters.makeOwnFromNamed(character.name)}
+						aria-label={characterTexts.characters.makeOwnFromNamed(character.name)}
 					>
 						<Copy size={14} aria-hidden="true" />
-						{t.characters.makeOwnFrom}
+						{characterTexts.characters.makeOwnFrom}
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{#if character.isCustom}
@@ -127,7 +128,7 @@
 								confirmOpen = true;
 							}}
 							class="{actionClass} hover:text-soft-red"
-							aria-label={t.characters.deleteNamed(character.name)}
+							aria-label={characterTexts.characters.deleteNamed(character.name)}
 						>
 							<Trash2 size={14} aria-hidden="true" />
 							{t.common.delete}
@@ -142,14 +143,14 @@
 		class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10"
 	>
 		<Plus size={16} aria-hidden="true" />
-		{t.characters.create}
+		{characterTexts.characters.create}
 	</a>
 </div>
 
 <Dialog
 	bind:open={confirmOpen}
-	title={t.characters.deleteTitle(toDelete?.name ?? t.characters.thisOne)}
-	description={t.characters.deleteDescription}
+	title={characterTexts.characters.deleteTitle(toDelete?.name ?? characterTexts.characters.thisOne)}
+	description={characterTexts.characters.deleteDescription}
 	variant="destructive"
 	confirmLabel={t.common.delete}
 	onconfirm={remove}

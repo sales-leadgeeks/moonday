@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import { loginTexts } from '$lib/i18n/login-page';
 	import LanguageSelect from '$lib/components/LanguageSelect.svelte';
 	import { describeError } from '$lib/api/client';
 	import { onMount, untrack } from 'svelte';
@@ -31,7 +32,7 @@
 		try {
 			await work();
 		} catch (reason) {
-			error = describeError(reason, t.login.unreachable);
+			error = describeError(reason, loginTexts.login.unreachable);
 			if (!mustChoose) password = '';
 		} finally {
 			isWorking = false;
@@ -60,7 +61,7 @@
 </script>
 
 <svelte:head>
-	<title>{t.login.pageTitle}</title>
+	<title>{loginTexts.login.pageTitle}</title>
 </svelte:head>
 
 <main
@@ -71,23 +72,23 @@
 			<AvatarMoonStatic />
 		</div>
 		<h1 class="text-center font-display text-2xl font-bold">
-			{mustChoose ? t.login.oneMoreStep : t.login.welcomeBack}
+			{mustChoose ? loginTexts.login.oneMoreStep : loginTexts.login.welcomeBack}
 		</h1>
 
 		{#if mustChoose}
 			<p class="mt-3 text-center text-sm text-pale-silver">
-				{t.login.chooseYourOwn}
+				{loginTexts.login.chooseYourOwn}
 			</p>
 			<form onsubmit={choose} class="mt-6 space-y-4">
 				<PasswordField
 					bind:value={password}
-					label={t.login.givenPassword}
+					label={loginTexts.login.givenPassword}
 					autocomplete="current-password"
 					disabled={isWorking}
 				/>
 				<PasswordField
 					bind:value={newPassword}
-					label={t.login.ownPassword}
+					label={loginTexts.login.ownPassword}
 					hint={t.common.passwordHint(MIN_PASSWORD_LENGTH)}
 					autocomplete="new-password"
 					disabled={isWorking}
@@ -100,7 +101,7 @@
 					disabled={isWorking || !password || !newPassword}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
 				>
-					{isWorking ? t.common.saving : t.login.saveAndContinue}
+					{isWorking ? t.common.saving : loginTexts.login.saveAndContinue}
 				</button>
 			</form>
 		{:else if data.hasOwner}
@@ -119,7 +120,7 @@
 					/>
 				</label>
 				<label class="block text-xs font-semibold text-pale-silver">
-					{t.login.password}
+					{loginTexts.login.password}
 					<input
 						bind:value={password}
 						type="password"
@@ -138,18 +139,18 @@
 					disabled={isWorking}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
 				>
-					{isWorking ? t.login.signingIn : t.login.signIn}
+					{isWorking ? loginTexts.login.signingIn : loginTexts.login.signIn}
 				</button>
 			</form>
 			<p class="mt-5 text-center text-xs text-slate-gray">
-				{t.login.lostPassword}
+				{loginTexts.login.lostPassword}
 			</p>
 		{:else}
 			<p class="mt-4 text-center text-sm text-pale-silver">
-				{t.login.nobodyHasPassword}
+				{loginTexts.login.nobodyHasPassword}
 			</p>
 			<p class="mt-3 text-center text-sm text-slate-gray">
-				{t.login.useThisCommand}
+				{loginTexts.login.useThisCommand}
 			</p>
 			<code
 				class="mt-4 block rounded-xl border border-slate-gray/15 bg-deep-navy/60 px-3 py-2 text-center text-xs text-cyan-ink"
