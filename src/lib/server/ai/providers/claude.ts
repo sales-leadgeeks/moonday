@@ -1,11 +1,29 @@
 import { getConfig, type MoondayConfig } from '../../config';
 import type { AIProvider, GenerateChatOptions, GenerateChatResult } from '../types';
+import { readLines } from './openai-compatible';
 import {
 	createProviderConfigError,
 	createProviderError,
 	fetchProvider,
 	providerErrorFromResponse
 } from '../errors';
+
+type StreamEvent = {
+	type?: string;
+	message?: { usage?: { input_tokens?: number } };
+	delta?: { text?: string };
+	usage?: { output_tokens?: number };
+	error?: { type?: string; message?: string };
+};
+
+function parseEvent(json: string): StreamEvent | null {
+	try {
+		return JSON.parse(json) as StreamEvent;
+	} catch {
+		// Not every line is for us.
+		return null;
+	}
+}
 
 export class ClaudeProvider implements AIProvider {
 	name = 'claude' as const;
@@ -77,8 +95,7 @@ export class ClaudeProvider implements AIProvider {
 				throw await providerErrorFromResponse('claude', model, response);
 			}
 
-			const reader = response.body?.getReader();
-			if (!reader) {
+			if (!response.body) {
 				throw createProviderError({
 					provider: 'claude',
 					model,
@@ -87,89 +104,7 @@ export class ClaudeProvider implements AIProvider {
 					message: 'Claude returned a response without a readable stream.'
 				});
 			}
-
-			async function* makeGenerator() {
-				const decoder = new TextDecoder();
-				let buffer = '';
-				let fullContent = '';
-				let promptTokens: number | undefined = undefined;
-				let completionTokens: number | undefined = undefined;
-
-				try {
-					while (true) {
-						const { done, value } = await reader!.read();
-						if (done) break;
-
-						buffer += decoder.decode(value, { stream: true });
-						const lines = buffer.split(/\r?\n/);
-						buffer = lines.pop() || '';
-
-						for (const line of lines) {
-							const trimmed = line.trim();
-							if (!trimmed) continue;
-
-							if (trimmed.startsWith('data: ')) {
-								const jsonStr = trimmed.slice(6);
-								try {
-									const parsed = JSON.parse(jsonStr);
-									if (parsed.type === 'message_start' && parsed.message?.usage) {
-										promptTokens = parsed.message.usage.input_tokens;
-									} else if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-										const delta = parsed.delta.text;
-										fullContent += delta;
-										yield delta;
-									} else if (parsed.type === 'message_delta' && parsed.usage) {
-										completionTokens = parsed.usage.output_tokens;
-									}
-								} catch {
-									// Ignore malformed JSON chunks
-								}
-							}
-						}
-					}
-
-					if (buffer) {
-						const trimmed = buffer.trim();
-						if (trimmed && trimmed.startsWith('data: ')) {
-							const jsonStr = trimmed.slice(6);
-							try {
-								const parsed = JSON.parse(jsonStr);
-								if (parsed.type === 'message_start' && parsed.message?.usage) {
-									promptTokens = parsed.message.usage.input_tokens;
-								} else if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-									const delta = parsed.delta.text;
-									fullContent += delta;
-									yield delta;
-								} else if (parsed.type === 'message_delta' && parsed.usage) {
-									completionTokens = parsed.usage.output_tokens;
-								}
-							} catch {
-								// Ignore
-							}
-						}
-					}
-				} finally {
-					try {
-						await reader!.cancel();
-					} catch {
-						// The provider may already have closed the stream.
-					}
-					reader!.releaseLock();
-				}
-
-				const latencyMs = Date.now() - startTime;
-
-				return {
-					content: fullContent,
-					provider: 'claude' as const,
-					model,
-					inputTokens: promptTokens,
-					outputTokens: completionTokens,
-					latencyMs
-				};
-			}
-
-			return makeGenerator();
+			return this.readStream(response.body, model, startTime);
 		}
 
 		const response = await fetchProvider('claude', model, `${providerConfig.baseUrl}/v1/messages`, {
@@ -207,6 +142,63 @@ export class ClaudeProvider implements AIProvider {
 			inputTokens: data.usage?.input_tokens,
 			outputTokens: data.usage?.output_tokens,
 			latencyMs
+		};
+	}
+
+	private async *readStream(
+		body: ReadableStream<Uint8Array>,
+		model: string,
+		startTime: number
+	): AsyncGenerator<string, GenerateChatResult, unknown> {
+		let content = '';
+		let inputTokens: number | undefined;
+		let outputTokens: number | undefined;
+		let isComplete = false;
+		for await (const line of readLines(body)) {
+			if (!line.startsWith('data:')) continue;
+			const event = parseEvent(line.slice(5));
+			switch (event?.type) {
+				case 'message_start':
+					inputTokens = event.message?.usage?.input_tokens;
+					break;
+				case 'content_block_delta':
+					if (event.delta?.text) {
+						content += event.delta.text;
+						yield event.delta.text;
+					}
+					break;
+				case 'message_delta':
+					outputTokens = event.usage?.output_tokens ?? outputTokens;
+					break;
+				case 'message_stop':
+					isComplete = true;
+					break;
+				case 'error':
+					throw createProviderError({
+						provider: 'claude',
+						model,
+						category:
+							event.error?.type === 'rate_limit_error' ? 'rate_limit' : 'provider_unavailable',
+						detail: `${event.error?.type}: ${event.error?.message}`
+					});
+			}
+		}
+		// Half an answer must not pass for a whole one: it would be stored, and replace a good one.
+		if (!isComplete) {
+			throw createProviderError({
+				provider: 'claude',
+				model,
+				category: 'provider_unavailable',
+				detail: 'The answer ended too early.'
+			});
+		}
+		return {
+			content,
+			provider: 'claude',
+			model,
+			inputTokens,
+			outputTokens,
+			latencyMs: Date.now() - startTime
 		};
 	}
 }

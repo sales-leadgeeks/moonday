@@ -25,17 +25,19 @@ export interface SearXNGResult {
 	snippet?: string;
 }
 
-/**
- * Fetch search results from local self-hosted SearXNG with a strict 6-second timeout.
- */
+/** A reply waits for the results. */
+const SEARCH_TIMEOUT_MS = 6_000;
+
+/** Asks the SearXNG that was set up. There is no default: the privacy page names every service that is asked. */
 export async function fetchFromSearXNG(query: string): Promise<SearchResult[]> {
-	const baseUrl = getRuntimeEnvironment().SEARXNG_BASE_URL || 'http://localhost:8080';
-	const url = `${baseUrl}/search?q=${encodeURIComponent(query)}&format=json&categories=general&language=id-ID`;
+	const baseUrl = getRuntimeEnvironment().SEARXNG_BASE_URL;
+	if (!baseUrl) throw new Error('SEARXNG_BASE_URL is not configured');
+	const url = `${baseUrl}/search?q=${encodeURIComponent(query)}&format=json&categories=general`;
 
 	const controller = new AbortController();
 	const timeoutId = setTimeout(() => {
 		controller.abort();
-	}, 6000);
+	}, SEARCH_TIMEOUT_MS);
 
 	try {
 		const res = await outboundFetch(url, {
@@ -74,6 +76,7 @@ export async function fetchFromTavily(query: string): Promise<SearchResult[]> {
 
 	const res = await outboundFetch('https://api.tavily.com/search', {
 		method: 'POST',
+		signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({
 			api_key: tavilyKey,
@@ -121,6 +124,7 @@ export async function fetchFromBrave(query: string): Promise<SearchResult[]> {
 	url.searchParams.set('count', '5');
 
 	const res = await outboundFetch(url.toString(), {
+		signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
 		headers: {
 			Accept: 'application/json',
 			'X-Subscription-Token': braveKey
@@ -162,13 +166,15 @@ export async function webSearch(
 ): Promise<SearchResult[]> {
 	assertToolRequestAllowed(executionContext, { requiredCapabilities: ['browser'] });
 	// Priority 1: SearXNG
-	try {
-		const results = await fetchFromSearXNG(query);
-		if (results.length >= 1) {
-			return results;
+	if (getRuntimeEnvironment().SEARXNG_BASE_URL) {
+		try {
+			const results = await fetchFromSearXNG(query);
+			if (results.length >= 1) {
+				return results;
+			}
+		} catch {
+			logWarn('web_search.provider_failed', { operation: 'searxng' });
 		}
-	} catch {
-		logWarn('web_search.provider_failed', { operation: 'searxng' });
 	}
 
 	// Priority 2: Tavily API

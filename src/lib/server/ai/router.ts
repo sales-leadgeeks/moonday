@@ -11,6 +11,7 @@ import {
 	type ExecutionContext
 } from '../capabilities';
 import { observeStream, trackAttempt, type AttemptListener } from './attempts';
+import { goOnReading, startDeadline } from './deadline';
 import { createProviderError, isAIProviderError, normalizeProviderError } from './errors';
 import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import { runInBackground } from '../background';
@@ -248,6 +249,16 @@ export class AIRouter {
 				},
 				this.onAttempt
 			);
+			const tooLate = () =>
+				createProviderError({
+					provider: providerName,
+					model: mergedOptions.model,
+					category: 'timeout'
+				});
+			const deadline = startDeadline(
+				{ task: taskType, provider: providerName, stream: Boolean(options.stream) },
+				options.signal
+			);
 			const ending = (error: unknown) =>
 				this.isAbort(error, options.signal)
 					? ({ outcome: 'cancelled' } as const)
@@ -257,12 +268,27 @@ export class AIRouter {
 								.category
 						} as const);
 			try {
-				const reply = await provider.generateChat(mergedOptions as GenerateChatOptions);
-				if (Symbol.asyncIterator in reply) return observeStream(reply, tracker, ending);
+				const reply = await deadline.race(
+					provider.generateChat({
+						...mergedOptions,
+						signal: deadline.signal
+					} as GenerateChatOptions)
+				);
+				if (Symbol.asyncIterator in reply) {
+					// Until something has been said, another service can still take over.
+					const first = await deadline.race(reply.next());
+					if (first.done || typeof first.value === 'string' || first.value.type === 'token') {
+						tracker.sawToken();
+					}
+					return observeStream(goOnReading(first, reply, deadline, tooLate), tracker, ending);
+				}
+				deadline.stop();
 				const { inputTokens, outputTokens } = reply;
 				tracker.end({ outcome: 'ok', inputTokens, outputTokens });
 				return reply;
-			} catch (error) {
+			} catch (cause) {
+				deadline.stop();
+				const error = deadline.hasPassed ? tooLate() : cause;
 				lastError = error;
 				failedProvider = providerName;
 				tracker.end(ending(error));

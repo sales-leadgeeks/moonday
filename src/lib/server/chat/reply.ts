@@ -1,4 +1,5 @@
 import { aiRouter } from '../ai/router';
+import { createProviderError } from '../ai/errors';
 import { sideTaskProvider } from '../ai/side-tasks';
 import type { AIProviderName, ChatMessage, GenerateChatResult } from '../ai/types';
 import type { ExecutionContext } from '../capabilities';
@@ -189,6 +190,14 @@ export async function* runPreparedTurn(
 		throwIfCancelled(signal);
 
 		const { content, result } = next.value;
+		if (!content.trim()) {
+			// Stored, it would be an empty bubble, and after a reroll it would have replaced a good reply.
+			throw createProviderError({
+				provider: resolveModel(turn, result).provider,
+				category: 'provider_unavailable',
+				detail: 'The answer was empty.'
+			});
+		}
 		const { provider, model } = resolveModel(turn, result);
 		const assistantMessage = await persistCompletedAssistantTurn({
 			conversationId,

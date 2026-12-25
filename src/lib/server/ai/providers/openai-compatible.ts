@@ -31,6 +31,8 @@ type CompletionChunk = {
 		finish_reason?: string;
 	}>;
 	usage?: { prompt_tokens?: number; completion_tokens?: number };
+	/** Some services report a failure inside an answer that began well. */
+	error?: { message?: string; code?: string | number; type?: string } | string;
 };
 
 type Usage = { inputTokens?: number; outputTokens?: number };
@@ -140,15 +142,20 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			}
 			if (calls.length === 0) return finish(message?.content ?? '');
 			const second = await this.request(options, model, await research());
-			return finish(await this.readWhole(second, usage, options));
+			return finish(await this.readWhole(second, model, usage, options));
 		}
 
 		if (options.stream) {
 			const response = await this.request(options, model, options.messages, { stream: true });
-			return this.readStream(this.bodyOf(response, model), usage, finish);
+			return this.readStream(this.bodyOf(response, model), model, usage, finish);
 		}
 		return finish(
-			await this.readWhole(await this.request(options, model, options.messages), usage, options)
+			await this.readWhole(
+				await this.request(options, model, options.messages),
+				model,
+				usage,
+				options
+			)
 		);
 	}
 
@@ -192,10 +199,12 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 
 	private async readWhole(
 		response: Response,
+		model: string,
 		usage: Usage,
 		{ executionContext = DEFAULT_CHAT_EXECUTION_CONTEXT }: GenerateChatOptions
 	): Promise<string> {
 		const data = (await response.json()) as CompletionChunk;
+		if (data.error) throw this.brokenOff(model, data.error);
 		addUsage(usage, data.usage);
 		const message = data.choices?.[0]?.message;
 		// No tool was offered with this request. One that is asked for all the same is refused, not run.
@@ -207,13 +216,21 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 
 	private async *readStream(
 		body: ReadableStream<Uint8Array>,
+		model: string,
 		usage: Usage,
 		finish: (content: string) => GenerateChatResult
 	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
 		let content = '';
+		let isComplete = false;
 		for await (const line of readLines(body)) {
-			if (!line.startsWith('data:') || line === 'data: [DONE]') continue;
+			if (!line.startsWith('data:')) continue;
+			if (line.slice(5).trim() === '[DONE]') {
+				isComplete = true;
+				continue;
+			}
 			const chunk = parse(line.slice(5));
+			if (chunk?.error) throw this.brokenOff(model, chunk.error);
+			if (chunk?.choices?.[0]?.finish_reason) isComplete = true;
 			const token = chunk?.choices?.[0]?.delta?.content;
 			if (token) {
 				content += token;
@@ -221,7 +238,20 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			}
 			addUsage(usage, chunk?.usage);
 		}
+		// Half an answer must not pass for a whole one: it would be stored, and replace a good one.
+		if (!isComplete) throw this.brokenOff(model, 'The answer ended too early.');
 		return finish(content);
+	}
+
+	private brokenOff(model: string, error: NonNullable<CompletionChunk['error']>) {
+		const { message, code, type } = typeof error === 'string' ? { message: error } : error;
+		const isRateLimit = /rate.?limit|429/i.test(`${code ?? ''} ${type ?? ''}`);
+		return createProviderError({
+			provider: this.name,
+			model,
+			category: isRateLimit ? 'rate_limit' : 'provider_unavailable',
+			detail: message
+		});
 	}
 
 	/** An answer that came in one piece, passed on in words so that it reads like any other. */
@@ -245,7 +275,7 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 	): AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown> {
 		yield { type: 'status', message: 'Cross-checking data on the web...' };
 		const response = await this.request(options, model, await research(), { stream: true });
-		return yield* this.readStream(this.bodyOf(response, model), usage, finish);
+		return yield* this.readStream(this.bodyOf(response, model), model, usage, finish);
 	}
 
 	/** Runs the searches the model asked for. Returns the conversation with their results in it. */

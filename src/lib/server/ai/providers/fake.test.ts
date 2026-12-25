@@ -78,12 +78,13 @@ describe('fake AI provider', () => {
 
 	it('slows a reply down and stops at once when it is cancelled', async () => {
 		const controller = new AbortController();
+		// The router waits for the first word, so that another service can step in until then.
+		const startedAt = Date.now();
 		const stream = await router().generateChat('daily_chat', {
 			...ask('[[fake:slow=30]] hello'),
 			stream: true,
 			signal: controller.signal
 		});
-		const startedAt = Date.now();
 		await stream.next();
 		expect(Date.now() - startedAt).toBeGreaterThanOrEqual(25);
 
