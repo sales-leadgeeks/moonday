@@ -52,6 +52,12 @@ export async function getMessagesByConversationId(userId: string, conversationId
 }
 
 /**
+ * Leaves out what a branch copied from another conversation: it is older than the branch itself. Whoever counts what
+ * was said on a day would otherwise count it twice. Needs `conversations` in the query.
+ */
+export const isNoCopy = () => gte(messages.createdAt, conversations.createdAt);
+
+/**
  * Matches messages sent after the given one. The comparison stays inside the database: its times are
  * finer than a JavaScript date, so a message compared with its own rounded time would count as later
  * than itself.
@@ -191,6 +197,7 @@ export async function getUserMessagesInRange(userId: string, start: Date, end: D
 		.where(
 			and(
 				eq(conversations.userId, userId),
+				isNoCopy(),
 				gte(messages.createdAt, start),
 				lte(messages.createdAt, end)
 			)
@@ -215,6 +222,7 @@ export async function getUserMessageEmotionsInRange(userId: string, start: Date,
 			and(
 				eq(conversations.userId, userId),
 				eq(messages.role, 'user'),
+				isNoCopy(),
 				isNotNull(messages.emotionLabel),
 				gte(messages.createdAt, start),
 				lt(messages.createdAt, end)

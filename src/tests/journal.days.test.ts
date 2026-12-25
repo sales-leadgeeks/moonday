@@ -68,7 +68,10 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 		const late = await checkIn('2026-05-03T17:30:00Z', 'tired', -1);
 		const early = await checkIn('2026-05-04T01:00:00Z', 'calm', 2);
 		await checkIn('2026-05-04T17:00:00Z', 'sad', -3);
-		const conversation = await createConversation({ userId, title: 'About rain' });
+		const [conversation] = await db
+			.insert(conversations)
+			.values({ userId, title: 'About rain', createdAt: new Date('2026-05-03T16:00:00Z') })
+			.returning();
 		const said = (role: string, content: string, at: string) =>
 			({ conversationId: conversation.id, role, content, createdAt: new Date(at) }) as const;
 		const [, first] = await db

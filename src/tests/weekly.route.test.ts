@@ -96,7 +96,7 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 
 		const [conversation] = await db
 			.insert(conversations)
-			.values({ userId, title: 'Weekly route test' })
+			.values({ userId, title: 'Weekly route test', createdAt: new Date(now - 3000) })
 			.returning();
 		conversationId = conversation.id;
 		await db.insert(messages).values([

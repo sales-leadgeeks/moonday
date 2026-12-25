@@ -24,7 +24,13 @@ import { classifyEmotion } from '../emotion/classify';
 import { toStoredConfidence } from '../emotion/confidence';
 import { logError } from '../logging';
 import { retrieveRelevantMemories, type RetrievedMemory } from '../memory/retrieve';
-import { buildSystemPrompt, compileUserPersona, type CharacterProfile } from '../prompts';
+import {
+	buildSystemPrompt,
+	compileUserPersona,
+	describeNow,
+	type CharacterProfile
+} from '../prompts';
+import { resolveCharacter, type ResolvedCharacter } from '../characters/resolve';
 import { throwIfCancelled } from './lifecycle';
 
 /** What a reply is based on, shared by ordinary turns and the web-only variants. */
@@ -41,13 +47,30 @@ export type TurnEmotion = {
 
 export type ResponseLanguagePreference = 'auto' | 'en' | 'id';
 
+/**
+ * The conversation a message belongs to, and who answers in it. Whoever was asked for stays from then on; when nobody
+ * was, the character of the conversation answers. A conversation that is gone does not take the message with it.
+ */
 export async function findOrStartConversation(
 	userId: string,
 	conversationId: string | undefined,
-	character: { id: string; key: string }
-): Promise<Conversation> {
+	characterReference: string | undefined
+): Promise<{ conversation: Conversation; character: ResolvedCharacter }> {
 	const existing = conversationId ? await getConversation(userId, conversationId) : null;
-	return existing ?? (await startConversation(userId, character)).conversation;
+	const character = await resolveCharacter(
+		userId,
+		characterReference ?? existing?.activeCharacterId
+	);
+	if (!existing) {
+		return { conversation: (await startConversation(userId, character)).conversation, character };
+	}
+	if (existing.activeCharacterId !== character.id) {
+		await db
+			.update(conversations)
+			.set({ activeCharacterId: character.id })
+			.where(eq(conversations.id, existing.id));
+	}
+	return { conversation: existing, character };
 }
 
 /** Classifies a message; the confidence is normalised so it can be stored as it is. */
@@ -168,6 +191,8 @@ export interface PromptContextOptions {
 	message: Pick<Message, 'id' | 'content'>;
 	recallMemories: boolean;
 	language?: ResponseLanguagePreference;
+	/** Where the user is, so that "tonight" is theirs. */
+	timeZone?: string;
 	signal?: AbortSignal;
 }
 
@@ -179,7 +204,8 @@ export interface PromptContext {
 
 /** Gathers relevant memories, recent history and the persona into the prompt for one reply. */
 export async function loadPromptContext(options: PromptContextOptions): Promise<PromptContext> {
-	const { userId, character, conversation, message, recallMemories, language, signal } = options;
+	const { userId, character, conversation, message, recallMemories, language, timeZone, signal } =
+		options;
 	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
 	// never inserted into ordinary chat context.
 	const [usedMemories, history, persona] = await Promise.all([
@@ -194,7 +220,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		usedMemories.length
 			? usedMemories.map((memory) => `- [${memory.type}] ${memory.content}`).join('\n')
 			: '',
-		new Date().toISOString(),
+		describeNow(timeZone),
 		persona,
 		message.content,
 		language,

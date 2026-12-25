@@ -2,6 +2,7 @@ import { and, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import type { PatternReport } from '../../types/insights';
 import { db } from '../db';
+import { isNoCopy } from '../db/queries/messages';
 import { listDismissedPatterns } from '../db/queries/patterns';
 import { conversations, messages, moodLogs } from '../db/schema';
 import { findPatterns, type MoodPoint } from './patterns';
@@ -28,6 +29,7 @@ export async function loadPatterns(userId: string, timeZone: string): Promise<Pa
 				and(
 					eq(conversations.userId, userId),
 					eq(messages.role, 'user'),
+					isNoCopy(),
 					isNotNull(messages.moodScore),
 					gte(messages.emotionConfidence, MIN_TONE_CONFIDENCE),
 					gte(messages.createdAt, since)

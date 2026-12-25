@@ -22,7 +22,6 @@ import {
 } from './context';
 import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
-import { resolveCharacter } from '../characters/resolve';
 import type { PreparedTurn } from './reply';
 import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
 import { forgetJudgement, judgementOf, rememberJudgement } from './recent-danger';
@@ -170,8 +169,17 @@ export async function prepareVariantTurn(
 	const { features } = config;
 	const provider = providerFor(request, config);
 	throwIfCancelled(signal);
-	const character = await resolveCharacter(userId, request.characterId);
-	const conversation = await findOrStartConversation(userId, request.conversationId, character);
+	// What these two are about is in a conversation. Starting an empty one instead would only leave that behind.
+	const isGone = async () =>
+		!request.conversationId || !(await getConversation(userId, request.conversationId));
+	if ((editId || reroll) && (await isGone())) {
+		throw notFound(editId ? say.refusals.messageToEditGone : say.refusals.nothingToReroll);
+	}
+	const { conversation, character } = await findOrStartConversation(
+		userId,
+		request.conversationId,
+		request.characterId
+	);
 	throwIfCancelled(signal);
 
 	const { message, emotion } = editId
@@ -191,6 +199,7 @@ export async function prepareVariantTurn(
 		message,
 		recallMemories: features.vectorSearch,
 		language: request.language,
+		timeZone: request.timeZone,
 		signal
 	});
 

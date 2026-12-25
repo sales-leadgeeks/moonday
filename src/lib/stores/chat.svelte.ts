@@ -23,6 +23,7 @@ import { sharedContextFor } from '$lib/chat/shared-context';
 import type { ChatMessage, PendingMemory, SendMessageOptions } from '$lib/chat/types';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { detectCrisisSignals } from '$lib/safety/crisis';
+import { localTimeZone } from '$lib/time/day';
 import { characterStore } from './character.svelte';
 import { settingsStore } from './settings.svelte';
 
@@ -464,6 +465,7 @@ export class ChatStore extends ConversationStore {
 			characterId: characterStore.activeId,
 			provider: settingsStore.provider,
 			language: settingsStore.responseLanguage,
+			timeZone: localTimeZone(),
 			stream: true,
 			enableWebSearch: this.isWebSearchEnabled && Boolean(settingsStore.answering?.searchesWeb),
 			enableMemoryExtraction: settingsStore.memoryExtractionEnabled,
@@ -586,6 +588,7 @@ export class ChatStore extends ConversationStore {
 		// The conversation this reply belongs to. It only follows the server's re-key
 		// (via ctx) and never the active conversation, which the user may switch away from.
 		let streamConversationId = flow.conversationId;
+		const characterKey = characterStore.activeId;
 		const assistantMsgId = flow.assistantMessageId;
 
 		this.isStreaming = true;
@@ -666,6 +669,8 @@ export class ChatStore extends ConversationStore {
 						: streamConversationId;
 					const conversation = this.conversations.find((c) => c.id === doneConversationId);
 					if (conversation) {
+						// Whoever answered stays with the conversation.
+						conversation.characterKey = characterKey;
 						conversation.lastEmotionLabel = message?.emotionLabel;
 						conversation.lastMoodScore = message?.moodScore;
 						conversation.updatedAt = new SvelteDate().toISOString();

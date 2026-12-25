@@ -5,6 +5,7 @@ import { LOCAL_PROVIDER, PROVIDER_NAMES } from '../../config/provider-defaults';
 import type { AIProviderName } from '../ai/types';
 import type { MoondayConfig } from '../config';
 import { ApiError } from '../http/errors';
+import { timeZoneSchema } from '../http/schemas';
 import { CO_VIEWER_MODES } from '../../types/co-viewer';
 
 /** Images and video arrive base64-encoded inside the JSON body and are never persisted. */
@@ -53,7 +54,8 @@ export const chatRequestSchema = z.object({
 			content: z.string().max(5000)
 		})
 		.optional(),
-	language: z.enum(['auto', 'en', 'id']).optional()
+	language: z.enum(['auto', 'en', 'id']).optional(),
+	timeZone: timeZoneSchema
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

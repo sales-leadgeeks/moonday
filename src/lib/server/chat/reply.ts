@@ -206,6 +206,7 @@ export async function* runPreparedTurn(
 			model,
 			...storedTone(emotion),
 			answeredMessageId: userMessageId,
+			answeredContent: turn.userMessage,
 			replaceReplies: turn.replaceReplies,
 			signal
 		});

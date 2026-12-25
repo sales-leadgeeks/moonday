@@ -59,6 +59,7 @@ async function seed() {
 				userId,
 				activeCharacterId: character.id,
 				title: `About ${sentence(index, 4)}`,
+				createdAt: new Date(now - 5 * 365 * DAY),
 				updatedAt: new Date(now - index * DAY)
 			}))
 		)

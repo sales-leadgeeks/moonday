@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { sentAfter } from '$lib/server/db/queries/messages';
 import { conversations, messages } from '$lib/server/db/schema';
@@ -129,9 +129,11 @@ export type CompletedAssistantTurnOptions = {
 	emotionConfidence?: number | null;
 	/** The user message this replies to. */
 	answeredMessageId: string;
+	/** Its words when the reply was begun. If they were changed since, somebody else answers the new ones. */
+	answeredContent?: string;
 	/**
-	 * Replace every reply that message already has. Done only now, when the new reply is complete;
-	 * replies to earlier messages are never touched.
+	 * Replace the reply that message already has. Done only now, when the new reply is complete. When two messages
+	 * were sent at once, the reply to the earlier one also comes after the later one; it is left alone.
 	 */
 	replaceReplies?: boolean;
 	signal?: AbortSignal;
@@ -152,6 +154,7 @@ export async function persistCompletedAssistantTurn({
 	moodScore,
 	emotionConfidence = null,
 	answeredMessageId,
+	answeredContent,
 	replaceReplies = false,
 	signal
 }: CompletedAssistantTurnOptions) {
@@ -167,14 +170,16 @@ export async function persistCompletedAssistantTurn({
 			.for('update');
 		// The data may have been deleted or replaced by a backup while the reply was being written.
 		const [answered] = await tx
-			.select({ id: messages.id })
+			.select({ content: messages.content })
 			.from(messages)
 			.where(and(eq(messages.id, answeredMessageId), eq(messages.conversationId, conversationId)))
 			.for('update');
-		if (!answered) throw new ConversationChangedError();
+		if (!answered || (answeredContent !== undefined && answered.content !== answeredContent)) {
+			throw new ConversationChangedError();
+		}
 
 		if (replaceReplies) {
-			const replaced = await tx
+			const [replaced] = await tx
 				.select({ id: messages.id })
 				.from(messages)
 				.where(
@@ -183,11 +188,10 @@ export async function persistCompletedAssistantTurn({
 						eq(messages.role, 'assistant'),
 						sentAfter(answeredMessageId)
 					)
-				);
-			const replacedIds = replaced.map(({ id }) => id);
-			if (replacedIds.length > 0) {
-				await tx.delete(messages).where(inArray(messages.id, replacedIds));
-			}
+				)
+				.orderBy(desc(messages.createdAt), desc(messages.id))
+				.limit(1);
+			if (replaced) await tx.delete(messages).where(eq(messages.id, replaced.id));
 		}
 
 		const [assistantMessage] = await tx
@@ -259,11 +263,21 @@ export async function generateAndPersistConversationTitle(
 
 	try {
 		throwIfCancelled(signal);
-		await db
-			.update(conversations)
-			.set({ title, updatedAt: new Date() })
-			.where(eq(conversations.id, conversationId));
-		return title;
+		return await db.transaction(async (tx) => {
+			const [current] = await tx
+				.select({ title: conversations.title })
+				.from(conversations)
+				.where(eq(conversations.id, conversationId))
+				.for('update');
+			if (!current) return null;
+			// Somebody gave it a name while this one was being thought of.
+			if (!isAutomaticConversationTitle(current.title)) return current.title;
+			await tx
+				.update(conversations)
+				.set({ title, updatedAt: new Date() })
+				.where(eq(conversations.id, conversationId));
+			return title;
+		});
 	} catch (persistError) {
 		if (signal?.aborted) throw persistError;
 		logError('chat.title_persist_error', persistError, {

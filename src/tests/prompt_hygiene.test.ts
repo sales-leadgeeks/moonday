@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	DEFAULT_CHARACTER,
 	buildSystemPrompt,
+	describeNow,
 	detectResponseLanguage,
 	type CharacterProfile
 } from '../lib/server/prompts';
@@ -60,5 +61,13 @@ describe('Prompt Hygiene & Tone Enforcement Check', () => {
 		expect(buildSystemPrompt(undefined, '', undefined, '', 'Can we talk in English?')).toContain(
 			'Reply in English.'
 		);
+	});
+
+	it('tells the time where the user is, not where the server is', () => {
+		const moment = new Date('2026-03-01T17:30:00Z');
+		expect(describeNow('Asia/Jakarta', moment)).toMatch(
+			/^Monday,? 2 March 2026 at 00:30 \(Asia\/Jakarta\)$/
+		);
+		expect(buildSystemPrompt()).toContain('For the user it is now');
 	});
 });

@@ -2,6 +2,7 @@ import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import { db } from '../db';
 import { listEntries } from '../db/queries/journal';
+import { isNoCopy } from '../db/queries/messages';
 import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getDailyReflectionByDate } from '../db/queries/reflections';
 import { conversations, dailyReflections, journalEntries, messages } from '../db/schema';
@@ -32,6 +33,7 @@ const writtenBetween = (userId: string, { start, end }: { start: Date; end: Date
 			and(
 				eq(conversations.userId, userId),
 				eq(messages.role, 'user'),
+				isNoCopy(),
 				gte(messages.createdAt, start),
 				lt(messages.createdAt, end)
 			)

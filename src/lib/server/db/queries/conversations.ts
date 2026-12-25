@@ -146,6 +146,8 @@ export async function deleteConversation(userId: string, id: string): Promise<bo
 	return deleted.length > 0;
 }
 
+const COPIED_AT_ONCE = 1_000;
+
 /**
  * Copies a conversation up to and including one message into a new one. Returns `null` when the
  * user has no such conversation or it has no such message.
@@ -186,23 +188,29 @@ export async function branchConversation(
 				title: say.written.branchOf(source.title || say.written.newConversation)
 			})
 			.returning();
-		const branched = await tx
-			.insert(messages)
-			.values(
-				copied.map((message) => ({
-					conversationId: conversation.id,
-					role: message.role,
-					content: message.content,
-					provider: message.provider,
-					model: message.model,
-					emotionLabel: message.emotionLabel,
-					moodScore: message.moodScore,
-					emotionConfidence: message.emotionConfidence,
-					// Keeping the original times keeps the original order; one shared insert time would not.
-					createdAt: message.createdAt
-				}))
-			)
-			.returning();
+		const branched: Message[] = [];
+		// In parts, because a statement takes only so many values.
+		for (let start = 0; start < copied.length; start += COPIED_AT_ONCE) {
+			const part = copied.slice(start, start + COPIED_AT_ONCE);
+			const rows = await tx
+				.insert(messages)
+				.values(
+					part.map((message) => ({
+						conversationId: conversation.id,
+						role: message.role,
+						content: message.content,
+						provider: message.provider,
+						model: message.model,
+						emotionLabel: message.emotionLabel,
+						moodScore: message.moodScore,
+						emotionConfidence: message.emotionConfidence,
+						// Keeping the original times keeps the original order; one shared insert time would not.
+						createdAt: message.createdAt
+					}))
+				)
+				.returning();
+			branched.push(...rows);
+		}
 
 		// The recap goes along if the branch begins after it. Rows come back in the order they went in.
 		const covered = copied.findIndex(({ id }) => id === source.summaryThroughMessageId);

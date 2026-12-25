@@ -334,9 +334,8 @@ export async function startRepl(session: ReplSession): Promise<number> {
 			if (outcome.cancelled) {
 				console.error('(^C — response cancelled, nothing saved)');
 			}
-			if (outcome.conversationId && !session.conversationId) {
-				session.conversationId = outcome.conversationId;
-			}
+			// Another one than before, when that was deleted somewhere else meanwhile.
+			if (outcome.conversationId) session.conversationId = outcome.conversationId;
 			console.log('');
 		}
 	} catch (error) {

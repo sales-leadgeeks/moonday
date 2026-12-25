@@ -181,7 +181,7 @@ export async function search(words: string[], signal?: AbortSignal): Promise<str
 		after = found.next ?? undefined;
 	} while (after && hits.length < ENOUGH_HITS);
 	if (hits.length === 0) return 'Nothing with these words.';
-	const day = (at: string) => at.slice(0, 10);
+	const day = (at: string) => dayIn(localTimeZone(), new Date(at));
 	const rows = hits.map(({ kind, title, excerpt, at, id, conversationId, role }) => {
 		const what = kind === 'message' && role === 'assistant' ? 'moonday' : WHERE[kind];
 		const where = conversationId ?? (kind === 'conversation' ? id : null);

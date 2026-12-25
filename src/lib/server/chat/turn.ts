@@ -14,7 +14,6 @@ import {
 import { classifyChatTurnError } from './errors';
 import type { ChatTurnEvent } from './events';
 import { isAutomaticConversationTitle, isChatTurnCancelled, throwIfCancelled } from './lifecycle';
-import { resolveCharacter } from '../characters/resolve';
 import { runPreparedTurn, type PreparedTurn } from './reply';
 import { suppliedContext } from '../prompts/untrusted';
 import { evaluateTurnSafety, withSafetyGuidance } from './safety';
@@ -52,6 +51,7 @@ export type ChatTurnOptions = {
 	enableMemoryExtraction?: boolean;
 	doNotRemember?: boolean;
 	language?: ResponseLanguagePreference;
+	timeZone?: string;
 	/** Transport cancellation signal. Cancellation never persists partial assistant text. */
 	signal?: AbortSignal;
 	/** Trusted application policy; ordinary chat defaults to deny-all capabilities. */
@@ -63,8 +63,11 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const { features } = getConfig();
 	throwIfCancelled(signal);
 	const userId = options.userId ?? (await localOwner()).id;
-	const character = await resolveCharacter(userId, options.characterId);
-	const conversation = await findOrStartConversation(userId, options.conversationId, character);
+	const { conversation, character } = await findOrStartConversation(
+		userId,
+		options.conversationId,
+		options.characterId
+	);
 
 	const userMessage = await storeUserMessage(conversation.id, message);
 	throwIfCancelled(signal);
@@ -79,6 +82,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 			message: userMessage,
 			recallMemories: options.enableMemoryRetrieval !== false && features.vectorSearch,
 			language: options.language,
+			timeZone: options.timeZone,
 			signal
 		})
 	]);

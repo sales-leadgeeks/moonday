@@ -1,3 +1,4 @@
+import { localTimeZone } from '../../time/day';
 import { guessLanguage } from '../../text/language';
 import { BUILTIN_CHARACTERS } from '../../characters/builtin';
 import { TraitSchema, compileTraitsToDirectives } from './compiler';
@@ -102,10 +103,25 @@ export function detectResponseLanguage(message: string): ResponseLanguage {
 	return language === 'en' ? 'English' : language === 'id' ? 'Indonesian' : 'the user’s language';
 }
 
+/** The day and the time where the user is, in words a model does not have to work out. */
+export function describeNow(timeZone = localTimeZone(), moment = new Date()): string {
+	const words = new Intl.DateTimeFormat('en-GB', {
+		timeZone,
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).format(moment);
+	return `${words} (${timeZone})`;
+}
+
 export function buildSystemPrompt(
 	character: CharacterProfile = DEFAULT_CHARACTER,
 	memoriesContext: string = '',
-	currentDate: string = new Date().toISOString(),
+	now: string = describeNow(),
 	userPersona: string = '',
 	latestUserMessage: string = '',
 	languagePreference: 'auto' | 'en' | 'id' = 'auto',
@@ -154,7 +170,7 @@ export function buildSystemPrompt(
 Reply in ${responseLanguage}. Match the user's language for this turn; do not switch to Indonesian because examples, memories, or earlier messages are in Indonesian. If the message genuinely mixes languages, use the language that carries the user's question.`;
 
 	// Contextual Information
-	prompt += `\n\n[Contextual Information]\nCurrent timestamp is: ${currentDate}`;
+	prompt += `\n\n[Contextual Information]\nFor the user it is now ${now}.`;
 
 	// After everything a user, a character or a page could have written.
 	prompt += `\n\n${BOUNDARIES}`;

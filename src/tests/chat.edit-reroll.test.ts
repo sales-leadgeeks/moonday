@@ -14,13 +14,26 @@ import { POST as chat } from '../routes/api/chat/+server';
 import { POST as createConversation } from '../routes/api/conversations/+server';
 import { DELETE as removeConversation } from '../routes/api/conversations/[id]/+server';
 import { aiRouter } from '../lib/server/ai/router';
-import { persistCompletedAssistantTurn } from '../lib/server/chat/lifecycle';
-import { deleteConversation } from '../lib/server/db/queries/conversations';
+import { builtinCharacter } from '../lib/characters/builtin';
+import {
+	generateAndPersistConversationTitle,
+	persistCompletedAssistantTurn
+} from '../lib/server/chat/lifecycle';
+import {
+	branchConversation,
+	deleteConversation,
+	listConversations,
+	updateConversation
+} from '../lib/server/db/queries/conversations';
 import { forgetJudgement } from '../lib/server/chat/recent-danger';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { createMemory, getMemory } from '../lib/server/db/queries/memories';
-import { getMessagePage } from '../lib/server/db/queries/messages';
+import {
+	getMessagePage,
+	getUserMessageEmotionsInRange,
+	getUserMessagesInRange
+} from '../lib/server/db/queries/messages';
 import { conversations, messages } from '../lib/server/db/schema';
 
 async function send(body: Record<string, unknown>) {
@@ -223,6 +236,126 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 				sourceMessageId: null
 			});
 		}
+	});
+
+	it('leaves the reply to another message alone when two were sent at once', async () => {
+		const { body } = await send({ message: 'From the phone' });
+		const { conversationId } = body;
+		const [, , toPhone] = await thread(conversationId);
+		await db.delete(messages).where(eq(messages.id, toPhone.id));
+		const anHourAgo = Date.now() - 60 * 60 * 1000;
+		const [greeting, onPhone] = await thread(conversationId);
+		const setBack = (id: string, seconds: number) =>
+			db
+				.update(messages)
+				.set({ createdAt: new Date(anHourAgo - seconds * 1000) })
+				.where(eq(messages.id, id));
+		await setBack(greeting.id, 2);
+		await setBack(onPhone.id, 1);
+		// The laptop asked before the phone was answered.
+		const later = (role: string, content: string, seconds: number) => ({
+			conversationId,
+			role,
+			content,
+			createdAt: new Date(anHourAgo + seconds * 1000)
+		});
+		const [asked] = await db
+			.insert(messages)
+			.values([
+				later('user', 'From the laptop', 1),
+				later('assistant', 'To the phone', 2),
+				later('assistant', 'To the laptop', 3)
+			])
+			.returning();
+		await send({ conversationId, message: asked.content, reroll: true });
+		expect(texts(await thread(conversationId)).slice(1)).toEqual([
+			'user: From the phone',
+			'user: From the laptop',
+			'assistant: To the phone',
+			expect.stringContaining('You wrote: "From the laptop"')
+		]);
+	});
+
+	it('does not answer words that were changed in the meantime', async () => {
+		const { body } = await send({ message: 'Before' });
+		const [, asked] = await thread(body.conversationId);
+		await send({ conversationId: body.conversationId, message: 'After', editId: asked.id });
+		const late = persistCompletedAssistantTurn({
+			conversationId: body.conversationId,
+			content: 'About the old words',
+			provider: 'groq',
+			model: 'a-model',
+			emotionLabel: null,
+			moodScore: null,
+			answeredMessageId: asked.id,
+			answeredContent: 'Before'
+		});
+		await expect(late).rejects.toMatchObject({ code: 'CONVERSATION_CHANGED' });
+		expect(await thread(body.conversationId)).toHaveLength(3);
+	});
+
+	it('starts no empty conversation for an edit or a reroll in one that is gone', async () => {
+		const { body } = await send({ message: 'Soon gone' });
+		const { conversationId } = body;
+		const editId = (await thread(conversationId))[1].id;
+		const user = await getOrCreateLocalUser();
+		await deleteConversation(user.id, conversationId);
+		const before = await db.$count(conversations);
+		expect((await send({ conversationId, message: 'Changed', editId })).status).toBe(404);
+		expect((await send({ conversationId, message: 'Soon gone', reroll: true })).status).toBe(404);
+		expect(await db.$count(conversations)).toBe(before);
+		// New words are not lost with it.
+		expect((await send({ conversationId, message: 'Still here' })).status).toBe(200);
+	});
+
+	it('remembers who answers, and asks them again when nobody is named', async () => {
+		const { body } = await send({ message: 'Hello', characterId: 'friendly' });
+		const { conversationId } = body;
+		const user = await getOrCreateLocalUser();
+		const who = async () => (await listConversations(user.id, conversationId))[0].characterKey;
+		await send({ conversationId, message: 'And you?', characterId: 'mentor' });
+		expect(await who()).toBe('mentor');
+		const generateChat = vi.spyOn(aiRouter, 'generateChat');
+		await send({ conversationId, message: 'Go on.' });
+		expect(await who()).toBe('mentor');
+		const [, request] = generateChat.mock.calls.find(([task]) => task === 'daily_chat')!;
+		expect(String(request.messages[0].content)).toContain(
+			builtinCharacter('mentor')!.guide.slice(0, 60)
+		);
+		generateChat.mockRestore();
+	});
+
+	it('keeps a name that was given while MOONDAY was thinking of one', async () => {
+		const { body } = await send({ message: 'Something new' });
+		const user = await getOrCreateLocalUser();
+		await updateConversation(user.id, body.conversationId, { title: 'My own name' });
+		await expect(
+			generateAndPersistConversationTitle(body.conversationId, 'Something new', 'I hear you.')
+		).resolves.toBe('My own name');
+		const [{ title }] = await listConversations(user.id, body.conversationId);
+		expect(title).toBe('My own name');
+	});
+
+	it('counts what a branch copied only once, and copies very long conversations', async () => {
+		const user = await getOrCreateLocalUser();
+		const { body } = await send({ message: 'I feel overwhelmed.' });
+		const all = await thread(body.conversationId);
+		const range = [new Date(all[0].createdAt.getTime() - 1), new Date(Date.now() + 1_000)] as const;
+		const tones = async () => (await getUserMessageEmotionsInRange(user.id, ...range)).length;
+		const words = async () => (await getUserMessagesInRange(user.id, ...range)).length;
+		const before = [await tones(), await words()];
+		await db.insert(messages).values(
+			Array.from({ length: 1_500 }, (_, index) => ({
+				conversationId: body.conversationId,
+				role: 'user',
+				content: `Older ${index}`,
+				createdAt: new Date(Date.UTC(2020, 0, 1, 0, 0, index))
+			}))
+		);
+		const branch = await branchConversation(user.id, body.conversationId, all.at(-1)!.id);
+		expect(branch?.messages).toHaveLength(1_503);
+		expect(texts(branch!.messages)).toEqual(texts(await thread(body.conversationId)));
+		expect([await tones(), await words()]).toEqual(before);
 	});
 
 	it('branches with the original order and pages through equal timestamps without gaps', async () => {

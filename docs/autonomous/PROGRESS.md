@@ -412,12 +412,12 @@ first and resumes at **Next**.
     missing in `.env.example`; [ ] `context/budget.ts` disagrees with the chat window.
   - Server (critical): [x] a provider stream that ends early or with an error event is stored as a finished reply, and a
     reroll then deletes the good one; [x] two devices with the same journal entry overwrite each other; (major)
-    [x] a decimal mood score stops the reply; [x] AI requests have no deadline; [ ] a conversation forgets a character
-    that was changed, the terminal always speaks as Friendly; [ ] a title given during the first reply is replaced;
-    (minor) [ ] rerolling with interleaved replies removes another one; [ ] an edit during a reply leaves two answers;
+    [x] a decimal mood score stops the reply; [x] AI requests have no deadline; [x] a conversation forgets a character
+    that was changed, the terminal always speaks as Friendly; [x] a title given during the first reply is replaced;
+    (minor) [x] rerolling with interleaved replies removes another one; [x] an edit during a reply leaves two answers;
     [x] a journal entry is created twice when the answer gets lost; [x] long entries in other scripts exceed the body
-    limit; [ ] branches count messages again; [ ] branching more than 7,000 messages fails; [ ] editing in a deleted
-    conversation leaves an empty one; [ ] the terminal scatters messages after a deletion elsewhere; [ ] UTC instead
+    limit; [x] branches count messages again; [x] branching more than 7,000 messages fails; [x] editing in a deleted
+    conversation leaves an empty one; [x] the terminal scatters messages after a deletion elsewhere; [x] UTC instead
     of the user's day in the terminal and in the prompt.
   - Browser (critical): [x] editing an old message silently deletes what came after; [x] the edited text is lost when the
     edit fails, and Retry answers something else; [x] a sent message or entry that hangs is not kept when the tab
