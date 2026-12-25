@@ -395,7 +395,7 @@ first and resumes at **Next**.
     and questions about doses, no rule against naming methods, web search on flagged turns; (minor) [ ] "Need a
     person" on Home and in the journal; [x] number as a phone link; [x] "hari ini" on past days; [x] "MOONDAY akan
     mengingat ini"; [x] "chat with MOONDAY" as a focus; [x] check-in notes in the web app show a card already (Home).
-  - Security (major): [ ] unescaped HTML when `marked` throws; [ ] deleted data stays in PGlite's files; [ ] Docker
+  - Security (major): [x] unescaped HTML when `marked` throws; [ ] deleted data stays in PGlite's files; [ ] Docker
     databases listen on every interface; [ ] PGlite files writable by other users of the machine; (minor) [ ] staging
     accepts `sslmode=require`; [ ] terminal sets passwords without having them changed; [x] SearXNG asked although not
     set up; [ ] quoted "> URL:" counts as the user's; [ ] control characters reach the terminal; [ ] cookies outlive
@@ -419,18 +419,18 @@ first and resumes at **Next**.
     limit; [ ] branches count messages again; [ ] branching more than 7,000 messages fails; [ ] editing in a deleted
     conversation leaves an empty one; [ ] the terminal scatters messages after a deletion elsewhere; [ ] UTC instead
     of the user's day in the terminal and in the prompt.
-  - Browser (critical): [ ] editing an old message silently deletes what came after; [ ] the edited text is lost when the
-    edit fails, and Retry answers something else; [ ] a sent message or entry that hangs is not kept when the tab
+  - Browser (critical): [x] editing an old message silently deletes what came after; [x] the edited text is lost when the
+    edit fails, and Retry answers something else; [x] a sent message or entry that hangs is not kept when the tab
     closes; [x] kept journal words overwrite newer ones from another device; [ ] chat unreadable at 200 % zoom, large
-    text and phone landscape; (major) [ ] Retry, "thinking", used memories and announcements of one conversation act
-    in another; [ ] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [ ] a failed
-    profile save discards the form; [ ] too long messages get stuck; [ ] long links cut off, long words scroll Home and
+    text and phone landscape; (major) [x] Retry, "thinking", used memories and announcements of one conversation act
+    in another; [x] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [ ] a failed
+    profile save discards the form; [x] too long messages get stuck; [ ] long links cut off, long words scroll Home and
     Memories sideways; [ ] focus lost to `<body>` in ten places, Escape in the edit form, contrast of its Cancel;
-    [ ] phones lack web research and "no suggestions"; (minor) [ ] text lost while conversations cannot load;
-    [ ] phone Search button 18 px outside chat; [ ] deleting during a reply silently ignored; [ ] double "Send again"
-    leaves an error; [ ] popover past the screen; [ ] tour links behind the tour; [x] Back from an unsaved entry;
+    [x] phones lack web research and "no suggestions"; (minor) [x] text lost while conversations cannot load;
+    [x] phone Search button 18 px outside chat; [x] deleting during a reply silently ignored; [x] double "Send again"
+    leaves an error; [x] popover past the screen; [ ] tour links behind the tour; [x] Back from an unsaved entry;
     [ ] theme command with system theme; [ ] character card reads another trait; [ ] "profile saved" not announced;
-    [ ] two tabs replying in one conversation.
+    [x] two tabs replying in one conversation.
   - Dead code: [ ] `vitest-examples/`, `lib/index.ts`, `server/ai/index.ts`, `checkProviderHealthFromEnvironment`,
     `XenovaEmbeddingService`, `DEFAULT_KIWI_BASE_URL`, `DEFAULT_CLI_CHAT_CAPABILITIES`, `updateDailyReflection`,
     `getWeeklyReflectionsByUserId`, `isSyncedPreferenceKey`, `RELEASE_0010_IDS`, types `DoctorStatus`,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import type { Snippet } from 'svelte';
+	import { catchFocus } from '$lib/focus';
 	import Modal from './Modal.svelte';
 
 	let {
@@ -75,6 +76,7 @@
 	aria-describedby={description ? `${uid}-description` : undefined}
 	onclose={() => {
 		if (!isConfirmed) oncancel?.();
+		else void catchFocus('#content');
 		isConfirmed = false;
 	}}
 	class="m-auto w-[calc(100%-2rem)] max-w-md"

@@ -51,6 +51,9 @@
 			Math.max(GAP, Math.min(value, room - size - GAP));
 		contentRef.style.top = `${within(top, height, innerHeight)}px`;
 		contentRef.style.left = `${within(left, width, innerWidth)}px`;
+		// Taller than the window it scrolls. Otherwise its shadow may reach out.
+		contentRef.style.overflowY =
+			contentRef.scrollHeight > innerHeight - 2 * GAP ? 'auto' : 'visible';
 	}
 
 	const items = () => [
@@ -88,6 +91,11 @@
 		}
 		open = false;
 	}
+
+	// An item that closes the menu goes away with it, so the focus leaves before.
+	$effect.pre(() => {
+		if (!open) close();
+	});
 
 	function handleClickOutside(event: MouseEvent) {
 		const target = event.target as Node;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import type { PendingMemory } from '$lib/chat/types';
+	import { catchFocus } from '$lib/focus';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
 
@@ -17,8 +18,12 @@
 		if (isSaving) return;
 		isSaving = true;
 		const saved = await memoryStore.saveSuggestion(memory, options);
-		if (saved) chatStore.dismissPendingMemory(memory);
+		if (saved) dismiss(memory);
 		isSaving = false;
+	}
+	function dismiss(memory: PendingMemory) {
+		chatStore.dismissPendingMemory(memory);
+		void catchFocus('#memory-suggestions', '#chat-thread');
 	}
 </script>
 
@@ -26,7 +31,7 @@
 	aria-labelledby="memory-suggestions"
 	class="mb-4 max-w-2xl rounded-xl border border-violet-glow/20 bg-violet-glow/6 p-3 text-xs text-slate-gray"
 >
-	<h2 id="memory-suggestions" class="font-semibold text-pale-silver">
+	<h2 id="memory-suggestions" tabindex="-1" class="font-semibold text-pale-silver">
 		{t.chat.foundContext}
 	</h2>
 	<p class="mt-1">{t.chat.nothingWithoutYou}</p>
@@ -79,7 +84,7 @@
 					{/if}
 					<button
 						type="button"
-						onclick={() => chatStore.dismissPendingMemory(memory)}
+						onclick={() => dismiss(memory)}
 						aria-label={t.chat.notNowFor(memory.title)}
 						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7"
 					>

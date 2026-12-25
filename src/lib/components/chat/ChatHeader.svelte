@@ -84,8 +84,8 @@
 			type="button"
 			onclick={onSummary}
 			disabled={!activeConv ||
-				chatStore.isThinking ||
-				chatStore.isStreaming ||
+				chatStore.isThinkingHere ||
+				chatStore.isStreamingHere ||
 				chatStore.isRecapping}
 			class="hidden h-9 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver hover:bg-soft-white/5 disabled:opacity-50 md:flex"
 			title={t.chat.createSummary}
@@ -162,8 +162,8 @@
 						role="menuitem"
 						class={menuItemClass}
 						disabled={!activeConv ||
-							chatStore.isThinking ||
-							chatStore.isStreaming ||
+							chatStore.isThinkingHere ||
+							chatStore.isStreamingHere ||
 							chatStore.isRecapping}
 						onclick={() => {
 							moreOpen = false;

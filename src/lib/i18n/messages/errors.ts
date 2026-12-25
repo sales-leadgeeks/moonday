@@ -5,6 +5,10 @@ export const errors = messages({
 		en: 'Unable to send message. Please try again.',
 		id: 'Pesan tidak bisa dikirim. Silakan coba lagi.'
 	},
+	editKept: {
+		en: 'MOONDAY could not reach the server. Your change is still here, so you can save it again.',
+		id: 'MOONDAY tidak bisa menghubungi server. Perubahanmu masih di sini, jadi kamu bisa menyimpannya lagi.'
+	},
 	messageKept: {
 		en: 'MOONDAY could not reach the server. Your message is kept here, so you can send it again.',
 		id: 'MOONDAY tidak bisa menghubungi server. Pesanmu disimpan di sini, jadi kamu bisa mengirimnya lagi.'

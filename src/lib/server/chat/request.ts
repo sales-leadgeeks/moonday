@@ -1,5 +1,6 @@
 import { say } from '$lib/server/messages';
 import { z } from 'zod';
+import { MAX_MESSAGE_LENGTH } from '../../chat/composer';
 import { LOCAL_PROVIDER, PROVIDER_NAMES } from '../../config/provider-defaults';
 import type { AIProviderName } from '../ai/types';
 import type { MoondayConfig } from '../config';
@@ -15,7 +16,7 @@ export const chatRequestSchema = z.object({
 		.string()
 		.trim()
 		.min(1, { error: () => say.refusals.messageEmpty })
-		.max(5000, { error: () => say.refusals.messageTooLong }),
+		.max(MAX_MESSAGE_LENGTH, { error: () => say.refusals.messageTooLong }),
 	characterId: z.string().trim().min(1).max(100).optional(),
 	provider: z.enum(PROVIDER_NAMES).optional(),
 	stream: z.boolean().default(true),

@@ -13,7 +13,7 @@ import {
 	type ConversationArtifacts,
 	type ServerMessage
 } from './types';
-import { forgetUnsent, withUnsent } from './unsent';
+import { arrived, forgetUnsent, withUnsent } from './unsent';
 import { composerDraft, forget } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
@@ -49,9 +49,14 @@ export class ConversationStore {
 	loadFailed = $state<boolean>(false);
 	artifacts = $state<ConversationArtifacts | null>(null);
 	isRecapping = $state(false);
-	error = $state<string | null>(null);
-	/** What failed, and so what trying again would mean. */
-	errorSource = $state<'connection' | 'reply' | 'action'>('action');
+	private failure = $state.raw<{
+		source: 'connection' | 'reply' | 'action';
+		message: string;
+		/** The conversation it happened in, when it belongs to one. */
+		conversationId: string | null;
+	} | null>(null);
+	/** Changed by another tab while a reply was being written here. */
+	private readonly missedChanges = new SvelteSet<string>();
 
 	private creation: Promise<Conversation | null> | null = null;
 	private firstLoad: Promise<void> = Promise.resolve();
@@ -66,6 +71,20 @@ export class ConversationStore {
 		return this.messages[this.activeId] || [];
 	});
 
+	/** What went wrong, as far as it concerns what is open. */
+	get error(): string | null {
+		const { conversationId, message } = this.failure ?? {};
+		if (!message || (conversationId && conversationId !== this.activeId)) return null;
+		return message;
+	}
+	set error(message: string | null) {
+		this.failure = message === null ? null : { source: 'action', message, conversationId: null };
+	}
+	/** What failed, and so what trying again would mean. */
+	get errorSource() {
+		return this.failure?.source ?? 'action';
+	}
+
 	/** The open conversation is known, but not its messages yet. */
 	isOpening = $derived(
 		this.isLoading || (this.activeId !== null && this.messages[this.activeId] === undefined)
@@ -74,7 +93,10 @@ export class ConversationStore {
 	constructor() {
 		if (!browser) return;
 		this.sync = createConversationSync({
-			changed: (id) => void this.refreshConversation(id),
+			changed: (id) => {
+				if (this.isReplying(id)) this.missedChanges.add(id);
+				else void this.refreshConversation(id);
+			},
 			deleted: (id) => this.forgetConversation(id)
 		});
 		this.firstLoad = this.reload();
@@ -106,9 +128,17 @@ export class ConversationStore {
 		}
 	}
 
-	protected fail(source: 'connection' | 'reply' | 'action', message: string) {
-		this.errorSource = source;
-		this.error = message;
+	protected fail(
+		source: 'connection' | 'reply' | 'action',
+		message: string,
+		conversationId: string | null = null
+	) {
+		this.failure = { source, message, conversationId };
+	}
+
+	/** Once a reply is written, what another tab did meanwhile is caught up with. */
+	protected async catchUp(id: string) {
+		if (this.missedChanges.delete(id)) await this.refreshConversation(id);
 	}
 
 	async reload() {
@@ -188,7 +218,12 @@ export class ConversationStore {
 					// What only this session knows about a message survives the refresh.
 					...pickSessionFields(session[message.id])
 				})),
-				...current.filter((message) => message.unsent)
+				...current.filter((message, index) => {
+					if (!message.unsent) return false;
+					if (!message.mayHaveArrived) return true;
+					const before = current.slice(0, index).findLast(({ persisted }) => persisted);
+					return !arrived(saved, message.content, before?.id ?? null);
+				})
 			];
 			if (older.length === 0) {
 				this.hasOlderMessages = { ...this.hasOlderMessages, [id]: page.hasMore };
@@ -299,7 +334,7 @@ export class ConversationStore {
 			return true;
 		} catch (error) {
 			if (this.activeId === id) {
-				this.fail('connection', describeError(error, t.errors.conversationNotShown));
+				this.fail('connection', describeError(error, t.errors.conversationNotShown), id);
 			}
 			return false;
 		}

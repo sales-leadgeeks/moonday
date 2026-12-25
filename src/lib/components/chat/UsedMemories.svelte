@@ -24,12 +24,12 @@
 		class="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-pale-silver hover:text-soft-white md:min-h-9"
 	>
 		<ChevronRight size={14} aria-hidden="true" class="transition-transform group-open:rotate-90" />
-		{chatStore.usedMemories.length === 1
+		{chatStore.memoriesUsedHere.length === 1
 			? t.chat.usedOneMemory
-			: t.chat.usedMemories(chatStore.usedMemories.length)}
+			: t.chat.usedMemories(chatStore.memoriesUsedHere.length)}
 	</summary>
 	<ul class="divide-y divide-cyan-glow/10 pb-2">
-		{#each chatStore.usedMemories as memory (memory.id)}
+		{#each chatStore.memoriesUsedHere as memory (memory.id)}
 			<li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1">
 				<p class="min-w-0">
 					<!-- The path is resolved; the rule cannot see through the appended query string. -->

@@ -68,11 +68,14 @@
 	// falls to false (never per token); clearing first lets identical replies re-announce.
 	let announcement = $state('');
 	let wasStreaming = false;
+	let wasIn: string | undefined;
 	$effect(() => {
-		const streaming = chatStore.isStreaming;
+		const streaming = chatStore.isStreamingHere;
 		const last = messages[messages.length - 1];
-		const announce = shouldAnnounce(wasStreaming, streaming, last);
+		// Going to another conversation ends no reply.
+		const announce = activeConv?.id === wasIn && shouldAnnounce(wasStreaming, streaming, last);
 		wasStreaming = streaming;
+		wasIn = activeConv?.id;
 		if (!announce || !last) return;
 		const text = replyAnnouncement(activeCompanionName, last.content);
 		announcement = '';
@@ -86,7 +89,11 @@
 <div
 	bind:this={scrollContainer}
 	{onscroll}
-	class="min-h-0 flex-1 scroll-pt-2 overflow-y-auto overscroll-contain px-1 pt-2"
+	id="chat-thread"
+	role="region"
+	aria-label={t.chat.messages}
+	tabindex="-1"
+	class="min-h-0 flex-1 scroll-pt-2 overflow-y-auto overscroll-contain px-1 pt-2 outline-none"
 >
 	<div bind:this={threadContent}>
 		{#if activeConv && chatStore.hasOlderMessages[activeConv.id]}
@@ -95,8 +102,7 @@
 					type="button"
 					onclick={onLoadEarlier}
 					disabled={chatStore.loadingOlderConversationId === activeConv.id ||
-						chatStore.isStreaming ||
-						chatStore.isThinking}
+						chatStore.isReplyingHere}
 					class={pageButtonClass}
 				>
 					{chatStore.loadingOlderConversationId === activeConv.id
@@ -147,8 +153,8 @@
 		{/if}
 
 		<!-- After the reply they belong to, and only once it is complete, so nothing jumps while it is read. -->
-		{#if !awaitingFirstToken && !chatStore.isStreaming}
-			{#if chatStore.usedMemories.length > 0}
+		{#if !awaitingFirstToken && !chatStore.isStreamingHere}
+			{#if chatStore.memoriesUsedHere.length > 0}
 				<UsedMemories />
 			{/if}
 			{#if suggestions.length > 0}
@@ -163,6 +169,7 @@
 				<button
 					type="button"
 					onclick={() => chatStore.retryLastMessage()}
+					disabled={chatStore.isBusy}
 					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-glow hover:border-cyan-glow/50 md:min-h-8"
 				>
 					{t.chat.getAReply}
@@ -181,7 +188,8 @@
 						<button
 							type="button"
 							onclick={() => onSend(prompt)}
-							class="dark-section w-full cursor-pointer rounded-2xl px-4 py-3 text-sm text-pale-silver transition-colors hover:border-cyan-glow/35 hover:bg-cyan-glow/8"
+							disabled={chatStore.isBusy}
+							class="dark-section w-full cursor-pointer rounded-2xl px-4 py-3 text-sm text-pale-silver transition-colors hover:border-cyan-glow/35 hover:bg-cyan-glow/8 disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							{prompt}
 						</button>

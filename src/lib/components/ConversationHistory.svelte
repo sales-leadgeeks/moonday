@@ -207,28 +207,3 @@
 	confirmLabel={t.common.delete}
 	onconfirm={() => toDelete && void chatStore.deleteConversation(toDelete.id)}
 />
-
-<style>
-	/* Declare Tailwind's layer order here too: in dev this sheet can be injected before
-	   layout.css, and a first-seen `@layer components` would then rank below preflight. */
-	@layer properties, theme, base, components, utilities;
-
-	/* Layered so per-use size utilities (e.g. h-11 w-11 md:h-8 md:w-8) can override it. */
-	@layer components {
-		:global(.icon-button) {
-			display: inline-flex;
-			width: 2.25rem;
-			height: 2.25rem;
-			align-items: center;
-			justify-content: center;
-			border-radius: 0.75rem;
-			transition:
-				color 160ms ease,
-				background-color 160ms ease;
-		}
-
-		:global(.icon-button:hover) {
-			background: color-mix(in srgb, var(--color-soft-white) 6%, transparent);
-		}
-	}
-</style>

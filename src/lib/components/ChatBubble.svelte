@@ -6,7 +6,9 @@
 	import { memoryStore } from '$lib/stores/memory.svelte';
 	import { speech } from '$lib/voice/speech.svelte';
 	import { fade } from 'svelte/transition';
-	import { renderSafeMarkdown } from './markdown';
+	import { catchFocus } from '$lib/focus';
+	import { charactersLeft } from '$lib/chat/composer';
+	import { escapeHtml, renderSafeMarkdown } from './markdown';
 	import type { ResponseFeedbackType } from '$lib/types/feedback';
 	import AvatarMoonStatic from './AvatarMoonStatic.svelte';
 	import {
@@ -48,8 +50,12 @@
 		isLastAssistant?: boolean;
 	} = $props();
 
-	let isEditing = $state(false);
-	let editedContent = $state('');
+	const isEditing = $derived(chatStore.edits[message.id] !== undefined);
+	const wentOn = $derived(isEditing && chatStore.wentOnAfter(message.id));
+	const lettersLeft = $derived(charactersLeft(chatStore.edits[message.id] ?? ''));
+	const canSaveEdit = $derived(
+		Boolean(chatStore.edits[message.id]?.trim()) && (lettersLeft ?? 0) >= 0 && !chatStore.isBusy
+	);
 	let feedbackOpen = $state(false);
 	let isClearingFeedback = $state(false);
 	// "Thanks" shows only right after a rating is saved, then settles into the rated line.
@@ -67,6 +73,9 @@
 	});
 
 	$effect(() => () => clearTimeout(thanksTimer));
+
+	const editButtonClass =
+		'min-h-11 cursor-pointer rounded-lg px-3 py-1.5 font-semibold text-soft-white hover:bg-deep-navy/60 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8';
 
 	const responseAdjustments = [
 		[t.chat.shorter, t.chat.askShorter],
@@ -117,18 +126,27 @@
 		}
 	}
 
-	function startEditing() {
-		isEditing = true;
-		editedContent = message.content;
-	}
-
 	function cancelEditing() {
-		isEditing = false;
+		chatStore.cancelEdit(message.id);
+		void catchFocus(`[data-edit="${CSS.escape(message.id)}"]`);
 	}
 
-	function saveEdit() {
-		isEditing = false;
-		chatStore.editMessage(message.id, editedContent);
+	/** Everything it needs to stay out of the way: the form is gone at once, and comes back if it fails. */
+	function save(how: 'saveEdit' | 'saveEditElsewhere') {
+		if (!canSaveEdit) return;
+		void chatStore[how](message.id);
+		void catchFocus('#chat-thread');
+	}
+
+	async function branch() {
+		moreMenuOpen = false;
+		if (await chatStore.branchConversation(message.id)) await catchFocus('#chat-thread');
+	}
+
+	/** The words are what somebody wants to change, so the cursor goes after the last one. */
+	function takeCursor(textarea: HTMLTextAreaElement) {
+		textarea.focus();
+		textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 	}
 
 	async function saveReflection() {
@@ -179,7 +197,7 @@
 	});
 
 	// True only for the reply currently being streamed into.
-	const isStreamingThis = $derived(isLastAssistant && chatStore.isStreaming);
+	const isStreamingThis = $derived(isLastAssistant && chatStore.isStreamingHere);
 
 	// Parse Markdown content for assistant replies.
 	// Skipped while tokens are still arriving: re-parsing the whole reply on every
@@ -190,7 +208,7 @@
 			try {
 				return renderSafeMarkdown(message.content);
 			} catch {
-				return message.content;
+				return escapeHtml(message.content);
 			}
 		}
 		return message.content;
@@ -257,11 +275,11 @@
 				{/if}
 
 				<div
-					class="rounded-3xl px-5 py-4 text-base leading-[1.65] transition-all duration-300 {message.role ===
+					class="rounded-3xl px-5 py-4 text-base leading-[1.65] [overflow-wrap:anywhere] transition-all duration-300 {message.role ===
 					'user'
 						? 'bubble-user rounded-tr-lg border border-violet-glow/25 font-semibold text-soft-white'
 						: 'bubble-assistant rounded-tl-lg border border-l-[3px] border-cyan-glow/10 border-l-moon-amber/60 text-soft-white'} {isLastAssistant &&
-					(chatStore.isThinking || chatStore.isStreaming)
+					(chatStore.isThinkingHere || chatStore.isStreamingHere)
 						? 'opacity-80'
 						: ''}"
 				>
@@ -277,20 +295,54 @@
 					{:else if isEditing}
 						<div class="flex min-w-[200px] flex-col gap-3 md:min-w-[300px]">
 							<textarea
-								bind:value={editedContent}
-								class="w-full resize-y rounded-xl border border-cyan-glow/15 bg-deep-navy/70 p-2 text-base text-soft-white"
+								{@attach takeCursor}
+								bind:value={chatStore.edits[message.id]}
+								onkeydown={(event) => {
+									if (event.key !== 'Escape' || event.isComposing) return;
+									event.preventDefault();
+									cancelEditing();
+								}}
+								class="field-sizing-content max-h-[50dvh] min-h-24 w-full resize-y rounded-xl border border-cyan-glow/15 bg-deep-navy/70 p-2 text-base text-soft-white"
 								rows="3"
-								aria-label={t.chat.editMessage}></textarea>
-							<div class="flex justify-end gap-2 text-xs">
-								<button onclick={cancelEditing} class="rounded-lg px-3 py-1.5 text-deep-navy">
+								aria-label={t.chat.editMessage}
+								aria-describedby={wentOn ? `${message.id}-went-on` : undefined}></textarea>
+							{#if lettersLeft !== null}
+								<p
+									class="text-xs font-normal {lettersLeft < 0
+										? 'text-soft-red'
+										: 'text-pale-silver'}"
+								>
+									{lettersLeft < 0
+										? t.chat.charactersTooMany(-lettersLeft)
+										: t.chat.charactersLeft(lettersLeft)}
+								</p>
+							{/if}
+							{#if wentOn}
+								<p id="{message.id}-went-on" class="text-xs font-normal text-pale-silver">
+									{t.chat.editWentOn}
+								</p>
+							{/if}
+							<div class="flex flex-wrap justify-end gap-2 text-xs">
+								<button type="button" onclick={cancelEditing} class={editButtonClass}>
 									{t.common.cancel}
 								</button>
+								{#if wentOn}
+									<button
+										type="button"
+										onclick={() => save('saveEdit')}
+										disabled={!canSaveEdit}
+										class="{editButtonClass} border border-soft-white/25"
+									>
+										{t.chat.editReplaces}
+									</button>
+								{/if}
 								<button
-									onclick={saveEdit}
-									disabled={!editedContent.trim()}
-									class="rounded-lg bg-deep-navy px-3 py-1.5 font-medium text-violet-glow disabled:opacity-50"
+									type="button"
+									onclick={() => save(wentOn ? 'saveEditElsewhere' : 'saveEdit')}
+									disabled={!canSaveEdit}
+									class="{editButtonClass} bg-deep-navy"
 								>
-									{t.common.save}
+									{wentOn ? t.chat.editElsewhere : t.common.save}
 								</button>
 							</div>
 						</div>
@@ -360,7 +412,7 @@
 					/>
 				{/if}
 
-				{#if message.role === 'assistant' && message.interrupted && !chatStore.isStreaming && !chatStore.isThinking}
+				{#if message.role === 'assistant' && message.interrupted && !chatStore.isStreamingHere && !chatStore.isThinkingHere}
 					<div class="flex flex-wrap items-center gap-2 px-1 text-xs">
 						<span
 							class="rounded-full border border-moon-amber/30 bg-moon-amber/10 px-2 py-0.5 font-medium text-moon-amber"
@@ -371,7 +423,7 @@
 							<button
 								type="button"
 								onclick={() => chatStore.retryInterrupted(message.id)}
-								disabled={chatStore.isRerolling}
+								disabled={chatStore.isBusy}
 								class="message-action min-h-11 md:min-h-8"
 								aria-label={t.chat.retryInterrupted}
 							>
@@ -382,7 +434,7 @@
 					</div>
 				{/if}
 
-				{#if message.role === 'user' && message.unsent && !chatStore.isBusy}
+				{#if message.role === 'user' && message.unsent}
 					<div class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
 						<span
 							class="rounded-full border border-soft-red/30 bg-soft-red/10 px-2 py-0.5 font-medium text-soft-red"
@@ -392,6 +444,7 @@
 						<button
 							type="button"
 							onclick={() => chatStore.sendUnsent(message.id)}
+							disabled={chatStore.isBusy}
 							class="message-action min-h-11 md:min-h-8"
 							aria-label={t.chat.sendThisAgain}
 						>
@@ -400,7 +453,21 @@
 						</button>
 						<button
 							type="button"
-							onclick={() => chatStore.discardUnsent(message.id)}
+							onclick={() => chatStore.takeBackUnsent(message.id)}
+							disabled={chatStore.isBusy}
+							class="message-action min-h-11 md:min-h-8"
+							aria-label={t.chat.changeUnsent}
+						>
+							<Pencil size={13} aria-hidden="true" />
+							<span>{t.common.change}</span>
+						</button>
+						<button
+							type="button"
+							onclick={() => {
+								chatStore.discardUnsent(message.id);
+								void catchFocus('#chat-thread');
+							}}
+							disabled={chatStore.isBusy}
 							class="message-action min-h-11 md:min-h-8"
 							aria-label={t.chat.discardUnsent}
 						>
@@ -414,7 +481,7 @@
 						<button
 							type="button"
 							onclick={() => chatStore.rerollLastMessage()}
-							disabled={chatStore.isStreaming || chatStore.isThinking || chatStore.isRerolling}
+							disabled={chatStore.isBusy}
 							class="message-action hidden md:inline-flex"
 							title={t.chat.generateAnother}
 						>
@@ -472,7 +539,7 @@
 												adjustMenuOpen = false;
 												chatStore.sendMessage(action[1]);
 											}}
-											disabled={chatStore.isThinking || chatStore.isStreaming}
+											disabled={chatStore.isBusy}
 										>
 											{action[0]}
 										</button>
@@ -509,7 +576,7 @@
 										moreMenuOpen = false;
 										chatStore.rerollLastMessage();
 									}}
-									disabled={chatStore.isStreaming || chatStore.isThinking || chatStore.isRerolling}
+									disabled={chatStore.isBusy}
 								>
 									<RefreshCw size={15} aria-hidden="true" />
 									{t.chat.regenerate}
@@ -565,7 +632,7 @@
 												moreMenuOpen = false;
 												chatStore.sendMessage(action[1]);
 											}}
-											disabled={chatStore.isThinking || chatStore.isStreaming}
+											disabled={chatStore.isBusy}
 										>
 											{action[0]}
 										</button>
@@ -590,7 +657,8 @@
 								<button
 									type="button"
 									role="menuitem"
-									onclick={() => chatStore.branchConversation(message.id)}
+									disabled={chatStore.isReplyingHere}
+									onclick={branch}
 								>
 									<GitBranch size={15} aria-hidden="true" />
 									{t.chat.branchHere}
@@ -703,11 +771,12 @@
 					</div>
 				{/if}
 
-				{#if message.role === 'user' && message.persisted && !isEditing && !chatStore.isStreaming && !chatStore.isThinking}
+				{#if message.role === 'user' && message.persisted && !isEditing && !chatStore.isStreamingHere && !chatStore.isThinkingHere}
 					<div class="flex justify-end px-1">
 						<button
 							type="button"
-							onclick={startEditing}
+							data-edit={message.id}
+							onclick={() => chatStore.startEdit(message)}
 							class="icon-button h-11 w-11 text-slate-gray md:h-8 md:w-8"
 							title={t.chat.editMessage}
 							aria-label={t.chat.editMessage}

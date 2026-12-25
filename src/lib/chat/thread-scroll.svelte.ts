@@ -119,12 +119,12 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		if (!isActive()) return;
 		const messages = chatStore.activeMessages;
 		const lastContent = messages[messages.length - 1]?.content;
-		if (messages.length > 0 || chatStore.isThinking || chatStore.isStreaming || lastContent) {
+		if (messages.length > 0 || chatStore.isThinkingHere || lastContent) {
 			// Never yank someone back who has scrolled up to re-read an earlier reply.
 			if (!stickToBottom) return;
 			// Instant while streaming: starting a fresh smooth animation on every frame
 			// makes each one interrupt the last, which is what reads as scroll jank.
-			const behavior = chatStore.isStreaming || !hasCompletedInitialScroll ? 'auto' : 'smooth';
+			const behavior = chatStore.isStreamingHere || !hasCompletedInitialScroll ? 'auto' : 'smooth';
 			hasCompletedInitialScroll = true;
 			scrollToBottom(behavior);
 		}

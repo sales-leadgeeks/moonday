@@ -34,8 +34,8 @@ export function createVoicePlayback() {
 			latestAssistant?.persisted &&
 			latestAssistant.content.trim() &&
 			latestAssistant.id !== lastSpokenAssistantId &&
-			!chatStore.isThinking &&
-			!chatStore.isStreaming &&
+			!chatStore.isThinkingHere &&
+			!chatStore.isStreamingHere &&
 			settingsStore.voiceOutputEnabled
 		) {
 			lastSpokenAssistantId = latestAssistant.id;

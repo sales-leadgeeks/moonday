@@ -54,23 +54,22 @@
 	let lastAssistantId = $derived(
 		hasNewer ? undefined : messages.findLast((message) => message.role === 'assistant')?.id
 	);
-	let isThinkingOrStreaming = $derived(chatStore.isThinking || chatStore.isStreaming);
 	let lastMessage = $derived(messages[messages.length - 1]);
 	// `isThinking` flips off as soon as the stream opens, before any token arrives. Keep
 	// the typing bubble up until the reply has content (or a status line) to show.
 	let emptyAssistantShellId = $derived(
-		chatStore.isStreaming &&
+		chatStore.isStreamingHere &&
 			lastMessage?.role === 'assistant' &&
 			!lastMessage.content &&
 			!lastMessage.status
 			? lastMessage.id
 			: null
 	);
-	let awaitingFirstToken = $derived(chatStore.isThinking || emptyAssistantShellId !== null);
+	let awaitingFirstToken = $derived(chatStore.isThinkingHere || emptyAssistantShellId !== null);
 	let hasConversationMessages = $derived(messages.some((message) => message.role !== 'system'));
 	let showStarterPrompts = $derived(
-		!chatStore.isThinking &&
-			!chatStore.isStreaming &&
+		!chatStore.isThinkingHere &&
+			!chatStore.isStreamingHere &&
 			!messages.some((message) => message.role === 'user')
 	);
 	let showDailyContinuity = $derived(
@@ -140,7 +139,8 @@
 		if (!id || !hasArrived) return;
 		// Only when another conversation is opened. A new address is an order to open one, not a mistake.
 		untrack(() => {
-			if (page.url.searchParams.get('conversation') === id) return;
+			// `page` does not know the addresses that were put there without a navigation.
+			if (new URLSearchParams(window.location.search).get('conversation') === id) return;
 			replaceState(resolve(`/chat?conversation=${id}`), page.state);
 		});
 	});
@@ -306,7 +306,8 @@
 				onSend={handleSend}
 				attached={attached && t.chat.attachedNow(attached.images.length, attached.videos.length)}
 				onDetach={() => (attached = null)}
-				isThinking={isThinkingOrStreaming}
+				isThinking={chatStore.isThinkingHere || chatStore.isStreamingHere}
+				isWaiting={chatStore.isAnsweringElsewhere}
 				doNotRemember={doNotRememberNextMessage}
 				onToggleDoNotRemember={() => (doNotRememberNextMessage = !doNotRememberNextMessage)}
 				onAddContext={() => {

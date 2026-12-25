@@ -1,6 +1,6 @@
 import { marked } from 'marked';
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
 	value.replace(
 		/[&<>"']/g,
 		(character) =>

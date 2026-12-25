@@ -56,9 +56,14 @@ const DEFAULT_FAILURE: UnexpectedFailure = {
 	message: () => say.refusals.somethingWrong
 };
 
+/** How Zod begins what it says by itself. Those need the name of the field; our own words are for people. */
+const ZOD_WORDS = /^(?:Invalid|Too (?:big|small)|Unrecognized)/;
+
 function validationMessage(error: z.ZodError): string {
 	return error.issues
-		.map(({ path, message }) => (path.length ? `${path.join('.')}: ${message}` : message))
+		.map(({ path, message }) =>
+			path.length && ZOD_WORDS.test(message) ? `${path.join('.')}: ${message}` : message
+		)
 		.join(', ');
 }
 

@@ -38,6 +38,26 @@ export const chat = messages({
 	savedToMemories: { en: 'Saved to your memories.', id: 'Tersimpan di ingatanmu.' },
 	you: { en: 'You', id: 'Kamu' },
 	editMessage: { en: 'Edit message', id: 'Ubah pesan' },
+	editWentOn: {
+		en: 'The conversation went on after this. In a new one, everything here stays as it is. Replacing deletes what follows.',
+		id: 'Percakapan sudah berlanjut setelah ini. Di percakapan baru, semua di sini tetap seperti adanya. Kalau diganti, kelanjutannya dihapus.'
+	},
+	editElsewhere: { en: 'Say it in a new conversation', id: 'Katakan di percakapan baru' },
+	editReplaces: { en: 'Replace what follows', id: 'Ganti kelanjutannya' },
+	charactersLeft: {
+		en: (count: number) => `${count} characters left`,
+		id: (count) => `Sisa ${count} karakter`
+	},
+	charactersTooMany: {
+		en: (count: number) => `${count} characters too long. You can send it in two messages.`,
+		id: (count) => `Kelebihan ${count} karakter. Kamu bisa mengirimnya dalam dua pesan.`
+	},
+	messages: { en: 'Messages', id: 'Pesan' },
+	answeringElsewhere: {
+		en: 'MOONDAY is still answering in another conversation.',
+		id: 'MOONDAY masih menjawab di percakapan lain.'
+	},
+	changeUnsent: { en: 'Change this unsent message', id: 'Ubah pesan yang tidak terkirim ini' },
 	moodIsAGuess: {
 		en: "MOONDAY's read of your message, not a diagnosis",
 		id: 'Kesan MOONDAY dari pesanmu, bukan diagnosis'
@@ -119,6 +139,7 @@ export const chat = messages({
 		id: (service) => `${service} tidak mencari di web`
 	},
 	researchOn: { en: 'Web research enabled', id: 'Riset web menyala' },
+	webResearch: { en: 'Web research', id: 'Riset web' },
 	enableResearch: { en: 'Enable web research', id: 'Nyalakan riset web' },
 	disableResearch: { en: 'Disable web research', id: 'Matikan riset web' },
 	stopReply: { en: 'Stop this reply', id: 'Hentikan jawaban ini' },

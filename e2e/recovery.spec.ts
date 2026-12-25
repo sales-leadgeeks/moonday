@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
 	composer,
 	lastBubble,
@@ -95,4 +95,125 @@ test('a database that is down is explained, and loading can be tried again', asy
 	await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click();
 	await expect(lastBubble(page)).toBeVisible();
 	await expect(page.getByRole('alert')).toBeHidden();
+});
+
+const bubble = (page: Page, text: string) =>
+	page.locator('.chat-message-row').filter({ hasText: text });
+
+test('changing an old message leaves what came after it alone, unless told otherwise', async ({
+	page
+}) => {
+	const conversationId = await openNewConversation(page);
+	await send(page, 'The first thing.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await send(page, 'The second thing.');
+	await expect(bubble(page, 'What is one small next step')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+
+	await bubble(page, 'The first thing.').getByRole('button', { name: 'Edit message' }).click();
+	const words = page.getByRole('textbox', { name: 'Edit message' });
+	await expect(words).toBeFocused();
+	await words.press('Escape');
+	await expect(
+		bubble(page, 'The first thing.').getByRole('button', { name: 'Edit message' })
+	).toBeFocused();
+	await page.keyboard.press('Enter');
+	await words.fill('The first thing, said better.');
+	await expect(page.getByText('Replacing deletes what follows')).toBeVisible();
+	await page.getByRole('button', { name: 'Say it in a new conversation' }).click();
+
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect(bubble(page, 'The second thing.')).toHaveCount(0);
+	await expect(page).not.toHaveURL(new RegExp(conversationId));
+	await expect
+		.poll(async () => (await savedMessages(page, conversationId)).map(({ content }) => content))
+		.toEqual(expect.arrayContaining(['The first thing.', 'The second thing.']));
+
+	// The other way round, when that is what somebody wants.
+	await page.goto(`/chat?conversation=${conversationId}`);
+	await bubble(page, 'The first thing.').getByRole('button', { name: 'Edit message' }).click();
+	await words.fill('Only this.');
+	await page.getByRole('button', { name: 'Replace what follows' }).click();
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	expect(await roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
+	await expect(bubble(page, 'The second thing.')).toHaveCount(0);
+});
+
+test('an edit that does not arrive keeps its words, and Retry sends that edit', async ({
+	page,
+	context
+}) => {
+	const conversationId = await openNewConversation(page);
+	await send(page, 'Before the tunnel.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await page.getByRole('button', { name: 'Edit message' }).click();
+	const words = page.getByRole('textbox', { name: 'Edit message' });
+	await words.fill('Inside the tunnel.');
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await expect(page.getByRole('alert')).toContainText('Your change is still here');
+	await expect(words).toHaveValue('Inside the tunnel.');
+	await context.setOffline(false);
+	await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click();
+	await expect(words).toBeHidden();
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	expect(await savedMessages(page, conversationId)).toEqual([
+		expect.anything(),
+		{ role: 'user', content: 'Inside the tunnel.' },
+		expect.anything()
+	]);
+});
+
+test('a message that hangs is still there after the page was closed', async ({ page }) => {
+	const id = await openNewConversation(page);
+	const words = `Nobody answers ${Date.now()}`;
+	await page.route('**/api/chat', () => {});
+	const sent = page.waitForRequest('**/api/chat');
+	await send(page, words);
+	await sent;
+	await page.goto('about:blank');
+	await page.goto(`/chat?conversation=${id}`);
+	await expect(lastBubble(page)).toContainText(words);
+	await expect(lastBubble(page)).toContainText('Not sent');
+
+	// It can be changed before it is sent again.
+	await page.getByRole('button', { name: 'Change this unsent message' }).click();
+	await expect(composer(page)).toHaveValue(words);
+	await expect(page.getByText('Not sent', { exact: true })).toBeHidden();
+	await composer(page).fill('');
+});
+
+test('a reply in one conversation does not act in another', async ({ page }) => {
+	const first = await openNewConversation(page);
+	await send(page, '[[fake:slow=600]] Take your time.');
+	await expect(page.getByRole('button', { name: 'Stop this reply' })).toBeVisible();
+	const button = page
+		.getByRole('button', { name: 'Start a new conversation' })
+		.filter({ visible: true });
+	if ((await button.count()) === 0) {
+		await page.getByRole('button', { name: 'Open conversation history', exact: true }).click();
+	}
+	await button.click();
+	await expect(page).not.toHaveURL(new RegExp(first));
+	await expect(page.getByText('MOONDAY is still answering in another conversation.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Stop this reply' })).toBeHidden();
+	await composer(page).fill('And here?');
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled({ timeout: 30_000 });
+	expect((await roles(page, first)).at(-1)).toBe('assistant');
+
+	// The address follows what is open, also back to where it began.
+	await page.goBack();
+	await page.goForward();
+	await composer(page).fill('');
+});
+
+test('a message that is too long says so before it is sent', async ({ page }) => {
+	await openNewConversation(page);
+	await composer(page).fill('a'.repeat(4_600));
+	await expect(page.getByText('400 characters left')).toBeVisible();
+	await composer(page).fill('a'.repeat(5_200));
+	await expect(page.getByText('200 characters too long')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
+	await composer(page).fill('');
 });

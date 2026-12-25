@@ -229,6 +229,116 @@ describe('chat recovery', () => {
 		expect(store.error).toBe('Slow down.');
 	});
 
+	it('keeps the words of an edit that never arrived, and Retry saves that edit', async () => {
+		const before = [
+			saved('u1', 'user', 'one'),
+			saved('a1', 'assistant', 'reply one'),
+			saved('u2', 'user', 'two'),
+			saved('a2', 'assistant', 'reply two')
+		];
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockRejectedValueOnce(new TypeError('offline'))
+			.mockResolvedValueOnce(page(before));
+		const store = newStore(before);
+		store.startEdit(before[0]);
+		store.edits.u1 = 'one, but better';
+		await store.saveEdit('u1');
+		expect(thread(store)).toHaveLength(4);
+		expect(store.edits).toEqual({ u1: 'one, but better' });
+		expect(store.error).toContain('Your change is still here');
+
+		fetchSpy.mockResolvedValueOnce(sse({ tokens: TOKENS }));
+		await store.retryLastMessage();
+		expect(requests().at(-1)?.body).toMatchObject({ editId: 'u1', message: 'one, but better' });
+		expect(thread(store)).toEqual(['user: one, but better', 'assistant: I hear you.']);
+		expect(store.edits).toEqual({});
+	});
+
+	it('sees that an edit arrived although its answer got lost', async () => {
+		vi.spyOn(globalThis, 'fetch')
+			.mockRejectedValueOnce(new TypeError('offline'))
+			.mockResolvedValueOnce(page([saved('u1', 'user', 'changed')]));
+		const store = newStore([saved('u1', 'user', 'one'), saved('a1', 'assistant', 'reply one')]);
+		await store.editMessage('u1', 'changed');
+		expect(thread(store)).toEqual(['user: changed']);
+		expect(store.edits).toEqual({});
+		expect(store.awaitsReply).toBe(true);
+	});
+
+	it('says something differently in a copy, and leaves the original alone', async () => {
+		const original = [
+			saved('u1', 'user', 'one'),
+			saved('a1', 'assistant', 'reply one'),
+			saved('u2', 'user', 'two')
+		];
+		const store = newStore(original);
+		expect(store.wentOnAfter('u1')).toBe(true);
+		expect(store.wentOnAfter('u2')).toBe(false);
+		vi.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(
+				Response.json({
+					conversation: { ...store.conversations[0], id: 'conv-2' },
+					messages: [saved('copy', 'user', 'one')]
+				})
+			)
+			.mockResolvedValueOnce(sse({ tokens: TOKENS, conversationId: 'conv-2' }));
+		store.startEdit(original[0]);
+		store.edits.u1 = 'one, differently';
+		await store.saveEditElsewhere('u1');
+		expect(thread(store)).toEqual(original.map(({ role, content }) => `${role}: ${content}`));
+		expect(store.activeId).toBe('conv-2');
+		expect(requests().at(-1)?.body).toMatchObject({ editId: 'copy', conversationId: 'conv-2' });
+		expect(store.messages['conv-2'][0].content).toBe('one, differently');
+	});
+
+	it('keeps to its own conversation what belongs to one', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(sse({ tokens: TOKENS, end: 'error' }));
+		const store = newStore();
+		store.conversations = [...store.conversations, { ...store.conversations[0], id: 'conv-2' }];
+		store.messages['conv-2'] = [saved('x1', 'user', 'other'), saved('x2', 'assistant', 'yes')];
+		const sending = store.sendMessage('hello');
+		await vi.waitFor(() => expect(store.isBusy).toBe(true));
+		expect(store.isThinkingHere).toBe(true);
+		store.selectConversation('conv-2');
+		expect(store).toMatchObject({
+			isThinkingHere: false,
+			isStreamingHere: false,
+			isAnsweringElsewhere: true
+		});
+		await sending;
+		expect(store.error).toBeNull();
+		store.selectConversation('conv-1');
+		expect(store.error).not.toBeNull();
+		expect(store.errorSource).toBe('reply');
+	});
+
+	it('ends a reply before its conversation is deleted', async () => {
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+			if (init?.method === 'DELETE') return Response.json({ success: true });
+			if (String(url) !== '/api/chat') {
+				return init?.method === 'POST'
+					? Response.json({ conversation: { id: 'conv-3' }, messages: [] })
+					: page([saved('u1', 'user', 'hello')]);
+			}
+			return new Response(
+				new ReadableStream({
+					start: (controller) =>
+						init?.signal?.addEventListener('abort', () =>
+							controller.error(new DOMException('Aborted', 'AbortError'))
+						)
+				})
+			);
+		});
+		const store = newStore();
+		const sending = store.sendMessage('hello');
+		await vi.waitFor(() => expect(store.isStreaming).toBe(true));
+		await expect(store.deleteConversation('conv-1')).resolves.toBe(true);
+		await sending;
+		expect(store.conversations.some(({ id }) => id === 'conv-1')).toBe(false);
+		expect(store.messages['conv-1']).toBeUndefined();
+	});
+
 	it('stops a reply on request, keeps its text and reports no error', async () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
 			const encoder = new TextEncoder();

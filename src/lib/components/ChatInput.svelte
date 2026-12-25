@@ -7,14 +7,15 @@
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
-	import { shouldSubmitOnEnter } from '$lib/chat/composer';
+	import { charactersLeft, shouldSubmitOnEnter } from '$lib/chat/composer';
 	import { composerDraft, forget, keep, recall } from '$lib/kept';
 	import { dictation } from '$lib/voice/dictation.svelte';
-	import { BrainCircuit, Globe2, Square, Paperclip, Send } from 'lucide-svelte';
+	import { BrainCircuit, Check, Globe2, Square, Paperclip, Send } from 'lucide-svelte';
 
 	let {
 		onSend,
 		isThinking = false,
+		isWaiting = false,
 		attached = null,
 		onDetach,
 		doNotRemember = false,
@@ -25,6 +26,8 @@
 		/** Resolves `false` when nothing took the message. */
 		onSend: (text: string) => unknown;
 		isThinking?: boolean;
+		/** A reply is being written in another conversation, so nothing can be sent here yet. */
+		isWaiting?: boolean;
 		/** What goes with the next message, in words. It can be sent without any others. */
 		attached?: string | null;
 		onDetach?: () => void;
@@ -37,9 +40,9 @@
 	const canResearch = $derived(Boolean(settingsStore.answering?.searchesWeb));
 
 	const join = (...parts: Array<string | null>) => parts.filter(Boolean).join('\n\n');
-	let textValue = $state('');
-	/** The conversation this text is meant for; `undefined` until the first one is open. */
-	let writtenFor: string | null | undefined;
+	/** The conversation this text is meant for; none until the first one is open. */
+	let writtenFor: string | null = null;
+	let textValue = $state(recall<string>(composerDraft(null)) ?? '');
 
 	// What was being written comes back with its conversation. What was written before any was open, or while
 	// MOONDAY was not there, goes to the first one.
@@ -47,13 +50,12 @@
 		const id = chatStore.activeId;
 		untrack(() => {
 			if (id === writtenFor) return;
-			const isFirst = !writtenFor;
+			const typed = writtenFor ? '' : textValue;
 			writtenFor = id;
-			const typed = isFirst ? textValue : '';
+			textValue = join(id && recall<string>(composerDraft(id)), typed);
 			if (!id) return;
-			const next = composerDraft(null);
-			textValue = join(recall<string>(composerDraft(id)), recall<string>(next), typed);
-			forget(next);
+			forget(composerDraft(null));
+			if (textValue.trim()) keep(composerDraft(id), textValue);
 		});
 	});
 	// From another page, such as a reflection. Taken over once.
@@ -67,7 +69,6 @@
 	});
 	$effect(() => {
 		const text = textValue;
-		if (!writtenFor) return;
 		if (text.trim()) keep(composerDraft(writtenFor), text);
 		else forget(composerDraft(writtenFor));
 	});
@@ -92,7 +93,24 @@
 	// fires no blur, so clear the flag on teardown as well.
 	$effect(() => () => uiStore.setComposerFocused(false));
 
-	const canSend = $derived(Boolean(textValue.trim() || attached));
+	const lettersLeft = $derived(charactersLeft(textValue));
+	const canSend = $derived(
+		Boolean(textValue.trim() || attached) && !isWaiting && (lettersLeft ?? 0) >= 0
+	);
+	const researchTitle = $derived(
+		!canResearch
+			? settingsStore.offer.localOnly
+				? t.chat.noResearchLocal
+				: settingsStore.answering
+					? t.chat.noResearchBy(settingsStore.answering.label)
+					: t.privacy.nobodyAi
+			: chatStore.isWebSearchEnabled
+				? t.chat.researchOn
+				: t.chat.enableResearch
+	);
+	const isResearching = $derived(chatStore.isWebSearchEnabled && canResearch);
+	const menuItemClass =
+		'min-h-11 cursor-pointer rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6 disabled:cursor-not-allowed disabled:opacity-50';
 
 	// Handle sending messages
 	function handleSend() {
@@ -179,7 +197,7 @@
 				{/snippet}
 				{#if contextMenuOpen}
 					<div
-						class="grid min-w-48 gap-1 rounded-2xl border border-cyan-glow/12 bg-soft-dark-blue p-1.5 text-xs shadow-2xl"
+						class="grid w-max max-w-[min(20rem,calc(100vw-1rem))] min-w-48 gap-1 rounded-2xl border border-cyan-glow/12 bg-soft-dark-blue p-1.5 text-xs shadow-2xl"
 						role="menu"
 						aria-label={t.chat.addContext}
 					>
@@ -190,7 +208,7 @@
 								closeContextMenu();
 								onAddContext?.();
 							}}
-							class="rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6"
+							class={menuItemClass}
 						>
 							{t.chat.addImageOrLink}
 						</button>
@@ -201,9 +219,39 @@
 								closeContextMenu();
 								onAddCoViewer?.();
 							}}
-							class="rounded-xl px-3 py-2.5 text-left text-pale-silver hover:bg-soft-white/6"
+							class={menuItemClass}
 						>
 							{t.chat.bringSomething}
+						</button>
+						<!-- On a phone there is no room for these next to the words. -->
+						<button
+							type="button"
+							role="menuitemcheckbox"
+							aria-checked={doNotRemember}
+							onclick={() => {
+								closeContextMenu();
+								onToggleDoNotRemember?.();
+							}}
+							class="{menuItemClass} flex items-center gap-2 sm:hidden"
+						>
+							<BrainCircuit size={16} aria-hidden="true" />
+							<span class="flex-1">{t.chat.suggestionsTurnOff}</span>
+							{#if doNotRemember}<Check size={16} aria-hidden="true" />{/if}
+						</button>
+						<button
+							type="button"
+							role="menuitemcheckbox"
+							aria-checked={isResearching}
+							disabled={!canResearch}
+							onclick={() => {
+								closeContextMenu();
+								chatStore.toggleWebSearch();
+							}}
+							class="{menuItemClass} flex items-center gap-2 sm:hidden"
+						>
+							<Globe2 size={16} aria-hidden="true" />
+							<span class="flex-1">{canResearch ? t.chat.webResearch : researchTitle}</span>
+							{#if isResearching}<Check size={16} aria-hidden="true" />{/if}
 						</button>
 					</div>
 				{/if}
@@ -240,19 +288,10 @@
 				type="button"
 				onclick={() => chatStore.toggleWebSearch()}
 				disabled={!canResearch}
-				class="composer-icon mobile-secondary-tool disabled:cursor-not-allowed disabled:opacity-40 {chatStore.isWebSearchEnabled &&
-				canResearch
+				class="composer-icon mobile-secondary-tool disabled:cursor-not-allowed disabled:opacity-40 {isResearching
 					? 'active-research'
 					: ''}"
-				title={!canResearch
-					? settingsStore.offer.localOnly
-						? t.chat.noResearchLocal
-						: settingsStore.answering
-							? t.chat.noResearchBy(settingsStore.answering.label)
-							: t.privacy.nobodyAi
-					: chatStore.isWebSearchEnabled
-						? t.chat.researchOn
-						: t.chat.enableResearch}
+				title={researchTitle}
 				aria-label={chatStore.isWebSearchEnabled ? t.chat.disableResearch : t.chat.enableResearch}
 				aria-pressed={chatStore.isWebSearchEnabled}
 			>
@@ -275,10 +314,26 @@
 		</div>
 	</div>
 
+	{#if lettersLeft !== null}
+		<p
+			class="mt-2 px-3 text-xs {lettersLeft < 0 ? 'text-soft-red' : 'text-slate-gray'}"
+			role={lettersLeft < 0 ? 'alert' : undefined}
+		>
+			{lettersLeft < 0
+				? t.chat.charactersTooMany(-lettersLeft)
+				: t.chat.charactersLeft(lettersLeft)}
+		</p>
+	{/if}
+	{#if isWaiting}
+		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{t.chat.answeringElsewhere}</p>
+	{/if}
 	{#if doNotRemember}
 		<p class="mt-2 px-3 text-xs text-slate-gray">
 			{t.chat.notUsedForSuggestions}
 		</p>
+	{/if}
+	{#if isResearching}
+		<p class="mt-2 px-3 text-xs text-slate-gray sm:hidden">{t.chat.researchOn}</p>
 	{/if}
 </div>
 

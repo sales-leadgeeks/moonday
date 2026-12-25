@@ -78,6 +78,23 @@ html[data-theme='light'] {
 }
 
 @layer components {
+	/* A button that is only a picture. Its size can be set where it is used. */
+	.icon-button {
+		display: inline-flex;
+		width: 2.25rem;
+		height: 2.25rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 0.75rem;
+		transition:
+			color 160ms ease,
+			background-color 160ms ease;
+	}
+
+	.icon-button:hover {
+		background: color-mix(in srgb, var(--color-soft-white) 6%, transparent);
+	}
+
 	.font-display,
 	h1,
 	h2,
