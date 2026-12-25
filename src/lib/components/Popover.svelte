@@ -56,9 +56,11 @@
 			contentRef.scrollHeight > innerHeight - 2 * GAP ? 'auto' : 'visible';
 	}
 
-	const items = () => [
-		...(contentRef?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])
-	];
+	/** Some are only there on a phone. */
+	const items = () =>
+		[
+			...(contentRef?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])
+		].filter((item) => item.offsetParent !== null);
 
 	/** Where an arrow leads, around the ends. */
 	const STEPS: Record<string, (index: number, count: number) => number> = {

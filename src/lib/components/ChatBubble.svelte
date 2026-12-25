@@ -226,7 +226,7 @@
 		transition:fade={{ duration: 200 }}
 		data-message-id={message.id}
 		tabindex="-1"
-		class="chat-message-row my-5 flex w-full rounded-2xl focus:outline-2 focus:outline-offset-4 focus:outline-cyan-glow/60 {message.role ===
+		class="chat-message-row my-5 flex w-full rounded-2xl focus:outline-2 focus:outline-offset-4 focus:outline-cyan-glow/60 short:my-3 {message.role ===
 		'user'
 			? 'justify-end'
 			: 'justify-start'}"
@@ -237,7 +237,7 @@
 				: 'max-w-[92%] md:max-w-[78%] xl:max-w-[72%]'}"
 		>
 			{#if message.role === 'assistant'}
-				<div class="mt-5 h-8 w-8 shrink-0">
+				<div class="mt-5 h-8 w-8 shrink-0 max-sm:short:hidden">
 					<AvatarMoonStatic
 						affect={{
 							label: message.emotionLabel ?? 'neutral',
@@ -275,7 +275,7 @@
 				{/if}
 
 				<div
-					class="rounded-3xl px-5 py-4 text-base leading-[1.65] [overflow-wrap:anywhere] transition-all duration-300 {message.role ===
+					class="rounded-3xl px-5 py-4 text-base leading-[1.65] [overflow-wrap:anywhere] transition-all duration-300 short:px-3 short:py-2 {message.role ===
 					'user'
 						? 'bubble-user rounded-tr-lg border border-violet-glow/25 font-semibold text-soft-white'
 						: 'bubble-assistant rounded-tl-lg border border-l-[3px] border-cyan-glow/10 border-l-moon-amber/60 text-soft-white'} {isLastAssistant &&

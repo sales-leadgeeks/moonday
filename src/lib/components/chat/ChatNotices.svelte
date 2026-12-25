@@ -29,7 +29,7 @@
 {#if chatStore.error}
 	<div
 		role="alert"
-		class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-soft-red/20 bg-soft-red/10 px-3 py-2.5 text-xs text-soft-red"
+		class="mb-3 flex max-h-[40dvh] shrink-0 items-center justify-between gap-3 overflow-y-auto rounded-xl border border-soft-red/20 bg-soft-red/10 px-3 py-2.5 text-xs text-soft-red short:mb-1 short:py-1"
 	>
 		<div class="min-w-0">
 			<span>{chatStore.error}</span>

@@ -392,7 +392,7 @@ first and resumes at **Next**.
     interface speaks as whoever a custom character claims to be; [x] diagnosis filter English only and narrow, daily
     and weekly prompts without language and safety; [x] health and danger as ordinary memories, suggestions on flagged
     turns; [x] everyday sentences raise a card; [x] terminal has one English line for every case; [x] eating disorders
-    and questions about doses, no rule against naming methods, web search on flagged turns; (minor) [ ] "Need a
+    and questions about doses, no rule against naming methods, web search on flagged turns; (minor) [x] "Need a
     person" on Home and in the journal; [x] number as a phone link; [x] "hari ini" on past days; [x] "MOONDAY akan
     mengingat ini"; [x] "chat with MOONDAY" as a focus; [x] check-in notes in the web app show a card already (Home).
   - Security (major): [x] unescaped HTML when `marked` throws; [ ] deleted data stays in PGlite's files; [ ] Docker
@@ -421,7 +421,7 @@ first and resumes at **Next**.
     of the user's day in the terminal and in the prompt.
   - Browser (critical): [x] editing an old message silently deletes what came after; [x] the edited text is lost when the
     edit fails, and Retry answers something else; [x] a sent message or entry that hangs is not kept when the tab
-    closes; [x] kept journal words overwrite newer ones from another device; [ ] chat unreadable at 200 % zoom, large
+    closes; [x] kept journal words overwrite newer ones from another device; [x] chat unreadable at 200 % zoom, large
     text and phone landscape; (major) [x] Retry, "thinking", used memories and announcements of one conversation act
     in another; [x] the address keeps the wrong conversation; [x] "Write" reopens the previous entry; [ ] a failed
     profile save discards the form; [x] too long messages get stuck; [ ] long links cut off, long words scroll Home and

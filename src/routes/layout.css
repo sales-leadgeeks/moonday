@@ -2,6 +2,12 @@
 @import '@fontsource-variable/nunito-sans';
 @import 'tailwindcss';
 
+/*
+ * A window with little height for the size of its text: a phone on its side, a page zoomed to 200 % or more, or very
+ * large text. Bars above and below would leave no room to read, so navigation goes to the side as pictures.
+ */
+@custom-variant short (@media (max-height: 30rem));
+
 @theme {
 	--color-deep-navy: #061716;
 	--color-soft-dark-blue: #0c2523;

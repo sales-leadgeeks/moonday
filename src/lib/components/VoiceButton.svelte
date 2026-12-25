@@ -54,7 +54,7 @@
 		type="button"
 		onclick={handleVoiceClick}
 		aria-disabled={!isAvailable || dictation.isTranscribing}
-		class="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all duration-300 md:h-10 md:w-10 {!isAvailable
+		class="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all duration-300 md:h-10 md:w-10 short:h-[36px] short:w-[36px] {!isAvailable
 			? 'bg-soft-dark-blue/50 text-slate-gray opacity-60'
 			: dictation.isListening
 				? 'bg-cyan-glow text-deep-navy shadow-cyan-glow'

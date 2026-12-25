@@ -253,7 +253,7 @@
 
 	<!-- Center Chat Message Window -->
 	<div
-		class="ambient-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-x-0 border-t-0 p-3 md:rounded-[2rem] md:border-x md:border-t md:p-5"
+		class="ambient-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-x-0 border-t-0 p-3 md:rounded-[2rem] md:border-x md:border-t md:p-5 short:rounded-none short:border-0 short:p-2"
 	>
 		<!-- Chat header -->
 		<ChatHeader
@@ -295,7 +295,7 @@
 		/>
 
 		<!-- Chat Input Area -->
-		<div class="mt-2 pt-3">
+		<div class="mt-2 pt-3 short:mt-0 short:max-h-[70dvh] short:overflow-y-auto short:p-[2px]">
 			{#if multimodalOpen}
 				<MultimodalContextComposer onReady={attach} onClose={() => (multimodalOpen = false)} />
 			{/if}
@@ -319,7 +319,8 @@
 					coViewerOpen = !coViewerOpen;
 				}}
 			/>
-			<p class="mt-2 text-center text-xs text-slate-gray">
+			<!-- In a window without height it is next to the navigation. -->
+			<p class="mt-2 text-center text-xs text-slate-gray short:hidden">
 				<SupportLink class="hover:text-pale-silver" />
 			</p>
 		</div>

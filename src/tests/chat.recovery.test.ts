@@ -282,7 +282,7 @@ describe('chat recovery', () => {
 					messages: [saved('copy', 'user', 'one')]
 				})
 			)
-			.mockResolvedValueOnce(sse({ tokens: TOKENS, conversationId: 'conv-2' }));
+			.mockResolvedValueOnce(sse({ tokens: TOKENS, startExtras: { conversationId: 'conv-2' } }));
 		store.startEdit(original[0]);
 		store.edits.u1 = 'one, differently';
 		await store.saveEditElsewhere('u1');

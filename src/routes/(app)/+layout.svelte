@@ -16,11 +16,20 @@
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
+	import SupportLink from '$lib/components/SupportLink.svelte';
 	import Notice from '$lib/components/Notice.svelte';
 	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { untrack } from 'svelte';
-	import { Bookmark, Home, MessageCircle, NotebookTabs, Search, Settings } from 'lucide-svelte';
+	import {
+		Bookmark,
+		HeartHandshake,
+		Home,
+		MessageCircle,
+		NotebookTabs,
+		Search,
+		Settings
+	} from 'lucide-svelte';
 
 	let { children, data } = $props();
 
@@ -55,6 +64,8 @@
 			Icon: Settings
 		}
 	] as const;
+
+	const railItemClass = 'short:h-auto short:max-h-12 short:min-h-[34px] short:w-full short:flex-1';
 
 	/** How the shortcut is written on this keyboard. The server cannot know, so it leaves it out. */
 	const shortcut = browser ? (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K') : '';
@@ -109,7 +120,7 @@
 </script>
 
 <div
-	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row"
+	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row short:flex-row"
 >
 	<a
 		href="#content"
@@ -123,7 +134,7 @@
 
 	<!-- Left Sidebar (Desktop) -->
 	<aside
-		class="relative z-10 hidden w-[220px] flex-shrink-0 flex-col border-r border-cyan-glow/10 bg-surface-sunken/80 p-5 backdrop-blur-xl select-none md:flex"
+		class="relative z-10 hidden w-[220px] flex-shrink-0 flex-col overflow-y-auto border-r border-cyan-glow/10 bg-surface-sunken/80 p-5 backdrop-blur-xl select-none md:flex short:hidden"
 	>
 		<!-- App Brand Header -->
 		<div class="mb-6 flex items-center gap-2">
@@ -219,7 +230,7 @@
 
 	<!-- Mobile Header Bar -->
 	<header
-		class="z-40 flex h-14 shrink-0 items-center justify-between border-b border-cyan-glow/10 bg-surface-sunken/90 px-4 backdrop-blur-xl select-none md:hidden"
+		class="z-40 flex h-14 shrink-0 items-center justify-between border-b border-cyan-glow/10 bg-surface-sunken/90 px-4 backdrop-blur-xl select-none md:hidden short:hidden"
 	>
 		<div class="flex items-center gap-2">
 			<span class="font-display text-lg font-extrabold tracking-[0.08em] text-soft-white">
@@ -251,28 +262,34 @@
 	<main
 		id="content"
 		tabindex="-1"
-		class="relative z-[1] flex min-h-0 flex-1 scroll-pt-4 flex-col overflow-y-auto outline-none md:pb-0 {isChatRoute
+		class="relative z-[1] flex min-h-0 min-w-0 flex-1 scroll-pt-4 flex-col overflow-y-auto outline-none md:pb-0 short:pb-0 {isChatRoute
 			? 'pb-[calc(4rem+env(safe-area-inset-bottom))]'
-			: 'scroll-pb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:scroll-pb-4'}"
+			: 'scroll-pb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:scroll-pb-4 short:scroll-pb-4'}"
 	>
 		<div class="sticky top-0 z-20"><ConnectionBanner /></div>
 		<!-- Chat fits the screen and scrolls inside itself. Every other page keeps its full height, or the
 		     space kept free for the bottom navigation would not come after its end. -->
 		<div
 			class="mx-auto flex w-full flex-col {isChatRoute
-				? 'min-h-0 max-w-[1800px] flex-1 p-0 md:p-5'
+				? 'min-h-0 max-w-[1800px] flex-1 p-0 md:p-5 short:p-0'
 				: 'max-w-4xl flex-[1_0_auto] px-4 py-4 sm:px-6 md:px-8 md:py-8'}"
 		>
 			{@render children()}
+			{#if !isChatRoute}
+				<!-- No check notices everything, so the way to people who can help is on every page. -->
+				<p class="mt-auto pt-10 text-center text-xs text-slate-gray">
+					<SupportLink class="min-h-11 px-3 hover:text-pale-silver" />
+				</p>
+			{/if}
 		</div>
 	</main>
 
 	<Notice />
 
-	<!-- Mobile Bottom Navigation Bar -->
+	<!-- Navigation: along the bottom of a phone, and down the side of a window without height. -->
 	<nav
 		aria-label={t.app.mainNavigation}
-		class="fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-cyan-glow/10 bg-surface-sunken/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none md:hidden"
+		class="fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-cyan-glow/10 bg-surface-sunken/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none md:hidden short:static short:order-first short:flex short:h-auto short:w-[calc(52px+env(safe-area-inset-left))] short:shrink-0 short:flex-col short:overflow-y-auto short:border-t-0 short:border-r short:px-0 short:pb-0 short:pl-[env(safe-area-inset-left)]"
 	>
 		{#each navItems as item (item.href)}
 			{@const isActive = matchesRoute(currentPath, item.href)}
@@ -282,15 +299,36 @@
 			<a
 				href={resolveRoute(item.href)}
 				aria-current={isActive ? 'page' : undefined}
-				class="flex h-12 w-14 flex-col items-center justify-center rounded-xl text-xs transition-all duration-300"
+				title={item.label}
+				class="flex h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl text-[length:min(var(--text-xs),3.4vw)] transition-all duration-300 {railItemClass}"
 				class:text-cyan-glow={isHighlighted}
 				class:font-bold={isHighlighted}
 				class:text-slate-gray={!isHighlighted}
 			>
-				<item.Icon size={20} strokeWidth={2} class="mb-0.5" aria-hidden="true" />
-				<span>{item.label}</span>
+				<item.Icon size={20} strokeWidth={2} class="mb-0.5 short:mb-0" aria-hidden="true" />
+				<span class="short:sr-only">{item.label}</span>
 			</a>
 		{/each}
+		<button
+			type="button"
+			onclick={() => (uiStore.paletteOpen = true)}
+			aria-haspopup="dialog"
+			aria-label={t.palette.title}
+			title={t.palette.title}
+			class="hidden cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white short:flex {railItemClass}"
+		>
+			<Search size={20} aria-hidden="true" />
+		</button>
+		<button
+			type="button"
+			onclick={() => (uiStore.supportOpen = true)}
+			aria-haspopup="dialog"
+			aria-label={t.support.needAPerson}
+			title={t.support.needAPerson}
+			class="hidden cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white short:flex {railItemClass}"
+		>
+			<HeartHandshake size={20} aria-hidden="true" />
+		</button>
 	</nav>
 
 	<AppServices />

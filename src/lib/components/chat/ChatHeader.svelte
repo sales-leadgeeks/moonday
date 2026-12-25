@@ -47,9 +47,11 @@
 </script>
 
 <header
-	class="mb-2 grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-1 pb-2 select-none md:mb-3 md:pb-3"
+	class="mb-2 grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-1 pb-2 select-none md:mb-3 md:pb-3 short:mb-0 short:gap-y-0 short:pb-0"
 >
-	<div class="row-span-2 h-11 w-11 shrink-0 md:h-14 md:w-14">
+	<div
+		class="row-span-2 h-11 w-11 shrink-0 md:h-14 md:w-14 short:row-span-1 short:h-[34px] short:w-[34px]"
+	>
 		<AvatarMoon detail="compact" />
 	</div>
 	<h1 class="min-w-0 truncate font-display text-base font-semibold text-soft-white md:text-lg">
@@ -59,7 +61,7 @@
 		<button
 			type="button"
 			onclick={() => (historyDrawerOpen = true)}
-			class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9 xl:hidden"
+			class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9 xl:hidden short:h-[36px] short:w-[36px]"
 			title={t.chat.openHistory}
 			aria-label={t.chat.openHistory}
 			aria-haspopup="dialog"
@@ -145,7 +147,7 @@
 					<button
 						type="button"
 						{...props}
-						class="icon-button h-11 min-h-11 w-11 min-w-11 text-slate-gray"
+						class="icon-button h-11 w-11 text-slate-gray short:h-[36px] short:w-[36px]"
 						title={t.chat.moreChatActions}
 						aria-label={t.chat.moreChatActions}
 					>
@@ -229,7 +231,7 @@
 		</div>
 	</div>
 
-	<p class="flex min-w-0 items-center gap-2 text-xs text-slate-gray">
+	<p class="flex min-w-0 items-center gap-2 text-xs text-slate-gray short:hidden">
 		<span
 			class="h-1.5 w-1.5 shrink-0 rounded-full bg-moon-amber shadow-[0_0_9px_var(--color-moon-amber)]"
 			aria-hidden="true"
@@ -240,7 +242,7 @@
 			<span class="shrink-0 whitespace-pre">{` · ${uiStore.activityLabel}`}</span>
 		</span>
 	</p>
-	<div class="hidden justify-self-end md:block">
+	<div class="hidden justify-self-end md:block short:hidden">
 		<label class="sr-only" for="response-language">{t.chat.responseLanguage}</label>
 		<select
 			id="response-language"

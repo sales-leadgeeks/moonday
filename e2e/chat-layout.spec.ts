@@ -117,3 +117,31 @@ test('mobile header collapses secondary actions into a More menu', async ({ page
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const [name, size] of Object.entries({
+	'at 200 % zoom': { width: 640, height: 400 },
+	'on a phone on its side': { width: 740, height: 360 },
+	'at 400 % zoom': { width: 320, height: 256 },
+	'on a large screen at 200 % zoom': { width: 960, height: 440 }
+})) {
+	test(`there is room to read and to go elsewhere ${name}`, async ({ page }) => {
+		await page.setViewportSize(size);
+		await page.goto('/chat');
+		await expect(
+			page.locator('.chat-message-row', { hasText: 'That sounds closer to overload' })
+		).toBeInViewport();
+		const thread = await page.locator('#chat-thread').boundingBox();
+		expect(thread!.height).toBeGreaterThan(size.height * 0.45);
+		await expect(page.getByRole('textbox', { name: 'Share a thought…' })).toBeInViewport();
+		const navigation = page.getByRole('navigation', { name: 'Main' });
+		for (const link of ['Home', 'Reflections', 'Journal', 'Memories', 'Settings']) {
+			await expect(navigation.getByRole('link', { name: link })).toBeInViewport({ ratio: 1 });
+		}
+		await expect(navigation.getByRole('button', { name: 'Search' })).toBeInViewport({ ratio: 1 });
+		await navigation.getByRole('button', { name: 'Need a person right now?' }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+		).toBe(0);
+	});
+}

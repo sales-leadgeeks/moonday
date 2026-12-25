@@ -153,7 +153,7 @@
 </script>
 
 <div
-	class="composer-shell relative rounded-3xl border border-cyan-glow/12 p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow"
+	class="composer-shell relative rounded-3xl border border-cyan-glow/12 p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow short:p-1"
 >
 	<VoiceStatus onDiscard={discardTranscript} />
 	{#if attached}
@@ -270,7 +270,7 @@
 					? t.chat.askAboutIt
 					: t.chat.shareAThought}
 			rows="1"
-			class="max-h-36 min-h-11 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray"
+			class="max-h-36 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
 		></textarea>
 
 		<div class="flex shrink-0 items-center gap-1">
@@ -301,7 +301,7 @@
 				type="button"
 				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
 				disabled={!isThinking && !canSend}
-				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none md:h-10 md:w-10"
+				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none md:h-10 md:w-10 short:h-[36px] short:w-[36px]"
 				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 			>
@@ -401,6 +401,14 @@
 		.composer-icon {
 			width: 2.75rem;
 			height: 2.75rem;
+		}
+	}
+
+	@media (max-height: 30rem) {
+		/* Not in rem: with very large text the buttons would leave no room for the words. */
+		.composer-icon {
+			width: 36px;
+			height: 36px;
 		}
 	}
 

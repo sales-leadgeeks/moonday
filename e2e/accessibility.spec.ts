@@ -276,7 +276,7 @@ test('a menu works with the arrow keys and gives the focus back', async ({ page 
 	await seedSettings(page);
 	await openPage(page, '/chat');
 	const opener = page.getByRole('button', { name: /^Add an image, link/ });
-	const items = page.getByRole('menu').getByRole('menuitem');
+	const items = page.getByRole('menu').locator('[role^="menuitem"]').filter({ visible: true });
 	// Before the page has taken over, nobody listens yet.
 	await expect(async () => {
 		await opener.focus();
@@ -285,10 +285,10 @@ test('a menu works with the arrow keys and gives the focus back', async ({ page 
 	}).toPass();
 	await page.keyboard.press('ArrowDown');
 	await expect(items.nth(1)).toBeFocused();
-	await page.keyboard.press('ArrowDown');
-	await expect(items.first()).toBeFocused();
 	await page.keyboard.press('End');
 	await expect(items.last()).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(items.first()).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(items.first()).toBeHidden();
 	await expect(opener).toBeFocused();

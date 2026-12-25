@@ -64,6 +64,8 @@ Use the dark green-navy foundation across all screens. Cyan communicates active 
 - Use a compact top bar for identity and moon state.
 - Primary navigation becomes a safe-area-aware bottom bar.
 - The composer stays reachable above the bottom navigation and keyboard.
+- A window without height for its text (`short:` in `layout.css`, 30rem) moves navigation to the side as pictures and
+  shrinks the bars, so that at least half of the chat stays readable: phones on their side, 200 % zoom, large text.
 - Drawers and dialogs use the full available width with generous touch targets.
 
 ### Page intentions
