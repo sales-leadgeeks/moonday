@@ -158,8 +158,32 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	await expect(page).toHaveURL(/\/login/);
 	await expect(other).toHaveURL(/\/login/);
 	expect((await page.request.get('/api/memories')).status()).toBe(401);
-	const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
-	expect(kept).not.toContain('118');
-	expect(kept).toContain('theme');
+	const kept = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+	await expect.poll(kept).not.toContain('118');
+	expect(await kept()).toContain('theme');
+
+	// A tab that was still loading may not know yet, and write down what it had.
+	const writeLate = () =>
+		other.evaluate(() =>
+			localStorage.setItem(
+				'moonday_settings',
+				JSON.stringify({ theme: 'dark', localEmergencyNumber: '118' })
+			)
+		);
+	await writeLate();
+	await other.goto('/journal');
+	await expect(other).toHaveURL(/\/login/);
+	await expect.poll(kept).not.toContain('118');
+	expect(await kept()).toContain('theme');
+
+	// When a session merely ran out, the same person comes back to what they had.
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	await expect(page).toHaveURL(/\/$/);
+	await page.context().clearCookies();
+	await writeLate();
+	await page.goto('/login');
+	await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	expect(await kept()).toContain('118');
 	await page.context().close();
 });

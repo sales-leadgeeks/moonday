@@ -3,7 +3,7 @@
 	import LanguageSelect from '$lib/components/LanguageSelect.svelte';
 	import { describeError } from '$lib/api/client';
 	import { onMount, untrack } from 'svelte';
-	import { changePassword, signIn } from '$lib/auth/session';
+	import { changePassword, finishSigningOut, signIn } from '$lib/auth/session';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
 	import PasswordField from '$lib/components/PasswordField.svelte';
 	import { followOtherTabs } from '$lib/tabs';
@@ -11,6 +11,7 @@
 
 	let { data } = $props();
 	onMount(followOtherTabs);
+	onMount(finishSigningOut);
 
 	let username = $state('');
 	let password = $state('');

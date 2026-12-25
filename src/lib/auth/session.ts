@@ -12,6 +12,9 @@ import type { AccountRole } from '$lib/types/account';
  */
 export type SignedInAccount = { userId: string; username: string; role: AccountRole };
 
+/** Set when somebody signed out here on purpose, until the next person signs in. */
+const SIGNED_OUT_KEY = 'moonday_signed_out';
+
 /** Removes what belongs to a person and keeps what belongs to the device, such as theme and voice. */
 export function forgetPerson(): void {
 	let device: Record<string, unknown> = {};
@@ -29,6 +32,16 @@ export function forgetPerson(): void {
 	localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(device));
 	// Nothing to send to the server for whoever comes next.
 	localStorage.setItem(SETTINGS_DIRTY_STORAGE_KEY, '[]');
+}
+
+/**
+ * For the sign-in page, where every tab ends up after signing out. Browsers tell their tabs about changes in
+ * storage with a delay, so another tab may have written something down after it was cleared here.
+ */
+export function finishSigningOut(): void {
+	if (!localStorage.getItem(SIGNED_OUT_KEY)) return;
+	forgetPerson();
+	localStorage.setItem(SIGNED_OUT_KEY, 'true');
 }
 
 /**
@@ -51,6 +64,7 @@ export async function signIn(
 	const isSamePerson = previous ? previous === account.userId : account.role === 'owner';
 	if (!isSamePerson) forgetPerson();
 	localStorage.setItem(ACCOUNT_KEY, account.userId);
+	localStorage.removeItem(SIGNED_OUT_KEY);
 	reloadOtherTabs();
 	return { mustChangePassword };
 }
@@ -63,6 +77,7 @@ export function changePassword(current: string, next: string): Promise<void> {
 export async function signOut({ everywhere = false } = {}): Promise<void> {
 	await apiSend('/api/session', { method: 'DELETE', body: { everywhere } });
 	forgetPerson();
+	localStorage.setItem(SIGNED_OUT_KEY, 'true');
 	reloadOtherTabs();
 	if (browser) window.location.assign('/login');
 }
