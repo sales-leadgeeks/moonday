@@ -23,7 +23,7 @@ vite.config.ts.timestamp-*
 
 # Local tools
 .omo/
-settings.yml
+/settings.yml
 
 # Playwright
 /playwright-report

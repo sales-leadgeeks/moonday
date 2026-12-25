@@ -20,8 +20,6 @@ const ID = {
 	log: '00000000-0000-4000-8000-00000000000c'
 } as const;
 
-export const RELEASE_0010_IDS = ID;
-
 const vector = `[${Array.from({ length: 384 }, (_, i) => (i === 3 ? 1 : 0)).join(',')}]`;
 
 export const RELEASE_0010_INSERTS: string[] = [

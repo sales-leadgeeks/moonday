@@ -153,5 +153,3 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		}
 	};
 }
-
-export type ContextAttachments = ReturnType<typeof createContextAttachments>;

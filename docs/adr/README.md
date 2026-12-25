@@ -28,6 +28,7 @@ Architecture Decision Records explain durable constraints: what was decided, why
 | [0013](0013-memory-changes-proposed-never-made.md)  | Memory changes are proposed, never made                           |
 | [0014](0014-characters-are-a-manner-of-speaking.md) | Characters are a manner of speaking                               |
 | [0015](0015-local-models-and-local-only.md)         | A local model, and a mode in which nothing leaves                 |
+| [0016](0016-words-kept-in-the-browser.md)           | Words that have not been sent are kept in the browser             |
 
 ## Creating an ADR
 

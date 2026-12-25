@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../config';
-import { DEFAULT_KIWI_MODEL, KiwiProvider } from './kiwi';
+import { DEFAULT_PROVIDER_MODELS } from '../../config';
+import { KiwiProvider } from './kiwi';
 
 describe('KiwiProvider', () => {
 	afterEach(() => {
@@ -28,7 +29,7 @@ describe('KiwiProvider', () => {
 		expect(result).toMatchObject({
 			content: 'Hello from Kiwi',
 			provider: 'kiwi',
-			model: DEFAULT_KIWI_MODEL,
+			model: DEFAULT_PROVIDER_MODELS.kiwi,
 			inputTokens: 12,
 			outputTokens: 4
 		});

@@ -1,9 +1,5 @@
-import { DEFAULT_PROVIDER_BASE_URLS, DEFAULT_PROVIDER_MODELS } from '../../config';
 import type { ChatMessage, GenerateChatOptions } from '../types';
 import { OpenAICompatibleProvider } from './openai-compatible';
-
-export const DEFAULT_KIWI_BASE_URL = DEFAULT_PROVIDER_BASE_URLS.kiwi;
-export const DEFAULT_KIWI_MODEL = DEFAULT_PROVIDER_MODELS.kiwi;
 
 /** Takes photos and videos next to the text, and searches the web by itself when asked to. */
 export class KiwiProvider extends OpenAICompatibleProvider {

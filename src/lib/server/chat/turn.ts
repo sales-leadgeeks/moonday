@@ -80,7 +80,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 			character,
 			conversation,
 			message: userMessage,
-			recallMemories: options.enableMemoryRetrieval !== false && features.vectorSearch,
+			recallMemories: options.enableMemoryRetrieval !== false,
 			language: options.language,
 			timeZone: options.timeZone,
 			signal

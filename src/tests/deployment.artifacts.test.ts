@@ -1,5 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	utimesSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -88,6 +98,48 @@ describe('private staging deployment artifacts', () => {
 		} finally {
 			rmSync(root, { recursive: true });
 		}
+	});
+
+	it('goes back only to a release that has worked, and never to the one it came from', () => {
+		const root = mkdtempSync(join(tmpdir(), 'moonday-rollback-'));
+		const sha = (letter: string) => letter.repeat(40);
+		const at = (...parts: string[]) => join(root, ...parts);
+		const releases = { a: 'worked', b: 'worked', c: 'failed', d: 'worked' };
+		mkdirSync(at('bin'));
+		for (const [index, [letter, how]] of Object.entries(releases).entries()) {
+			mkdirSync(at('releases', sha(letter)), { recursive: true });
+			if (how === 'worked') writeFileSync(at('releases', sha(letter), '.was-ready'), '');
+			utimesSync(at('releases', sha(letter)), index + 1, index + 1);
+		}
+		symlinkSync(at('releases', sha('d')), at('current'));
+		for (const command of ['systemctl', 'chown', 'curl']) {
+			writeFileSync(at('bin', command), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+		}
+		const script = repositoryFile('deploy/moonday-staging-rollback')
+			.replaceAll('/opt/moonday', root)
+			.replaceAll('/etc/moonday', root)
+			.replace('/run/lock', root)
+			.replace('/usr/bin/curl', at('bin', 'curl'));
+		const rollBack = () => {
+			execFileSync('bash', ['-c', script], {
+				env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}` },
+				stdio: 'pipe'
+			});
+			return realpathSync(at('current')).slice(-1);
+		};
+		try {
+			expect(rollBack()).toBe('b');
+			expect(rollBack()).toBe('a');
+			expect(rollBack).toThrow(/no previous release is known to have worked/);
+		} finally {
+			rmSync(root, { recursive: true });
+		}
+	});
+
+	it('ships what the terminal client needs to find its modules', () => {
+		const workflow = repositoryFile('.github/workflows/deploy-staging.yml');
+		expect(workflow).toContain('cp .svelte-kit/tsconfig.json "$release_dir/.svelte-kit/');
+		expect(repositoryFile('deploy/moonday-staging-deploy')).toContain('.svelte-kit/tsconfig.json');
 	});
 
 	it('pins every action to a commit and gives the workflows nothing but reading', () => {

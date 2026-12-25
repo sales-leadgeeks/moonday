@@ -12,7 +12,6 @@ ollama pull qwen3:8b
 
 ```sh
 DEFAULT_AI_PROVIDER="ollama"
-DEFAULT_AI_MODEL="qwen3:8b"
 OLLAMA_MODEL="qwen3:8b"
 ```
 

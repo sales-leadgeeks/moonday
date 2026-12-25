@@ -41,7 +41,6 @@ export const DEFAULT_CHAT_CAPABILITIES: ChatCapabilities = Object.freeze({
 	tools: false,
 	deviceControl: false
 });
-export const DEFAULT_CLI_CHAT_CAPABILITIES = DEFAULT_CHAT_CAPABILITIES;
 
 const NO_INPUTS: ChatInputPolicy = Object.freeze({ stdin: false, explicitFile: false });
 

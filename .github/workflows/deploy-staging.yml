@@ -123,6 +123,9 @@ jobs:
           mkdir -p "$release_dir/release-metadata"
           git archive "$TARGET_SHA" | tar -x -C "$release_dir"
           cp -a build "$release_dir/build"
+          # Written by SvelteKit while building. The terminal client finds `$lib` through it.
+          mkdir -p "$release_dir/.svelte-kit"
+          cp .svelte-kit/tsconfig.json "$release_dir/.svelte-kit/tsconfig.json"
           printf '%s\n' "$TARGET_SHA" > "$release_dir/release-metadata/commit-sha"
           printf '%s\n' "$MIGRATIONS_CHANGED" > "$release_dir/release-metadata/migrations-changed"
           tar --create --gzip --file "$archive" --directory "$release_dir" .

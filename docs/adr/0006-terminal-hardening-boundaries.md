@@ -46,8 +46,8 @@ transport/UI concerns that do not belong in the ordinary turn service.
 
 Once a submitted user message has been inserted, it remains in the
 conversation. Provider cancellation propagates through an `AbortSignal`; a
-partial assistant response is never persisted. The assistant message and
-provider log are one completion transaction. Cancellation after that
+partial assistant response is never persisted. The assistant message is one
+transaction; the provider log is separate (ADR 0009). Cancellation after that
 transaction commits may leave the complete response, which is the only
 assistant content allowed to survive an interrupted transport.
 

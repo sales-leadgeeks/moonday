@@ -3,9 +3,7 @@ import {
 	PROVIDER_API_KEY_ENV_KEYS,
 	getConfig,
 	validateModelIdentifier,
-	type MoondayConfig,
-	type ConfigSource,
-	loadConfig
+	type MoondayConfig
 } from '../config';
 import { PROVIDER_CATALOG, type ProviderModelCatalogKind } from '../config/catalog';
 import {
@@ -346,16 +344,4 @@ export async function checkConfiguredProviderHealth(
 	return Promise.all(
 		AI_PROVIDER_NAMES.map((provider) => checkProviderHealth({ ...options, provider, config }))
 	);
-}
-
-/** Test seam for callers that already hold a plain environment snapshot. */
-export function checkProviderHealthFromEnvironment(
-	provider: AIProviderName,
-	options: Omit<ProviderHealthOptions, 'provider' | 'config'> & { source: ConfigSource }
-): Promise<ProviderHealthResult> {
-	return checkProviderHealth({
-		...options,
-		provider,
-		config: loadConfig(options.source)
-	});
 }

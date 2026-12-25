@@ -1,0 +1,11 @@
+# For `bun run search:up`: a SearXNG for this machine alone.
+use_default_settings: true
+server:
+  # Signs links SearXNG makes for itself. It is reachable from this machine only; set SEARXNG_SECRET to change it.
+  secret_key: moonday-on-this-machine
+  limiter: false
+search:
+  formats:
+    - html
+    # MOONDAY reads the results this way.
+    - json

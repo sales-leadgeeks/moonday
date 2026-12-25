@@ -13,6 +13,8 @@ readonly LOCK_FILE='/run/lock/moonday-staging.lock'
 readonly SERVICE='moonday-staging'
 readonly BUN='/usr/local/bin/bun'
 readonly CURL='/usr/bin/curl'
+# Left in every release that has answered; `moonday-staging-rollback` looks for it.
+readonly WORKING_MARK='.was-ready'
 
 die() {
 	printf 'staging deployment failed: %s\n' "$1" >&2
@@ -51,13 +53,15 @@ write_release_environment() {
 	mv -Tf -- "$temporary" "$RELEASE_ENV"
 }
 
+is_ready() {
+	"$CURL" --fail --silent --show-error --max-time 2 \
+		http://127.0.0.1:3000/api/health/ready >/dev/null 2>&1
+}
+
 wait_for_ready() {
 	local attempt
 	for attempt in $(seq 1 30); do
-		if "$CURL" --fail --silent --show-error --max-time 2 \
-			http://127.0.0.1:3000/api/health/ready >/dev/null 2>&1; then
-			return 0
-		fi
+		if is_ready; then return 0; fi
 		sleep 1
 	done
 	return 1
@@ -72,6 +76,13 @@ validate_archive_members() {
 				;;
 		esac
 	done < <(tar -tzf "$1")
+}
+
+# The rollback goes back only to a release that has answered. One that failed stays behind as a directory, too.
+mark_as_working() {
+	printf 'ready\n' > "$RELEASE_ROOT/$1/$WORKING_MARK"
+	chown root:moonday "$RELEASE_ROOT/$1/$WORKING_MARK"
+	chmod 0640 "$RELEASE_ROOT/$1/$WORKING_MARK"
 }
 
 prune_old_releases() {
@@ -182,7 +193,7 @@ case "$migrations_changed" in
 	*) die 'release migration metadata must be true or false' ;;
 esac
 
-for required_file in package.json bun.lock server.mjs build/index.js src/lib/server/db/migrate.ts; do
+for required_file in package.json bun.lock server.mjs build/index.js .svelte-kit/tsconfig.json src/lib/server/db/migrate.ts; do
 	[[ -e "$temporary_root/$required_file" ]] || die "release is missing $required_file"
 done
 [[ -d "$temporary_root/src/lib/server/db/migrations" ]] || die 'release is missing checked-in migrations'
@@ -235,6 +246,8 @@ previous_sha=''
 if [[ -n "$previous_target" ]]; then
 	previous_sha="${previous_target##*/}"
 	safe_release_name "$previous_sha"
+	# It may be from before releases were marked.
+	if is_ready; then mark_as_working "$previous_sha"; fi
 fi
 
 next_link="${CURRENT_LINK}.next.$$"
@@ -253,6 +266,7 @@ if ! wait_for_ready; then
 	die 'readiness check failed after deployment'
 fi
 
+mark_as_working "$release_sha"
 rm -f -- "$archive_real_path" "$checksum_path"
 prune_old_releases
 printf 'staging release %s is ready\n' "$release_sha"

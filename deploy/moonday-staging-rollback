@@ -8,6 +8,8 @@ readonly CURRENT_LINK='/opt/moonday/current'
 readonly RELEASE_ENV='/etc/moonday/staging-release.env'
 readonly LOCK_FILE='/run/lock/moonday-staging.lock'
 readonly SERVICE='moonday-staging'
+# Left by the deployment in every release that has answered.
+readonly WORKING_MARK='.was-ready'
 readonly CURL='/usr/bin/curl'
 
 die() {
@@ -42,13 +44,14 @@ safe_sha "$current_sha"
 
 previous_sha=''
 while IFS= read -r candidate; do
-	if [[ "$candidate" != "$current_sha" && "$candidate" =~ ^[0-9a-f]{40}$ ]]; then
+	if [[ "$candidate" != "$current_sha" && "$candidate" =~ ^[0-9a-f]{40}$ &&
+		-f "$RELEASE_ROOT/$candidate/$WORKING_MARK" ]]; then
 		previous_sha="$candidate"
 		break
 	fi
 done < <(find "$RELEASE_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -nr | cut -d' ' -f2-)
 
-[[ -n "$previous_sha" ]] || die 'no previous release is available'
+[[ -n "$previous_sha" ]] || die 'no previous release is known to have worked'
 [[ -d "$RELEASE_ROOT/$previous_sha" ]] || die 'previous release tree is missing'
 
 rollback_link="${CURRENT_LINK}.rollback.$$"
@@ -68,6 +71,8 @@ fi
 for attempt in $(seq 1 30); do
 	if "$CURL" --fail --silent --show-error --max-time 2 \
 		http://127.0.0.1:3000/api/health/ready >/dev/null 2>&1; then
+		# Whoever goes back once more does not want to land here again.
+		rm -f -- "$RELEASE_ROOT/$current_sha/$WORKING_MARK"
 		printf 'rolled back to staging release %s\n' "$previous_sha"
 		exit 0
 	fi

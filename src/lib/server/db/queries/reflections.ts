@@ -1,17 +1,10 @@
 import { db } from '../client';
 import { dailyReflections, weeklyReflections } from '../schema';
-import { eq, desc, and, asc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 
 export interface CreateReflectionInput {
 	userId: string;
 	date: string; // 'YYYY-MM-DD'
-	moodSummary?: string;
-	emotionalSummary?: string;
-	importantEvents?: string;
-	suggestedFocus?: string;
-}
-
-export interface UpdateReflectionInput {
 	moodSummary?: string;
 	emotionalSummary?: string;
 	importantEvents?: string;
@@ -66,37 +59,12 @@ export async function saveDailyReflection(input: CreateReflectionInput) {
 	return result;
 }
 
-export async function updateDailyReflection(
-	userId: string,
-	id: string,
-	input: UpdateReflectionInput
-) {
-	const [result] = await db
-		.update(dailyReflections)
-		.set({
-			...input,
-			updatedAt: new Date()
-		})
-		.where(and(eq(dailyReflections.id, id), eq(dailyReflections.userId, userId)))
-		.returning();
-	return result || null;
-}
-
 export async function deleteDailyReflection(userId: string, id: string) {
 	const [result] = await db
 		.delete(dailyReflections)
 		.where(and(eq(dailyReflections.id, id), eq(dailyReflections.userId, userId)))
 		.returning();
 	return result || null;
-}
-
-/** Every weekly reflection for a user, oldest week first. */
-export async function getWeeklyReflectionsByUserId(userId: string) {
-	return db
-		.select()
-		.from(weeklyReflections)
-		.where(eq(weeklyReflections.userId, userId))
-		.orderBy(asc(weeklyReflections.weekStart), asc(weeklyReflections.id));
 }
 
 export type WeeklyDraft = Pick<

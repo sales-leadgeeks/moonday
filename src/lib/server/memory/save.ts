@@ -7,6 +7,7 @@ import {
 } from '../db/queries/memories';
 import { embeddingService } from '../ai/embeddings';
 import { promiseWithTimeout } from '../ai/timeout';
+import { getConfig } from '../config';
 import { logInfo, logWarn } from '../logging';
 import { MIN_MEMORY_CONFIDENCE } from './extract';
 import { DEFAULT_SEMANTIC_RETRIEVAL_TIMEOUT_MS } from './retrieve';
@@ -35,11 +36,12 @@ function rejected(
 	};
 }
 
-/** The vector for a memory, or `undefined` when local inference is unavailable or too slow. */
+/** The vector for a memory, or `undefined` when local inference is switched off, unavailable or too slow. */
 export async function embedMemory(memory: {
 	title: string;
 	content: string;
 }): Promise<number[] | undefined> {
+	if (!getConfig().features.vectorSearch) return undefined;
 	try {
 		return await promiseWithTimeout(
 			embeddingService.getEmbedding(`${memory.title}: ${memory.content}`),

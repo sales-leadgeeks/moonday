@@ -20,14 +20,6 @@ export const journal = messages({
 	day: { en: 'Day', id: 'Hari' },
 	week: { en: 'Week', id: 'Minggu' },
 	month: { en: 'Month', id: 'Bulan' },
-	notLoaded: {
-		en: 'Your journal could not be loaded. Please try again in a moment.',
-		id: 'Jurnalmu tidak bisa dimuat. Silakan coba lagi sebentar lagi.'
-	},
-	partNotLoaded: {
-		en: 'Part of your journal could not be loaded.',
-		id: 'Sebagian jurnalmu tidak bisa dimuat.'
-	},
 	weeklyFailed: {
 		en: 'Could not create the weekly reflection. Please try again.',
 		id: 'Renungan mingguan tidak bisa dibuat. Silakan coba lagi.'

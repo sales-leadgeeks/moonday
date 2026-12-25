@@ -213,8 +213,12 @@ key_file="$(mktemp /tmp/moonday-encryption-key.XXXXXX)"
 openssl rand -base64 24 | tr -d '\n' > "$key_file"
 test "$(wc -c < "$key_file")" -eq 32
 printf 'Copy the value from %s into /etc/moonday/staging.env with sudoedit.\n' "$key_file"
+```
+
+When the value is in the environment file, and only then, remove the temporary one:
+
+```sh
 rm -- "$key_file"
-# Required: 32
 ```
 
 Paste the value into the protected VPS environment through the provider's
@@ -277,9 +281,9 @@ profile as readable text. This is the order for the first deployment after it:
    service no longer starts without a key, or with one that opens nothing.
 3. Deploy. The deployment runs the migrations (`0011` to the newest) before it
    switches the release. Existing rows are kept; `0013` moves times that a
-   server outside UTC wrote in its own zone. Two tables are new, `accounts` and
-   `sessions`: if the runtime role does not own the schema, grant it the same
-   rights on them as on the others.
+   server outside UTC wrote in its own zone. Four tables are new, `accounts`,
+   `sessions`, `journal_entries` and `dismissed_patterns`: if the runtime role
+   does not own the schema, grant it the same rights on them as on the others.
 4. Encrypt what earlier releases left readable. The service may keep running,
    and the command can be repeated:
 
@@ -395,10 +399,12 @@ The shared turn invariant is:
 1. Once accepted, the user message remains persisted.
 2. Ctrl+C or an aborted request propagates to the provider.
 3. Partial assistant text is never persisted.
-4. The assistant row and provider log are committed together only after a
-   successful provider completion.
+4. The assistant row is committed only after a complete reply. A stream that
+   breaks off or stays empty is a failure, not a reply.
 5. A cancellation race after that transaction may leave a complete assistant
    response, but never a partial response.
+6. Every attempt leaves one row in `ai_provider_logs`, also a failed or
+   cancelled one, with its outcome and without any content (ADR 0009).
 
 Exercise these cases against staging with a disposable test conversation:
 
@@ -409,9 +415,9 @@ Exercise these cases against staging with a disposable test conversation:
 - send a normal completion.
 
 Inspect only metadata/counts or the specific disposable conversation. Confirm
-that the user row exists for accepted turns, no partial assistant row or
-provider log exists for interrupted/failed turns, and exactly one complete
-assistant row exists for normal completion. Do not paste private message
+that the user row exists for accepted turns, no partial assistant row exists
+for interrupted/failed turns while their provider log says `cancelled` or
+`error`, and exactly one complete assistant row exists for normal completion. Do not paste private message
 content into tickets or deployment logs.
 
 ## Rollback and retention
@@ -441,10 +447,9 @@ after old application releases are removed.
 Before calling staging usable, record:
 
 - the VPS image, Bun version, systemd unit checksum, and deployed SHA;
-- a clean `bun audit --production` result; the current full development audit
-  still reports one moderate Drizzle Kit config-loader `esbuild` advisory that
-  is not present in the production dependency graph and must be resolved before
-  public production;
+- the `bun audit` result and why each advisory left does not apply. At the last
+  look there were five: `esbuild` in development tools, and SvelteKit before 3
+  for features MOONDAY does not use;
 - Tailscale ACL and Serve configuration, with no Funnel/public port;
 - database provider, pgvector availability, TLS verification, role separation,
   backup/PITR status, and a restore-test reference;

@@ -68,8 +68,8 @@ bun run tts:up / tts:up:gpu / tts:down / tts:logs   # Kokoro TTS
 `src/lib/server/ai/providers/`: `claude`, `ollama`, and `deepseek`, `groq`, `kiwi` on the shared
 `openai-compatible.ts`.
 
-Task types: `daily_chat`, `memory_extract`, `reflection_deep`, `emotional_reason`, `fallback`.
-Defaults send `daily_chat` / `memory_extract` / `fallback` to the configured
+Task types: `daily_chat`, `conversation_title`, `conversation_summary`, `memory_extract`, `reflection_deep`,
+`emotional_reason`, `fallback`. All but the two deeper ones go to the configured
 default, which is `groq / openai/gpt-oss-20b` in the checked-in example. Deeper
 `reflection_deep` / `emotional_reason` tasks prefer the configured Claude model
 when Claude is available, then use the explicit fallback order.

@@ -171,7 +171,6 @@ export type UserBackup = z.infer<typeof backupSchema>;
 export type BackupConversation = UserBackup['conversations'][number];
 export type BackupMessage = BackupConversation['messages'][number];
 export type BackupCharacter = UserBackup['characters'][number];
-export type BackupMemory = UserBackup['memories'][number];
 
 /**
  * Times in a file have milliseconds, the database has finer ones. Two messages from the same millisecond

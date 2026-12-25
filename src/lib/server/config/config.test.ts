@@ -8,6 +8,21 @@ import {
 } from './index';
 
 describe('framework-neutral Moonday configuration', () => {
+	it('takes the model of the chosen provider when the named one belongs to another', () => {
+		// Somebody changes only the provider in a file that still names the model of Groq.
+		const config = loadConfig({
+			DEFAULT_AI_PROVIDER: 'ollama',
+			DEFAULT_AI_MODEL,
+			OLLAMA_MODEL: 'gemma3:4b'
+		});
+		expect(config.ai).toMatchObject({ defaultProvider: 'ollama', defaultModel: 'gemma3:4b' });
+		expect(config.warnings.join(' ')).toContain('belongs to another provider');
+		// A name nobody knows is somebody's own choice.
+		expect(
+			loadConfig({ DEFAULT_AI_PROVIDER: 'claude', DEFAULT_AI_MODEL: 'claude-next' }).ai.defaultModel
+		).toBe('claude-next');
+	});
+
 	it('provides the reliable Groq default without requiring an environment file', () => {
 		const config = loadConfig({});
 

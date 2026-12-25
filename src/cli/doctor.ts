@@ -2,13 +2,14 @@ import {
 	checkProviderHealth,
 	type ProviderHealthResult as CoreHealthResult
 } from '$lib/server/ai/health';
-import type { MoondayConfig } from '$lib/server/config';
+import { PROVIDER_FALLBACK_ORDER, type MoondayConfig } from '$lib/server/config';
+import { LOCAL_PROVIDER } from '../lib/config/provider-defaults';
 import { PROVIDER_NAMES, type CliOptions } from './args';
 import { CliUsageError, redactSensitiveText } from './errors';
 
 export type DoctorProviderName = (typeof PROVIDER_NAMES)[number];
 export type DoctorConfig = MoondayConfig;
-export type DoctorStatus = CoreHealthResult['status'];
+
 export type DoctorTarget = { provider: DoctorProviderName; model: string };
 export type ProviderHealthResult = CoreHealthResult;
 
@@ -117,6 +118,14 @@ export function parseDoctorCommandArgs(
 	return { provider, model, all, listModels };
 }
 
+/** Without a key for the default provider, chat goes to another one that has one (`AIRouter`). */
+function whoAnswers({ ai }: DoctorConfig): DoctorProviderName {
+	const { defaultProvider, providers } = ai;
+	const isEnabled = (name: DoctorProviderName) => providers[name].enabled;
+	if (defaultProvider === LOCAL_PROVIDER || isEnabled(defaultProvider)) return defaultProvider;
+	return PROVIDER_FALLBACK_ORDER.find(isEnabled) ?? defaultProvider;
+}
+
 export function selectDoctorTargets(
 	config: DoctorConfig,
 	options: Pick<DoctorCommandOptions, 'provider' | 'model' | 'all'>
@@ -128,7 +137,7 @@ export function selectDoctorTargets(
 		}));
 	}
 
-	const provider = options.provider ?? config.ai.defaultProvider;
+	const provider = options.provider ?? whoAnswers(config);
 	return [
 		{
 			provider,
@@ -213,6 +222,15 @@ export function renderDoctorReport(report: DoctorReport, debug = false): DoctorO
 			model: report.config.ai.defaultModel
 		})}`
 	);
+	const [target] = report.targets;
+	const { defaultProvider } = report.config.ai;
+	if (
+		!report.all &&
+		target.provider !== defaultProvider &&
+		target.provider === whoAnswers(report.config)
+	) {
+		stdout.push(`${defaultProvider} is not set up, so ${target.provider} answers`);
+	}
 	if (report.all) stdout.push('scope: all providers');
 	if (report.listModels) stdout.push('model catalogs: requested where supported');
 	for (const warning of report.config.warnings) {

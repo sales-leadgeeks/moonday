@@ -1,6 +1,7 @@
 import type { UsedMemory } from '../../types/memory';
 import { embeddingService } from '../ai/embeddings';
 import { promiseWithTimeout } from '../ai/timeout';
+import { getConfig } from '../config';
 import {
 	getMemoriesByUserId,
 	getMemorySimilarities,
@@ -23,6 +24,7 @@ const SHARE_OF_BEST = 0.8;
 
 /** How close each memory is in meaning, or nothing when the model is not available. */
 async function similarities(userId: string, text: string): Promise<Map<string, number>> {
+	if (!getConfig().features.vectorSearch) return new Map();
 	try {
 		const embedding = await promiseWithTimeout(
 			embeddingService.getEmbedding(text, { wait: false }),

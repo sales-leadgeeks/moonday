@@ -4,7 +4,9 @@ import {
 	createProviderHealthApi,
 	parseDoctorCommandArgs,
 	renderDoctorReport,
-	runDoctor
+	runDoctor,
+	type DoctorTarget,
+	type ProviderHealthApi
 } from './doctor';
 
 describe('CLI provider doctor', () => {
@@ -52,6 +54,27 @@ describe('CLI provider doctor', () => {
 		expect(output.stdout).toContain('billing_error');
 		expect(output.stdout).not.toContain('sk-live-secret');
 		expect(output.stderr).not.toContain('sk-live-secret');
+	});
+
+	it('looks at the provider that will answer, not at one without a key', async () => {
+		const config = loadConfig({ ANTHROPIC_API_KEY: 'test-key' });
+		const check = vi.fn(async ({ provider, model }: DoctorTarget) => ({
+			provider,
+			model,
+			status: 'available' as const,
+			message: 'ok'
+		}));
+		const report = await runDoctor(config, { all: false, listModels: false }, {
+			check
+		} as unknown as ProviderHealthApi);
+		expect(check.mock.calls[0][0].provider).toBe('claude');
+		expect(renderDoctorReport(report).stdout).toContain('groq is not set up, so claude answers');
+
+		const nobody = await runDoctor(loadConfig({}), { all: false, listModels: false }, {
+			check
+		} as unknown as ProviderHealthApi);
+		expect(nobody.targets[0].provider).toBe('groq');
+		expect(renderDoctorReport(nobody).stdout).not.toContain('answers');
 	});
 
 	it('parses doctor scope without allowing ambiguous overrides', () => {

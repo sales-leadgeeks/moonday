@@ -34,31 +34,6 @@
 
 	--font-sans: 'Nunito Sans Variable', 'Avenir Next', ui-rounded, system-ui, sans-serif;
 	--font-display: 'Sora Variable', 'Avenir Next', ui-sans-serif, system-ui, sans-serif;
-
-	--animate-pulse-glow: pulse-glow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-	--animate-float: float-animation 6s ease-in-out infinite;
-
-	@keyframes pulse-glow {
-		0%,
-		100% {
-			opacity: 1;
-			filter: drop-shadow(0 0 10px rgba(103, 230, 210, 0.32));
-		}
-		50% {
-			opacity: 0.72;
-			filter: drop-shadow(0 0 20px rgba(173, 156, 255, 0.48));
-		}
-	}
-
-	@keyframes float-animation {
-		0%,
-		100% {
-			transform: translateY(0px);
-		}
-		50% {
-			transform: translateY(-10px);
-		}
-	}
 }
 
 html[data-theme='light'] {

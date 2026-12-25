@@ -53,10 +53,6 @@ export const parsePreference: Parsers = {
 	onboardingCompleted: flag
 };
 
-export function isSyncedPreferenceKey(value: unknown): value is SyncedPreferenceKey {
-	return typeof value === 'string' && (SYNCED_PREFERENCE_KEYS as readonly string[]).includes(value);
-}
-
 /**
  * Pure: keeps only the synced keys whose value is valid; unknown keys and invalid
  * values are dropped one by one (never throws).

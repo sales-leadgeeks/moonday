@@ -1,6 +1,6 @@
 # Performance
 
-`bun run build && bun run measure` writes five years of an invented life into a database of its own (5,000
+`bun run build && bun run measure` (it needs the browser of the Playwright tests: `bunx playwright install chromium`) writes five years of an invented life into a database of its own (5,000
 messages in one conversation, 200 other conversations, 5,000 memories, 3,000 check-ins, 1,000 journal entries),
 starts the built server with scripted replies and times what somebody would notice. Afterwards it throws the
 database away.

@@ -38,8 +38,9 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 - `src/lib/server/chat/turn.ts` runs one client-agnostic chat turn (persist,
   classify, recall memories, compile prompt, route, stream, persist, suggest
   memories) and yields structured events each client renders in its own idiom.
-- `src/lib/server/chat/profiles.ts` resolves the local user and character
-  profiles for both the web route and the CLI.
+- `src/lib/server/auth/current-user.ts` finds the local user and
+  `src/lib/server/characters/resolve.ts` the character, for the web route and
+  the CLI.
 - `src/lib/server/capabilities/` is the deny-by-default policy boundary. Tool
   requests are rejected unless the trusted caller explicitly supplies the
   required capabilities.

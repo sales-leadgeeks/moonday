@@ -13,7 +13,6 @@ export type AIProviderConfig = {
 
 export type MoondayConfig = {
 	app: {
-		name: string;
 		environment: string;
 	};
 	ai: {
@@ -28,7 +27,6 @@ export type MoondayConfig = {
 	features: {
 		memoryExtraction: boolean;
 		vectorSearch: boolean;
-		voice: boolean;
 	};
 	/** Nothing leaves this machine and its private network: no cloud AI, no web, no link previews. */
 	localOnly: boolean;

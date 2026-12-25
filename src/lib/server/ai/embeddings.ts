@@ -191,7 +191,4 @@ export class HuggingFaceEmbeddingService implements EmbeddingService {
 	}
 }
 
-/** Backwards-compatible export for callers that used the pre-migration name. */
-export class XenovaEmbeddingService extends HuggingFaceEmbeddingService {}
-
 export const embeddingService: EmbeddingService = new HuggingFaceEmbeddingService();

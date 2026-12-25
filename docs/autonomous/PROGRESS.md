@@ -5,14 +5,14 @@ first and resumes at **Next**.
 
 ## Status
 
-- Phase: 5 (Experience). Phases 0 to 4 are complete.
+- Phase: 7 (Final audits). Phases 0 to 6 are complete.
 - Started: 2026-12-24, from `4ad5e11`
 - Pushing to: `main`
 - Baseline: check, lint and build green; unit tests 895/896 on `pglite:memory` and on PostgreSQL 16.
 
 ## Next
 
-7.1 First full audit.
+7.1: the findings of audit one that are still open below, then 7.2.
 
 ## Environment notes
 
@@ -297,7 +297,6 @@ first and resumes at **Next**.
   - Days and weeks end at the user's midnight, also when the clocks change. The weekly summary had used UTC.
   - Check-in notes are found by the search, and what is found opens on its day.
   - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
-  - Known gap: days are cut at midnight UTC, not at the user's midnight.
 - [x] 5.4 WCAG 2.2 AA
   - axe on every page and main dialog, in both themes and both sizes, plus checks of the keyboard, focus marks,
     320 pixels, 200%, reduced motion and announcements (`e2e/accessibility.spec.ts`, `docs/accessibility.md`).
@@ -342,8 +341,6 @@ first and resumes at **Next**.
     answer. The chat says the last one before somebody writes, with what works all the same.
   - A photo or link goes with the message the user writes. It had been sent at once with a sentence they never wrote.
   - A conversation that has not begun is shown from its greeting on, not from its end.
-  - "Use for next response" sends at once with a canned English sentence, so nobody can ask their own
-    question about a photo or link; a failed send loses the attachment.
 - [x] 5.9 Terminal parity
   - `mood`, `goals` and `search`, also as `/mood`, `/goals` and `/search`. The user types them; a reply can neither
     run them nor see what they print, so ADR 0005 and 0006 hold as they are (`docs/terminal-capability-context.md`).
@@ -395,21 +392,21 @@ first and resumes at **Next**.
     and questions about doses, no rule against naming methods, web search on flagged turns; (minor) [x] "Need a
     person" on Home and in the journal; [x] number as a phone link; [x] "hari ini" on past days; [x] "MOONDAY akan
     mengingat ini"; [x] "chat with MOONDAY" as a focus; [x] check-in notes in the web app show a card already (Home).
-  - Security (major): [x] unescaped HTML when `marked` throws; [x] deleted data stays in PGlite's files; [ ] Docker
+  - Security (major): [x] unescaped HTML when `marked` throws; [x] deleted data stays in PGlite's files; [x] Docker
     databases listen on every interface; [x] PGlite files writable by other users of the machine; (minor) [x] staging
     accepts `sslmode=require`; [x] terminal sets passwords without having them changed; [x] SearXNG asked although not
     set up; [x] quoted "> URL:" counts as the user's; [x] control characters reach the terminal; [x] cookies outlive
     "delete everything"; [x] no `handleError` hook.
   - Operations and documents (critical): [x] without Node, `test:e2e` takes `DATABASE_URL` from `.env` and deletes the
-    diary; a running dev server is reused with its database; (major) [ ] README's Ollama and Claude setup keeps the
-    Groq model name; [ ] terminal client cannot start on staging (`$lib` needs `.svelte-kit/tsconfig.json`);
-    [ ] rollback can pick a failed release; [ ] runbook names two new tables of four; [ ] a repeated `cp -R` backup
-    goes stale; [ ] `bun link` works only inside the repository; [ ] `doctor` ignores the fallback; [ ] `search:up`
-    needs a missing `settings.yml`; [ ] runbook expects no log for failed turns; [ ] `ENABLE_VOICE_FEATURES`,
-    `APP_NAME` do nothing, `ENABLE_VECTOR_SEARCH=false` turns off all recall; [ ] key snippet deletes the key;
-    [x] `db:reset` wipes the everyday database without asking; (minor) [ ] stale statements in CLAUDE.md,
-    ARCHITECTURE.md, ADR 0002/0005/README, installable-app, kokoro, runbook, performance.md, this file; [ ] variables
-    missing in `.env.example`; [ ] `context/budget.ts` disagrees with the chat window.
+    diary; a running dev server is reused with its database; (major) [x] README's Ollama and Claude setup keeps the
+    Groq model name; [x] terminal client cannot start on staging (`$lib` needs `.svelte-kit/tsconfig.json`);
+    [x] rollback can pick a failed release; [x] runbook names two new tables of four; [x] a repeated `cp -R` backup
+    goes stale; [x] `bun link` works only inside the repository; [x] `doctor` ignores the fallback; [x] `search:up`
+    needs a missing `settings.yml`; [x] runbook expects no log for failed turns; [x] `ENABLE_VOICE_FEATURES`,
+    `APP_NAME` do nothing, `ENABLE_VECTOR_SEARCH=false` turns off all recall; [x] key snippet deletes the key;
+    [x] `db:reset` wipes the everyday database without asking; (minor) [x] stale statements in CLAUDE.md,
+    ARCHITECTURE.md, ADR 0002/0005/README, installable-app, kokoro, runbook, performance.md, this file; [x] variables
+    missing in `.env.example`; [x] `context/budget.ts` disagrees with the chat window.
   - Server (critical): [x] a provider stream that ends early or with an error event is stored as a finished reply, and a
     reroll then deletes the good one; [x] two devices with the same journal entry overwrite each other; (major)
     [x] a decimal mood score stops the reply; [x] AI requests have no deadline; [x] a conversation forgets a character
@@ -431,10 +428,10 @@ first and resumes at **Next**.
     leaves an error; [x] popover past the screen; [ ] tour links behind the tour; [x] Back from an unsaved entry;
     [ ] theme command with system theme; [ ] character card reads another trait; [ ] "profile saved" not announced;
     [x] two tabs replying in one conversation.
-  - Dead code: [ ] `vitest-examples/`, `lib/index.ts`, `server/ai/index.ts`, `checkProviderHealthFromEnvironment`,
+  - Dead code: [x] `vitest-examples/`, `lib/index.ts`, `server/ai/index.ts`, `checkProviderHealthFromEnvironment`,
     `XenovaEmbeddingService`, `DEFAULT_KIWI_BASE_URL`, `DEFAULT_CLI_CHAT_CAPABILITIES`, `updateDailyReflection`,
     `getWeeklyReflectionsByUserId`, `isSyncedPreferenceKey`, `RELEASE_0010_IDS`, types `DoctorStatus`,
-    `ProviderStream`, `BackupMemory`, `ContextAttachments`; only tests: `createDailyReflection`, `createMessage`,
+    `ProviderStream`, `BackupMemory`, `ContextAttachments`; kept, because tests use them: `createDailyReflection`, `createMessage`,
     `checkConfiguredProviderHealth`, `configureEmbeddingRuntime`, `readPipedStdin`, `readFileContext`,
     `readStoredThemePreference`, `assertInputSourceAllowed`, `isToolRequestAllowed`; CSS `--animate-float`,
     `--animate-pulse-glow`; texts `journal.notLoaded`, `journal.partNotLoaded`, `support.title`, `support.close`.

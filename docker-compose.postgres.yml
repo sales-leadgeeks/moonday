@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: moonday
       POSTGRES_PASSWORD: moonday
     ports:
-      - '5433:5432'
+      # Only from this machine: the password is in this file.
+      - '127.0.0.1:5433:5432'
     volumes:
       - moonday_postgres_data:/var/lib/postgresql/data
     healthcheck:

@@ -218,16 +218,27 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 		? (rawProvider as AIProviderName)
 		: DEFAULT_AI_PROVIDER;
 	const defaultProvider = localOnly ? LOCAL_PROVIDER : wantedProvider;
+	const warnings: string[] = [];
 	// The model belongs to the provider it was named for.
-	const configuredDefaultModel =
+	const namedModel =
 		defaultProvider === wantedProvider ? read(source, 'DEFAULT_AI_MODEL') : undefined;
+	// Who only changes the provider still has the model of the one before in there.
+	const isOfAnother =
+		namedModel !== undefined &&
+		namedModel !== DEFAULT_PROVIDER_MODELS[defaultProvider] &&
+		Object.values(DEFAULT_PROVIDER_MODELS).includes(namedModel);
+	if (isOfAnother) {
+		warnings.push(
+			`DEFAULT_AI_MODEL="${namedModel}" belongs to another provider than ${defaultProvider} and is not used.`
+		);
+	}
+	const configuredDefaultModel = isOfAnother ? undefined : namedModel;
 	const providerDefaultModel = read(source, PROVIDER_MODEL_ENV_KEYS[defaultProvider]);
 	const defaultModelSource = configuredDefaultModel
 		? 'DEFAULT_AI_MODEL'
 		: providerDefaultModel
 			? PROVIDER_MODEL_ENV_KEYS[defaultProvider]
 			: 'DEFAULT_AI_MODEL';
-	const warnings: string[] = [];
 	const defaultModel = resolveModel(
 		defaultProvider,
 		configuredDefaultModel || providerDefaultModel || DEFAULT_PROVIDER_MODELS[defaultProvider],
@@ -269,7 +280,6 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 
 	return {
 		app: {
-			name: read(source, 'APP_NAME') || 'MOONDAY',
 			environment: read(source, 'APP_ENV') || 'development'
 		},
 		ai: {
@@ -281,8 +291,7 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 		},
 		features: {
 			memoryExtraction: parseBoolean(read(source, 'ENABLE_MEMORY_EXTRACTION'), true),
-			vectorSearch: parseBoolean(read(source, 'ENABLE_VECTOR_SEARCH'), true),
-			voice: parseBoolean(read(source, 'ENABLE_VOICE_FEATURES'), true)
+			vectorSearch: parseBoolean(read(source, 'ENABLE_VECTOR_SEARCH'), true)
 		},
 		chat: { historyTokens },
 		auth: { required: strictSwitch(source, 'MOONDAY_REQUIRE_LOGIN', 'INVALID_REQUIRE_LOGIN') },

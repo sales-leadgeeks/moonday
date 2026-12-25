@@ -64,6 +64,6 @@ the browser then asks for notification permission.
 ## Phones and other devices
 
 The MOONDAY server only accepts loopback connections, so a phone (or any other
-device) cannot reach it, and it cannot be installed there. Making MOONDAY
-reachable from other devices needs a non-loopback deployment with
-authentication, which is out of scope for v0.1.
+device) cannot reach it by itself. `deployment/vps-staging.md` describes a private
+installation behind Tailscale, with accounts. From there it can be installed on
+a phone like here.

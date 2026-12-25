@@ -75,9 +75,7 @@ describe('the interface in two languages', () => {
 
 describe('no text outside the messages', () => {
 	const NAMES = /^(MOONDAY|· MOONDAY|\.env|bun run account password|English|Bahasa Indonesia)$/;
-	const components = globSync('src/**/*.svelte').filter(
-		(path) => !path.includes('vitest-examples')
-	);
+	const components = globSync('src/**/*.svelte');
 
 	it('is written in a template', () => {
 		expect(components.length).toBeGreaterThan(50);

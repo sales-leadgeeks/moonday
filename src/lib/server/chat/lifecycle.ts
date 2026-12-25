@@ -3,7 +3,7 @@ import { db } from '$lib/server/db';
 import { sentAfter } from '$lib/server/db/queries/messages';
 import { conversations, messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
-import type { AIProviderName, ChatStreamChunk, GenerateChatResult } from '$lib/server/ai/types';
+import type { AIProviderName } from '$lib/server/ai/types';
 import {
 	conversationTitleFromMessage,
 	conversationTitlePrompt,
@@ -11,8 +11,6 @@ import {
 	normalizeGeneratedConversationTitle
 } from '$lib/server/conversations/title';
 import { logError } from '$lib/server/logging';
-
-export type ProviderStream = AsyncGenerator<ChatStreamChunk, GenerateChatResult, unknown>;
 
 export class ChatTurnCancelled extends Error {
 	constructor() {

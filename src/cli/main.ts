@@ -1,3 +1,4 @@
+import { LOCAL_PROVIDER } from '../lib/config/provider-defaults';
 import {
 	formatConfiguredChatDefault,
 	inspectConfiguredChatDefaults,
@@ -90,8 +91,13 @@ async function contextBudgetFor(options: Pick<CliOptions, 'provider' | 'model'>)
 		(provider === config.ai.defaultProvider
 			? config.ai.defaultModel
 			: config.ai.providers[provider].model);
-	const modelContextTokens = getKnownModelContextTokens(provider, model);
-	return modelContextTokens === undefined ? {} : { modelContextTokens };
+	return {
+		modelContextTokens:
+			provider === LOCAL_PROVIDER
+				? config.ai.ollamaContextTokens
+				: getKnownModelContextTokens(provider, model),
+		conversationHistoryTokens: config.chat.historyTokens
+	};
 }
 
 async function showHistory(): Promise<number> {

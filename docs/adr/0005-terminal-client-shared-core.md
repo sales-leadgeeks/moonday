@@ -26,8 +26,8 @@ client-agnostic application layer in `src/lib/server/chat/`:
   titles, summaries, and review-first memory suggestions. It contains no HTTP,
   SSE, terminal, or filesystem concerns and yields structured events that each
   client renders in its own idiom.
-- `chat/profiles.ts` holds the shared local-user and character resolution; the
-  web chat route and the CLI both consume it.
+- `auth/current-user.ts` finds the local user and `characters/resolve.ts` the
+  character; the web chat route and the CLI both use them.
 - Conversations created from the terminal are the same rows the web client
   lists and continues, in the same PostgreSQL store (ADR 0002).
 
@@ -63,9 +63,9 @@ function.
 - The CLI owns process lifecycle (closing the postgres client) so one-shot
   commands exit promptly; long-lived server processes are unaffected.
 - Once a turn has inserted the user row, cancellation leaves that row in the
-  conversation. No partial assistant text or provider log is persisted. The
-  assistant row and its provider log commit together only after the provider
-  stream completes. If cancellation races after that completion transaction,
+  conversation. No partial assistant text is persisted. The assistant row is
+  committed only after the provider stream completes; the provider log records
+  every attempt on its own (ADR 0009). If cancellation races after that completion transaction,
   the complete assistant response may remain; it is never a partial response.
 - Every request carries an immutable execution context. Ordinary CLI and web
   chat deny shell, filesystem, browser, tools, and device-control capabilities;

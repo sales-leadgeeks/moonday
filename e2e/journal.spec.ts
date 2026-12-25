@@ -146,7 +146,7 @@ test('"Write" always begins an empty page, and going back goes back', async ({ p
 	await words(page).fill(text);
 	await expect(page).toHaveURL(/\/journal\/write\/[0-9a-f-]{36}$/);
 	await page.keyboard.press('Control+k');
-	await page.getByRole('combobox').fill('write');
+	await page.getByRole('dialog').getByRole('combobox').fill('write');
 	await page
 		.getByRole('option', { name: /^Write/ })
 		.first()

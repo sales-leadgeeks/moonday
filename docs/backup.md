@@ -46,8 +46,10 @@ something together with the `ENCRYPTION_KEY` it was written under, and the key m
 **PGlite.** Stop MOONDAY, then copy the data directory. To restore, stop MOONDAY and put the copy back.
 
 ```sh
-cp -R .pglite/dev ~/moonday-backup
+cp -R .pglite/dev ~/moonday-backup-$(date +%Y-%m-%d)
 ```
+
+Each copy needs a name of its own: `cp -R` into a directory that exists puts the new copy inside the old one.
 
 **PostgreSQL.** MOONDAY can keep running.
 

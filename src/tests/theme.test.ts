@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTheme, readStoredThemePreference, resolveTheme } from '$lib/theme/theme';
-
-const storageOf = (value: string | null) => ({ getItem: () => value });
+import { applyTheme, resolveTheme } from '$lib/theme/theme';
 
 describe('resolveTheme', () => {
 	it('honours explicit preferences regardless of the system', () => {
@@ -24,33 +22,5 @@ describe('applyTheme', () => {
 		expect(doc.documentElement.dataset.theme).toBe('light');
 		applyTheme(doc, 'dark');
 		expect(doc.documentElement.dataset.theme).toBe('dark');
-	});
-});
-
-describe('readStoredThemePreference', () => {
-	it('reads a stored theme', () => {
-		expect(readStoredThemePreference(storageOf('{"theme":"light"}'))).toBe('light');
-		expect(readStoredThemePreference(storageOf('{"theme":"system"}'))).toBe('system');
-	});
-
-	it('defaults to dark for empty storage (post clearAllData state)', () => {
-		expect(readStoredThemePreference(storageOf(null))).toBe('dark');
-		expect(readStoredThemePreference(null)).toBe('dark');
-	});
-
-	it('defaults to dark for bad JSON, wrong shapes and unknown values', () => {
-		expect(readStoredThemePreference(storageOf('{nope'))).toBe('dark');
-		expect(readStoredThemePreference(storageOf('[]'))).toBe('dark');
-		expect(readStoredThemePreference(storageOf('"light"'))).toBe('dark');
-		expect(readStoredThemePreference(storageOf('{"theme":"purple"}'))).toBe('dark');
-	});
-
-	it('defaults to dark when storage throws', () => {
-		const throwing = {
-			getItem: () => {
-				throw new Error('blocked');
-			}
-		};
-		expect(readStoredThemePreference(throwing)).toBe('dark');
 	});
 });

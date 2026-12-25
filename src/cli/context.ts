@@ -20,6 +20,9 @@ import { CliError } from './errors';
  * extraction, and never treated as permission to do anything.
  */
 
+/** Where whoever uses the terminal is; `env-shim.ts` moves the process itself to MOONDAY's own directory. */
+const invokedFrom = () => process.env.MOONDAY_INVOKED_FROM ?? process.cwd();
+
 /** Cap for a single context source and the combined transient context. */
 export const MAX_CONTEXT_BYTES = DEFAULT_CONTEXT_BYTE_CAP;
 
@@ -104,7 +107,7 @@ async function readFileContextDetailed(
 	filePath: string,
 	limit = MAX_CONTEXT_BYTES
 ): Promise<DetailedContextChunk> {
-	const resolved = path.resolve(filePath);
+	const resolved = path.resolve(invokedFrom(), filePath);
 
 	let info;
 	try {

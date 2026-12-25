@@ -16,7 +16,7 @@ The embedding dimension is configured in one schema boundary and must match the 
 ## Consequences
 
 - Relational data, vector search, transactions, and cascade behavior share one operational system.
-- Local development requires PostgreSQL with pgvector enabled.
+- Local use needs no server: embedded PGlite is PostgreSQL with pgvector in the same process (`docs/local-postgres.md`).
 - Changing the embedding model may require re-embedding and a schema migration.
 - Migration history must have one clearly documented authoritative location.
 - A different database or ORM requires a superseding ADR.

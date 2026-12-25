@@ -197,7 +197,7 @@ export async function prepareVariantTurn(
 		// An edit may have dropped the recap.
 		conversation: (editId && (await getConversation(userId, conversation.id))) || conversation,
 		message,
-		recallMemories: features.vectorSearch,
+		recallMemories: true,
 		language: request.language,
 		timeZone: request.timeZone,
 		signal
