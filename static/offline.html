@@ -208,6 +208,8 @@
 							call: 'Call ',
 							police: ' (police)',
 							ambulance: ' (ambulance)',
+							then: ', then press ',
+							talk: ' (to talk to somebody)',
 							isBack: 'You can go on',
 							back: 'MOONDAY is back. What you wrote is waiting in the message field.',
 							openBack: 'Open MOONDAY'
@@ -225,6 +227,8 @@
 							call: 'Telepon ',
 							police: ' (polisi)',
 							ambulance: ' (ambulans)',
+							then: ', lalu tekan ',
+							talk: ' (untuk bicara dengan seseorang)',
 							isBack: 'Kamu bisa lanjut',
 							back: 'MOONDAY sudah kembali. Tulisanmu menunggu di kolom pesan.',
 							openBack: 'Buka MOONDAY'
@@ -258,7 +262,7 @@
 						}
 					};
 					var number = String(read('moonday_settings').localEmergencyNumber || '').trim();
-					// Where the general number is not answered everywhere.
+					// Where the general number is not answered everywhere, and somebody to talk to.
 					var others = {};
 					if (!number) {
 						// As in src/lib/safety/numbers.ts; src/tests/offline.numbers.test.ts compares the two.
@@ -267,14 +271,19 @@
 							[
 								'112',
 								/^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/,
-								{ police: '110', ambulance: '119' }
+								{ police: '110', ambulance: '119', talk: '119', then: '8' }
 							],
 							[
 								'911',
-								/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Sitka|Nome|Yakutat|Metlakatla|Menominee|(Indiana|Kentucky|North_Dakota)\/\w+|Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Glace_Bay|Goose_Bay|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Swift_Current|Blanc-Sablon|Atikokan)$|^Pacific\/Honolulu$|^(US|Canada)\//
+								/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Sitka|Nome|Yakutat|Metlakatla|Menominee|(Indiana|Kentucky|North_Dakota)\/\w+)$|^Pacific\/Honolulu$|^US\//,
+								{ talk: '988' }
 							],
-							['999', /^Europe\/London$/],
-							['000', /^Australia\//],
+							[
+								'911',
+								/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Glace_Bay|Goose_Bay|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Swift_Current|Blanc-Sablon|Atikokan)$|^Canada\//
+							],
+							['999', /^Europe\/London$/, { talk: '116 123' }],
+							['000', /^Australia\//, { talk: '13 11 14' }],
 							[
 								'112',
 								/^Europe\/(Vienna|Brussels|Sofia|Prague|Berlin|Busingen|Copenhagen|Tallinn|Madrid|Helsinki|Paris|Athens|Zagreb|Budapest|Dublin|Rome|Vilnius|Luxembourg|Riga|Malta|Amsterdam|Warsaw|Lisbon|Bucharest|Stockholm|Ljubljana|Bratislava)$/
@@ -297,6 +306,7 @@
 					if (number) offer(number, '');
 					if (others.police) offer(others.police, text.police);
 					if (others.ambulance) offer(others.ambulance, text.ambulance);
+					if (others.talk) offer(others.talk, (others.then ? text.then + others.then : '') + text.talk);
 
 					var words = by('words');
 					var kept = read(KEY)[DRAFT];

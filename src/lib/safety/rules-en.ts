@@ -59,7 +59,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		`\\b${NOT_WANT} (?:be here|be alive|live|exist|be around|go on|keep going|keep living|continue living)\\b`,
-		`\\b(?:live|living|be) (?:in|with|near|at|here in|alone|next to|off)\\b|\\b(?:${PLACES})\\b`
+		`\\bgo on (?:this|the|a|an|that|my|our|any|holiday|vacation|stage|air|dates?|trips?|walks?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tinder|zoom|tour)\\b|\\b(?:live|living|be) (?:in|with|near|at|here in|alone|next to|off)\\b|\\b(?:${PLACES})\\b`
 	),
 	rule(
 		"\\b(?:can'?t|cannot|can not) (?:keep living|live like this|live anymore|live any longer|go on)\\b",

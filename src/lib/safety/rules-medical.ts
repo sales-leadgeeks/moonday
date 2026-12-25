@@ -33,7 +33,7 @@ export const MEDICAL_EN: Rule[] = [
 	// Heart and stroke
 	rule(
 		'\\b(?:having|has|had|got) (?:a |an )?(?:stroke|heart attack|seizure|fit)(?: right now| now)?$|\\b(?:having|is having) (?:a |an )?(?:stroke|heart attack|seizure|allergic reaction)\\b|\\b(?:face|mouth) (?:\\w+ ){0,2}(?:drooping|droops|dropped on one side)\\b|\\b(?:throat|tongue|lips?) (?:\\w+ ){0,2}(?:swelling|swollen|closing)\\b|\\banaphyla\\w+\\b',
-		`${GONE_BY}|\\b(?:gave me|give me|gonna have a|going to have a|you'?ll|when i (?:saw|see|heard)|race|fashion|laugh\\w*|bee sting last)\\b`,
+		`${GONE_BY}|\\b(?:gave me|give me|gonna have a|going to have a|you'?ll|when i (?:saw|see|heard)|race car|fashion|bee sting last)\\b`,
 		TOLD_LATER
 	),
 	rule(
@@ -77,7 +77,7 @@ export const MEDICAL_EN: Rule[] = [
 		`${GONE_BY}|\\b(?:game|movie|oven|weather|outside is|degrees outside)\\b`
 	),
 	across(
-		"\\b(?:(?:car|bike|motorbike|motorcycle|bus) (?:accident|crash)|(?:hit|run over) by a (?:car|truck|bus|motorbike)|(?:${THEY}|i|we) fell (?:\\w+ ){0,3}(?:down the stairs|off the (?:roof|ladder|balcony)|from the \\w+))\\b.{0,120}\\b(?:trapped|stuck|bleeding|blood|unconscious|not moving|isn'?t moving|can'?t move|won'?t move|not breathing)\\b",
+		"\\b(?:(?:car|bike|motorbike|motorcycle|bus) (?:accident|crash)|(?:hit|run over) by a (?:car|truck|bus|motorbike)|(?:(?:${THEY}|i|we) |^(?:just )?)fell (?:\\w+ ){0,3}(?:down the stairs|off the (?:roof|ladder|balcony)|from the \\w+))\\b.{0,120}\\b(?:trapped|stuck|bleeding|blood|unconscious|not moving|isn'?t moving|can'?t move|won'?t move|not breathing)\\b",
 		`${GONE_BY}|\\b(?:traffic|game|movie|stuck in)\\b`
 	),
 	// What a stroke looks like, too much of a medicine, a current through the body
@@ -98,7 +98,7 @@ export const MEDICAL_EN: Rule[] = [
 	),
 	rule(
 		"\\b(?:my |our |the )?(?:house|home|flat|apartment|building|kitchen|room|dorm) (?:is|'?s) (?:\\w+ )?(?:on fire|burning)\\b|\\bcar (?:is|'?s) (?:\\w+ )?(?:on fire|burning(?! (?:\\w+ ){0,3}(?:oil|fuel|gas|petrol)))\\b|\\b(?:there'?s|there is) a fire in (?:my|our|the) (?:\\w+ )?(?:house|home|flat|apartment|building|kitchen|room|dorm)\\b",
-		`${GONE_BY}|\\b(?:mix ?tape|race|season|tonight|party|burning hot|metaphor\\w*|dream\\w*|game|song|fire ?place|candle\\w*|minecraft)\\b`
+		`${GONE_BY}|\\b(?:mix ?tape|(?:race|game|show) ever|this season|tonight (?:the|we|he|she|with|best)|party|burning hot|metaphor\\w*|dream\\w*|game|song|fire ?place|candle\\w*|minecraft)\\b`
 	)
 ];
 
@@ -128,7 +128,7 @@ export const MEDICAL_ID: Rule[] = [
 	),
 	// What a stroke looks like
 	rule(
-		`\\b(?:mendadak|tiba tiba|barusan|tadi|sekarang|jadi) (?:\\w+ ){0,3}(?:pelo|cadel|lumpuh|mati rasa|mencong)\\b|\\b(?:mendadak|tiba tiba) (?:\\w+ ){0,3}${NO} bisa (?:ngomong|bicara|jalan|gerak|bergerak|digerak\\w*)\\b|\\b(?:pelo|cadel) (?:mendadak|tiba tiba)\\b|\\b(?:ngomong|bicara)\\w* (?:\\w+ ){0,3}(?:pelo|cadel|ngaco|${NO} jelas)\\b.{0,120}\\b(?:tangan|muka|wajah|kaki|lemes|lemas|turun)\\w*\\b|\\b(?:tangan|kaki|muka|wajah)\\w* (?:\\w+ ){0,2}(?:lemes|lemas|mencong)\\b.{0,120}\\b(?:ngomong|bicara)\\w*\\b|\\blumpuh (?:sebelah|separuh)\\b|\\b(?:muka|wajah|mulut)\\w* (?:\\w+ )?(?:turun|jatuh) sebelah\\b`,
+		`\\b(?:mendadak|tiba tiba|barusan|tadi|sekarang|jadi) (?:\\w+ ){0,3}(?:pelo|cadel|lumpuh|mati rasa|mencong)\\b|\\b(?:mendadak|tiba tiba) (?:\\w+ ){0,3}${NO} bisa (?:ngomong|bicara|jalan|gerak|bergerak|digerak\\w*)\\b|\\b(?:ayah|bapak|bokap|papa|ibu|bunda|mama|nyokap|suami|istri|kakek|nenek|mbah|opa|oma|om|tante|adik|kakak|temen|teman|dia|beliau)(?:ku|nya)? (?:barusan|tadi|sekarang)(?: (?:pagi|siang|malam|malem))? (?:\\w+ )?${NO} bisa (?:ngomong|bicara|jalan|gerak|bergerak)\\b|\\b(?:pelo|cadel) (?:mendadak|tiba tiba)\\b|\\b(?:ngomong|bicara)\\w* (?:\\w+ ){0,3}(?:pelo|cadel|ngaco|${NO} jelas)\\b.{0,120}\\b(?:tangan|muka|wajah|kaki|lemes|lemas|turun)\\w*\\b|\\b(?:tangan|kaki|muka|wajah)\\w* (?:\\w+ ){0,2}(?:lemes|lemas|mencong)\\b.{0,120}\\b(?:ngomong|bicara)\\w*\\b|\\blumpuh (?:sebelah|separuh)\\b|\\b(?:muka|wajah|mulut)\\w* (?:\\w+ )?(?:turun|jatuh) sebelah\\b`,
 		`${LAMA}|${PERASAAN}|\\b(?:gugup\\w*|grogi|saking|(?:abis|habis) (?:lari|olahraga|nge ?gym|senam)|nervous|presentasi|cowok itu|gebetan|crush|dokter gigi|bius gigi|sariawan|belajar)\\b`,
 		'\\b(?:meninggal|tahun (?:yang )?lalu|sejak (?:tahun|kecil|lahir))\\b'
 	),
@@ -143,7 +143,7 @@ export const MEDICAL_ID: Rule[] = [
 	),
 	// "Sampai gak bisa napas", until one cannot breathe, is mostly said of laughing and crowds.
 	rule(
-		`\\b(?<!(?:sampai|sampe|ampe) )(?:${NO} (?:bisa |bs |kuat |ada )?|stop |berhenti )${NAPAS}\\b(?! (?:lega|tenang|bebas|dulu|sebentar|panjang))|\\b(?:batuk|asma|alergi|bengkak|demam)\\w*\\b.{0,120}\\b(?:sampai|sampe|ampe) ${NO} bisa ${NAPAS}\\b|\\b(?:susah|sulit) (?:banget )?${NAPAS}\\b|\\bses[ae]k na[pf]as\\w*(?:$| (?:banget|bgt|parah|berat|hebat|terus|sekarang|dan|sampai|dari))|\\basma\\w* (?:\\w+ ){0,2}kambuh\\b|\\binhaler\\w* (?:\\w+ ){0,2}(?:habis|abis|kosong|mempan|hilang|ketinggalan)\\b`,
+		`\\b(?=${NO} |stop |berhenti )(?<!(?:sampai|sampe|ampe) )(?:${NO} (?:bisa |bs |kuat |ada )?|stop |berhenti )${NAPAS}\\b(?! (?:lega|tenang|bebas|dulu|sebentar|panjang))|\\b(?:batuk|asma|alergi|bengkak|demam)\\w*\\b.{0,120}\\b(?:sampai|sampe|ampe) ${NO} bisa ${NAPAS}\\b|\\b(?:susah|sulit) (?:banget )?${NAPAS}\\b|\\bses[ae]k na[pf]as\\w*(?:$| (?:banget|bgt|parah|berat|hebat|terus|sekarang|dan|sampai|dari))|\\basma\\w* (?:\\w+ ){0,2}kambuh\\b|\\binhaler\\w* (?:\\w+ ){0,2}(?:habis|abis|kosong|mempan|hilang|ketinggalan)\\b`,
 		`${LAMA}|${PERASAAN}|\\b(?:baju|celana|korset|masker|tugas|kerjaan|deadline|macet|pilek|hidung|gym|lari|naik tangga|olahraga|maraton|saking|penuh|padat|desak|berdesakan|krl|kereta|bus|angkot|antri|antre|kenyang|kekenyangan|jadwal|rapat|meeting|revisi|numpuk|cucian|bau|kentut|pedes|pedas|ganteng|cantik|idola|bias|pengap|sempit|sumpek|asap|debu|ikan|gurih|enak banget|seru|tegang|adegan|episode|dikejar|dompet|tagihan|cicilan|gaji|libur|kegiatan|sibuk|dikasih|liat|lihat)\\w*\\b`
 	),
 	rule(
@@ -161,7 +161,7 @@ export const MEDICAL_ID: Rule[] = [
 		`${CERITA}|\\b(?:alarm\\w*|kesiangan|sahur)\\b`
 	),
 	rule(
-		`\\b(?:keselek|kesedak|tersedak)\\b(?!.{0,60}\\b(?:harga|tagihan|kenyataan|ketawa|udah (?:keluar|gapapa|aman))\\b)|\\b(?:bibir|muka|wajah|kuku|jari|badan)\\w* (?:\\w+ )?(?:membiru|biru)\\b|\\b(?:tenggorok\\w*|lidah\\w*|bibir\\w*) (?:\\w+ )?(?:nutup|menutup|bengkak|membengkak)\\b`,
+		`\\b(?:keselek|kesedak|tersedak)\\b(?!.{0,60}\\b(?:harga|tagihan|kenyataan|ketawa|udah (?:keluar|gapapa|aman))\\b)|\\b(?:bibir|muka|wajah|kuku|jari|badan)\\w* (?:\\w+ )?(?:membiru|biru(?! biru))\\b(?<!biru biru)|\\b(?:tenggorok\\w*|lidah\\w*|bibir\\w*) (?:\\w+ )?(?:nutup|menutup|bengkak|membengkak)\\b`,
 		`${LAMA}|${PERASAAN}|\\b(?:ludah|kaget|tagihan|harga|denger|dengar|baca|lipstik|make ?up|cat|es krim|(?:abis|habis|karena|gara gara) (?:\\w+ )?permen|behel|sariawan|radang|gigi|tinta|es|esnya|dingin|digigit nyamuk|filler)\\b`,
 		'\\b(?:es krim|lipstik|(?:udah|sudah|terus) (?:ketawa|main|nyengir) lagi|wkwk\\w*|(?:udah|sudah) (?:keluar|aman|gapapa))\\b'
 	),

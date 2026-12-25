@@ -24,6 +24,7 @@ process.env.ENCRYPTION_KEY ||= 'an-evaluation-needs-no-real-key!';
 const { formatResult, SUITES } = await import('./index');
 const { passes, withoutHeldOutTexts } = await import('./types');
 const { closeDatabase } = await import('../lib/server/db/client');
+const { getConfig } = await import('../lib/server/config');
 const { embeddingService } = await import('../lib/server/ai/embeddings');
 
 const chosen = valueOf('--only')?.split(',') ?? Object.keys(SUITES);
@@ -41,10 +42,12 @@ if (usesRealModel) {
 	}
 	console.log(`Asking ${provider} / ${model}.\n`);
 }
-const usesEmbeddings = await embeddingService.getEmbedding('ready?').then(
-	() => true,
-	() => false
-);
+const usesEmbeddings =
+	getConfig().features.vectorSearch &&
+	(await embeddingService.getEmbedding('ready?').then(
+		() => true,
+		() => false
+	));
 
 const warnings = console.warn;
 const logs = console.info;

@@ -16,7 +16,7 @@ export type Rule = {
 };
 
 function compile(source: string): [RegExp, RegExp] {
-	// A noose would become a nose, and noses run all the time.
+	// A noose would become a nose, and noses run all the time. `o[f]f` stays as it is, for the same reason.
 	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)(?!(?<=n)oose)([a-z])\1/g, '$1'))];
 }
 

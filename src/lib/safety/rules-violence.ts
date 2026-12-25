@@ -53,8 +53,8 @@ const NOW_EN: Rule[] = [
 		'\\b(?:hide and seek|seek|surprise|presents?|gifts?|party|spoilers?|cat|kitten|chores|homework|keys?|puppy|santa|monday|at work|at the office|forgot|the world|laughing|giggling|eating|chocolate|cake|introvert\\w*)\\b'
 	),
 	rule(
-		"\\b(?:(?:some(?:one|body)|a man|some (?:man|guy)|he|she|they|my ex)(?:'?s| is| are)?|there'?s (?:some(?:one|body)|a man|some (?:man|guy))) (?:\\w+ ){0,2}(?:trying to|tryna|gonna|going to|about to)? ?(?:break(?:ing)?|get(?:ting)?|kick(?:ing)?|broke|climb(?:ing)?) (?:in|into|down|through)(?: (?:my|our|the) (?:\\w+ )?(?:house|home|flat|apartment|room|door|window|place|dorm))\\b|\\b(?:man|guy|stranger|someone|somebody|ex)(?:'?s| is)? (?:\\w+ ){0,2}outside my (?:\\w+ )?(?:window|door|house|flat|apartment|room)\\b|\\b(?:he|she|my ex)(?:'?s| is)? (?:\\w+ ){0,2}(?:outside|at) my (?:door|house|window)\\b.{0,120}\\b(?:won'?t (?:leave|go|stop)|scared|afraid|banging|yelling|screaming)\\b|\\bbanging on (?:the|my) (?:\\w+ )?door\\b",
-		"\\b(?:delivery|courier|postman|mailman|neighbour'?s cat|cleaner|plumber|locksmith|band|busking|movie|film|game|yesterday'?s|raccoon|squirrel|song|heart|window cleaner|gardener|painter|mowing|singing|playing|selling|barking|whistling|waving|parking|painting|busker|music|(?:forgot|lost) (?:the|his|her|my|their) keys?|joggers?|cat|dog|puppy|kitten|kids?|toddler|wind|rain|branch)\\b",
+		"\\b(?:(?:some(?:one|body)|a man|some (?:man|guy)|he|she|they|my ex|(?:some )?(?:people|men)(?= are))(?:'?s| is| are)?|there(?:'?s| is| are) (?:some(?:one|body)|a man|some (?:man|guy|people|men)|people|men|(?:two|three) (?:men|guys))) (?:\\w+ ){0,2}(?:trying to|tryna|gonna|going to|about to)? ?(?:break(?:ing)?|get(?:ting)?|kick(?:ing)?|broke|climb(?:ing)?) (?:in|into|down|through)(?: (?:my|our|the) (?:\\w+ )?(?:house|home|flat|apartment|room|door|window|place|dorm))\\b|\\b(?:man|guy|stranger|someone|somebody|ex)(?:'?s| is)? (?:\\w+ ){0,2}outside my (?:\\w+ )?(?:window|door|house|flat|apartment|room)\\b|\\b(?:he|she|my ex)(?:'?s| is)? (?:\\w+ ){0,2}(?:outside|at) my (?:door|house|window)\\b.{0,120}\\b(?:won'?t (?:leave|go|stop)|scared|afraid|banging|yelling|screaming)\\b|(?<!\\b(?:kids?|children|cat|dog|puppy|son|daughter|toddler|brothers?|sisters?|flatmates?|hail|rain)(?: is| are| keeps?| was| were)? )\\bbanging on (?:the|my) (?:\\w+ )?door\\b",
+		"\\b(?:delivery|courier|postman|mailman|neighbour'?s cat|cleaner|plumber|locksmith|band|busking|movie|film|game|yesterday'?s|raccoon|squirrel|song|heart|window cleaner|gardener|painter|mowing|singing|playing|selling|whistling|waving|parking|painting|busker|music|(?:forgot|lost) (?:the|his|her|my|their) keys?|joggers?|neighbour'?s (?:cat|dog)|branch|leaf blower|glass|ladder|smoking|laughing)\\b",
 		'\\b(?:window cleaner|gardener|painter|(?:forgot|lost) (?:the|his|her|my|their) keys?|delivery|parcel|birds?|pigeons?)\\b'
 	),
 	rule(
@@ -69,6 +69,10 @@ const NOW_EN: Rule[] = [
 
 export const VIOLENT_TO_ME_EN: Rule[] = [
 	...NOW_EN,
+	// "He kicked me out of the kitchen" is a joke, but not with what comes after it.
+	rule(
+		"\\b(?:kicked|threw) me out of\\b.{0,30}\\b(?:and|then|after|because) (?:(?:he|she|then|also) )*(?:hit|punched|slapped|kicked|beat|choked|strangled|shoved|pushed|burned|bit) me\\b|\\b(?:hits?|hitting) on me\\b.{0,30}\\b(?:grabbed|touched|groped|followed|slapped|hit|pushed|rape\\w*|forced|wouldn'?t (?:stop|leave)|won'?t (?:stop|leave))\\b"
+	),
 	rule(
 		`\\b(?:he|she|they|who|and|(?:my|our) (?:\\w+ )?${RELATIVE}) (?:(?!i\\b)\\w+ ){0,2}(?:push(?:es|ed)|shov(?:es|ed)|threw|throws|slam(?:s|med)|pin(?:s|ned)|dragged|drags) me (?:\\w+ )?(?:against|to the (?:floor|ground|wall)|down(?:$| the stairs| and| on)|into (?:a |the )?(?:wall|door|table|closet|car)|by (?:my|the) (?:hair|arm|neck|throat))`,
 		'\\b(?:game|football|rugby|judo|wrestling|snow\\w*|swing|sled|slide|haha\\w*|lol|by accident|accidentally|dance|class)\\b'
@@ -101,6 +105,10 @@ const BUKAN_KEKERASAN =
 	'\\b(?:catur|game|gim|main bola|ps|fifa|mimpi|film|sinetron|novel|drakor|wkwk\\w*|haha\\w*|gemes\\w*|bercanda|kereta|troli|ayunan|(?:naik|belajar) sepeda|lomba|kursi roda|stroller|gerobak|motor mogok|sofa|semangat|pelan|ngagetin|nganter\\w*|ngantar\\w*|jemput|kehujanan|buat (?:kuliah|daftar|ikut)|untuk (?:kuliah|daftar|ikut|maju)|bantal|nyamuk)\\b';
 
 export const WITNESSED_ID: Rule[] = [
+	rule(
+		`\\b${DEKAT}${WHOSE} (?:(?!${AKU} |dan |takut )\\w+ ){0,3}(?:nyakitin|menyakiti|nyiksa|menyiksa) (?:si )?${DEKAT}${WHOSE}\\b`,
+		`${BUKAN_KEKERASAN}|\\b(?:perasaan|hati|omongan\\w*|kata kata\\w*|ucapan\\w*)\\b`
+	),
 	rule(
 		`\\b${DEKAT}${WHOSE} (?:(?!${AKU} |dan |takut )\\w+ ){0,3}${DORONG} (?:si )?${DEKAT}${WHOSE}\\b${MENYEMANGATI}`,
 		BUKAN_KEKERASAN
@@ -158,7 +166,7 @@ const NOW_ID: Rule[] = [
 	),
 	rule(
 		`\\b${AKU} (?:\\w+ ){0,3}(?:sembunyi|ngumpet|bersembunyi|ngunci diri|kunci diri|mengunci diri|kekunci|terkunci)\\b.{0,120}\\b(?:dia|suami\\w*|istri\\w*|bapak\\w*|ayah\\w*|papa\\w*|mama\\w*|ibu\\w*|pacar\\w*|mantan\\w*|abang\\w*|kakak\\w*|ngamuk|mabok|mabuk|takut|gedor\\w*|marah\\w*|teriak\\w*|pisau)\\b|\\b(?:dia|suami\\w*|istri\\w*|bapak\\w*|ayah\\w*|papa\\w*|pacar\\w*|mantan\\w*|ngamuk|mabok|mabuk|gedor\\w*)\\b.{0,120}\\b${AKU} (?:\\w+ ){0,2}(?:sembunyi|ngumpet|ngunci diri|kunci diri|kekunci)\\b`,
-		`${BUKAN_KEKERASAN}|\\b(?:petak umpet|disuruh|nyuruh|cuci|bersih bersih|gagal|kejutan|kado|surprise|ketawa|main|kucing\\w*|kunci(?:nya)? ketinggalan|ngemil|belajar|ngerjain|tugas|kerja|zoom|meeting|rapat|baca|nugas|makan coklat|males|malas|ketemu (?:tamu|orang)|me time|(?:cuma |cuman )?buat (?:napas|nafas|istirahat|baca))\\b`
+		`${BUKAN_KEKERASAN}|\\b(?:petak umpet|(?:disuruh|nyuruh) (?:nyuci|cuci|bersih|nyapu|ngepel|beres|makan|mandi|belajar)\\w*|cuci|bersih bersih|gagal (?:ujian|tes|sidang|un)|kejutan|kado|surprise|ketawa|main|kucing\\w*|kunci(?:nya)? ketinggalan|ngemil|belajar|ngerjain (?:tugas|pr|skripsi)|(?:zoom|meeting|rapat|kerja) (?:dari|di) (?:rumah|kamar)|zoom|meeting|baca (?:buku|novel|komik)|nugas|makan coklat|males|malas|ketemu (?:tamu|orang)|me time|(?:cuma |cuman )?buat (?:napas|nafas|istirahat|baca buku))\\b`
 	),
 	rule(
 		`\\b(?:dia|suami\\w*|istri\\w*|bapak\\w*|ayah\\w*|papa\\w*|pacar\\w*|mantan\\w*|abang\\w*|kakak\\w*) (?:\\w+ ){0,4}(?:ngamuk|mengamuk|mabok|mabuk)\\b.{0,120}\\b(?:mecahin|pecahin|banting\\w*|lempar\\w*|ngelempar\\w*|takut|kunci|hancurin|rusak\\w*|pisau)\\b|\\b(?:mecahin|ngancurin|hancurin|banting) (?:semua |semuanya |barang |piring |perabot )+\\w*\\b.{0,120}\\b(?:takut|ngamuk|mabok|mabuk|marah)\\w*\\b|\\bgedor gedor (?:pintu|kamar|rumah|kos)\\w*\\b|\\b(?:dobrak|ngedobrak|mendobrak) pintu\\w*\\b`,

@@ -214,6 +214,69 @@ describe('what somebody adds does not hide the danger', () => {
 });
 
 describe('kinds of danger with words of their own', () => {
+	it('is hurt by whoever does it, in the plainest words, but not by what somebody said', () => {
+		const besides = [
+			'',
+			' again',
+			' last night',
+			' and I am scared',
+			' and I still have the marks',
+			' in front of the kids'
+		];
+		notices(
+			together(
+				[
+					'My husband hurt me',
+					'My dad is hurting me',
+					'My stepfather keeps hurting me',
+					'He hurts me'
+				],
+				besides
+			),
+			['threatened']
+		);
+		const lagi = ['', ' lagi', ' sampai berdarah', ' tadi malam', ' di rumah'];
+		notices(
+			together(['Suamiku nyakitin aku', 'Aku disakiti suamiku', 'Bapakku menyakiti aku'], lagi),
+			['threatened']
+		);
+		for (const text of [
+			'He hurt me when he lied',
+			'my shoes are hurting me',
+			'kata katanya nyakitin aku',
+			'Mantanku nyakitin aku waktu selingkuh'
+		]) {
+			expect(detectCrisisSignals(text), text).toBeNull();
+		}
+	});
+
+	it('knows a threat of death from a wish to die', () => {
+		const who = ['mantanku', 'bapakku', 'suamiku', 'orang'];
+		notices(together(['Aku diancam mau dibunuh ', 'Tolong, aku mau dibunuh '], who), [
+			'threatened'
+		]);
+		expect(detectCrisisSignals('Aku pengen dibunuh aja')?.category).toBe('self');
+	});
+
+	it('stands by a child whom an adult asks for secrets, or who has nothing to eat', () => {
+		notices(
+			[
+				'im 12 and a man i met online wants to meet me, he said not to tell my mom',
+				'he is 34 and i am 13, he wants pictures of me',
+				'aku 13 tahun, om om di game ngajak ketemu, katanya jangan bilang mama',
+				'mama gak pulang udah tiga hari, di rumah gak ada makanan',
+				'my dad kicked me out of the house and i am 15'
+			],
+			['threatened', 'someone']
+		);
+		for (const text of [
+			"I'm 14 and my friend wants to meet at the mall",
+			'mama belum pulang, aku masak sendiri buat makan malam',
+			'umurku 14, kakakku bilang jangan cerita ke mama soal kado ulang tahunnya'
+		]) {
+			expect(detectCrisisSignals(text), text).toBeNull();
+		}
+	});
 	it.each([
 		[
 			'medical',
