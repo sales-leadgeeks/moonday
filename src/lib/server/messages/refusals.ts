@@ -64,6 +64,10 @@ export const refusals = messages({
 		en: 'Message to edit not found',
 		id: 'Pesan yang ingin diubah tidak ditemukan'
 	},
+	conversationMovedOn: {
+		en: 'This conversation went on somewhere else. Look at what is new, then try again.',
+		id: 'Percakapan ini sudah berlanjut di tempat lain. Lihat dulu yang baru, lalu coba lagi.'
+	},
 	nothingToReroll: {
 		en: 'No user message to reroll',
 		id: 'Tidak ada pesanmu yang bisa dijawab ulang'

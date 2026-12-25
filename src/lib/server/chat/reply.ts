@@ -111,6 +111,27 @@ function resolveModel(turn: PreparedTurn, result: GenerateChatResult | undefined
 	return { provider, model };
 }
 
+/** Conversations whose title is being made. The user may go on meanwhile, and one title is enough. */
+const beingNamed = new Set<string>();
+
+/** Names a conversation, whether or not anybody waits for it. */
+async function nameConversation(turn: PreparedTurn, reply: string): Promise<string | null> {
+	const { conversationId, userMessage, provider } = turn;
+	if (!turn.shouldGenerateConversationTitle || beingNamed.has(conversationId)) return null;
+	beingNamed.add(conversationId);
+	try {
+		return await generateAndPersistConversationTitle(
+			conversationId,
+			userMessage,
+			reply,
+			undefined,
+			sideTaskProvider(provider)
+		);
+	} finally {
+		beingNamed.delete(conversationId);
+	}
+}
+
 /** How many known memories the extractor sees next to a message. */
 const KNOWN_MEMORIES = 8;
 
@@ -145,7 +166,7 @@ async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> 
 }
 
 /**
- * Generates and stores one reply. Yields `start`, the reply as it arrives, and exactly one `done` or
+ * Generates and stores one reply. Yields `start`, the reply as it arrives, `stored`, and exactly one `done` or
  * `error`. The reply is stored only once it is complete; a cancelled turn ends without a terminal
  * event and stores nothing.
  */
@@ -211,20 +232,19 @@ export async function* runPreparedTurn(
 			signal
 		});
 
-		const conversationTitle = turn.shouldGenerateConversationTitle
-			? await generateAndPersistConversationTitle(
-					conversationId,
-					turn.userMessage,
-					content,
-					signal,
-					sideTaskProvider(turn.provider)
-				)
-			: null;
-		throwIfCancelled(signal);
-		const pendingMemories = await suggestMemories(turn);
+		const title = nameConversation(turn, content);
+		runInBackground('conversation_title', () => title);
 		runInBackground('condense_conversation', () =>
 			condenseConversation(turn.userId, conversationId, sideTaskProvider(turn.provider))
 		);
+		yield emit({
+			type: 'stored',
+			conversationId,
+			assistantMessageId: assistantMessage.id,
+			userMessageId
+		});
+		const [conversationTitle, pendingMemories] = await Promise.all([title, suggestMemories(turn)]);
+		throwIfCancelled(signal);
 
 		yield emit({
 			type: 'done',

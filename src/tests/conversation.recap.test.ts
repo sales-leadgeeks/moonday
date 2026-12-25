@@ -264,7 +264,12 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		const send = async (body: Record<string, unknown>) => {
 			generate.mockClear();
 			const response = await chat(
-				apiEvent('POST', '/api/chat', { stream: false, conversationId: id, ...body })
+				apiEvent('POST', '/api/chat', {
+					stream: false,
+					conversationId: id,
+					lastSeenId: null,
+					...body
+				})
 			);
 			expect(response.status).toBe(200);
 			await settleBackground();

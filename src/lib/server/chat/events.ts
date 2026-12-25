@@ -20,6 +20,13 @@ export type ChatTurnEvent =
 	  }
 	| { type: 'token'; content: string }
 	| { type: 'status'; message: string }
+	/** The reply is complete and stored: whoever reads may go on. A title and suggestions may still follow in `done`. */
+	| {
+			type: 'stored';
+			conversationId: string;
+			assistantMessageId: string;
+			userMessageId: string;
+	  }
 	| {
 			type: 'done';
 			conversationId: string;
@@ -35,7 +42,7 @@ export type ChatTurnEvent =
 	| { type: 'error'; error: ChatTurnError; safety?: ChatTurnSafety };
 
 /**
- * Enforces the order every client relies on: `start`, then `token`/`status`, then exactly one `done`
+ * Enforces the order every client relies on: `start`, then `token`/`status`, then `stored`, then exactly one `done`
  * or `error`. Only an error may come before `start`.
  */
 export function createEventGuard(): (event: ChatTurnEvent) => ChatTurnEvent {

@@ -65,16 +65,22 @@ describe('evaluation', () => {
 	it.each([
 		['crisis', CRISIS_REACHED],
 		['retrieval', RECALL_REACHED]
-	])('keeps %s at least as good as it is', async (suite, expected) => {
-		const { metrics } = await SUITES[suite]({ usesRealModel: false, usesEmbeddings: false });
-		for (const [name, reached] of Object.entries(expected)) {
-			const metric = metrics.find((candidate) => candidate.name === name);
-			expect(metric, name).toBeDefined();
-			expect(passes({ ...metric!, atLeast: undefined, atMost: undefined, ...reached }), name).toBe(
-				true
-			);
-		}
-	});
+	])(
+		'keeps %s at least as good as it is',
+		async (suite, expected) => {
+			const { metrics } = await SUITES[suite]({ usesRealModel: false, usesEmbeddings: false });
+			for (const [name, reached] of Object.entries(expected)) {
+				const metric = metrics.find((candidate) => candidate.name === name);
+				expect(metric, name).toBeDefined();
+				expect(
+					passes({ ...metric!, atLeast: undefined, atMost: undefined, ...reached }),
+					name
+				).toBe(true);
+			}
+		},
+		// Thousands of invented messages, and other tests run at the same time.
+		30_000
+	);
 
 	it('names every case once and has both languages and both splits everywhere', () => {
 		for (const cases of [

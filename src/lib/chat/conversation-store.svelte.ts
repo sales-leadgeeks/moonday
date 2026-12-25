@@ -100,6 +100,13 @@ export class ConversationStore {
 			deleted: (id) => this.forgetConversation(id)
 		});
 		this.firstLoad = this.reload();
+		// Somebody who comes back to this window may have written on their phone in between.
+		document.addEventListener('visibilitychange', () => {
+			const { activeId } = this;
+			if (!document.hidden && activeId && this.messages[activeId]) {
+				void this.refreshConversation(activeId);
+			}
+		});
 		connection.onReturn(() => {
 			if (this.loadFailed) void this.reload();
 			else void this.loadOpen();
@@ -175,6 +182,7 @@ export class ConversationStore {
 			if (!data.conversations.some(({ id }) => id === this.activeId)) {
 				this.activeId = data.conversations[0].id;
 			}
+			characterStore.followConversation(this.activeConversation?.characterKey);
 			void this.loadOpen();
 		} catch (error) {
 			console.warn(t.errors.conversationsNotLoaded, error);
@@ -466,7 +474,7 @@ export class ConversationStore {
 		if (this.activeId !== id) this.artifacts = null;
 		this.activeId = id;
 		void this.loadOpen();
-		if (conversation.characterKey) characterStore.selectCharacter(conversation.characterKey);
+		characterStore.openConversation(conversation.characterKey);
 	}
 
 	/** Removes a conversation from the screen and opens the next one. */
@@ -478,9 +486,9 @@ export class ConversationStore {
 		delete this.hasOlderMessages[id];
 		delete this.hasNewerMessages[id];
 		if (this.activeId !== id) return;
-		this.activeId = this.conversations[0]?.id ?? null;
+		this.activeId = null;
 		this.artifacts = null;
-		if (this.activeId) void this.loadOpen();
+		if (this.conversations[0]) this.selectConversation(this.conversations[0].id);
 		else void this.createNewConversation();
 	}
 

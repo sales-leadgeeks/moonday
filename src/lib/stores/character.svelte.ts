@@ -5,6 +5,7 @@ import { builtinList, DEFAULT_CHARACTER_KEY } from '$lib/characters/builtin';
 import type { Character } from '$lib/characters/types';
 
 const ACTIVE_KEY = 'moonday_active_character_id';
+const CHOSEN_KEY = 'moonday_character_chosen';
 
 /** What the user decides about a character; the server gives it an ID. */
 export type CharacterDraft = Omit<Character, 'id' | 'isCustom' | 'mood'>;
@@ -14,6 +15,8 @@ export class CharacterStore {
 	own = $state<Character[]>([]);
 	/** The key of a built-in character or the ID of the user's own. */
 	activeId = $state<string>(DEFAULT_CHARACTER_KEY);
+	/** Chosen by hand, for whatever is answered next. A reload does not forget it. */
+	private isChosen = false;
 	private loading: Promise<void> | null = null;
 	private isLoaded = false;
 
@@ -32,6 +35,7 @@ export class CharacterStore {
 		if (!browser) return;
 		// One of the user's own may not be known yet; `load` checks it.
 		this.activeId = localStorage.getItem(ACTIVE_KEY) ?? DEFAULT_CHARACTER_KEY;
+		this.isChosen = localStorage.getItem(CHOSEN_KEY) !== null;
 		$effect.root(() => {
 			$effect(() => {
 				const { activeId } = this;
@@ -58,7 +62,31 @@ export class CharacterStore {
 		return this.loading;
 	}
 
-	selectCharacter(id: string) {
+	/** Chosen by hand: it answers next, in whichever conversation is open. */
+	chooseCharacter(id: string) {
+		this.selectCharacter(id);
+		this.isChosen = true;
+		if (browser) localStorage.setItem(CHOSEN_KEY, 'true');
+	}
+
+	/** Whoever a conversation was held with goes on, unless somebody else was chosen for what comes next. */
+	followConversation(key: string | null | undefined) {
+		if (key && !this.isChosen) this.selectCharacter(key);
+	}
+
+	/** A conversation that is opened brings its own. */
+	openConversation(key: string | null | undefined) {
+		this.forgetChoice();
+		this.followConversation(key);
+	}
+
+	/** The one that was chosen has answered, and the conversation knows them now. */
+	forgetChoice() {
+		this.isChosen = false;
+		if (browser) localStorage.removeItem(CHOSEN_KEY);
+	}
+
+	private selectCharacter(id: string) {
 		// Until the user's own characters are here, an unknown one may be theirs; `load` checks it.
 		if (this.find(id) || !this.isLoaded) this.activeId = id;
 	}

@@ -155,17 +155,22 @@ export interface StartEvent {
 	safety?: unknown;
 }
 
-export interface DoneEvent {
-	type: 'done';
-	conversationId?: string;
-	userMessageId?: string;
+/** The reply is complete and stored. A title and suggestions follow in `done`, which may take a while. */
+export interface StoredEvent {
 	assistantMessageId?: string;
+	conversationId?: string;
+}
+
+export interface DoneEvent extends StoredEvent {
+	type: 'done';
+	userMessageId?: string;
 	conversationTitle?: unknown;
 	pendingMemories?: unknown;
 }
 
 type StreamEvent =
 	| StartEvent
+	| (StoredEvent & { type: 'stored' })
 	| DoneEvent
 	| { type: 'status'; message: string }
 	| { type: 'token'; content: string }
@@ -219,7 +224,9 @@ export interface ChatStreamHooks {
 	sameWords?: boolean;
 	/** Runs before the start emotion is applied (send adopts server IDs here). */
 	onStart(data: StartEvent): void;
-	/** Runs after buffered tokens are flushed and before the turn goes idle. */
+	/** Runs after buffered tokens are flushed. From here on the user may go on, and the moon is theirs again. */
+	onStored(data: StoredEvent): void;
+	/** What came after the reply. */
 	onDone(data: DoneEvent): void;
 	onError(message: string): void;
 }
@@ -240,6 +247,15 @@ export async function consumeChatStream(
 		if (safety) uiStore.setGentle(SAFETY_GENTLE_MS);
 	};
 
+	let isStored = false;
+	const settle = (event: StoredEvent) => {
+		if (isStored) return;
+		tokenBatcher.flushNow();
+		isStored = true;
+		uiStore.setActivity('idle');
+		hooks.onStored(event);
+	};
+
 	try {
 		for await (const event of readEvents(reader)) {
 			switch (event.type) {
@@ -256,20 +272,27 @@ export async function consumeChatStream(
 				case 'token':
 					tokenBatcher.push(event.content);
 					break;
+				case 'stored':
+					settle(event);
+					break;
 				case 'done':
-					tokenBatcher.flushNow();
+					settle(event);
 					hooks.onDone(event);
 					break;
 				case 'error':
+					// Only what comes after the reply failed.
+					if (isStored) return;
 					if (event.safety) applySafety(event.safety);
 					hooks.onError(event.error?.message || t.errors.replyIncomplete);
 					return;
 			}
 		}
 	} finally {
-		tokenBatcher.flushNow();
-		// Flushing applies buffered text, which re-arms 'speaking'; the stream is over either way.
-		uiStore.setActivity('idle');
+		if (!isStored) {
+			tokenBatcher.flushNow();
+			// Flushing applies buffered text, which re-arms 'speaking'; the stream is over either way.
+			uiStore.setActivity('idle');
+		}
 		reader.releaseLock();
 	}
 }

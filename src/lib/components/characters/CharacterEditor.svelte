@@ -82,7 +82,7 @@
 		error = null;
 		try {
 			const saved = await characterStore.save(draft, id);
-			if (!id) characterStore.selectCharacter(saved.id);
+			if (!id) characterStore.chooseCharacter(saved.id);
 			uiStore.setNotice(
 				id ? t.characters.isUpdated(saved.name) : t.characters.nowCompanion(saved.name)
 			);

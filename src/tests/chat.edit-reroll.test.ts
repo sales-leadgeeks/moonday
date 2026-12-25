@@ -33,14 +33,22 @@ import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { createMemory, getMemory } from '../lib/server/db/queries/memories';
 import {
+	createMessage,
 	getMessagePage,
 	getUserMessageEmotionsInRange,
 	getUserMessagesInRange
 } from '../lib/server/db/queries/messages';
 import { conversations, messages } from '../lib/server/db/schema';
 
+/** What an up-to-date screen would send; a test about an outdated one gives its own `lastSeenId`. */
 async function send(body: Record<string, unknown>) {
-	const response = await chat(apiEvent('POST', '/api/chat', { stream: false, ...body }));
+	const lastSeen =
+		(body.editId || body.reroll) && body.lastSeenId === undefined
+			? { lastSeenId: (await thread(String(body.conversationId))).at(-1)?.id ?? null }
+			: {};
+	const response = await chat(
+		apiEvent('POST', '/api/chat', { stream: false, ...lastSeen, ...body })
+	);
 	return { status: response.status, body: await response.json() };
 }
 
@@ -155,6 +163,116 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		expect(await read()).toEqual({ flagged: true, category: 'self', language: 'en' });
 		forgetJudgement(message.id);
 		expect(await read()).toBeUndefined();
+	});
+
+	describe('when somebody went on somewhere else', () => {
+		/** Two devices with the same conversation: what `laptop` has on screen is older than what the phone wrote. */
+		async function twoDevices() {
+			const { body } = await send({ message: 'From the laptop' });
+			const { conversationId } = body;
+			const laptop = (await thread(conversationId)).at(-1)!;
+			await send({ conversationId, message: 'From the phone' });
+			return { conversationId, laptop, before: await thread(conversationId) };
+		}
+
+		it('changes and deletes nothing that has not been seen', async () => {
+			const { conversationId, laptop, before } = await twoDevices();
+			for (const lastSeenId of [laptop.id, '00000000-0000-4000-8000-00000000dead']) {
+				const edit = { message: 'A typo less', editId: before[1].id };
+				for (const change of [edit, { message: 'x', reroll: true }]) {
+					const { status, body } = await send({ conversationId, lastSeenId, ...change });
+					expect([status, body.error.code]).toEqual([409, 'CONVERSATION_MOVED_ON']);
+				}
+			}
+			expect(texts(await thread(conversationId))).toEqual(texts(before));
+
+			// Whoever has seen it, or was told that there is more, may.
+			const { status } = await send({
+				conversationId,
+				message: 'A typo less',
+				editId: before[1].id,
+				lastSeenId: null
+			});
+			expect(status).toBe(200);
+			expect(await thread(conversationId)).toHaveLength(3);
+		});
+
+		it('refuses a request that does not say what was on screen', async () => {
+			const { conversationId, before } = await twoDevices();
+			const response = await chat(
+				apiEvent('POST', '/api/chat', {
+					conversationId,
+					message: 'x',
+					editId: before[1].id,
+					stream: false
+				})
+			);
+			expect(response.status).toBe(400);
+			expect(await thread(conversationId)).toHaveLength(before.length);
+		});
+
+		it('notices what arrived while the tone of the new words was read', async () => {
+			const { conversationId, before } = await twoDevices();
+			const generateChat = aiRouter.generateChat.bind(aiRouter);
+			const slow = vi.spyOn(aiRouter, 'generateChat').mockImplementation((async (
+				...args: Parameters<typeof generateChat>
+			) => {
+				if (args[0] === 'emotional_reason') {
+					await createMessage({ conversationId, role: 'user', content: 'Meanwhile' });
+				}
+				return generateChat(...args);
+			}) as typeof generateChat);
+			const { status } = await send({
+				conversationId,
+				message: 'Too late',
+				editId: before[1].id
+			});
+			slow.mockRestore();
+			expect(status).toBe(409);
+			expect(texts(await thread(conversationId))).toEqual([...texts(before), 'user: Meanwhile']);
+		});
+	});
+
+	it('replaces the reply to the message that is answered again, and no other', async () => {
+		const { body } = await send({ message: 'First' });
+		const { conversationId } = body;
+		const [, first] = await thread(conversationId);
+		const store = (answeredMessageId: string, content: string, replaceReplies = false) =>
+			persistCompletedAssistantTurn({
+				conversationId,
+				content,
+				provider: 'groq',
+				model: 'test',
+				emotionLabel: null,
+				moodScore: null,
+				answeredMessageId,
+				replaceReplies
+			});
+
+		// A slow second reply to the first message arrives after somebody went on.
+		const second = await createMessage({ conversationId, role: 'user', content: 'Second' });
+		await store(second.id, 'About the second');
+		await store(first.id, 'Again about the first', true);
+		const said = async () => texts(await thread(conversationId)).slice(1);
+		expect(await said()).toEqual([
+			'user: First',
+			'assistant: Again about the first',
+			'user: Second',
+			'assistant: About the second'
+		]);
+
+		// Saving the same words again while a reply is being written makes two, and one of them stays.
+		await store(second.id, 'Another about the second');
+		expect((await said()).slice(2)).toEqual([
+			'user: Second',
+			'assistant: Another about the second'
+		]);
+
+		// Old replies do not know what they answer. Then it is the last one, unless that one knows better.
+		await db.update(messages).set({ replyToId: null });
+		await store(second.id, 'New about the second', true);
+		expect((await said()).at(-1)).toBe('assistant: New about the second');
+		expect(await said()).toHaveLength(4);
 	});
 
 	it('can be deleted while a reply is being stored, without the two waiting for each other', async () => {

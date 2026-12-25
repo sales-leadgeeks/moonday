@@ -221,7 +221,13 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 
 	it('streams chunks in order, then completes with metadata', async () => {
 		const events = await collectEvents(runChatTurn({ message: 'say hello' }));
-		expect(events.map((event) => event.type)).toEqual(['start', 'token', 'token', 'done']);
+		expect(events.map((event) => event.type)).toEqual([
+			'start',
+			'token',
+			'token',
+			'stored',
+			'done'
+		]);
 		const tokens = events.filter((event) => event.type === 'token');
 		expect(tokens.map((token) => token.content).join('')).toBe('Hello world');
 		const done = events.at(-1);
@@ -365,6 +371,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 				conversationId: done.conversationId,
 				message: 'reroll my confidence',
 				reroll: true,
+				lastSeenId: done.assistantMessageId,
 				stream: true
 			})
 		);
@@ -463,6 +470,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 					// The reroll body text is not what the check runs on.
 					message: 'try again',
 					reroll: true,
+					lastSeenId: done.assistantMessageId,
 					stream: true
 				})
 			);
@@ -608,7 +616,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 	it('uses the same turn lifecycle for a non-streaming consumer', async () => {
 		const events = await collectEvents(runChatTurn({ message: 'non streaming', stream: false }));
 
-		expect(events.map((event) => event.type)).toEqual(['start', 'token', 'done']);
+		expect(events.map((event) => event.type)).toEqual(['start', 'token', 'stored', 'done']);
 		const dailyChat = routerState.calls.find((call) => call.taskType === 'daily_chat');
 		expect(dailyChat?.options.stream).toBe(false);
 	});

@@ -18,7 +18,7 @@
 
 	function select(character: Character) {
 		const changed = characterStore.activeId !== character.id;
-		characterStore.selectCharacter(character.id);
+		characterStore.chooseCharacter(character.id);
 		if (changed) uiStore.setNotice(t.characters.nowCompanion(character.name));
 		onSelect?.(character.id);
 	}

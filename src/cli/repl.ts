@@ -300,6 +300,8 @@ export async function startRepl(session: ReplSession): Promise<number> {
 
 			generating = true;
 			rl.pause();
+			// Paused, readline would leave the terminal in raw mode, where Ctrl+C is only another key that nobody reads.
+			if (process.stdin.isTTY) process.stdin.setRawMode(false);
 			const abort = new AbortController();
 			activeAbort = abort;
 			const onSigint = () => abort.abort();
@@ -316,7 +318,6 @@ export async function startRepl(session: ReplSession): Promise<number> {
 						provider: session.provider,
 						model: session.model,
 						enableMemoryRetrieval: session.memory,
-						enableMemoryExtraction: session.memory,
 						transientContext: transient?.text,
 						transientContextLabel: transient?.label,
 						executionContext: session.initialExecutionContext
@@ -329,11 +330,12 @@ export async function startRepl(session: ReplSession): Promise<number> {
 				session.initialContext = undefined;
 				session.initialExecutionContext = undefined;
 				generating = false;
+				if (process.stdin.isTTY) process.stdin.setRawMode(true);
 				rl.resume();
 			}
 
 			if (outcome.cancelled) {
-				console.error('(^C — response cancelled, nothing saved)');
+				console.error('(^C: the reply was stopped and is not saved; your message is)');
 			}
 			// Another one than before, when that was deleted somewhere else meanwhile.
 			if (outcome.conversationId) session.conversationId = outcome.conversationId;

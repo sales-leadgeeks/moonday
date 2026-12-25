@@ -18,6 +18,7 @@ import { createProviderError, type ProviderErrorCategory } from '../errors';
  * reply with a directive, which is left out of the scripted answer:
  *
  * - `[[fake:slow]]` or `[[fake:slow=800]]`: wait that many milliseconds before every token.
+ * - `[[fake:late=3000]]`: the title and the suggestions take that long; the reply does not.
  * - `[[fake:error=rate_limit]]`: fail before the first token, on every provider and every task.
  *   Any `ProviderErrorCategory` works.
  * - `[[fake:down=groq]]`: only the named provider is unavailable, so fallback can take over.
@@ -249,6 +250,10 @@ export class FakeProvider implements AIProvider {
 		const delay =
 			isReply && directives.has('slow') ? Number(directives.get('slow')) || DEFAULT_SLOW_MS : 0;
 		const cut = isReply && directives.has('cut');
+		const isAfterwards = options.task === 'conversation_title' || options.task === 'memory_extract';
+		if (isAfterwards && directives.has('late')) {
+			await pause(Number(directives.get('late')) || DEFAULT_SLOW_MS, options.signal);
+		}
 
 		if (!options.stream) {
 			if (delay) await pause(delay, options.signal);

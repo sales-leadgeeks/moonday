@@ -37,6 +37,8 @@ export type {
 } from '$lib/chat/types';
 
 const STREAM_FAILED = 'Streaming interrupted.';
+/** The server has messages of this conversation that are not on this screen. */
+const MOVED_ON = 'CONVERSATION_MOVED_ON';
 
 function lastIndexOfRole(messages: ChatMessage[], role: ChatMessage['role']): number {
 	return messages.findLastIndex((message) => message.role === role);
@@ -64,6 +66,8 @@ export class ChatStore extends ConversationStore {
 	private lastSent: { userMessageId: string; options: SendMessageOptions } | null = null;
 	private replyConversationId = $state<string | null>(null);
 	private replyController: AbortController | null = null;
+	/** The end of the last reply's stream: a title and suggestions, which nobody has to wait for. */
+	private afterwords: AbortController | null = null;
 	private replyEnded: Promise<unknown> = Promise.resolve();
 	private isCheckingArrival = false;
 
@@ -237,6 +241,7 @@ export class ChatStore extends ConversationStore {
 				}
 				if (typeof data.conversationTitle === 'string' && data.conversationTitle) {
 					this.setLocalTitle(doneConversationId, data.conversationTitle);
+					this.sync?.announceChange(doneConversationId);
 				}
 			},
 			failure: t.errors.messageNotSent
@@ -247,6 +252,15 @@ export class ChatStore extends ConversationStore {
 	private setLocalTitle(conversationId: string, title: string) {
 		const conversation = this.conversations.find((candidate) => candidate.id === conversationId);
 		if (conversation) conversation.title = title;
+	}
+
+	/**
+	 * The newest stored message on this screen; `null` when it is known that there are more. The server refuses to delete
+	 * or answer anything if something newer was written somewhere else.
+	 */
+	private lastSeen(conversationId: string): string | null {
+		if (this.hasNewerMessages[conversationId]) return null;
+		return this.messages[conversationId]?.findLast(({ persisted }) => persisted)?.id ?? null;
 	}
 
 	/** Whether the conversation went on after one of the user's messages. */
@@ -287,6 +301,7 @@ export class ChatStore extends ConversationStore {
 		const index = before.findIndex((m) => m.id === messageId);
 		if (index === -1) return;
 		const hadNewer = this.hasNewerMessages[conversationId];
+		const lastSeenId = this.lastSeen(conversationId);
 
 		// Everything after the edited message is about to be replaced, also what is not on screen.
 		this.hasNewerMessages = { ...this.hasNewerMessages, [conversationId]: false };
@@ -302,6 +317,7 @@ export class ChatStore extends ConversationStore {
 			body: {
 				message: newContent,
 				editId: messageId,
+				lastSeenId,
 				doNotRemember: before[index].doNotRemember
 			},
 			assistantMessageId: crypto.randomUUID(),
@@ -318,7 +334,8 @@ export class ChatStore extends ConversationStore {
 		const now = this.messages[conversationId]?.find(({ id }) => id === messageId);
 		if (!now || now.content === newContent) return;
 		this.edits[messageId] ??= newContent;
-		this.failedEditId = messageId;
+		// If it went on somewhere else, the user sees that now and decides again.
+		if (this.errorSource !== 'action') this.failedEditId = messageId;
 	}
 
 	/** Answers the last user message again, replacing the reply it has, if any. */
@@ -331,6 +348,7 @@ export class ChatStore extends ConversationStore {
 		const userMsg = messages[userIndex];
 		const existing = messages.slice(userIndex + 1).find((m) => m.role === 'assistant');
 
+		let hasMovedOn = false;
 		this.isRerolling = true;
 		this.replyConversationId = conversationId;
 		try {
@@ -339,17 +357,20 @@ export class ChatStore extends ConversationStore {
 				body: {
 					message: userMsg.content,
 					reroll: true,
+					lastSeenId: this.lastSeen(conversationId),
 					doNotRemember: userMsg.doNotRemember
 				},
 				sameWords: true,
 				assistantMessageId: existing?.id ?? crypto.randomUUID(),
 				mode: existing ? 'reset' : 'append',
 				resolveUserMessageId: () => userMsg.id,
-				onRefused: () => {
+				onRefused: (error) => {
 					this.messages[conversationId] = messages;
+					hasMovedOn = error.code === MOVED_ON;
 				},
 				failure: STREAM_FAILED
 			});
+			if (hasMovedOn) await this.refreshConversation(conversationId);
 		} finally {
 			this.isRerolling = false;
 		}
@@ -484,6 +505,8 @@ export class ChatStore extends ConversationStore {
 		const { conversationId } = flow;
 		const controller = new AbortController();
 		this.replyController = controller;
+		this.afterwords?.abort();
+		this.afterwords = null;
 		this.replyConversationId = conversationId;
 		this.isThinking = true;
 		this.error = null;
@@ -504,6 +527,7 @@ export class ChatStore extends ConversationStore {
 			accepted = true;
 			flow.onAccepted?.();
 			finished = await this.streamAssistantReply({ ...flow, response });
+			if (finished) this.afterwords = controller;
 		} catch (error) {
 			uiStore.setActivity('idle');
 			if (error instanceof ApiRequestError && error.status > 0) {
@@ -519,7 +543,10 @@ export class ChatStore extends ConversationStore {
 						this.replyConversationId
 					);
 				} else {
-					this.fail('reply', describeError(error, flow.failure), this.replyConversationId);
+					const hasMovedOn = error instanceof ApiRequestError && error.code === MOVED_ON;
+					// Trying the same again without a look at what is new is no way on.
+					const source = hasMovedOn ? 'action' : 'reply';
+					this.fail(source, describeError(error, flow.failure), this.replyConversationId);
 				}
 			}
 		} finally {
@@ -638,8 +665,10 @@ export class ChatStore extends ConversationStore {
 
 		let completed = false;
 		let stopped = false;
+		let onStored = () => {};
+		const stored = new Promise<void>((resolve) => (onStored = resolve));
 		try {
-			await consumeChatStream(reader, {
+			const reading = consumeChatStream(reader, {
 				sameWords: flow.sameWords,
 				updateMessage,
 				// Runs after onStart, so send's adopted server IDs resolve the message.
@@ -655,15 +684,13 @@ export class ChatStore extends ConversationStore {
 					this.usedMemories = parseUsedMemories(data.usedMemories);
 					this.usedIn = streamConversationId;
 				},
-				onDone: (data) => {
+				onStored: (data) => {
 					completed = true;
 					const message = getMessage();
 					updateMessage({
 						interrupted: undefined,
 						...(data.assistantMessageId ? { id: data.assistantMessageId, persisted: true } : {})
 					});
-					flow.onDone?.(data, streamConversationId);
-
 					const doneConversationId = flow.followServerConversationId
 						? data.conversationId || streamConversationId
 						: streamConversationId;
@@ -671,13 +698,19 @@ export class ChatStore extends ConversationStore {
 					if (conversation) {
 						// Whoever answered stays with the conversation.
 						conversation.characterKey = characterKey;
+						characterStore.forgetChoice();
 						conversation.lastEmotionLabel = message?.emotionLabel;
 						conversation.lastMoodScore = message?.moodScore;
 						conversation.updatedAt = new SvelteDate().toISOString();
 					}
+					onStored();
 				},
+				onDone: (data) => flow.onDone?.(data, streamConversationId),
 				onError: (message) => this.fail('reply', message, streamConversationId)
 			});
+			await Promise.race([reading, stored]);
+			// Nobody misses a title or a suggestion that does not come.
+			reading.catch(() => {});
 		} catch (error) {
 			stopped = isAbortError(error);
 			throw error;
@@ -715,7 +748,7 @@ type ReplyFlow = {
 	/** Send only: locate the conversation in `done` by the server's ID when present. */
 	followServerConversationId?: boolean;
 	onStart?: (data: StartEvent, ctx: { setConversationId: (id: string) => void }) => void;
-	/** Runs after the shared done handling, with the current stream conversation ID. */
+	/** What comes after the reply, with the current stream conversation ID. The user may be somewhere else by then. */
 	onDone?: (data: DoneEvent, conversationId: string) => void;
 };
 

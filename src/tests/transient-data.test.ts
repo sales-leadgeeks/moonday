@@ -161,6 +161,7 @@ describe.skipIf(!databaseAvailable)('content that was only shown, not told', () 
 		const { status } = await ask({
 			conversationId,
 			images: [image],
+			lastSeenId: null,
 			...(kind === 'reroll' ? { reroll: true } : { editId: own.id })
 		});
 		expect(status).toBe(200);

@@ -172,10 +172,16 @@ export const messages = pgTable(
 		emotionLabel: text('emotion_label'),
 		moodScore: integer('mood_score'),
 		emotionConfidence: real('emotion_confidence'),
+		/** The message a reply answers. Replies from before 0023, in branches and from backups do not know. */
+		replyToId: uuid('reply_to_id').references((): AnyPgColumn => messages.id, {
+			onDelete: 'set null'
+		}),
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(table) => [
-		index('messages_conversation_created_idx').on(table.conversationId, table.createdAt, table.id)
+		index('messages_conversation_created_idx').on(table.conversationId, table.createdAt, table.id),
+		// Looked up whenever a message is deleted.
+		index('messages_reply_to_idx').on(table.replyToId)
 	]
 );
 

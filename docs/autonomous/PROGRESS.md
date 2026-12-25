@@ -465,20 +465,20 @@ first and resumes at **Next**.
     inherit settings from `.env`; `eval --json` writes held-out texts; [ ] AGENTS.md, DESIGN.md, CLAUDE.md, README,
     co-viewer and ADR 0006 state superseded things; [ ] unused texts and `GET /api/feedback`; [ ] no licence, changelog
     or version (for the owner).
-  - Server (critical): [ ] an edit from a device with an old view deletes what another device wrote since; [ ] Claude
+  - Server (critical): [x] an edit from a device with an old view deletes what another device wrote since; [ ] Claude
     requests carry a `temperature` its current models refuse, thinking comes as the first block, and the conversation
-    begins with the assistant; tone and reflection do not fall back on a 4xx; (major) [ ] a reroll does not say which
-    message it means and can replace the wrong reply; an edit with the same words during a reply leaves two; [ ] Ctrl+C
-    does not cancel in the terminal; [ ] the field stays locked until title and suggestions are there; (minor)
+    begins with the assistant; tone and reflection do not fall back on a 4xx; (major) [x] a reroll does not say which
+    message it means and can replace the wrong reply; an edit with the same words during a reply leaves two; [x] Ctrl+C
+    does not cancel in the terminal; [x] the field stays locked until title and suggestions are there; (minor)
     [ ] slow, broken-off, empty and too long answers all say "unexpected error"; [ ] a day's reflection has no size
     limit; [ ] one `null` from the model fails the whole reflection; [ ] a goal that replaces a finished one stays
     done; [ ] "done since" uses the UTC day; [ ] an entry marked finished can stay a draft when an answer got lost;
-    [ ] words rewritten in a branch count on no day; [ ] "Refresh" deletes the user's correction of a week; [ ] the
-    terminal says "nothing saved" although the message is; [ ] and sends people to the web for suggestions that are gone;
+    [ ] words rewritten in a branch count on no day; [ ] "Refresh" deletes the user's correction of a week; [x] the
+    terminal says "nothing saved" although the message is; [x] and sends people to the web for suggestions that are gone;
     [ ] "Reflect deeper" gives a local model 20 s; [ ] encrypted backups over 64 MB cannot be restored; [ ] requests
     hang 50 s when the server starts before PostgreSQL.
   - Browser (major): [ ] a quick check-in stores energy and stress nobody gave, or the last ones, and the journal draws
-    conclusions from them; [ ] a conversation opened in another browser gets that browser's character; [ ] a refused
+    conclusions from them; [x] a conversation opened in another browser gets that browser's character; [ ] a refused
     memory shows an internal key; (minor) [ ] focus falls to the page after many actions; [ ] "Undo" on Memories can
     fail; [ ] contrast of violet and cyan text on gradients, and in the light theme; [ ] an entry deleted elsewhere is a
     dead end; [ ] words typed before the page started are not kept; [ ] the week credits check-ins that were none;
@@ -563,6 +563,10 @@ first and resumes at **Next**.
 - 2026-12-25: The support card names phone numbers when nobody has set one. The country comes from the device's time
   zone, only looked-up numbers are used (`safety/numbers.ts`), and the card says which country they are for. Before,
   nobody was guessed at, and the first person to need a number was the one who had none.
+- 2026-12-25: Every reply knows which message it answers (`messages.reply_to_id`). Copies in a branch and restored
+  replies do not: it only matters while somebody goes on in two places at once.
+- 2026-12-25: The terminal asks for no memory suggestions, because there is nowhere to look at them there.
+- 2026-12-25: A conversation brings its character with it on every device. One that was chosen by hand answers next.
 - 2026-12-25: A medical emergency is a kind of danger with a card of its own. It names no condition and gives no remedy.
 
 ## Blocked

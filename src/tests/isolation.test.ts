@@ -59,7 +59,13 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { message: 'Hello', stream: false, conversationId: theirs.conversation }, status: 200 },
 		{ body: { message: 'Hello', stream: false, characterId: theirs.character }, status: 200 },
 		{
-			body: { message: 'x', stream: false, conversationId: theirs.conversation, reroll: true },
+			body: {
+				message: 'x',
+				stream: false,
+				conversationId: theirs.conversation,
+				reroll: true,
+				lastSeenId: null
+			},
 			status: 404
 		},
 		{
@@ -67,7 +73,8 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				message: 'x',
 				stream: false,
 				conversationId: theirs.conversation,
-				editId: theirs.userMessage
+				editId: theirs.userMessage,
+				lastSeenId: null
 			},
 			status: 404
 		},
@@ -76,7 +83,8 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				message: 'x',
 				stream: false,
 				conversationId: mine.conversation,
-				editId: theirs.userMessage
+				editId: theirs.userMessage,
+				lastSeenId: null
 			},
 			status: 404
 		},

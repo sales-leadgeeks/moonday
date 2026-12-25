@@ -239,7 +239,8 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const exported: Array<[string, Parameters<typeof getTableColumns>[0], object, string[]]> = [
 			['profile', userProfiles, backup.profile, ['id']],
 			['conversations', conversations, backup.conversations[0], ['userId']],
-			['messages', messages, message, ['conversationId']],
+			// Which message a reply answers only matters while somebody goes on in two places at once.
+			['messages', messages, message, ['conversationId', 'replyToId']],
 			['memories', memories, backup.memories[0], ['userId']],
 			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],
 			['dailyReflections', dailyReflections, backup.dailyReflections[0], ['userId']],

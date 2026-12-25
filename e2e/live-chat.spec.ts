@@ -216,6 +216,89 @@ test('the way to a person stays in sight under a long reply, is read out, and su
 	await expect(pinned).toBeHidden();
 });
 
+test('the message field is free as soon as the reply is there, and the title comes later', async ({
+	page
+}) => {
+	const id = await openNewConversation(page);
+	await send(page, '[[fake:late=4000]] The heron came back.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	const title = async () => {
+		const { conversation } = await (
+			await page.request.get(`/api/conversations?conversationId=${id}`)
+		).json();
+		return conversation.title as string;
+	};
+	await composer(page).fill('And stayed.');
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled({ timeout: 2_000 });
+	expect(await title()).not.toContain('heron');
+	await page.getByRole('button', { name: 'Send message' }).click();
+	await expect(lastBubble(page)).toContainText('And stayed.');
+	// It is made although nobody waited for it.
+	await expect.poll(title, { timeout: 10_000 }).toBe('About The heron came back');
+});
+
+test('nothing that was written on another device is deleted or answered unseen', async ({
+	page,
+	browser
+}) => {
+	const id = await openNewConversation(page);
+	await send(page, 'Written on the laptop.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+
+	const phone = await browser.newContext({ baseURL: new URL(page.url()).origin });
+	const other = await phone.newPage();
+	await seedSettings(other);
+	await other.goto(`/chat?conversation=${id}`);
+	await send(other, 'Written on the phone.');
+	await expect(lastBubble(other)).toContainText('Written on the phone.');
+	await expect.poll(async () => (await savedMessages(page, id)).length).toBe(5);
+
+	// The laptop has not heard of it. It is shown first, with the changed words still at hand.
+	const mine = page.getByText('Written on the laptop.', { exact: true });
+	await mine.hover();
+	await page.getByRole('button', { name: 'Edit message' }).first().click();
+	await page.getByRole('textbox', { name: 'Edit message' }).fill('Written on my laptop.');
+	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await expect(page.getByRole('alert')).toContainText('went on somewhere else');
+	await expect(page.getByText('Written on the phone.', { exact: true })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Edit message' })).toHaveValue(
+		'Written on my laptop.'
+	);
+	await expect(page.getByRole('button', { name: 'Say it in a new conversation' })).toBeVisible();
+	expect((await savedMessages(page, id)).length).toBe(5);
+	await phone.close();
+});
+
+test('a conversation keeps its character on another device', async ({ page, browser }) => {
+	const list = page.waitForResponse('**/api/characters');
+	await page.goto('/settings');
+	await list;
+	const calm = page.getByRole('button', { name: /^Calm MOONDAY/ }).first();
+	// On a phone the section is closed at first.
+	if (!(await calm.isVisible())) await page.getByText('Companion character').click();
+	await calm.click();
+	const id = await openNewConversation(page);
+	await send(page, 'A quiet word.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+
+	const phone = await browser.newContext({ baseURL: new URL(page.url()).origin });
+	const other = await phone.newPage();
+	await seedSettings(other);
+	await other.goto(`/chat?conversation=${id}`);
+	await expect(other.getByText('Calm MOONDAY').filter({ visible: true }).first()).toBeVisible();
+	await send(other, 'Another one.');
+	await expect(lastBubble(other)).toContainText('Another one.');
+	await expect
+		.poll(async () => {
+			const { conversation } = await (
+				await page.request.get(`/api/conversations?conversationId=${id}`)
+			).json();
+			return conversation.characterKey;
+		})
+		.toBe('calm');
+	await phone.close();
+});
+
 test('people who can help are one step away, whatever a message says', async ({ page }) => {
 	await openNewConversation(page);
 	await page.getByRole('button', { name: 'Need a person right now?' }).click();

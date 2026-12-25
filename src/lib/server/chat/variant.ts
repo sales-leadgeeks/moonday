@@ -40,11 +40,30 @@ function notFound(message: string): ApiError {
 	return new ApiError(404, 'NOT_FOUND', message);
 }
 
+/** Refuses when something was stored that whoever asks has not seen: on another device, in another tab. */
+async function refuseIfMovedOn(
+	source: Pick<typeof db, 'select'>,
+	conversationId: string,
+	lastSeenId: string | null | undefined
+): Promise<void> {
+	if (!lastSeenId) return;
+	const [newest] = await source
+		.select({ id: messages.id })
+		.from(messages)
+		.where(eq(messages.conversationId, conversationId))
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(1);
+	if (newest?.id !== lastSeenId) {
+		throw new ApiError(409, 'CONVERSATION_MOVED_ON', say.refusals.conversationMovedOn);
+	}
+}
+
 /** Rewrites a user message and drops everything that was said after it. */
 async function editMessage(
 	conversation: Conversation,
 	messageId: string,
 	content: string,
+	lastSeenId: string | null | undefined,
 	signal: AbortSignal,
 	chosen?: AIProviderName
 ): Promise<Answered> {
@@ -60,11 +79,10 @@ async function editMessage(
 		)
 		.limit(1);
 	if (!original) throw notFound(say.refusals.messageToEditGone);
+	await refuseIfMovedOn(db, conversation.id, lastSeenId);
 
 	// Classified before the transaction, which must not stay open during a provider call.
 	const emotion = await readEmotion(content, signal, chosen);
-	if (emotion.isGuess) forgetJudgement(messageId);
-	else rememberJudgement(messageId, emotion.danger ?? null);
 	const message = await db.transaction(async (tx) => {
 		// The conversation first, like everybody who changes one. The recap may have moved on since it was read.
 		const [current] = await tx
@@ -73,6 +91,8 @@ async function editMessage(
 			.where(eq(conversations.id, conversation.id))
 			.for('update');
 		if (!current) throw notFound(say.refusals.messageToEditGone);
+		// Asked again, now that nobody can add anything: reading the tone took a while.
+		await refuseIfMovedOn(tx, conversation.id, lastSeenId);
 		const [edited] = await tx
 			.update(messages)
 			.set({
@@ -105,6 +125,8 @@ async function editMessage(
 			.where(eq(conversations.id, conversation.id));
 		return edited;
 	});
+	if (emotion.isGuess) forgetJudgement(messageId);
+	else rememberJudgement(messageId, emotion.danger ?? null);
 	return { message, emotion };
 }
 
@@ -126,9 +148,11 @@ async function dangerIn(
 /** The stored message a reroll answers again, with the tone it was given the first time. */
 async function findRerollTarget(
 	conversationId: string,
+	lastSeenId: string | null | undefined,
 	signal: AbortSignal,
 	chosen?: AIProviderName
 ): Promise<Answered> {
+	await refuseIfMovedOn(db, conversationId, lastSeenId);
 	const [message] = await db
 		.select()
 		.from(messages)
@@ -183,9 +207,9 @@ export async function prepareVariantTurn(
 	throwIfCancelled(signal);
 
 	const { message, emotion } = editId
-		? await editMessage(conversation, editId, request.message, signal, provider)
+		? await editMessage(conversation, editId, request.message, request.lastSeenId, signal, provider)
 		: reroll
-			? await findRerollTarget(conversation.id, signal, provider)
+			? await findRerollTarget(conversation.id, request.lastSeenId, signal, provider)
 			: await storeAndRead(conversation.id, request.message, signal, provider);
 	throwIfCancelled(signal);
 	// Checked on the text being answered: for a reroll, that is the stored message.

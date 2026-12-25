@@ -8,11 +8,13 @@ import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 
 const turnControl = vi.hoisted(() => ({
 	events: [] as Array<Record<string, unknown>>,
-	hangAfter: -1
+	hangAfter: -1,
+	options: {} as Record<string, unknown>
 }));
 
 vi.mock('$lib/server/chat/turn', () => ({
-	runChatTurn: vi.fn(() => {
+	runChatTurn: vi.fn((options: Record<string, unknown>) => {
+		turnControl.options = options;
 		const events = turnControl.events;
 		const hangAfter = turnControl.hangAfter;
 		return (async function* () {
@@ -171,6 +173,13 @@ describe.skipIf(!databaseAvailable)('conversation resolution', () => {
 	});
 });
 
+const stored = (conversationId: string) => ({
+	type: 'stored',
+	conversationId,
+	assistantMessageId: 'a1',
+	userMessageId: 'u1'
+});
+
 describe('runTurnToStdout', () => {
 	beforeEach(() => {
 		turnControl.events = [];
@@ -192,6 +201,7 @@ describe('runTurnToStdout', () => {
 			},
 			{ type: 'token', content: 'Hel' },
 			{ type: 'token', content: 'lo' },
+			stored('conv-1'),
 			{
 				type: 'done',
 				conversationId: 'conv-1',
@@ -267,7 +277,7 @@ describe('runTurnToStdout', () => {
 		expect(output).toContain('[REDACTED]');
 	});
 
-	it('prints memory suggestions to stderr, not stdout', async () => {
+	it('gives the prompt back as soon as the reply is stored, and asks for nothing to be reviewed', async () => {
 		turnControl.events = [
 			{
 				type: 'start',
@@ -277,29 +287,15 @@ describe('runTurnToStdout', () => {
 				usedMemories: []
 			},
 			{ type: 'token', content: 'ok' },
-			{
-				type: 'done',
-				conversationId: 'conv-3',
-				conversationTitle: null,
-				assistantMessageId: 'a1',
-				userMessageId: 'u1',
-				provider: 'deepseek',
-				model: 'm',
-				pendingMemories: [
-					{ type: 'preference', title: 'Likes tea', content: 'c', importance: 3, confidence: 0.8 }
-				]
-			}
+			stored('conv-3')
 		];
+		// The title takes its time.
+		turnControl.hangAfter = 3;
 		vi.spyOn(process.stdout, 'write').mockImplementation(
 			(() => true) as typeof process.stdout.write
 		);
-		const errors: string[] = [];
-		vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-			errors.push(args.join(' '));
-		});
-
-		await runTurnToStdout({ message: 'hi' });
-		expect(errors.join('\n')).toContain('memory suggestion: "Likes tea"');
+		expect(await runTurnToStdout({ message: 'hi' })).toMatchObject({ ok: true });
+		expect(turnControl.options).toMatchObject({ enableMemoryExtraction: false });
 	});
 
 	it('prints one plain resource line on stderr when the turn is safety-flagged', async () => {
@@ -321,7 +317,12 @@ describe('runTurnToStdout', () => {
 			usedMemories: []
 		};
 		const run = async (start: Record<string, unknown>) => {
-			turnControl.events = [start, { type: 'token', content: 'I am here.' }, doneEvent];
+			turnControl.events = [
+				start,
+				{ type: 'token', content: 'I am here.' },
+				stored('conv-s'),
+				doneEvent
+			];
 			const writes: string[] = [];
 			const errors: string[] = [];
 			vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
@@ -374,6 +375,7 @@ describe('runTurnToStdout', () => {
 	it('does not consume events after the terminal done event', async () => {
 		turnControl.events = [
 			{ type: 'token', content: 'ok' },
+			stored('conv-5'),
 			{
 				type: 'done',
 				conversationId: 'conv-5',

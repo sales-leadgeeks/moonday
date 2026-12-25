@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { sentAfter } from '$lib/server/db/queries/messages';
 import { conversations, messages } from '$lib/server/db/schema';
@@ -130,8 +130,8 @@ export type CompletedAssistantTurnOptions = {
 	/** Its words when the reply was begun. If they were changed since, somebody else answers the new ones. */
 	answeredContent?: string;
 	/**
-	 * Replace the reply that message already has. Done only now, when the new reply is complete. When two messages
-	 * were sent at once, the reply to the earlier one also comes after the later one; it is left alone.
+	 * The message is answered again, so a reply that does not know what it answers, and may be the old one, goes too.
+	 * One that does know is replaced in any case: a message has one reply.
 	 */
 	replaceReplies?: boolean;
 	signal?: AbortSignal;
@@ -176,20 +176,40 @@ export async function persistCompletedAssistantTurn({
 			throw new ConversationChangedError();
 		}
 
-		if (replaceReplies) {
-			const [replaced] = await tx
-				.select({ id: messages.id })
+		const repliesThat = (isMeant: SQL) =>
+			tx
+				.select({ id: messages.id, createdAt: messages.createdAt })
 				.from(messages)
 				.where(
 					and(
 						eq(messages.conversationId, conversationId),
 						eq(messages.role, 'assistant'),
+						isMeant,
 						sentAfter(answeredMessageId)
 					)
 				)
+				.orderBy(desc(messages.createdAt), desc(messages.id));
+		let replaced = await repliesThat(eq(messages.replyToId, answeredMessageId));
+		if (!replaced.length && replaceReplies) {
+			// Of two messages sent at once, the reply to the earlier one also comes after the later one.
+			replaced = await repliesThat(isNull(messages.replyToId)).limit(1);
+		}
+		let place: Date | undefined;
+		if (replaced.length) {
+			const [newest] = await tx
+				.select({ id: messages.id })
+				.from(messages)
+				.where(eq(messages.conversationId, conversationId))
 				.orderBy(desc(messages.createdAt), desc(messages.id))
 				.limit(1);
-			if (replaced) await tx.delete(messages).where(eq(messages.id, replaced.id));
+			// Somebody went on meanwhile. The new reply stands where the old one stood, not after their words.
+			if (newest.id !== replaced[0].id) place = replaced[0].createdAt;
+			await tx.delete(messages).where(
+				inArray(
+					messages.id,
+					replaced.map(({ id }) => id)
+				)
+			);
 		}
 
 		const [assistantMessage] = await tx
@@ -202,7 +222,9 @@ export async function persistCompletedAssistantTurn({
 				model,
 				emotionLabel,
 				moodScore,
-				emotionConfidence
+				emotionConfidence,
+				replyToId: answeredMessageId,
+				...(place ? { createdAt: place } : {})
 			})
 			.returning({ id: messages.id });
 		throwIfCancelled(signal);

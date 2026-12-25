@@ -219,6 +219,7 @@ describe.skipIf(!databaseAvailable)('Memory Cascade and Truncation Sweeper Tests
 			conversationId: testConversationId,
 			message: 'T3 user message (edited!)',
 			editId: msg3.id,
+			lastSeenId: null,
 			stream: false
 		});
 

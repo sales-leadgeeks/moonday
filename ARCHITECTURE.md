@@ -106,12 +106,16 @@ performs the following logical sequence:
    each one came up. A reply never waits for the embedding model to load.
 6. Compile the MOONDAY safety prompt, character style, recap of what came before, every message since, and explicit context.
 7. Route generation through the provider abstraction and stream when requested.
-8. Persist the assistant response and provider metadata.
-9. Generate a title when appropriate. After the answer has gone out, condense
-   the older part of a long conversation into its recap (`conversations/summary.ts`).
-10. Extract review-first memory suggestions only when permitted; supplied
+8. Persist the assistant response with provider metadata and the message it answers, and say so (`stored`): the user may
+   go on. A message has one reply; another try takes the place of the old one, wherever that stands.
+9. Generate a title when appropriate, and condense the older part of a long conversation into its recap
+   (`conversations/summary.ts`), whether or not anybody still listens.
+10. For a browser that still listens, extract review-first memory suggestions when permitted (`done`); supplied
     transient context is excluded. A suggestion may propose to replace a known
     memory ([ADR 0013](docs/adr/0013-memory-changes-proposed-never-made.md)).
+
+Changing a message deletes what came after it, so the request says what the newest message on that screen was
+(`lastSeenId`). If another device has added something since, the answer is 409, and the browser shows it first.
 
 Cancellation is explicit: after the user row exists, it remains; a partial
 assistant response is discarded. A race after the reply has been stored can leave a

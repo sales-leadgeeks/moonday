@@ -115,7 +115,7 @@ function nextWithAbort(
 /**
  * Streams one chat turn to stdout. stdout carries only the assistant response,
  * so one-shot output stays composable (`moonday "q" | less`); diagnostics,
- * status, and memory-suggestion notes go to stderr.
+ * and status go to stderr.
  *
  * On abort (Ctrl+C) the turn generator is cancelled, which propagates into the
  * provider stream. Nothing partial is persisted, matching web semantics.
@@ -127,7 +127,13 @@ export async function runTurnToStdout(
 	const signal = io.signal || options.signal;
 	// Before anything that can fail.
 	const isShown = await showSupportFor(options.message, options.userId);
-	const turn = runChatTurn({ ...options, userId: options.userId ?? chosenPerson()?.id, signal });
+	const turn = runChatTurn({
+		...options,
+		userId: options.userId ?? chosenPerson()?.id,
+		// Suggestions wait for somebody to look at them, and there is nowhere to do that here.
+		enableMemoryExtraction: false,
+		signal
+	});
 	let conversationId: string | undefined;
 	let wroteTokens = false;
 	let failed = false;
@@ -174,18 +180,17 @@ export async function runTurnToStdout(
 				case 'status':
 					if (io.debug) console.error(`[status] ${redactSensitiveText(event.message)}`);
 					break;
-				case 'done':
-					terminal = 'done';
+				case 'stored':
+					// The prompt comes back now. In debug mode, who answered follows with `done`.
 					conversationId = event.conversationId;
 					if (wroteTokens) process.stdout.write('\n');
+					if (!io.debug) terminal = 'done';
+					break;
+				case 'done':
+					terminal = 'done';
 					if (io.debug) {
 						console.error(
 							`[debug] provider=${redactSensitiveText(event.provider)} model=${redactSensitiveText(event.model)}`
-						);
-					}
-					for (const memory of event.pendingMemories) {
-						console.error(
-							`moonday memory suggestion: "${forTerminal(redactSensitiveText(memory.title))}" [${redactSensitiveText(memory.type)}] — review in the web app to save.`
 						);
 					}
 					break;
