@@ -87,5 +87,5 @@ by the explicit embedding-backfill maintenance command.
   import graph.
 - Provider model availability remains a request-time concern unless a provider
   offers reliable discovery; the CLI does not fake an availability list.
-- The single-local-user database remains private-only and still requires
-  authentication and tenant isolation before public deployment.
+- The installation remains private-only. Since [ADR 0012](0012-optional-local-accounts.md) it can ask people to sign in and
+  keeps their data apart; a public deployment stays out of scope ([ADR 0008](0008-authorized-scope-beyond-v0-1.md)).

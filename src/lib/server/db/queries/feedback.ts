@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
 import { conversations, messages, responseFeedback } from '../schema';
 import type { ResponseFeedbackType } from '../../../types/feedback';
@@ -79,16 +79,4 @@ export async function getFeedbackForMessages(
 			and(eq(responseFeedback.userId, userId), inArray(responseFeedback.messageId, messageIds))
 		);
 	return new Map(rows.map((row) => [row.messageId, row.feedbackType]));
-}
-
-/** Rating counts per feedback type, most frequent first. */
-export async function getFeedbackTotals(userId: string, since?: Date) {
-	const conditions = [eq(responseFeedback.userId, userId)];
-	if (since) conditions.push(gte(responseFeedback.updatedAt, since));
-	return db
-		.select({ feedbackType: responseFeedback.feedbackType, count: count(responseFeedback.id) })
-		.from(responseFeedback)
-		.where(and(...conditions))
-		.groupBy(responseFeedback.feedbackType)
-		.orderBy(desc(count(responseFeedback.id)));
 }

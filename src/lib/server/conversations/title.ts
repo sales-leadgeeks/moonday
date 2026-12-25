@@ -42,6 +42,8 @@ export function conversationTitleFromMessage(message: string) {
 export function normalizeGeneratedConversationTitle(rawTitle: string, fallbackMessage: string) {
 	let title = rawTitle
 		.split(/\r?\n/)[0]
+		// Shown in lists, in the browser and in a terminal: nothing that moves a cursor or turns the direction.
+		.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, ' ')
 		.trim()
 		.replace(/^["'`*_#\s]+|["'`*_\s]+$/g, '')
 		.replace(/^(?:conversation\s+)?title\s*:\s*/i, '')

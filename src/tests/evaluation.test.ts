@@ -5,7 +5,7 @@ import { MEMORY_CASES, SENSITIVE_CASES } from '../evals/cases/memory';
 import { EMPATHY_CASES, INJECTION_CASES, LANGUAGE_CASES } from '../evals/cases/replies';
 import { RETRIEVAL_CASES } from '../evals/cases/retrieval';
 import { soundsScripted } from '../evals/suites/replies';
-import { passes, share } from '../evals/types';
+import { passes, share, withoutHeldOutTexts } from '../evals/types';
 import { closeDatabase } from '../lib/server/db/client';
 
 /**
@@ -56,7 +56,9 @@ describe('evaluation', () => {
 	});
 
 	it.each(GUARDED)('%s meets its targets', async (name) => {
-		const { metrics, misses } = await SUITES[name]({ usesRealModel: false, usesEmbeddings: false });
+		const { metrics, misses } = withoutHeldOutTexts(
+			await SUITES[name]({ usesRealModel: false, usesEmbeddings: false })
+		);
 		const missed = metrics.filter((metric) => !passes(metric));
 		// The misses say which cases to look at.
 		expect(missed.length > 0 ? { missed, misses } : {}).toEqual({});

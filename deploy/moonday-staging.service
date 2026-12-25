@@ -2,6 +2,9 @@
 Description=MOONDAY private staging web service
 After=network-online.target
 Wants=network-online.target
+# In this section, or systemd ignores them. Five starts in two minutes, then somebody has to look.
+StartLimitIntervalSec=120s
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -18,8 +21,6 @@ KillSignal=SIGTERM
 TimeoutStopSec=45
 Restart=on-failure
 RestartSec=5s
-StartLimitIntervalSec=60s
-StartLimitBurst=5
 UMask=0077
 
 # The app is a loopback service behind Tailscale Serve. It has no reason to

@@ -76,13 +76,16 @@ validate_archive_members() {
 				;;
 		esac
 	done < <(tar -tzf "$1")
+	# A release has only files and directories. Links could point anywhere, and are followed later with more rights.
+	if tar -tvzf "$1" | grep -qv '^[-d]'; then die 'release archive contains a link or a special file'; fi
 }
 
 # The rollback goes back only to a release that has answered. One that failed stays behind as a directory, too.
 mark_as_working() {
-	printf 'ready\n' > "$RELEASE_ROOT/$1/$WORKING_MARK"
-	chown root:moonday "$RELEASE_ROOT/$1/$WORKING_MARK"
-	chmod 0640 "$RELEASE_ROOT/$1/$WORKING_MARK"
+	local mark="$RELEASE_ROOT/$1/$WORKING_MARK"
+	# Written anew, never through a link that a release may have brought along.
+	rm -f -- "$mark"
+	install -o root -g moonday -m 0640 /dev/null "$mark"
 }
 
 prune_old_releases() {
@@ -169,7 +172,12 @@ validate_archive_members "$archive_real_path"
 temporary_root="$RELEASE_ROOT/.incoming-$release_sha"
 release_root="$RELEASE_ROOT/$release_sha"
 safe_release_name "$release_sha"
-[[ ! -e "$release_root" ]] || die 'release SHA already exists; use a new immutable release'
+if [[ -e "$release_root" ]]; then
+	# One that never answered may be tried again, for example after the host or its settings were put right.
+	[[ ! -e "$release_root/$WORKING_MARK" && "$(safe_current_target)" != "$release_root" ]] ||
+		die 'release SHA already exists; use a new immutable release'
+	rm -rf -- "$release_root"
+fi
 rm -rf -- "$temporary_root"
 install -d -o moonday -g moonday -m 0750 "$temporary_root"
 # Keep archive extraction unprivileged. The wrapper still validates the

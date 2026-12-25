@@ -16,8 +16,10 @@ not diagnose, and when somebody may be in danger it points to people who can hel
   you. Every memory can be read, corrected and forgotten, and a reply shows which ones it used and why.
 - **Keeps a journal** with entries, check-ins, a month at a glance and guided reflections. Patterns are only
   mentioned when they are more than chance, and as a possibility.
-- **Looks at things with you:** a link, a picture or a text you bring. It watches nothing by itself.
-- **Speaks and listens,** if you like. What you dictate is shown before it is sent.
+- **Looks at things with you:** a link, a picture or a text you bring. It watches nothing by itself. Pictures need Claude,
+  Kiwi or a local model that can see; videos need Kiwi.
+- **Speaks and listens,** if you like. What you dictate is shown before it is sent; turning speech into text needs a Groq
+  key.
 - **Finds things again** with one search over conversations, memories and journal.
 - **Works in the terminal** too, with the same conversations.
 
@@ -72,7 +74,8 @@ differently from what you say, a small model that runs here still finds it; it i
 - **Back up.** A file from the **Privacy** page, encrypted if you like, or the whole database. `bun run drill` proves
   that a backup can be restored. See [Backups](docs/backup.md) and [Encryption](docs/encryption.md).
 - **Update.** `git pull`, `bun install`, `bun run build`, and start it again. The embedded database updates itself;
-  PostgreSQL needs `bun run db:migrate` first.
+  PostgreSQL needs `bun run db:migrate` first. What a release from before 2026-12-24 stored readable is encrypted by
+  itself after the first start.
 - **Let others in.** `bun run account password` gives you a password, and `MOONDAY_REQUIRE_LOGIN="true"` asks everybody
   for theirs. You add people in Settings; everyone sees only what is their own.
 - **Use PostgreSQL** instead of the embedded database: [Local database](docs/local-postgres.md).

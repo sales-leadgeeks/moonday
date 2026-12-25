@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+	normalizeFormality,
+	normalizeSarcasm,
+	normalizeTone
+} from '../../settings/communicationStyle';
 
 export const TraitSchema = z.object({
 	warmth: z.number().min(1).max(10).default(5),
@@ -75,11 +80,14 @@ export function compileUserPersona(profile: unknown): string {
 	description += '.';
 
 	const preferences: string[] = [];
-	if (typeof style.tone === 'string') preferences.push(`Use a ${style.tone} tone.`);
+	// Only what the settings offer. A backup from somewhere else could hold any text here, and this is no place for it.
+	if (typeof style.tone === 'string')
+		preferences.push(`Use a ${normalizeTone(style.tone).toLowerCase()} tone.`);
 	if (typeof style.formality === 'string')
-		preferences.push(`Keep the register ${style.formality}.`);
-	if (typeof style.sarcasmLevel === 'string') {
-		preferences.push(`Use ${style.sarcasmLevel} sarcasm; never make it insulting.`);
+		preferences.push(`Keep the register ${normalizeFormality(style.formality).toLowerCase()}.`);
+	const sarcasm = normalizeSarcasm(style.sarcasmLevel);
+	if (sarcasm) {
+		preferences.push(`Use ${sarcasm} sarcasm; never make it insulting.`);
 	}
 
 	const numericPreference = (key: string) => {

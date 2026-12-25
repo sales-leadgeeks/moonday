@@ -6,6 +6,7 @@ import { RELEASE_0010_INSERTS } from './helpers/release-0010-data';
 import { DEFAULT_MIGRATIONS_FOLDER } from '../lib/server/db/migrate';
 import { decrypt, encrypt, inspect, setTestKeyOverride } from '../lib/server/db/encryption';
 import { encryptedColumns, reencryptAll, type ColumnReport } from '../lib/server/db/reencrypt';
+import { encryptReadableRest } from '../lib/server/db/readable-rest';
 import { conversations, messages, moodLogs, userProfiles, users } from '../lib/server/db/schema';
 
 const OLD_KEY = 'old-key-0123456789-0123456789-ab';
@@ -99,7 +100,7 @@ describe.skipIf(!databaseAvailable)('db:encrypt', () => {
 	}, 120_000);
 	afterEach(async () => {
 		setTestKeyOverride(null);
-		await database.rows('truncate users, character_profiles cascade');
+		await database.rows('truncate users, character_profiles, ai_provider_logs cascade');
 	});
 	afterAll(() => database.drop());
 
@@ -137,6 +138,25 @@ describe.skipIf(!databaseAvailable)('db:encrypt', () => {
 		const again = await reencryptAll(database.handle.db);
 		expect(sum(again, 'current')).toBe(sum(checked, 'plaintext'));
 		expect(sum(again, 'plaintext')).toBe(0);
+	});
+
+	it('is done by itself for whoever only starts the new release, also after an interruption', async () => {
+		setTestKeyOverride(NEW_KEY);
+		for (const insert of RELEASE_0010_INSERTS) await database.rows(insert);
+		const before = await readEverything();
+		// Stopped in the middle, last time.
+		await reencryptAll(database.handle.db, {
+			batchSize: 1,
+			onBatch: () => {
+				throw new Error('stopped');
+			}
+		}).catch(() => {});
+		const plain = sum(await reencryptAll(database.handle.db, { check: true }), 'plaintext');
+		expect(plain).toBeGreaterThan(15);
+
+		expect(await encryptReadableRest(database.handle.db)).toBe(plain);
+		expect(await readEverything()).toEqual(before);
+		expect(await encryptReadableRest(database.handle.db)).toBe(0);
 	});
 
 	async function seedMessages(count: number) {

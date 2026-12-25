@@ -6,8 +6,10 @@
 		DEFAULT_FORMALITY,
 		DEFAULT_TONE,
 		FORMALITY_OPTIONS,
+		SARCASM_LEVELS,
 		TONE_OPTIONS,
 		normalizeFormality,
+		normalizeSarcasm,
 		normalizeTone
 	} from '$lib/settings/communicationStyle';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -125,16 +127,8 @@
 		selectedPreset = companionPresets.some((preset) => preset.id === style.preset)
 			? (style.preset as string)
 			: null;
-		if (style.sarcasmLevel) {
-			const levelStr = String(style.sarcasmLevel).toLowerCase();
-			if (levelStr === 'none' || levelStr === '0') sarcasmLevelNum = 0;
-			else if (levelStr.includes('mild') || levelStr === '1' || levelStr === '2')
-				sarcasmLevelNum = 2;
-			else if (levelStr.includes('spicy') || levelStr === '3' || levelStr === '4')
-				sarcasmLevelNum = 4;
-			else if (levelStr.includes('unhinged') || levelStr.includes('brutal') || levelStr === '5')
-				sarcasmLevelNum = 5;
-		}
+		const sarcasm = normalizeSarcasm(style.sarcasmLevel);
+		if (sarcasm) sarcasmLevelNum = [0, 2, 4, 5][SARCASM_LEVELS.indexOf(sarcasm)];
 		if (Number.isFinite(Number(style.warmth))) warmth = Number(style.warmth);
 		if (Number.isFinite(Number(style.directness))) directness = Number(style.directness);
 		if (Number.isFinite(Number(style.humor))) humor = Number(style.humor);
@@ -146,12 +140,7 @@
 	});
 
 	// Derived Sarcasm Level string descriptor for storing in JSON
-	let sarcasmLevel = $derived.by(() => {
-		if (sarcasmLevelNum === 0) return 'none';
-		if (sarcasmLevelNum <= 2) return 'mild';
-		if (sarcasmLevelNum <= 4) return 'spicy';
-		return 'unhinged / brutal';
-	});
+	let sarcasmLevel = $derived(normalizeSarcasm(sarcasmLevelNum));
 
 	// Pretty label for the UI
 	let sarcasmLabel = $derived.by(() => {

@@ -15,6 +15,7 @@ Someone who gets only the database, or only a database backup, cannot read it.
 | Notes on check-ins                                       | The numeric vectors used to find related memories     |
 | Daily and weekly reflections, including your corrections | Ratings of replies, without their text                |
 | Your name, bio and occupation                            | Settings and communication preferences                |
+| Passwords, as a hash that cannot be turned back          | The names people sign in with                         |
 
 The database needs the right-hand column to draw trends and find related memories. A memory's vector does
 not contain its words, but it can hint at the subject, so treat the database as private all the same.
@@ -34,7 +35,8 @@ is already there. That prevents two keys from being mixed in one database by acc
 
 ## Encrypting data from earlier releases
 
-Earlier releases encrypted only messages and memory content. They remain readable. To encrypt the rest:
+Releases before 2026-12-24 encrypted only messages and memory content. MOONDAY encrypts the rest by itself, in the
+background after it starts, and goes on at the next start if it was interrupted. To do it by hand, or to look:
 
 ```sh
 bun run db:encrypt -- --check   # counts what is not up to date; changes nothing
@@ -43,6 +45,9 @@ bun run db:encrypt
 
 It can be stopped at any time and run again; it continues where it was. With PGlite, stop the application
 first, because only one process can open the data directory. With PostgreSQL it can run alongside.
+
+An embedded database is then written again, so that the readable text is gone from its files as well. A PostgreSQL server
+keeps old values until their place is needed: `VACUUM FULL`, by the owner of the tables, removes them at once.
 
 ## Changing the key
 
@@ -62,8 +67,8 @@ A database marks a deleted row as free and overwrites it when it needs the place
 files. Texts are encrypted there, but not everything is: labels, scores, times and the vectors used for recall are
 readable for whoever has the files.
 
-- **PGlite** (`pglite:<path>`): after "delete everything", and after kinds of data were deleted on the privacy page,
-  MOONDAY writes all files again without them and removes the old log. A single deleted memory, entry or conversation
+- **PGlite** (`pglite:<path>`): after "delete everything", after kinds of data were deleted on the privacy page, after a
+  person was removed, after a backup replaced everything, and after `db:encrypt`, MOONDAY writes all files again without them and removes the old log. A single deleted memory, entry or conversation
   waits for that, or for its place to be needed. The directory is open to its owner only.
 - **PostgreSQL** looks after its own files. `VACUUM FULL` by the owner of the tables does the same at once; the
   write-ahead log and the backups of the server keep the rows for as long as they are kept.

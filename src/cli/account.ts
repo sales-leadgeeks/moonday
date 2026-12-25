@@ -114,6 +114,8 @@ export async function runAccountCommand(
 			);
 			if (normalizeUsername(typed) !== name) throw new CliError('Nothing was removed.');
 			await queries.removeMember(account.userId);
+			const { forgetDeleted } = await import('$lib/server/db/client');
+			await forgetDeleted();
 			console.log(`${name} was removed.`);
 			return 0;
 		}

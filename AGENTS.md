@@ -10,6 +10,12 @@
 
 # MOONDAY Project Instructions
 
+> **How to read this.** This is the specification of version 0.1, from before there was code. Its principles, its boundaries
+> and the rules on privacy, safety and the database still hold. Where it plans files, tables, settings, routes or versions,
+> the code has moved on: [CLAUDE.md](CLAUDE.md) and [ARCHITECTURE.md](ARCHITECTURE.md) say how things are, the
+> [decisions](docs/adr/) why, and `.env.example` which settings exist. Three examples: speech is turned into text by Groq,
+> built-in characters are in the code and only one's own in the database (ADR 0014), and there is a light theme.
+
 ## Project Name
 
 **MOONDAY**
@@ -1345,7 +1351,7 @@ A small moon on the screen listens, remembers, reflects, and helps the user unde
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+On the owner's machine there is a knowledge graph at graphify-out/. It is not in the repository: without that directory, skip these rules.
 
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 

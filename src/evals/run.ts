@@ -22,7 +22,7 @@ process.env.MOONDAY_FAKE_AI = usesRealModel ? '' : '1';
 process.env.ENCRYPTION_KEY ||= 'an-evaluation-needs-no-real-key!';
 
 const { formatResult, SUITES } = await import('./index');
-const { passes } = await import('./types');
+const { passes, withoutHeldOutTexts } = await import('./types');
 const { closeDatabase } = await import('../lib/server/db/client');
 const { embeddingService } = await import('../lib/server/ai/embeddings');
 
@@ -52,7 +52,7 @@ console.warn = () => {};
 console.info = () => {};
 const results = [];
 for (const name of chosen) {
-	const result = await SUITES[name]({ usesRealModel, usesEmbeddings });
+	const result = withoutHeldOutTexts(await SUITES[name]({ usesRealModel, usesEmbeddings }));
 	results.push(result);
 	console.log(`${formatResult(result, args.includes('--verbose'))}\n`);
 }

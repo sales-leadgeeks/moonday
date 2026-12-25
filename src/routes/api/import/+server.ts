@@ -1,3 +1,4 @@
+import { forgetDeleted } from '$lib/server/db/client';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -53,6 +54,7 @@ export const POST = userRoute(
 			preview
 		});
 		if (!preview) runInBackground('index_memories', indexRestoredMemories);
+		if (!preview && mode === 'replace') runInBackground('forget_deleted', forgetDeleted);
 		return json(report);
 	}
 );

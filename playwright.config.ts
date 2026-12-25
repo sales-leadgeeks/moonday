@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig, devices } from '@playwright/test';
 import { e2eDatabaseUrl } from './e2e/helpers/database';
 import { LOCAL_ONLY_BASE_URL, OLLAMA_PORT } from './e2e/helpers/local-only-server';
@@ -12,6 +14,13 @@ const signInDatabase = `.pglite/e2e-sign-in-${new URL(SIGN_IN_BASE_URL).port}`;
 const localOnlyDatabase = `.pglite/e2e-local-only-${new URL(LOCAL_ONLY_BASE_URL).port}`;
 
 const DELETES_DATA = /privacy\.spec\.ts$/;
+
+/** What somebody has in `.env` must not change what is tested. Each server says what it needs. */
+const UNSET = Object.fromEntries(
+	Object.keys(parseEnv(readFileSync('.env.example', 'utf8')))
+		.filter((name) => !['ENCRYPTION_KEY', 'HOST'].includes(name))
+		.map((name) => [name, ''])
+);
 
 /**
  * Playwright configuration for MOONDAY E2E and Visual Regression Testing.
@@ -71,6 +80,7 @@ export default defineConfig({
 			url: playwrightBaseUrl,
 			reuseExistingServer: false,
 			env: {
+				...UNSET,
 				DATABASE_URL: e2eDatabaseUrl(),
 				PORT: playwrightPort,
 				// Scripted replies: specs that reach the real chat path need no key and no network.
@@ -84,6 +94,7 @@ export default defineConfig({
 			url: `${SIGN_IN_BASE_URL}/api/health/live`,
 			reuseExistingServer: false,
 			env: {
+				...UNSET,
 				DATABASE_URL: `pglite:./${signInDatabase}`,
 				PORT: new URL(SIGN_IN_BASE_URL).port,
 				OWNER_PASSWORD,
@@ -105,6 +116,7 @@ export default defineConfig({
 			url: `${LOCAL_ONLY_BASE_URL}/api/health/live`,
 			reuseExistingServer: false,
 			env: {
+				...UNSET,
 				DATABASE_URL: `pglite:./${localOnlyDatabase}`,
 				PORT: new URL(LOCAL_ONLY_BASE_URL).port,
 				MOONDAY_LOCAL_ONLY: 'true',

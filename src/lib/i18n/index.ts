@@ -11,7 +11,15 @@ import { goals } from './messages/goals';
 import { history } from './messages/history';
 import { home } from './messages/home';
 import { journal } from './messages/journal';
-import { builtin, coViewing, feedback, memoryTypes, sections, styles } from './messages/kinds';
+import {
+	builtin,
+	coViewing,
+	feedback,
+	memoryTypes,
+	profileParts,
+	sections,
+	styles
+} from './messages/kinds';
 import { login } from './messages/login';
 import { memories } from './messages/memories';
 import { mood } from './messages/mood';
@@ -52,6 +60,7 @@ export const MESSAGES = {
 	patterns,
 	privacy,
 	reflect,
+	profileParts,
 	sections,
 	settings,
 	sharing,

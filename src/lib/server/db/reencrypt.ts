@@ -49,10 +49,10 @@ export function encryptedColumns(): EncryptedColumn[] {
 		});
 }
 
-async function reencryptColumn(
+export async function reencryptColumn(
 	db: MoondayDatabase,
 	{ table, id, column, key, name }: EncryptedColumn,
-	{ check = false, batchSize = 200, onBatch }: ReencryptOptions
+	{ check = false, batchSize = 200, onBatch }: ReencryptOptions = {}
 ): Promise<ColumnReport> {
 	const report: ColumnReport = {
 		name,

@@ -124,7 +124,6 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 	],
 	'GET /api/export': () => [{ status: 200 }, { query: '?format=markdown', status: 200 }],
 	'POST /api/export': () => [{ body: { passphrase: 'tidal pools at dusk' }, status: 200 }],
-	'GET /api/feedback': () => [{ status: 200 }],
 	'POST /api/feedback': (theirs) => [
 		{ body: { messageId: theirs.reply, feedbackType: 'helpful' }, status: 404 }
 	],

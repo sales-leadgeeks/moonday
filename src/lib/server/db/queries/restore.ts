@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { eq, inArray, isNull } from 'drizzle-orm';
-import { DATA_SECTIONS, type RestoreMode, type RestoreReport } from '../../../types/backup';
+import {
+	DATA_SECTIONS,
+	PROFILE_PARTS,
+	type ProfilePart,
+	type RestoreMode,
+	type RestoreReport
+} from '../../../types/backup';
 import { orderedTimes, type UserBackup } from '../../backup/format';
 import { builtinCharacter } from '../../../characters/builtin';
 import { ensureBuiltinRow } from '../../characters/rows';
@@ -99,6 +105,26 @@ class IdPlan {
 	}
 }
 
+type About = Pick<typeof userProfiles.$inferSelect, ProfilePart>;
+
+/** What the preview tells about the profile: a file may bring a phone number for an emergency that is not the user's. */
+function whatChanges(before: About | undefined, after: About) {
+	const isSame = (part: ProfilePart) => {
+		const [old, now] = [before?.[part], after[part]].map((value) =>
+			value && typeof value === 'object'
+				? JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+				: value || ''
+		);
+		return old === now || (now === '[]' && !old);
+	};
+	const numberIn = (about?: About) => about?.preferences.localEmergencyNumber ?? '';
+	const [old, now] = [numberIn(before), numberIn(after)];
+	return {
+		profile: PROFILE_PARTS.filter((part) => !isSame(part)),
+		emergencyNumber: old === now ? null : now
+	};
+}
+
 class Restore {
 	private readonly added = Object.fromEntries(
 		DATA_SECTIONS.map((section) => [section, 0])
@@ -142,7 +168,7 @@ class Restore {
 			...pattern,
 			createdAt: date(pattern.createdAt)
 		}));
-		await this.profile();
+		const about = await this.profile();
 
 		const sections = Object.fromEntries(
 			DATA_SECTIONS.map((section) => {
@@ -155,7 +181,7 @@ class Restore {
 				return [section, { inBackup, added, kept, removed: removed?.[section] ?? 0 }];
 			})
 		) as RestoreReport['sections'];
-		return { sections, unreadable: backup.undecryptableRows };
+		return { sections, ...about, unreadable: backup.undecryptableRows };
 	}
 
 	/** Restores rows that belong to the user directly and refer to nothing else. */
@@ -352,7 +378,7 @@ class Restore {
 	}
 
 	/** `merge` fills in what is empty and writes nothing else; `replace` takes the backup's profile. */
-	private async profile(): Promise<void> {
+	private async profile(): Promise<Pick<RestoreReport, 'profile' | 'emergencyNumber'>> {
 		const { profile } = this.backup;
 		const [current] = await this.tx
 			.select()
@@ -364,21 +390,21 @@ class Restore {
 				.insert(userProfiles)
 				.values({ id: this.userId, ...profile })
 				.onConflictDoUpdate({ target: userProfiles.id, set: profile });
-			return this.nameUser(profile.name || DEFAULT_DISPLAY_NAME);
+			await this.nameUser(profile.name || DEFAULT_DISPLAY_NAME);
+			return whatChanges(current, profile);
 		}
 		// Only the empty fields. Writing back the others would replace a text that cannot be read right now
 		// with the placeholder that stands in for it.
-		await this.tx
-			.update(userProfiles)
-			.set({
-				...(current.name ? {} : { name: profile.name }),
-				...(current.bio ? {} : { bio: profile.bio }),
-				...(current.occupation ? {} : { occupation: profile.occupation }),
-				communicationStyle: { ...profile.communicationStyle, ...current.communicationStyle },
-				preferences: { ...profile.preferences, ...current.preferences }
-			})
-			.where(eq(userProfiles.id, this.userId));
+		const missing = {
+			...(current.name ? {} : { name: profile.name }),
+			...(current.bio ? {} : { bio: profile.bio }),
+			...(current.occupation ? {} : { occupation: profile.occupation }),
+			communicationStyle: { ...profile.communicationStyle, ...current.communicationStyle },
+			preferences: { ...profile.preferences, ...current.preferences }
+		};
+		await this.tx.update(userProfiles).set(missing).where(eq(userProfiles.id, this.userId));
 		if (!current.name && profile.name) await this.nameUser(profile.name);
+		return whatChanges(current, { ...current, ...missing });
 	}
 
 	private async nameUser(displayName: string): Promise<void> {

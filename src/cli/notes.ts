@@ -42,7 +42,7 @@ async function todaysCheckIns(userId: string): Promise<string> {
 	const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone });
 	const lines = logs.map(
 		({ createdAt, moodLabel, moodScore, note }) =>
-			`${time.format(createdAt)}  ${moodLabel} (${formatScore(moodScore)})${note ? `  ${line(note)}` : ''}`
+			`${time.format(createdAt)}  ${line(moodLabel)} (${formatScore(moodScore)})${note ? `  ${line(note)}` : ''}`
 	);
 	return [
 		lines.length ? 'Today:' : 'No check-in yet today.',

@@ -9,7 +9,10 @@ import { isTestDatabase } from './src/lib/server/db/db-guard.ts';
 if (process.env.VITEST) {
 	// Tests must not depend on what somebody has in `.env`: not on a setting, not on an AI key, and least of all
 	// on their own data. Bun puts the file into the environment, and SvelteKit would read it again.
-	for (const name of Object.keys(parseEnv(readFileSync('.env.example', 'utf8')))) {
+	const example = readFileSync('.env.example', 'utf8');
+	// Also the names that are only mentioned there.
+	const mentioned = example.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? [];
+	for (const name of [...Object.keys(parseEnv(example)), ...mentioned]) {
 		if (name !== 'DATABASE_URL') delete process.env[name];
 	}
 	// Suites share one database, so they must share one key.

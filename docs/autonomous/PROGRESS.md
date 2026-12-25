@@ -436,7 +436,7 @@ and four from scratch.
     `checkConfiguredProviderHealth`, `configureEmbeddingRuntime`, `readPipedStdin`, `readFileContext`,
     `readStoredThemePreference`, `assertInputSourceAllowed`, `isToolRequestAllowed`; CSS `--animate-float`,
     `--animate-pulse-glow`; texts `journal.notLoaded`, `journal.partNotLoaded`, `support.title`, `support.close`.
-- [x] 7.2 Audit two: five fresh reviewers, each in a clone of their own, without the first list
+- [ ] 7.2 Audit two: five fresh reviewers, each in a clone of their own, without the first list
   - Safety (critical): [x] "used to … glad" anywhere silences a plain statement elsewhere in the text; [x] one word in
     the sentence still does ("not a joke", "lagu", "film", "history teacher"); (major) [x] the card scrolls out of sight
     under the reply; [x] "papa, aku mau bunuh diri" is read as somebody else's danger; [x] a threat to kill gets the

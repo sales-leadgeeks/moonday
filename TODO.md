@@ -11,6 +11,7 @@ things in [ROADMAP.md](ROADMAP.md).
 - [ ] Have the Indonesian texts read by a native reader (`src/lib/i18n/messages/`, `src/lib/server/messages/`).
 - [ ] Voice on real devices: microphone, Kokoro, and the voices of iOS, Android, macOS and Windows.
 - [ ] The main pages with real screen readers ([accessibility](docs/accessibility.md)).
+- [ ] Choose a licence. The repository is public, and without one nobody else may use the code.
 - [ ] Turn on GitHub Actions for this fork. Until then, CI has never run.
 
 ## Before the staging server is used again

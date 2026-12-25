@@ -11,8 +11,8 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 function repositoryFile(path: string): string {
 	return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -134,6 +134,109 @@ describe('private staging deployment artifacts', () => {
 		} finally {
 			rmSync(root, { recursive: true });
 		}
+	});
+
+	describe('deploying on a stand-in for the host', () => {
+		const sha = (letter: string) => letter.repeat(40);
+		let root: string;
+		const at = (...parts: string[]) => join(root, ...parts);
+
+		beforeEach(() => {
+			root = mkdtempSync(join(tmpdir(), 'moonday-deploy-'));
+			for (const folder of ['bin', 'opt/releases', 'etc', 'incoming', 'run', 'lib', 'cache']) {
+				mkdirSync(at(folder), { recursive: true });
+			}
+			writeFileSync(at('etc/staging.env'), '');
+			writeFileSync(at('etc/migration.env'), '');
+			const nothing = '#!/bin/sh\nexit 0\n';
+			const commands = {
+				systemctl: nothing,
+				chown: nothing,
+				sleep: nothing,
+				bun: '#!/bin/sh\n[ "$1" = --version ] && echo 1.3.5\nexit 0\n',
+				// Ready is whichever release has a file that says so.
+				curl: `#!/bin/sh\ntest -f ${at('opt/current')}/answers\n`,
+				// As somebody else, which only root can do.
+				runuser: '#!/bin/bash\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n',
+				install:
+					'#!/bin/bash\nkeep=()\nwhile (($#)); do case "$1" in -o|-g) shift 2;; *) keep+=("$1"); shift;; esac; done\nexec /usr/bin/install "${keep[@]}"\n'
+			};
+			for (const [name, script] of Object.entries(commands)) {
+				writeFileSync(at('bin', name), script, { mode: 0o755 });
+			}
+		});
+		afterEach(() => rmSync(root, { recursive: true }));
+
+		/** Puts a release where the workflow would upload it. */
+		function upload(name: string, { answers = true, links = false } = {}) {
+			const folder = at('built');
+			rmSync(folder, { recursive: true, force: true });
+			const files = {
+				'release-metadata/commit-sha': name,
+				'release-metadata/migrations-changed': 'false',
+				'package.json': '{}',
+				'bun.lock': '',
+				'server.mjs': '',
+				'build/index.js': '',
+				'.svelte-kit/tsconfig.json': '{}',
+				'src/lib/server/db/migrate.ts': '',
+				'src/lib/server/db/migrations/0001.sql': 'create table a ();',
+				...(answers ? { answers: '' } : {})
+			};
+			for (const [path, text] of Object.entries(files)) {
+				mkdirSync(dirname(join(folder, path)), { recursive: true });
+				writeFileSync(join(folder, path), text);
+			}
+			if (links) symlinkSync('/etc/passwd', join(folder, '.was-ready'));
+			const archive = `moonday-staging-${name}.tar.gz`;
+			execFileSync('bash', [
+				'-c',
+				`tar -czf "${at('incoming', archive)}" -C "${folder}" . && cd "${at('incoming')}" && sha256sum "${archive}" > "${archive}.sha256"`
+			]);
+		}
+		function deploy(name: string) {
+			const script = repositoryFile('deploy/moonday-staging-deploy')
+				.replaceAll('/var/lib/moonday-deploy/incoming', at('incoming'))
+				.replaceAll('/var/lib/moonday', at('lib'))
+				.replaceAll('/var/cache/moonday', at('cache'))
+				.replaceAll('/opt/moonday', at('opt'))
+				.replaceAll('/etc/moonday', at('etc'))
+				.replace('/run/lock', at('run'))
+				.replace('/usr/local/bin/bun', at('bin/bun'))
+				.replace('/usr/bin/curl', at('bin/curl'));
+			return execFileSync(
+				'bash',
+				['-c', script, 'deploy', at(`incoming/moonday-staging-${name}.tar.gz`), name],
+				{ env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}` }, stdio: 'pipe' }
+			).toString();
+		}
+		const running = () => realpathSync(at('opt/current')).slice(-1);
+
+		it('puts back what ran before by itself, and takes the same release again once it can answer', () => {
+			upload(sha('a'));
+			expect(deploy(sha('a'))).toContain('is ready');
+			upload(sha('b'), { answers: false });
+			expect(() => deploy(sha('b'))).toThrow(/did not become ready; restoring the previous/);
+			expect(running()).toBe('a');
+
+			upload(sha('b'));
+			expect(deploy(sha('b'))).toContain('is ready');
+			expect(running()).toBe('b');
+			// One that has worked is never replaced.
+			upload(sha('a'));
+			expect(() => deploy(sha('a'))).toThrow(/release SHA already exists/);
+		});
+
+		it('takes no release that brings a link along', () => {
+			upload(sha('c'), { links: true });
+			expect(() => deploy(sha('c'))).toThrow(/contains a link or a special file/);
+			expect(readdirSync(at('opt/releases'))).toEqual([]);
+		});
+	});
+
+	it('limits how often the service starts, where systemd reads it', () => {
+		const [unit] = repositoryFile('deploy/moonday-staging.service').split('[Service]');
+		expect(unit).toMatch(/^StartLimitIntervalSec=120s\nStartLimitBurst=5$/m);
 	});
 
 	it('ships what the terminal client needs to find its modules', () => {

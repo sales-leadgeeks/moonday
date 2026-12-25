@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 // Keep the supported production shape private by default. adapter-node reads
 // HOST and PORT from process.env when the generated server starts; operators
 // can still make an intentional deployment decision by setting them explicitly.
@@ -16,4 +18,8 @@ if (
 	throw new Error('Staging must use NODE_ENV=production and bind to 127.0.0.1.');
 }
 
+if (!existsSync(new URL('./build/index.js', import.meta.url))) {
+	console.error('There is nothing to start yet. Run `bun run build` first.');
+	process.exit(1);
+}
 await import('./build/index.js');

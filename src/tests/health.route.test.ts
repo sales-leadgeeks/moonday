@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDatabaseReadiness } from '../lib/server/health/readiness';
 
-const databaseMock = vi.hoisted(() => ({
-	execute: vi.fn()
-}));
+/** Stands in for `db.select().from(table).limit(0)`. */
+const read = vi.hoisted(() => vi.fn());
 
 vi.mock('$env/dynamic/private', () => ({
 	env: {
@@ -13,7 +12,7 @@ vi.mock('$env/dynamic/private', () => ({
 }));
 
 vi.mock('$lib/server/db', () => ({
-	db: databaseMock
+	db: { select: () => ({ from: () => ({ limit: read }) }) }
 }));
 
 import { GET as liveGET } from '../routes/api/health/live/+server';
@@ -21,7 +20,7 @@ import { GET as readyGET } from '../routes/api/health/ready/+server';
 
 describe('health endpoints', () => {
 	beforeEach(() => {
-		databaseMock.execute.mockReset();
+		read.mockReset();
 	});
 
 	it('returns liveness without touching the database', async () => {
@@ -34,22 +33,24 @@ describe('health endpoints', () => {
 			release: 'test-release-sha'
 		});
 		expect(response.headers.get('cache-control')).toBe('no-store');
-		expect(databaseMock.execute).not.toHaveBeenCalled();
+		expect(read).not.toHaveBeenCalled();
 	});
 
 	it('returns ready after a successful database probe', async () => {
-		databaseMock.execute.mockResolvedValueOnce([]);
+		read.mockResolvedValue([]);
 
 		const response = await readyGET({} as never);
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ status: 'ready', release: 'test-release-sha' });
 		expect(response.headers.get('cache-control')).toBe('no-store');
-		expect(databaseMock.execute).toHaveBeenCalledTimes(1);
+		// Every table, and no row of any.
+		expect(read.mock.calls.length).toBeGreaterThan(10);
+		expect(read.mock.calls.every(([rows]) => rows === 0)).toBe(true);
 	});
 
 	it('returns a generic 503 when the database probe fails', async () => {
-		databaseMock.execute.mockRejectedValueOnce(
+		read.mockRejectedValueOnce(
 			new Error('DATABASE_URL=postgresql://secret:password@example.test/moonday')
 		);
 

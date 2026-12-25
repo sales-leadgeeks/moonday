@@ -5,7 +5,7 @@ import { safeErrorMessage } from '../security/redaction';
  * `bun run db:encrypt`: encrypts everything personal under the current `ENCRYPTION_KEY`.
  * `bun run db:encrypt -- --check` only reports. Exits with 1 when something cannot be read.
  */
-const { closeDatabase, db } = await import('./client');
+const { closeDatabase, databaseKind, db, forgetDeleted } = await import('./client');
 const { assertKeyMatchesData } = await import('./key-check');
 const { reencryptAll } = await import('./reencrypt');
 
@@ -32,6 +32,15 @@ try {
 			: `${total('current')} values were already up to date, ${outdated} were encrypted with the current key.`
 	);
 	if (check && outdated > 0) console.log('Run `bun run db:encrypt` to bring them up to date.');
+	if (!check) {
+		// The old values are still in the files until something else needs their place.
+		await forgetDeleted();
+		if (databaseKind === 'postgres' && outdated > 0) {
+			console.log(
+				'PostgreSQL keeps the old values in its files for a while. `VACUUM FULL` by the owner of the tables removes them now.'
+			);
+		}
+	}
 	if (total('unreadable') > 0) {
 		console.error(
 			`${total('unreadable')} values cannot be read with ENCRYPTION_KEY or ENCRYPTION_KEY_PREVIOUS. ` +

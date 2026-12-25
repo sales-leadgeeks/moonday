@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
-import { DELETE, GET, POST } from '../routes/api/feedback/+server';
+import { DELETE, POST } from '../routes/api/feedback/+server';
 import { GET as getConversations } from '../routes/api/conversations/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations, messages, responseFeedback, users } from '../lib/server/db/schema';
@@ -31,7 +31,6 @@ function feedbackRequest(method: 'POST' | 'DELETE', body: unknown) {
 	);
 }
 
-type TotalsBody = { totals: { feedbackType: string; count: number }[] };
 type MessagePageBody = {
 	messages: { id: string; role: string; feedbackType?: string | null }[];
 };
@@ -44,10 +43,10 @@ describe.skipIf(!databaseAvailable)('response feedback routes', () => {
 	let userMessageId: string;
 
 	async function countFor(feedbackType: string) {
-		const response = await GET(createEvent(new Request('http://localhost/api/feedback')) as never);
-		expect(response.status).toBe(200);
-		const body = (await response.json()) as TotalsBody;
-		return body.totals.find((row) => row.feedbackType === feedbackType)?.count ?? 0;
+		return db.$count(
+			responseFeedback,
+			and(eq(responseFeedback.userId, userId), eq(responseFeedback.feedbackType, feedbackType))
+		);
 	}
 
 	beforeAll(async () => {

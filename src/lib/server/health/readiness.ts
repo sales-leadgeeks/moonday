@@ -3,8 +3,17 @@ export const DATABASE_READINESS_TIMEOUT_MS = 2_000;
 export type DatabaseReadinessProbe = () => Promise<unknown>;
 
 async function defaultDatabaseReadinessProbe(): Promise<void> {
-	const [{ db }, { sql }] = await Promise.all([import('../db'), import('drizzle-orm')]);
-	await db.execute(sql`select 1`);
+	const [{ db }, schema, { is }, { PgTable }] = await Promise.all([
+		import('../db'),
+		import('../db/schema'),
+		import('drizzle-orm'),
+		import('drizzle-orm/pg-core')
+	]);
+	// Every column of every table, without a row: a database that was not migrated, or that the runtime role may not
+	// read, answers `select 1` like any other.
+	for (const table of Object.values(schema)) {
+		if (is(table, PgTable)) await db.select().from(table).limit(0);
+	}
 }
 
 /**

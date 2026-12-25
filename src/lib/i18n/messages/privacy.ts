@@ -152,6 +152,20 @@ export const privacy = messages({
 	kind: { en: 'Kind', id: 'Jenis' },
 	inFile: { en: 'In file', id: 'Di berkas' },
 	added: { en: 'Added', id: 'Ditambahkan' },
+	profileChanges: {
+		en: (parts: string) => `About you, this changes ${parts}.`,
+		id: (parts) => `Tentang dirimu, ini mengubah ${parts}.`
+	},
+	newEmergencyNumber: {
+		en: (number: string) =>
+			`The number to call in an emergency becomes ${number}. Go on only if that is the right one.`,
+		id: (number) =>
+			`Nomor untuk keadaan darurat menjadi ${number}. Lanjutkan hanya kalau nomor itu benar.`
+	},
+	noEmergencyNumber: {
+		en: 'The number you set for an emergency is taken away.',
+		id: 'Nomor yang kamu atur untuk keadaan darurat akan hilang.'
+	},
 	unreadableEntries: {
 		en: (count: number) =>
 			count === 1
@@ -268,8 +282,8 @@ export const privacy = messages({
 	},
 	readableTitle: { en: 'Readable in the database', id: 'Terbaca di basis data' },
 	readableDataNote: {
-		en: 'Dates, mood names and scores, memory categories, how you rated replies, which service wrote them, how you like to be spoken to, your check-in preferences with the local emergency number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the database could learn something about you from these.',
-		id: 'Tanggal, nama dan nilai suasana hati, kategori ingatan, penilaianmu atas jawaban, layanan mana yang menulisnya, cara kamu ingin diajak bicara, pengaturan ajakan harian dengan nomor darurat setempat, dan indeks angka yang membuat MOONDAY bisa menemukan ingatan lewat maknanya. Orang yang memegang basis datanya bisa mengetahui sesuatu tentangmu dari semua ini.'
+		en: 'Dates, mood names and scores, memory categories, how you rated replies, which service wrote them, the names people sign in with, how you like to be spoken to, your check-in preferences with the local emergency number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the database could learn something about you from these.',
+		id: 'Tanggal, nama dan nilai suasana hati, kategori ingatan, penilaianmu atas jawaban, layanan mana yang menulisnya, nama untuk masuk, cara kamu ingin diajak bicara, pengaturan ajakan harian dengan nomor darurat setempat, dan indeks angka yang membuat MOONDAY bisa menemukan ingatan lewat maknanya. Orang yang memegang basis datanya bisa mengetahui sesuatu tentangmu dari semua ini.'
 	},
 	browserTitle: { en: 'In this browser', id: 'Di browser ini' },
 	browserNote: {

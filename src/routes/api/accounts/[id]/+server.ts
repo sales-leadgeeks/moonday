@@ -1,3 +1,5 @@
+import { runInBackground } from '$lib/server/background';
+import { forgetDeleted } from '$lib/server/db/client';
 import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { requireOwner } from '$lib/server/auth/accounts';
@@ -37,6 +39,7 @@ export const DELETE = userRoute(
 	async ({ event, params: { id } }) => {
 		requireOwner(event);
 		if (!(await removeMember(id))) throw notFound('account');
+		runInBackground('forget_deleted', forgetDeleted);
 		return new Response(null, { status: 204 });
 	}
 );

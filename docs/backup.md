@@ -21,8 +21,10 @@ anywhere, so nobody can recover it.
 From a terminal on the same machine:
 
 ```sh
-curl -OJ "http://localhost:3000/api/export?format=json"
+curl --fail -OJ "http://localhost:3000/api/export?format=json"
 ```
+
+That works only where nobody has to sign in; `--fail` keeps an error from being saved as if it were a backup.
 
 ## Restore one
 
@@ -34,7 +36,7 @@ Choose the file on the **Privacy** page, then one of:
 - **Replace everything.** Your current data is removed and you end up with the backup.
 
 The preview shows what will be added, kept and removed. Restoring does exactly that, or nothing at all if
-anything goes wrong. Files up to 64 MB are accepted. Backups from older versions stay readable; a backup
+anything goes wrong. Files up to 128 MB are accepted. Backups from older versions stay readable; a backup
 from a newer version asks you to update first.
 
 ## Database backups
@@ -51,9 +53,10 @@ cp -R .pglite/dev ~/moonday-backup-$(date +%Y-%m-%d)
 
 Each copy needs a name of its own: `cp -R` into a directory that exists puts the new copy inside the old one.
 
-**PostgreSQL.** MOONDAY can keep running.
+**PostgreSQL.** MOONDAY can keep running. The first line reads the address of the database from `.env`.
 
 ```sh
+set -a; . ./.env; set +a
 pg_dump --format=custom --file=moonday.dump "$DATABASE_URL"
 ```
 
@@ -68,8 +71,17 @@ MIGRATION_DATABASE_URL= DATABASE_URL=postgres://…/moonday_restored bun run db:
 
 ## Does it work?
 
-A backup nobody has restored is a hope. This restores a dump of yours into a database that is thrown away again,
-and says whether your `ENCRYPTION_KEY` opens it. Your own database is not touched:
+A backup nobody has restored is a hope.
+
+**PGlite.** Open the copy instead of your own database. This brings the copy up to the installed version, reads every
+encrypted value in it, and says whether your `ENCRYPTION_KEY` opens them:
+
+```sh
+DATABASE_URL="pglite:$HOME/moonday-backup-2026-12-24" bun run db:encrypt -- --check
+```
+
+**PostgreSQL.** This restores a dump of yours into a database that is thrown away again, and says the same. Your own
+database is not touched:
 
 ```sh
 bun run drill -- --dump=moonday.dump

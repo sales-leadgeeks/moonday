@@ -35,6 +35,13 @@ renderer.image = ({ href, text }) => {
 	return url ? `<a href="${escapeHtml(url)}" rel="noreferrer noopener">${label}</a>` : label;
 };
 
+/** `marked` takes time that grows with the square of a line like `- - - - …`. Three of them draw the same line. */
+const LONG_RULE = /^([ \t]{0,3})([-*_])(?:[ \t]*\2){8,}[ \t]*$/gm;
+
 export function renderSafeMarkdown(content: string) {
-	return marked.parse(content, { breaks: true, gfm: true, renderer }) as string;
+	return marked.parse(content.replace(LONG_RULE, '$1$2$2$2'), {
+		breaks: true,
+		gfm: true,
+		renderer
+	}) as string;
 }

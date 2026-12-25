@@ -114,17 +114,23 @@ describe('staging deployment configuration validation', () => {
 	});
 
 	// With `require` the driver takes any certificate, so it would talk to whoever answers.
-	it.each(['disable', 'prefer', 'require'])(
-		'rejects a database URL that does not check who answers (%s)',
-		(mode) => {
-			const issues = inspectStagingConfiguration({
-				source: {
-					...validStagingEnvironment,
-					DATABASE_URL: `postgresql://runtime:runtime-password@db.example.test/moonday?sslmode=${mode}`
-				}
-			});
+	it.each([
+		'db.example.test/moonday?sslmode=disable',
+		'db.example.test/moonday?sslmode=prefer',
+		'db.example.test/moonday?sslmode=require',
+		'db.example.test/moonday?ssl=true&sslmode=prefer',
+		'db.example.test/moonday',
+		// The driver has no name to compare the certificate with.
+		'203.0.113.7/moonday?sslmode=verify-full',
+		'[2001:db8::7]/moonday?sslmode=verify-full'
+	])('rejects a database URL that does not check who answers (%s)', (place) => {
+		const issues = inspectStagingConfiguration({
+			source: {
+				...validStagingEnvironment,
+				DATABASE_URL: `postgresql://runtime:runtime-password@${place}`
+			}
+		});
 
-			expect(issues.map((entry) => entry.code)).toContain('DATABASE_TLS');
-		}
-	);
+		expect(issues.map((entry) => entry.code)).toContain('DATABASE_TLS');
+	});
 });

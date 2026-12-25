@@ -243,10 +243,6 @@ export const refusals = messages({
 		en: 'Today’s prompt could not be loaded.',
 		id: 'Ajakan hari ini tidak bisa dimuat.'
 	},
-	feedbackNotLoaded: {
-		en: 'Your ratings could not be loaded.',
-		id: 'Penilaian tidak bisa dimuat.'
-	},
 	feedbackNotSaved: { en: 'The rating could not be saved.', id: 'Penilaian tidak bisa disimpan.' },
 	feedbackNotCleared: {
 		en: 'The rating could not be cleared.',

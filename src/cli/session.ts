@@ -167,7 +167,7 @@ export async function runTurnToStdout(
 						if (event.usedMemories.length) {
 							console.error(
 								`[debug] recalled memories: ${event.usedMemories
-									.map((m) => redactSensitiveText(m.title))
+									.map(({ title }) => forTerminal(redactSensitiveText(title)))
 									.join(', ')}`
 							);
 						}

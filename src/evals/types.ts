@@ -31,6 +31,14 @@ export type SuiteResult = {
 	notMeasured?: string;
 };
 
+/** Held-out cases stay unread, also in a file and when a test fails: only which of them went wrong is told. */
+export const withoutHeldOutTexts = (result: SuiteResult): SuiteResult => ({
+	...result,
+	misses: result.misses.map((miss) =>
+		miss.split === 'held-out' ? { ...miss, detail: '(held out)' } : miss
+	)
+});
+
 export const passes = ({ value, atLeast, atMost }: Metric): boolean =>
 	(atLeast === undefined || value >= atLeast) && (atMost === undefined || value <= atMost);
 

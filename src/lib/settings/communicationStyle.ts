@@ -62,3 +62,15 @@ export function normalizeFormality(value: unknown): FormalityOption {
 	if (typeof value !== 'string') return DEFAULT_FORMALITY;
 	return FORMALITY_ALIASES[key(value)] ?? DEFAULT_FORMALITY;
 }
+
+export const SARCASM_LEVELS = ['none', 'mild', 'spicy', 'unhinged / brutal'] as const;
+export type SarcasmLevel = (typeof SARCASM_LEVELS)[number];
+
+/** Maps any stored level (a word or a number from 0 to 5) to one there is; `null` for anything else. */
+export function normalizeSarcasm(value: unknown): SarcasmLevel | null {
+	const [level] = /^(?:none|mild|spicy|unhinged|brutal|[0-5])\b/i.exec(String(value ?? '')) ?? [];
+	if (!level) return null;
+	const [none, mild, spicy, brutal] = SARCASM_LEVELS;
+	const known: Record<string, SarcasmLevel> = { none, mild, spicy, unhinged: brutal, brutal };
+	return known[level.toLowerCase()] ?? [none, mild, mild, spicy, spicy, brutal][Number(level)];
+}

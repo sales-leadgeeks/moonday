@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { accessSync, constants as fsConstants, statSync } from 'node:fs';
 import type { AIProviderName } from '../ai/types';
 import { PROVIDER_API_KEY_ENV_KEYS } from './constants';
@@ -82,12 +83,11 @@ function parsePostgresUrl(candidate: string | undefined): URL | undefined {
 /** Encrypted, and with a server that proves who it is. `require` alone would talk to anybody in between. */
 function hasTlsSetting(parsed: URL | undefined): boolean {
 	if (!parsed) return false;
+	// The driver checks a certificate against a name. For an address it would accept any that is valid.
+	if (isIP(parsed.hostname.replace(/^\[|\]$/g, ''))) return false;
 	const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
-	if (sslMode === 'require') return false;
-	return (
-		['verify-ca', 'verify-full'].includes(sslMode ?? '') ||
-		['true', '1'].includes(parsed.searchParams.get('ssl')?.toLowerCase() ?? '')
-	);
+	if (sslMode !== undefined) return ['verify-ca', 'verify-full'].includes(sslMode);
+	return ['true', '1'].includes(parsed.searchParams.get('ssl')?.toLowerCase() ?? '');
 }
 
 function isHttpsOrigin(candidate: string | undefined): boolean {

@@ -1,6 +1,7 @@
 import { say } from '$lib/server/messages';
 import type { missing } from '$lib/server/messages/refusals';
-import { json, type RequestEvent } from '@sveltejs/kit';
+// Types only: the terminal client uses this too, and a release has no SvelteKit for it.
+import type { RequestEvent } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isAIProviderError } from '../ai/errors';
 import { classifyChatTurnError, httpStatusForChatTurnError } from '../chat/errors';
@@ -41,7 +42,7 @@ export function errorResponse(
 	headers?: Record<string, string>
 ): Response {
 	const body: ApiErrorBody = { error: { code, message } };
-	return json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+	return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 }
 
 /** What a client sees when a handler fails in a way it did not foresee. */

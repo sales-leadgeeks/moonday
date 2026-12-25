@@ -35,6 +35,9 @@ The implemented tokens in `src/routes/layout.css` are the source of truth:
 | Muted text          | `slate-gray`              | `#829b96`             |
 | Error / success     | `soft-red` / `calm-green` | `#ff918b` / `#78ddb2` |
 
+These are the values of the dark theme, which is the one MOONDAY is designed in. A light theme and "like the system" are in
+Settings; every token has a second value there, under the same name.
+
 Use the dark green-navy foundation across all screens. Cyan communicates active state and primary actions; violet is secondary; moon yellow is a sparing emotional accent. Red is reserved for errors and destructive actions.
 
 ### Typography
@@ -80,7 +83,8 @@ Use the dark green-navy foundation across all screens. Cyan communicates active 
 
 ## Moon avatar
 
-The moon is a status instrument and emotional anchor, not a mascot that competes with content. Supported states include `idle`, `listening`, `thinking`, `speaking`, `happy`, `concerned`, and `sleepy`.
+The moon is a status instrument and emotional anchor, not a mascot that competes with content. What it does is `idle`, `listening`, `thinking` or `speaking`; how it looks follows the feeling of the moment, from the
+twelve in `src/lib/emotion/palette.ts`.
 
 - Idle motion is slow and subtle.
 - Listening and speaking are more legible but never frantic.

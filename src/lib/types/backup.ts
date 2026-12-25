@@ -27,7 +27,20 @@ export type RestoreCounts = {
 	removed: number;
 };
 
+/** What about the user themselves a restore changes. */
+export const PROFILE_PARTS = [
+	'name',
+	'bio',
+	'occupation',
+	'communicationStyle',
+	'preferences'
+] as const;
+export type ProfilePart = (typeof PROFILE_PARTS)[number];
+
 export type RestoreReport = {
+	profile: ProfilePart[];
+	/** The number to call in an emergency, if it changes; empty when it is taken away. */
+	emergencyNumber: string | null;
 	sections: Record<DataSection, RestoreCounts>;
 	/** Values that were already unreadable when the backup was made. */
 	unreadable: number;

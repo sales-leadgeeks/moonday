@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 
@@ -13,7 +14,8 @@ vi.mock('$lib/server/ai/embeddings', () => ({
 
 import { GET, POST, PUT } from '../routes/api/memories/+server';
 import { POST as markNotRelevant } from '../routes/api/memories/not-relevant/+server';
-import { closeDatabase } from '../lib/server/db/client';
+import { closeDatabase, db } from '../lib/server/db/client';
+import { memories } from '../lib/server/db/schema';
 import { getMemory, updateMemory } from '../lib/server/db/queries/memories';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 
@@ -42,7 +44,13 @@ const ongoing = async (limit = 100) =>
 	).map(({ title }) => title);
 
 describe.skipIf(!databaseAvailable)('memories over the API', () => {
-	afterAll(() => closeDatabase());
+	const forgetAll = async () =>
+		db.delete(memories).where(eq(memories.userId, (await getOrCreateLocalUser()).id));
+	beforeAll(forgetAll);
+	afterAll(async () => {
+		await forgetAll();
+		await closeDatabase();
+	});
 
 	it('lists what is still open, the most important first', async () => {
 		const pottery = await save('Pottery', { importance: 9 });

@@ -91,13 +91,23 @@ sudo useradd --system --home /nonexistent --shell /usr/sbin/nologin moonday
 # scp needs a remote command subsystem; keep this account unprivileged and
 # restrict its SSH key in authorized_keys, while sudoers below limits its only
 # privileged action to the reviewed deployment wrapper.
-sudo useradd --system --home /nonexistent --shell /bin/bash moonday-deploy
+sudo useradd --system --home /var/lib/moonday-deploy --shell /bin/bash moonday-deploy
 
 sudo install -d -o root -g root -m 0755 /opt/moonday
 sudo install -d -o root -g moonday -m 0750 /opt/moonday/releases
 sudo install -d -o root -g root -m 0755 /etc/moonday
+sudo install -d -o root -g root -m 0755 /var/lib/moonday-deploy
 sudo install -d -o moonday-deploy -g moonday-deploy -m 0750 /var/lib/moonday-deploy/incoming
 sudo install -d -o moonday -g moonday -m 0750 /var/cache/moonday/transformers
+```
+
+Put the public half of the workflow's SSH key where only root can change it, with `restrict` in front of it, which turns
+off forwarding and terminals:
+
+```sh
+sudo install -d -o root -g moonday-deploy -m 0750 /var/lib/moonday-deploy/.ssh
+printf 'restrict %s\n' "$(cat moonday-staging.pub)" |
+  sudo install -o root -g moonday-deploy -m 0640 /dev/stdin /var/lib/moonday-deploy/.ssh/authorized_keys
 ```
 
 Install the unit, wrapper, and restricted sudo policy from the checked-out
@@ -151,6 +161,20 @@ Use separate roles:
 - The runtime role is stored in `DATABASE_URL` and is read by the app service.
 - The migration role is stored in `MIGRATION_DATABASE_URL` and is read only by
   the explicit deployment migration step.
+
+Tables belong to whoever creates them, which is the migration role. Before the first deployment, connect **as the
+migration role** and let the runtime role use whatever that role creates from now on:
+
+```sql
+GRANT USAGE ON SCHEMA public TO moonday_runtime;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO moonday_runtime;
+-- Only if there are tables already:
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO moonday_runtime;
+```
+
+Without that a release is not ready: `/api/health/ready` looks at every table, and the deployment puts back what ran
+before.
 
 Apply migrations before the new release becomes current. Migrations must be
 backward-compatible with the currently running release so a failed application
@@ -258,7 +282,7 @@ curl --fail --silent http://127.0.0.1:3000/api/health/live
 curl --fail --silent http://127.0.0.1:3000/api/health/ready
 ```
 
-Expected liveness is `200` with `{"status":"ok"}`. Expected readiness is
+Expected liveness is `200` with `"status":"ok"`, the environment and the release. Expected readiness is
 `200` with `{"status":"ready"}` and release metadata. A readiness `503` is
 generic by design; inspect `journalctl` and the protected configuration rather
 than exposing provider or database details to callers.
@@ -283,9 +307,9 @@ profile as readable text. This is the order for the first deployment after it:
    switches the release. Existing rows are kept; `0013` moves times that a
    server outside UTC wrote in its own zone. Four tables are new, `accounts`,
    `sessions`, `journal_entries` and `dismissed_patterns`: if the runtime role
-   does not own the schema, grant it the same rights on them as on the others.
-4. Encrypt what earlier releases left readable. The service may keep running,
-   and the command can be repeated:
+   does not own the schema, grant it the same rights on them as on the others, or it is not ready.
+4. The service encrypts what earlier releases left readable by itself after it starts. To
+   look at it, or to do it again; the service may keep running:
 
    ```sh
    sudo systemd-run --pipe --wait -p User=moonday \
@@ -295,7 +319,8 @@ profile as readable text. This is the order for the first deployment after it:
    ```
 
 5. Run the same command with `db:encrypt -- --check`. It should report that
-   everything is up to date.
+   everything is up to date. Then run `VACUUM FULL` as the migration role, or the
+   readable text stays in the files of the server for a while.
 
 Nothing else changes: signing in stays off, and everything belongs to the one
 user as before.
@@ -360,7 +385,9 @@ The protected environment should serialize deployments, and the host wrappers
 also take `/run/lock/moonday-staging.lock` so a deployment and rollback cannot
 run concurrently. Do not manually change `current` while a workflow is active.
 If a workflow fails before the symlink switch, the previous release remains in
-place. If it fails after the switch, use the rollback procedure below.
+place. If it fails after the switch, the wrapper has already put back what ran before and says so. Do not roll back
+then: that would go one release further. Once the cause is gone, for example a setting on the host, the same release can
+be deployed again. The rollback below is for a release that became ready and turns out to be bad.
 
 ## Post-deploy smoke tests
 

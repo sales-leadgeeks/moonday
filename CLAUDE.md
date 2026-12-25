@@ -15,6 +15,7 @@ duplicate it. The rules most likely to be violated by accident:
 - **Scope** is defined by `docs/adr/0008-authorized-scope-beyond-v0-1.md`. Still out of scope:
   mobile/desktop apps, 3D avatar, wake word, Deepgram, ElevenLabs, marketplace, billing, OAuth, public
   sign-up, calendar/email integrations, fine-tuning, and therapy workflows.
+- Where `AGENTS.md` plans files, tables, settings or versions, the code has moved on; this file describes the code.
 - `docs/autonomous/PROGRESS.md` records what is built, decided and blocked.
 
 ## Commands
@@ -189,7 +190,8 @@ Svelte 5 runes throughout. Stores in `src/lib/stores/` (`.svelte.ts`): `characte
 `multimodal`).
 
 Routes: `/`, `/chat`, `/journal`, `/journal/write/[[id]]`,
-`/journal/day/[day]`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`, `/login`, with endpoints under `src/routes/api/`.
+`/journal/day/[day]`, `/journal/reflect/[kind]` (questions in `src/lib/reflections/guides.ts`), `/memories`, `/privacy`, `/settings`,
+`/settings/characters/[ref]`, `/login`, with endpoints under `src/routes/api/`.
 Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for the `(app)` layout (who is
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
@@ -241,7 +243,8 @@ Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs th
 
 `.env.example` is the reference. `DATABASE_URL` is required — `client.ts` throws without it. Provider
 keys are all optional individually, but the router needs at least one of `DEEPSEEK_API_KEY`,
-`ANTHROPIC_API_KEY`, `GROQ_API_KEY`, or `KIWI_API_KEY`, or a local model in `OLLAMA_MODEL`. `ENCRYPTION_KEY`, `TAVILY_API_KEY`,
+`ANTHROPIC_API_KEY`, `GROQ_API_KEY`, or `KIWI_API_KEY`, or a local model in `OLLAMA_MODEL`. `ENCRYPTION_KEY` is
+required as well: without it, or with one that opens nothing, the server does not start. `TAVILY_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `SEARXNG_BASE_URL`, and the `KOKORO_TTS_*` values gate optional features.
 
 ## Further reading
@@ -251,7 +254,7 @@ keys are all optional individually, but the router needs at least one of `DEEPSE
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+On the owner's machine there is a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships. It is not in the repository: without that directory, skip these rules.
 
 Rules:
 

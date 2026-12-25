@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { formatList, t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import {
@@ -45,7 +45,10 @@
 			Object.fromEntries(DATA_SECTIONS.map((section) => [section, report.sections[section][count]]))
 		);
 	const nothingToDo = $derived(
-		preview !== null && mode === 'merge' && describe(preview, 'added') === ''
+		preview !== null &&
+			mode === 'merge' &&
+			preview.profile.length === 0 &&
+			describe(preview, 'added') === ''
 	);
 	const announcement = $derived(result ?? (nothingToDo ? t.privacy.nothingToAdd : ''));
 	/** The last column says what matters for the chosen way of restoring. */
@@ -181,6 +184,23 @@
 					</tbody>
 				</table>
 			</div>
+			{#if preview.profile.length > 0}
+				<p class="text-xs text-pale-silver">
+					{t.privacy.profileChanges(
+						formatList(
+							preview.profile.map((part) => t.profileParts[part]),
+							'and'
+						)
+					)}
+				</p>
+			{/if}
+			{#if preview.emergencyNumber !== null}
+				<p class="text-xs font-semibold text-moon-yellow">
+					{preview.emergencyNumber
+						? t.privacy.newEmergencyNumber(preview.emergencyNumber)
+						: t.privacy.noEmergencyNumber}
+				</p>
+			{/if}
 			{#if preview.unreadable > 0}
 				<p class="text-xs text-pale-silver">
 					{t.privacy.unreadableEntries(preview.unreadable)}

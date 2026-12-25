@@ -1,3 +1,4 @@
+import { getOrCreateProfile, updatePreferences } from '../lib/server/db/queries/profiles';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
@@ -525,6 +526,32 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 			if (mode === 'merge') continue;
 			expect(await restoreBackup(userId, backup, { mode })).toEqual(preview);
 		}
+	});
+
+	it('tells beforehand what it changes about the user, the emergency number above all', async () => {
+		const backup = await collectUserExport(await createUser('Somebody else'));
+		Object.assign(backup.profile, {
+			bio: 'Written by somebody else',
+			preferences: { localEmergencyNumber: '555 0100' }
+		});
+		const userId = await createUser('Careful');
+		const preview = (mode: 'merge' | 'replace') =>
+			restoreBackup(userId, backup, { mode, preview: true });
+		expect(await preview('merge')).toMatchObject({ emergencyNumber: '555 0100' });
+		expect((await preview('merge')).profile).toEqual(
+			expect.arrayContaining(['bio', 'preferences'])
+		);
+
+		await getOrCreateProfile(userId);
+		await updatePreferences(userId, { localEmergencyNumber: '112' });
+		// What the user has set stays, unless they choose to replace everything.
+		expect(await preview('merge')).toMatchObject({ emergencyNumber: null });
+		expect(await preview('replace')).toMatchObject({ emergencyNumber: '555 0100' });
+		backup.profile.preferences = {};
+		expect(await preview('replace')).toMatchObject({ emergencyNumber: '' });
+
+		await restoreBackup(userId, backup, { mode: 'replace' });
+		expect((await preview('replace')).profile).toEqual([]);
 	});
 
 	it('changes nothing at all when it fails halfway', async () => {

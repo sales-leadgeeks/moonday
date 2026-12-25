@@ -2,27 +2,10 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { notFound, userRoute } from '$lib/server/http';
-import {
-	deleteResponseFeedback,
-	getFeedbackTotals,
-	upsertResponseFeedback
-} from '$lib/server/db/queries/feedback';
+import { deleteResponseFeedback, upsertResponseFeedback } from '$lib/server/db/queries/feedback';
 import { RESPONSE_FEEDBACK_TYPES } from '$lib/types/feedback';
 
 const messageSchema = z.object({ messageId: z.uuid() });
-
-export const GET = userRoute(
-	{
-		operation: 'feedback.totals',
-		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.feedbackNotLoaded }
-	},
-	async ({ user }) =>
-		json({
-			totals: await getFeedbackTotals(user.id),
-			privacy:
-				'Only category, provider, model, and response reference are stored. Response text is never copied into feedback.'
-		})
-);
 
 export const POST = userRoute(
 	{

@@ -8,6 +8,7 @@ import {
 	type ServerInit
 } from '@sveltejs/kit';
 import { chooseLocale, LOCALE_COOKIE } from '$lib/i18n/locale';
+import { runInBackground } from '$lib/server/background';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
@@ -36,6 +37,8 @@ export const init: ServerInit = async () => {
 	await import('$lib/server/db/client');
 	const { assertKeyMatchesData } = await import('$lib/server/db/key-check');
 	await assertKeyMatchesData();
+	const { encryptReadableRest } = await import('$lib/server/db/readable-rest');
+	runInBackground('encrypt_readable_rest', encryptReadableRest);
 	if (getConfig().features.vectorSearch) {
 		// In the background: the first reply must not wait for a model that takes seconds to load.
 		const { embeddingService } = await import('$lib/server/ai/embeddings');
