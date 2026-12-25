@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to four is fixed. Audit five from scratch with fresh reviewers at the newest
-commit, with a separate review of `f00793b..HEAD`; then audit six. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to five is fixed. Audit six from scratch with fresh reviewers at the newest
+commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -22,6 +22,9 @@ commit, with a separate review of `f00793b..HEAD`; then audit six. Two in a row 
 - Seen once in about 40 mobile runs of `e2e/attachments.spec.ts`: the click that opens the attachment menu
   had no effect. Not reproduced in 32 repeats, 20 of them under load; the cause is unknown. Look again in
   the final audits.
+- Bun 1.3.5 itself crashes now and then when it starts (`trap invalid opcode` in the kernel's log, always at the same address):
+  four times in some thousand starts on 2026-12-25, once in the middle of a unit test that starts `bun`. Not reproduced in 180
+  repeats of the same command.
 - Unit tests run on both engines; Postgres test databases are named `moonday_test*`.
 
 ## Slices
@@ -527,7 +530,26 @@ commit, with a separate review of `f00793b..HEAD`; then audit six. Two in a row 
   - Left as they are: the deploy workflow still builds and connects in one job, because no second action could be looked up and
     pinned from here; a database behind a relay that hangs up lets a page wait until it is up; after "Stop" and a reload the page
     says that a reply may still come; at 320 px with text at 200 % pages scroll sideways.
-- [ ] 7.2 Audit five, then six: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit five (2026-12-25, six fresh reviewers at `3b9e09f`, one of them for the changes alone): four critical, all of
+  them made by the fixes of audit four, and 16 major. All fixed (`1d5cf81`, `f79601b`, `4831b7b`). The server and the
+  documents, operations and tests were reviewed for the first time without a critical or major finding.
+  - Critical: [x] excuses that reached too far silenced plain danger again: "I'm worried that my dad is having a heart attack",
+    "my dad hits me with a slipper", a wish to die after "I am proud of", somebody else's words in quotation marks.
+  - Why it happened twice: an excuse was tried only on the false alarm it was written for. Now every reviewer's sentences are
+    cases, and `src/tests/safety.excuses.test.ts` puts plain statements together with whatever people add to them.
+  - Major, security: [x] an empty `no_proxy` was read differently from Bun; [x] the page without a server showed a draft after
+    signing out. Major, safety: [x] seven kinds of danger without a rule, guided questions, the terminal, lists and
+    suggestions that repeated dark words. Major, changes: [x] four around old crises, threats, quotations and alarms over nothing.
+  - Major, browser: [x] a reply jumped away on a phone, [x] settings overwrote each other in two tabs, [x] a wrong tap lost a
+    guided reflection.
+  - Found while fixing: [x] a setting changed less than 300 ms before the page was left was lost, the emergency number
+    included.
+  - Tried and rejected: taking out 35 danger rules that none of 3,820 known sentences needs. Sentences made at random from
+    their own patterns showed that 30 of them catch what nothing else does.
+  - Small things left as they are: the form for a memory does not survive the end of a session; signing out drops a draft
+    without asking; a memory that is being changed goes away when the list is filtered; 25 requests at the same moment can
+    make more than 20 characters on PostgreSQL.
+- [ ] 7.2 Audit six, then seven: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -624,11 +646,6 @@ commit, with a separate review of `f00793b..HEAD`; then audit six. Two in a row 
 - 2026-12-25: The terminal asks for no memory suggestions, because there is nowhere to look at them there.
 - 2026-12-25: A conversation brings its character with it on every device. One that was chosen by hand answers next.
 - 2026-12-25: A medical emergency is a kind of danger with a card of its own. It names no condition and gives no remedy.
-
-## Blocked
-
-Nothing. No slice failed three attempts.
-
 - 2026-12-25: A service on this machine is not asked through a proxy, with or without local-only mode: MOONDAY refuses and
   names the setting. Bun has no way around a proxy for one request, and a setting changed after its start is not read.
 - 2026-12-25: What excuses a danger rule counts only in the same clause, and a laugh does not count next to violence. That
@@ -639,6 +656,17 @@ Nothing. No slice failed three attempts.
   is not, because nobody can know who is in the room by then.
 - 2026-12-25: A guided reflection is kept in the browser from the moment somebody presses "Save", and the journal lists it.
   Before that the page still promises to keep nothing.
+
+- 2026-12-25: A danger card too many is better than one too few. An excuse is as narrow as it can be, and whoever adds one runs
+  `src/tests/safety.excuses.test.ts` first.
+- 2026-12-25: After a check-in about danger the card stays on the first page for a day, also after a calmer check-in. A sudden
+  calm can be a sign of its own.
+- 2026-12-25: Pages load only their own texts, and rarely opened parts when they are opened, so that the danger rules fit
+  without raising a limit.
+
+## Blocked
+
+Nothing. No slice failed three attempts.
 
 ## Needs a human
 
