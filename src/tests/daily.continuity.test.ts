@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { continuityWords } from '../lib/chat/continuity';
 import { chooseDailyContinuity, type OngoingItem } from '../lib/server/continuity/daily';
+import { rememberJudgement } from '../lib/server/chat/recent-danger';
 import { loadDailyContinuity } from '../lib/server/continuity/load';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createMemory, updateMemory } from '../lib/server/db/queries/memories';
@@ -130,6 +131,27 @@ describe.skipIf(!databaseAvailable)('what is loaded for it', () => {
 			source: 'conversation',
 			title: 'About a long evening'
 		});
+	});
+
+	it('does not go on either with what only the AI service noticed', async () => {
+		const { id } = await createUser({ displayName: 'Quiet hints' });
+		const [conversation] = await db
+			.insert(conversations)
+			.values({ userId: id, title: 'About finishing the letters' })
+			.returning();
+		const createdAt = new Date(Date.now() - 30 * 60 * 60 * 1000);
+		const [said] = await db
+			.insert(messages)
+			.values({
+				conversationId: conversation.id,
+				role: 'user',
+				content: 'I will finish the letters.',
+				createdAt
+			})
+			.returning();
+		expect(await loadDailyContinuity(id, 'UTC')).toMatchObject({ source: 'conversation' });
+		rememberJudgement(said.id, 'self');
+		expect(await loadDailyContinuity(id, 'UTC')).toEqual({ source: 'check_in' });
 	});
 
 	it('ends the day at the user’s midnight', async () => {

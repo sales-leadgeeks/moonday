@@ -2,7 +2,7 @@ import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { currentLocale } from '$lib/i18n';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
-import { detectCrisisSignals } from '$lib/safety/crisis';
+import { anyIsAboutDanger } from '../chat/safety';
 import { aiRouter } from '../ai/router';
 import type { AIProviderName } from '../ai/types';
 import { addDays, startOfDay } from '../../time/day';
@@ -89,15 +89,6 @@ function parseReflection(content: string): ReflectionText {
 	};
 }
 
-/** A long day has hundreds of messages, and each takes a few milliseconds. Others get their turn in between. */
-async function anyIsAboutDanger(words: ReadonlyArray<string | null>): Promise<boolean> {
-	for (const text of words) {
-		if (text && detectCrisisSignals(text)) return true;
-		await new Promise((resolve) => setImmediate(resolve));
-	}
-	return false;
-}
-
 /** Only what was given: a missing number is nothing to reflect on. */
 const describeMood = (mood: Awaited<ReturnType<typeof getMoodLogsInDateRange>>[number]) =>
 	[
@@ -158,8 +149,8 @@ ${left > 0 ? `(${left} earlier ones left out)\n` : ''}${latest.map((message) => 
 		});
 		throw new ApiError(502, 'AI_INVALID_RESPONSE', say.refusals.reflectionUnreadable);
 	}
-	const words = [...moods.map(({ note }) => note), ...messages.map(({ content }) => content)];
-	if (await anyIsAboutDanger(words)) {
+	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
+	if (await anyIsAboutDanger([...notes, ...messages])) {
 		reflection.suggestedFocus = say.written.dangerFocus;
 	}
 	return saveDailyReflection({ userId, date, ...reflection });

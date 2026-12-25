@@ -64,7 +64,7 @@ const COPY: Record<Locale, OnboardingCopy> = {
 		memoriesLink: 'Open the Memories page',
 		emergencyLabel: 'Local emergency number (optional)',
 		emergencyHint:
-			'Shown on the support card if MOONDAY notices you might be in danger. Leave it empty to show general wording.'
+			'Shown on the support card if MOONDAY notices you might be in danger. Leave it empty to show the numbers MOONDAY knows for your country.'
 	},
 	id: {
 		steps: [
@@ -104,7 +104,7 @@ const COPY: Record<Locale, OnboardingCopy> = {
 		memoriesLink: 'Buka halaman Ingatan',
 		emergencyLabel: 'Nomor darurat setempat (opsional)',
 		emergencyHint:
-			'Ditampilkan di kartu bantuan kalau MOONDAY merasa kamu mungkin dalam bahaya. Kosongkan untuk kalimat umum.'
+			'Ditampilkan di kartu bantuan kalau MOONDAY merasa kamu mungkin dalam bahaya. Kosongkan untuk menampilkan nomor yang MOONDAY tahu untuk negaramu.'
 	}
 };
 

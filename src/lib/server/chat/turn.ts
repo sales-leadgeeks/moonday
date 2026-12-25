@@ -16,7 +16,7 @@ import type { ChatTurnEvent } from './events';
 import { isAutomaticConversationTitle, isChatTurnCancelled, throwIfCancelled } from './lifecycle';
 import { runPreparedTurn, type PreparedTurn } from './reply';
 import { suppliedContext } from '../prompts/untrusted';
-import { evaluateTurnSafety, withSafetyGuidance } from './safety';
+import { evaluateTurnSafety, wasInDanger, withSafetyGuidance } from './safety';
 
 export type { ChatTurnError } from './errors';
 export type { ChatTurnEvent, ChatTurnSafety } from './events';
@@ -87,6 +87,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		})
 	]);
 	const turnSafety = evaluateTurnSafety(message, emotion.danger);
+	const inDanger = Boolean(turnSafety) || wasInDanger(history);
 	throwIfCancelled(signal);
 	const privacyNote = transientContext
 		? `\n\n[Transient context]\nUser-provided ${transientContextLabel} context is for this response only. Do not claim it is saved, do not suggest it as a memory, and do not refer to it in later turns unless the user shares it again.`
@@ -124,13 +125,13 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		executionContext: options.executionContext ?? DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: false,
 		// The list of conversations stands open next to whoever is in the room.
-		shouldGenerateConversationTitle:
-			!turnSafety && isAutomaticConversationTitle(conversation.title),
+		shouldGenerateConversationTitle: !inDanger && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			options.enableMemoryExtraction !== false &&
 			conversation.memoryExtractionEnabled &&
-			options.doNotRemember !== true,
+			options.doNotRemember !== true &&
+			!inDanger,
 		transientContext: Boolean(transientContext),
 		signal
 	};

@@ -1,5 +1,6 @@
 import { emotionDisplay, EMOTION_LABELS, isEmotionLabel } from '$lib/emotion/palette';
 import { MOOD_SCORES } from '$lib/emotion/moods';
+import { detectCrisisSignals } from '$lib/safety/crisis';
 import { formatScore } from '$lib/journal/score';
 import { closeDatabase } from '$lib/server/db/client';
 import { getMemoriesByUserId, listOngoing, updateMemory } from '$lib/server/db/queries/memories';
@@ -54,6 +55,8 @@ async function todaysCheckIns(userId: string): Promise<string> {
 }
 
 export async function mood(words: string[], { energy, stress }: MoodDetails = {}): Promise<string> {
+	// Before anything that can fail.
+	await showSupportFor(words.slice(1).join(' '));
 	const { id: userId } = await whoIsHere();
 	const [given, ...rest] = words;
 	if (!given) return todaysCheckIns(userId);
@@ -65,8 +68,6 @@ export async function mood(words: string[], { energy, stress }: MoodDetails = {}
 	}
 	const note = rest.join(' ').trim();
 	if (note.length > MAX_NOTE) throw new CliUsageError(say.refusals.noteTooLong);
-	// On stderr, like in a conversation, and before anything that can fail.
-	await showSupportFor(note);
 	await createMoodLog({
 		userId,
 		moodLabel: feeling,
@@ -123,7 +124,9 @@ async function addGoal(userId: string, words: string): Promise<string> {
 	throw new CliError(
 		result.known
 			? `That is there already: ${line(result.known.title)}`
-			: say.refusals.sensitiveMemory
+			: detectCrisisSignals(words)
+				? say.refusals.memoryAboutDanger
+				: say.refusals.sensitiveMemory
 	);
 }
 

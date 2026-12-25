@@ -6,5 +6,6 @@ export const support = messages({
 	close: { en: 'Close', id: 'Tutup' },
 	shownHere: { en: 'Ways to get help are shown here.', id: 'Pilihan bantuan ada di sini.' },
 	more: { en: 'More', id: 'Lainnya' },
+	putAway: { en: 'Put this away', id: 'Sembunyikan' },
 	needAPerson: { en: 'Need a person right now?', id: 'Butuh bantuan orang lain sekarang?' }
 });

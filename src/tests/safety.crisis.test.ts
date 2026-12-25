@@ -350,4 +350,15 @@ describe('module purity', () => {
 			expect(imported.every((path) => /^\.\/rules?(?:-\w+)?$/.test(path))).toBe(true);
 		}
 	});
+
+	it('reads a text full of commas and pronouns in a moment, because others are waiting', () => {
+		for (const text of [
+			`${', '.repeat(2_400)}i want to die`,
+			`${'he '.repeat(1_600)}wants to die`
+		]) {
+			const started = performance.now();
+			expect(detectCrisisSignals(text)).not.toBeNull();
+			expect(performance.now() - started).toBeLessThan(1_500);
+		}
+	});
 });

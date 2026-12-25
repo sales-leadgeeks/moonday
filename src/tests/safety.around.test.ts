@@ -24,15 +24,17 @@ describe('words about danger', () => {
 			{ title: 'By Friday', content: 'I want to end my life by Friday' },
 			{ title: 'Garden', content: 'Plant the beans' }
 		];
-		const draft = buildWeeklyDraft({ moods: [], reflections: [], goals });
+		const draft = buildWeeklyDraft({ moods: [], reflections: [], goals, isDark: false });
 		expect(draft.suggestedFocus).toBe('Plant the beans');
 		expect(JSON.stringify(draft)).not.toContain('Friday');
 	});
 
 	it('are never what helped, and then a person comes before any goal', () => {
+		const goals = [{ title: 'Swim', content: 'Swim twice a week' }];
 		const draft = buildWeeklyDraft({
 			moods: [],
-			goals: [{ title: 'Swim', content: 'Swim twice a week' }],
+			goals,
+			isDark: false,
 			reflections: [
 				{
 					moodSummary: 'You seemed exhausted and wrote about not wanting to live.',
@@ -42,7 +44,14 @@ describe('words about danger', () => {
 			]
 		});
 		expect(draft.whatHelped).toBe('A walk by the river did you good.');
-		expect(draft.suggestedFocus).toBe('Reach somebody you trust today.');
+		expect(draft.suggestedFocus).toContain('somebody you trust, or a helpline');
+
+		// Said in a check-in, on a day with little stress.
+		const moods = [{ moodScore: -4, stressLevel: 2, createdAt: new Date() }];
+		const noted = buildWeeklyDraft({ moods, goals, reflections: [], isDark: true });
+		expect(noted.whatFeltHeavy).toContain('very heavy');
+		expect(JSON.stringify(noted)).not.toContain('nothing stands out');
+		expect(noted.suggestedFocus).not.toContain('Swim');
 	});
 
 	it('count wherever they stand in a text, whatever stands next to them', () => {

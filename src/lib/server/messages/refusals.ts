@@ -384,6 +384,11 @@ export const refusals = messages({
 		en: 'This looks like a secret, a health detail or an exact address. MOONDAY does not keep those.',
 		id: 'Ini tampak seperti rahasia, rincian kesehatan, atau alamat lengkap. MOONDAY tidak menyimpan yang seperti itu.'
 	},
+	/** Next to the support card. */
+	memoryAboutDanger: {
+		en: 'MOONDAY does not keep this, so that it never comes up again on its own. It is better in the hands of somebody you trust.',
+		id: 'MOONDAY tidak menyimpan ini, supaya tidak muncul lagi begitu saja. Lebih baik ceritakan ke orang yang kamu percaya.'
+	},
 	memoryKnownExactly: {
 		en: 'MOONDAY already remembers exactly this.',
 		id: 'MOONDAY sudah mengingat persis ini.'

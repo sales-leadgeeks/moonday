@@ -9,12 +9,14 @@ import type { ExecutionContext } from '$lib/server/capabilities';
 import { formatConfiguredChatDefault, inspectConfiguredChatDefaults, PROVIDER_NAMES } from './args';
 import { CliError, redactSensitiveText, toCliError } from './errors';
 import { goals, mood, search } from './notes';
+import { askedFor, supportLines } from './support';
 import { forTerminal } from './terminal';
 import { parseDoctorCommandArgs, renderDoctorReport, runDoctor } from './doctor';
 import {
 	formatConversationHistory,
 	formatRelativeTime,
 	listRecentConversations,
+	ownEmergencyNumber,
 	resolveConversation,
 	runTurnToStdout
 } from './session';
@@ -196,6 +198,9 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 			return true;
 		case 'search':
 			console.log(`\n${await search(words)}\n`);
+			return true;
+		case 'support':
+			console.log(`\n${supportLines(askedFor(), await ownEmergencyNumber())}\n`);
 			return true;
 		case 'model':
 			if (arg) {

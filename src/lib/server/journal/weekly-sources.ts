@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, isNull } from 'drizzle-orm';
 import { startOfDay } from '../../time/day';
+import { anyIsAboutDanger } from '../chat/safety';
 import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
 import type { WeeklySource } from './weekly';
@@ -10,11 +11,12 @@ export async function loadWeeklySources(
 	weekStart: string,
 	timeZone: string
 ): Promise<WeeklySource> {
-	const [moods, reflections, goals] = await Promise.all([
+	const [checkIns, reflections, goals] = await Promise.all([
 		db
 			.select({
 				moodScore: moodLogs.moodScore,
 				stressLevel: moodLogs.stressLevel,
+				note: moodLogs.note,
 				createdAt: moodLogs.createdAt
 			})
 			.from(moodLogs)
@@ -45,5 +47,14 @@ export async function loadWeeklySources(
 			.orderBy(desc(memories.updatedAt))
 			.limit(3)
 	]);
-	return { moods, reflections, goals };
+	const isDark =
+		// A reflection on a day that was about danger points to helplines, in either language (`daily.ts`).
+		reflections.some(({ suggestedFocus }) => suggestedFocus?.includes('findahelpline.com')) ||
+		(await anyIsAboutDanger(checkIns.map(({ note }) => ({ role: 'user', content: note ?? '' }))));
+	const moods = checkIns.map(({ moodScore, stressLevel, createdAt }) => ({
+		moodScore,
+		stressLevel,
+		createdAt
+	}));
+	return { moods, reflections, goals, isDark };
 }

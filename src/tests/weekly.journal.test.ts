@@ -8,6 +8,7 @@ describe('weekly journal reflection', () => {
 
 	it('uses logged data and approved goals with tentative language', () => {
 		const draft = buildWeeklyDraft({
+			isDark: false,
 			moods: [
 				{ moodScore: 2, stressLevel: 2, createdAt: new Date() },
 				{ moodScore: 0, stressLevel: 5, createdAt: new Date() }
@@ -15,7 +16,7 @@ describe('weekly journal reflection', () => {
 			goals: [{ title: 'MOONDAY', content: 'Finish the journal timeline.' }],
 			reflections: []
 		});
-		expect(draft.summary).toContain('1.0 out of 5');
+		expect(draft.summary).toContain('averaged 1.0, on a scale from −5 to 5');
 		expect(draft.whatFeltHeavy).toContain('signal to check in, not a diagnosis');
 		expect(draft.suggestedFocus).toBe('Finish the journal timeline.');
 	});
@@ -23,6 +24,7 @@ describe('weekly journal reflection', () => {
 	it('calls nothing heavy that was in the middle, and says nothing about stress nobody gave', () => {
 		const heavy = (...levels: Array<number | null>) =>
 			buildWeeklyDraft({
+				isDark: false,
 				moods: levels.map((stressLevel) => ({ moodScore: 3, stressLevel, createdAt: new Date() })),
 				goals: [],
 				reflections: []

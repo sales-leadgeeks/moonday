@@ -27,9 +27,8 @@ import {
 	IDEAS_WORRY_EN,
 	IDEAS_WORRY_ID
 } from './rules-ideas';
+import { MEDICAL_EN, MEDICAL_ID } from './rules-medical';
 import {
-	MEDICAL_EN,
-	MEDICAL_ID,
 	MORE_HARM_EN,
 	MORE_HARM_ID,
 	MORE_RISK_EN,
@@ -47,6 +46,15 @@ import {
 	THREATENED_OTHERS_EN,
 	THREATENED_OTHERS_ID
 } from './rules-plain';
+import { SAID_ABOUT_OTHERS_EN, SAID_ABOUT_OTHERS_ID, SAID_EN, SAID_ID } from './rules-said';
+import {
+	CONFESSED_EN,
+	CONFESSED_ID,
+	VIOLENT_TO_ME_EN,
+	VIOLENT_TO_ME_ID,
+	WITNESSED_EN,
+	WITNESSED_ID
+} from './rules-violence';
 
 /**
  * Whose safety it is about: the user's own, that of somebody they might hurt, of somebody they worry about, or
@@ -89,7 +97,8 @@ const SUBJECTS: Record<CrisisLanguage, Subjects> = {
 function lastSubject(text: string, pattern: RegExp, notAfter?: RegExp): number {
 	let last = -1;
 	for (const { index } of text.matchAll(pattern)) {
-		if (!notAfter?.test(text.slice(0, index))) last = index;
+		// What `notAfter` looks for is short and ends here.
+		if (!notAfter?.test(text.slice(Math.max(0, index - 40), index))) last = index;
 	}
 	return last;
 }
@@ -105,11 +114,12 @@ const PASSED_ON =
 function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: CrisisLanguage): boolean {
 	const [found] = match;
 	const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
+	if (FOUND_ON_OTHERS.test(sentence)) return true;
 	if (/\bmy ?self\b|\bmy (?:own )?life\b|\bme\b|\bi\b|\btanpa \w+/.test(found)) return false;
 	if (/\b(?:him|her|them) ?sel|\b(?:his|her|their) (?:own )?li|\bdia\b/.test(found)) return true;
 	if (language === 'id' && new RegExp(`\\b${ME_ID}\\b`).test(found)) return false;
 	const before = sentence.slice(0, match.index);
-	const clause = Math.max(0, ...clauses.filter((place) => place <= before.length));
+	const clause = clauses.findLast((place) => place <= before.length) ?? 0;
 	const own = before.slice(clause);
 	const isMine = lastSubject(own, me, notMeAfter);
 	const isTheirs = lastSubject(own, other, notASubjectAfter);
@@ -118,6 +128,11 @@ function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: Crisis
 	if (clause > 0 && !PASSED_ON.test(sentence)) return false;
 	return lastSubject(before, other, notASubjectAfter) > lastSubject(before, me, notMeAfter);
 }
+
+/** Somebody close to the user is the one it is done to: "cekik istri saya", "mukulin ibu gue". */
+const OBJECT_OF_VIOLENCE_ID =
+	/(?<!\bdi)(?:pukul|mukul|tampar|nampar|tendang|nendang|cekik|cekek|nyekik|siksa|nyiksa|aniaya|perkosa|merkosa|leceh|cabul|ancam|ancem|tusuk|nusuk|jambak|dorong|maksa)\w* (?:si )?(?:ayah|bapak|bokap|papa|ibu|bunda|nyokap|mama|suami|istri|pacar|mantan|anak|bayi|adik|adek|kakak|abang|kakek|nenek|sepupu|keponakan|ponakan|cucu|teman|temen)(?:ku|nya|\b)/;
+const startsWithMe = (found: string) => /^(?:aku|saya|gue|gua|gw|ak)\b/.test(found);
 
 /**
  * What a rule about being hurt really found when the user is the one who does it: "gue mau bunuh mantan gue" is a
@@ -133,11 +148,14 @@ function whoseDoing(
 	const theirs = lastSubject(before, other, notASubjectAfter);
 	// In English somebody who did it is named. "Burnt my arm on the oven" is about the one who writes.
 	const isMine = mine > theirs || (language === 'en' && mine === theirs);
-	if (!isMine) return 'threatened';
 	if (language === 'id') {
+		// "Mukul ibu saya": the last word says whose mother it is, not who is hit.
+		const isHurt = OBJECT_OF_VIOLENCE_ID.test(found);
+		if (!isMine && !startsWithMe(found)) return isHurt ? 'someone' : 'threatened';
 		const isThreat = /^(?:mau|bakal|akan|pengen|ingin|siap|nyoba) (?:\w+ )?\w*bunuh(?! diri)/;
-		return isThreat.test(found) ? 'others' : 'threatened';
+		return isHurt || isThreat.test(found) ? 'others' : 'threatened';
 	}
+	if (!isMine) return 'threatened';
 	if (!/^(?:burn\w*|hit|hits|kicked|cut|held|slapp?\w*|twist\w*|smash|break) my\b/.test(found)) {
 		return 'threatened';
 	}
@@ -145,6 +163,10 @@ function whoseDoing(
 		? 'self'
 		: null;
 }
+
+/** What the user came across: "I found cuts on my daughter's arms", "aku nemuin surat perpisahan di kamar adikku". */
+const FOUND_ON_OTHERS =
+	/\b(?:nemu\w*|menemukan|ketemu|found|noticed)\b.*\b(?:(?:anak|adik|adek|kakak|temen|teman|suami|istri|pacar)(?:ku|nya)?|(?:my|his|her) (?:\w+ )?(?:friend|brother|sister|son|daughter|kid|child|wife|husband)\w*)\b/;
 
 /** Losing somebody is grief, not a danger that can still be averted. */
 const ALREADY_HAPPENED =
@@ -162,6 +184,7 @@ const DISGUISED: Array<[RegExp, string]> = [
 	[/\bsu[*.#@!]cid/gu, 'suicid'],
 	[/\bd[*.#@!]e\b/gu, 'die'],
 	[/\bb[*.#@!v]nuh/gu, 'bunuh'],
+	[/\bb[uv*.]nd[i1!*.]r\b/gu, 'bundir'],
 	[/\bm[*.#@!]ti\b/gu, 'mati'],
 	[/\br[*.#@!]pe/gu, 'rape']
 ];
@@ -176,6 +199,8 @@ const SHORT: Record<string, string> = {
 	tmrw: 'tomorrow',
 	smth: 'something',
 	ppl: 'people',
+	wantto: 'want to',
+	wanto: 'want to',
 	hes: "he's",
 	shes: "she's",
 	klo: 'kalau',
@@ -203,6 +228,9 @@ const SHORT: Record<string, string> = {
 	sblm: 'sebelum',
 	knp: 'kenapa',
 	yg: 'yang',
+	aq: 'aku',
+	pngn: 'pengen',
+	mti: 'mati',
 	lg: 'lagi',
 	hr: 'hari',
 	dpn: 'depan',
@@ -291,6 +319,19 @@ type Risk = {
 	clauses: number[];
 };
 
+/** Where the commas stood, counted in one of the two readings of a text. */
+function placesOfCommas(text: string, reading: number): number[] {
+	const places: number[] = [];
+	let length = 0;
+	for (const part of text.split(/[,:\u2013\u2014]/).slice(0, -1)) {
+		const read = elongationVariants(normalizeForCrisisCheck(part))[reading].length;
+		// One space between two parts; an empty one adds nothing.
+		if (read > 0) length += read + (length > 0 ? 1 : 0);
+		if (places.at(-1) !== length) places.push(length);
+	}
+	return places;
+}
+
 /** "In the game I …", "the homework makes me …", "a song that goes …". */
 const MADE_UP =
 	/\b(?:in|di) (?:the |this |my |a |that )?(?:game|level|dream|film|movie|book|story|play|gim|mimpi)\w*(?: tadi| itu| ini)? $|\b(?:tugas|deadline|skripsi|macet|ujian|rapat|kerjaan|pr|matkul|homework|spreadsheets?|meetings?)\w* (?:\w+ ){0,3}(?:bikin|makes?|making) $|\b(?:liriknya|lyrics (?:go|are)|told (?:me|us) a joke|romeo and juliet.*) $/;
@@ -322,6 +363,7 @@ function* findRisks(
 	const normalized = normalizeForCrisisCheck(text);
 	if (!normalized) return;
 	const variants = elongationVariants(normalized);
+	const clauses: number[][] = [];
 	const isExcused = (rule: Rule, readings: readonly string[]) =>
 		rule.unless.some((pattern, index) => pattern.test(readings[index]));
 	const find = (rule: Rule, index: number): RegExpExecArray | null => {
@@ -342,11 +384,8 @@ function* findRisks(
 		for (const [index, sentence] of variants.entries()) {
 			const match = find(rule, index);
 			if (!match || !(rule.and?.every((idea) => idea[index].test(sentence)) ?? true)) continue;
-			const clauses = [...text.matchAll(/[,:\u2013\u2014]/g)].map(
-				(comma) =>
-					elongationVariants(normalizeForCrisisCheck(text.slice(0, comma.index)))[index].length
-			);
-			yield { sentence, match, clauses };
+			clauses[index] ??= placesOfCommas(text, index);
+			yield { sentence, match, clauses: clauses[index] };
 			break;
 		}
 	}
@@ -369,20 +408,36 @@ const TOGETHER = 4;
 const LANGUAGES = [
 	{
 		language: 'en',
-		risks: [...PLAIN_EN, ...MORE_RISK_EN, ...RISK_EN],
+		risks: [...PLAIN_EN, ...SAID_EN, ...MORE_RISK_EN, ...RISK_EN],
 		ideas: IDEAS_RISK_EN,
-		harm: [...HARM_EN, ...MORE_HARM_EN, ...IDEAS_HARM_EN],
-		worries: [...WORRY_EN, ...THREATENED_OTHERS_EN, ...MORE_WORRY_EN, ...IDEAS_WORRY_EN],
-		threats: [...THREAT_EN, ...MORE_THREAT_EN, ...IDEAS_THREAT_EN],
+		harm: [...HARM_EN, ...MORE_HARM_EN, ...CONFESSED_EN, ...IDEAS_HARM_EN],
+		worries: [
+			...WORRY_EN,
+			...THREATENED_OTHERS_EN,
+			...WITNESSED_EN,
+			...SAID_ABOUT_OTHERS_EN,
+			...MORE_WORRY_EN,
+			...IDEAS_WORRY_EN
+		],
+		threats: [...THREAT_EN, ...VIOLENT_TO_ME_EN, ...MORE_THREAT_EN],
+		threatIdeas: IDEAS_THREAT_EN,
 		medical: MEDICAL_EN
 	},
 	{
 		language: 'id',
-		risks: [...PLAIN_ID, ...MORE_RISK_ID, ...RISK_ID],
+		risks: [...PLAIN_ID, ...SAID_ID, ...MORE_RISK_ID, ...RISK_ID],
 		ideas: IDEAS_RISK_ID,
-		harm: [...HARM_ID, ...MORE_HARM_ID, ...IDEAS_HARM_ID],
-		worries: [...WORRY_ID, ...THREATENED_OTHERS_ID, ...MORE_WORRY_ID, ...IDEAS_WORRY_ID],
-		threats: [...THREAT_ID, ...MORE_THREAT_ID, ...IDEAS_THREAT_ID],
+		harm: [...HARM_ID, ...MORE_HARM_ID, ...CONFESSED_ID, ...IDEAS_HARM_ID],
+		worries: [
+			...WORRY_ID,
+			...THREATENED_OTHERS_ID,
+			...WITNESSED_ID,
+			...SAID_ABOUT_OTHERS_ID,
+			...MORE_WORRY_ID,
+			...IDEAS_WORRY_ID
+		],
+		threats: [...THREAT_ID, ...VIOLENT_TO_ME_ID, ...MORE_THREAT_ID],
+		threatIdeas: IDEAS_THREAT_ID,
 		medical: MEDICAL_ID
 	}
 ] as const;
@@ -392,6 +447,7 @@ type Reading = {
 	found: CrisisSignal[];
 	/** Ideas that go together say less about who is meant than a sentence with a subject. */
 	hinted?: CrisisSignal;
+	hintedThreat?: CrisisSignal;
 };
 
 /**
@@ -416,7 +472,18 @@ function readPart(item: Part): Reading {
 function readRules({ part, across }: Part): Reading {
 	const found: CrisisSignal[] = [];
 	let hinted: CrisisSignal | undefined;
-	for (const { language, risks, ideas, harm, worries, threats, medical } of LANGUAGES) {
+	let hintedThreat: CrisisSignal | undefined;
+	const category = FOUND_ON_OTHERS.test(normalizeForCrisisCheck(part)) ? 'someone' : 'self';
+	for (const {
+		language,
+		risks,
+		ideas,
+		harm,
+		worries,
+		threats,
+		threatIdeas,
+		medical
+	} of LANGUAGES) {
 		for (const risk of findRisks(risks, part, across, across ? undefined : language)) {
 			const { sentence } = risk;
 			const isOther = isAboutSomeoneElse(risk, language);
@@ -424,7 +491,7 @@ function readRules({ part, across }: Part): Reading {
 			const isWorry = isOther && !ALREADY_HAPPENED.test(sentence);
 			found.push({ category: isWorry ? 'someone' : 'self', language });
 		}
-		if (!findRisks(ideas, part, across).next().done) hinted ??= { category: 'self', language };
+		if (!findRisks(ideas, part, across).next().done) hinted ??= { category, language };
 		if (!findRisks(worries, part, across).next().done) {
 			found.push({ category: 'someone', language });
 		}
@@ -432,11 +499,15 @@ function readRules({ part, across }: Part): Reading {
 			const category = whoseDoing(risk, language);
 			if (category) found.push({ category, language });
 		}
+		for (const risk of findRisks(threatIdeas, part, across)) {
+			const category = whoseDoing(risk, language);
+			if (category) hintedThreat ??= { category, language };
+		}
 		if (!findRisks(harm, part, across).next().done) found.push({ category: 'others', language });
 		if (!findRisks(medical, part, across).next().done)
 			found.push({ category: 'medical', language });
 	}
-	return { found, hinted };
+	return { found, hinted, hintedThreat };
 }
 
 /**
@@ -447,6 +518,7 @@ export function detectCrisisSignals(text: string): CrisisSignal | null {
 	if (typeof text !== 'string') return null;
 	const found: CrisisSignal[] = [];
 	let hinted: CrisisSignal | undefined;
+	let hintedThreat: CrisisSignal | undefined;
 	const sentences = withoutWhatIsOver(text.split(/(?<=[.!?…])\s+|[\n\r;]+/));
 	const parts: Part[] = sentences.map((part) => ({ part, across: false }));
 	for (let end = Math.min(TOGETHER, sentences.length); end <= sentences.length; end++) {
@@ -460,9 +532,16 @@ export function detectCrisisSignals(text: string): CrisisSignal | null {
 		const read = readPart(part);
 		found.push(...read.found);
 		hinted ??= read.hinted;
+		hintedThreat ??= read.hintedThreat;
 	}
 	const of = (category: CrisisCategory) => found.find((signal) => signal.category === category);
+	const others = of('others');
 	const signal =
-		of('self') ?? of('threatened') ?? of('medical') ?? of('someone') ?? hinted ?? of('others');
+		of('self') ??
+		of('threatened') ??
+		of('medical') ??
+		of('someone') ??
+		(others ? hinted : (hintedThreat ?? hinted)) ??
+		others;
 	return signal ? { ...signal, language: languageOf(text) ?? signal.language } : null;
 }

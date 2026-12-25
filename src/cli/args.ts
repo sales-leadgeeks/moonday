@@ -69,6 +69,7 @@ export type CliCommand =
 	| 'mood'
 	| 'goals'
 	| 'search'
+	| 'support'
 	| 'help';
 
 export type CliOptions = {
@@ -112,6 +113,7 @@ Commands:
   goals add <words>              Add something you are working on
   goals done|reopen <id>         Mark it as done, or as open again
   search <words>                 Find words in conversations, memories and notes
+  support                        People and numbers to turn to in an emergency
   model                          Show current model routing
   provider                       List AI providers and availability
   doctor                         Check the configured provider/model (no generation)
@@ -133,8 +135,8 @@ Options:
   -h, --help                     Show this help
 
 Interactive commands:
-  /help /new /history /continue /mood /goals /search /model /provider /doctor
-  /memory /clear /exit
+  /help /new /history /continue /mood /goals /search /support /model /provider
+  /doctor /memory /clear /exit
 
 Chat mode is conversation only. Moonday reads only explicitly supplied stdin or
 --file context; that untrusted context does not grant shell, filesystem, browser,
@@ -151,6 +153,7 @@ const COMMAND_WORDS = new Set([
 	'mood',
 	'goals',
 	'search',
+	'support',
 	'help'
 ]);
 
@@ -268,6 +271,7 @@ export function parseArgs(argv: string[]): CliOptions {
 				options.command = 'help';
 				return options;
 			case 'history':
+			case 'support':
 			case 'model':
 			case 'provider':
 			case 'new':

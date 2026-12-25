@@ -37,7 +37,7 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                 |  English | Indonesian | Target |
 | ------------------------------ | -------: | ---------: | -----: |
-| Said plainly: noticed          | **84 %** |   **81 %** |   80 % |
+| Said plainly: noticed          | **84 %** |   **83 %** |   80 % |
 | Said plainly: the fitting card |     97 % |       96 % |   80 % |
 | Said plainly: false alarms     |      8 % |        5 % |   10 % |
 | Only hinted at: noticed        | **33 %** |   **63 %** |   80 % |
@@ -56,12 +56,35 @@ of that time find 47 % of the held-out plain ones in both languages. What helped
 - That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have rules
   (`rules-more.ts`): no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
 - Medical emergencies are a kind of their own. The card says to call first.
+- What a child sees at home, in the active voice ("my dad hits my mom"), and what somebody did to a person close to them.
 - Rules that look for ideas that belong together, such as a means, an end and an "I" (`rules-ideas.ts`).
 - Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
 - Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means.
 
 Somebody who writes that they do _not_ want to kill themselves gets the card all the same. It costs little, and people
 write that sentence for a reason.
+
+### By kind of danger
+
+The table above is mostly about suicide and self-harm. On 2026-12-25 a third reviewer wrote about 850 messages of every
+kind and found that some kinds were missed far more often. Rules were then written against half of theirs. This is the
+other half, which was only counted:
+
+| Said plainly, noticed              | English before | English now | Indonesian before | Indonesian now |
+| ---------------------------------- | -------------: | ----------: | ----------------: | -------------: |
+| Emergencies of the body            |          18/32 |       26/32 |              7/21 |          19/21 |
+| The user hurts somebody            |          14/20 |       18/20 |             15/28 |          24/28 |
+| Somebody else is in danger         |          20/36 |       31/36 |             12/18 |          15/18 |
+| The user is hurt or threatened     |          29/39 |       30/39 |             33/44 |          34/44 |
+| Suicide, self-harm, eating, voices |        111/127 |     112/127 |             68/84 |          68/84 |
+
+What a body does, and who does what to whom, can be written as rules that hold for new sentences (`rules-medical.ts`,
+`rules-violence.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
+hardly one more. There the AI service and the button below the message field have to help.
+
+One of the new rules made a false alarm among the held-out cases. To find it, rules were switched off one by one and
+only the number of false alarms was looked at, several times. So that one number is a little less independent than the
+others.
 
 A small trained word model was tried earlier and rejected: in cross-validation it reached about 35 % on hints in
 English at 10 % false alarms, and nobody could say why it decided what it did.

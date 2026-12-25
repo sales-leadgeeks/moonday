@@ -44,10 +44,14 @@
 	/** Feelings change within a day. */
 	let isAgain = $state(false);
 	let againButton = $state<HTMLButtonElement>();
-	async function afterAgain() {
+	let supportPlace = $state<HTMLDivElement>();
+	async function afterCheckIn() {
+		const wasAgain = isAgain;
 		isAgain = false;
 		await tick();
-		againButton?.focus();
+		if (wasAgain) againButton?.focus({ preventScroll: Boolean(support) });
+		// Whoever wrote something like that is still looking at the end of the form.
+		if (support) supportPlace?.scrollIntoView({ block: 'center' });
 	}
 
 	let greetingMessage = $derived.by(() => {
@@ -110,13 +114,14 @@
 		</div>
 	</section>
 
-	<SupportNotice {support} class="mx-auto w-full max-w-2xl" />
-
 	{#if !moodStore.ready}
 		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>
 	{:else if !moodStore.checkedInToday || isAgain}
 		<section class="ambient-panel w-full rounded-[2rem] p-4 shadow-xl md:p-6">
-			<MoodCheckIn onCheckedIn={afterAgain} />
+			{#if support && isAgain}
+				<SupportNotice {support} class="mb-6" />
+			{/if}
+			<MoodCheckIn onCheckedIn={afterCheckIn} />
 		</section>
 	{:else}
 		<section
@@ -128,6 +133,11 @@
 				<h2 id="today-heading" class="font-display text-2xl font-bold text-soft-white">
 					{support ? t.home.checkedInPlainly : t.home.checkedIn}
 				</h2>
+			</div>
+
+			<!-- Right where the form was, and not somewhere above it. -->
+			<div bind:this={supportPlace} class="text-left empty:hidden">
+				<SupportNotice {support} />
 			</div>
 
 			{#if todayLog && todayMoodDetails}

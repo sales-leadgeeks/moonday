@@ -9,6 +9,7 @@
 import './env-shim';
 
 import { redactSensitiveText, safeErrorMessage } from './errors';
+import { supportAfterFailure } from './support';
 
 // What the shared core logs is for whoever runs a server. Here it would end up between somebody's own lines, and
 // the informative part even on stdout. With --debug all of it goes to stderr.
@@ -16,12 +17,11 @@ const log = process.argv.includes('--debug') ? console.error.bind(console) : () 
 console.info = log;
 console.warn = log;
 
-const { main } = await import('./main');
-const { runCleanups } = await import('./lifecycle');
-
+const argv = process.argv.slice(2);
 let exitCode = 1;
 try {
-	exitCode = await main(process.argv.slice(2));
+	const { main } = await import('./main');
+	exitCode = await main(argv);
 } catch (error) {
 	// Last-resort guard: ordinary user errors are handled inside main; this is
 	// for truly unexpected failures. No stack traces unless --debug is on.
@@ -35,5 +35,9 @@ try {
 	}
 }
 
+// Whatever went wrong, and above all when the database is in use by the web app.
+if (exitCode !== 0) supportAfterFailure(argv);
+
+const { runCleanups } = await import('./lifecycle');
 await runCleanups();
 process.exitCode = exitCode;

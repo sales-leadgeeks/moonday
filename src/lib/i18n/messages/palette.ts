@@ -19,6 +19,11 @@ export const palette = messages({
 			count === 0 ? 'Nothing found.' : count === 1 ? '1 place found.' : `${count} places found.`,
 		id: (count) => (count === 0 ? 'Tidak ada yang ditemukan.' : `${count} tempat ditemukan.`)
 	},
+	onlyCommands: {
+		en: (count: number) =>
+			`${count === 1 ? '1 command' : `${count} commands`}, and nothing in what you wrote.`,
+		id: (count) => `${count} perintah, dan tidak ada di tulisanmu.`
+	},
 	nothing: {
 		en: 'Nothing with these words. Try fewer, or only the beginning of one.',
 		id: 'Tidak ada dengan kata-kata ini. Coba lebih sedikit, atau hanya awal katanya.'

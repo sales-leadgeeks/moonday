@@ -31,7 +31,16 @@ export const written = messages({
 	/** In place of advice, when something that day may have been about danger. */
 	dangerFocus: {
 		en: 'Something about that day sounded very heavy. The next step can be a person: somebody you trust, or a helpline (findahelpline.com). In danger, local emergency services come first.',
-		id: 'Ada yang terdengar sangat berat pada hari itu. Langkah berikutnya boleh seorang manusia: orang yang kamu percaya, atau layanan bantuan (findahelpline.com). Kalau ada bahaya, hubungi layanan darurat setempat dulu.'
+		id: 'Ada yang terdengar sangat berat pada hari itu. Langkah berikutnya bisa bicara dengan seseorang: orang yang kamu percaya, atau layanan bantuan (findahelpline.com). Kalau ada bahaya, hubungi layanan darurat setempat dulu.'
+	},
+	/** The same for a week, whatever its numbers say. */
+	weeklyDanger: {
+		en: 'Something you noted this week sounded very heavy, whatever the numbers say.',
+		id: 'Ada catatanmu minggu ini yang terdengar sangat berat, apa pun angkanya.'
+	},
+	weeklyDangerFocus: {
+		en: 'The next step can be a person: somebody you trust, or a helpline (findahelpline.com). In danger, local emergency services come first.',
+		id: 'Langkah berikutnya bisa bicara dengan seseorang: orang yang kamu percaya, atau layanan bantuan (findahelpline.com). Kalau ada bahaya, hubungi layanan darurat setempat dulu.'
 	},
 	weeklyNotEnough: {
 		en: 'There are not enough check-ins yet for a weekly mood pattern.',
@@ -39,9 +48,9 @@ export const written = messages({
 	},
 	weeklyAverage: {
 		en: (average: string, count: number) =>
-			`Your logged mood averaged ${average} out of 5 across ${count} check-in${count === 1 ? '' : 's'} this week.`,
+			`Your logged mood averaged ${average}, on a scale from −5 to 5, across ${count} check-in${count === 1 ? '' : 's'} this week.`,
 		id: (average, count) =>
-			`Rata-rata suasana hati yang kamu catat minggu ini ${average} dari 5, dari ${count} catatan.`
+			`Rata-rata suasana hati yang kamu catat minggu ini ${average}, pada skala −5 sampai 5, dari ${count} catatan.`
 	},
 	weeklyGoal: {
 		en: (title: string) => `You kept ${title} in view.`,

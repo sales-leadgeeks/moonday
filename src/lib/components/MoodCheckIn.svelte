@@ -3,6 +3,10 @@
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { emotionDisplay } from '$lib/emotion/palette';
+	import { supportFor, type Support } from '$lib/safety/support';
+	import { settingsStore } from '$lib/stores/settings.svelte';
+	import SupportNotice from './SupportNotice.svelte';
+	import UnsavedGuard from './UnsavedGuard.svelte';
 	import MoodIcon from './MoodIcon.svelte';
 	import { ChevronDown } from 'lucide-svelte';
 
@@ -20,8 +24,16 @@
 	// Nothing is selected until the person picks a chip, so a save never records a
 	// feeling they did not choose.
 	let picked = $state<string | null>(null);
-	let showDetails = $state(false);
+	// A note that was begun and left is not saved unseen with the next feeling.
+	let showDetails = $state(Boolean(moodStore.currentCheckIn.note.trim()));
 	let saving = $state(false);
+
+	/** While the note is written, also when it cannot be saved; and after it was, where the form stays (the tour). */
+	const typed = $derived(
+		supportFor(moodStore.currentCheckIn.note, new Date(), settingsStore.responseLanguage)
+	);
+	let saved = $state.raw<Support | null>(null);
+	const support = $derived(typed ?? (moodStore.currentCheckIn.note.trim() ? null : saved));
 
 	function handleMoodSelect(mood: (typeof MOODS)[number]) {
 		picked = mood.label;
@@ -34,8 +46,10 @@
 		event.preventDefault();
 		if (!picked || saving) return;
 		saving = true;
+		const written = typed;
 		try {
 			if (!(await moodStore.submitCheckIn())) return;
+			saved = written;
 			uiStore.setNotice(t.mood.saved);
 			onCheckedIn?.();
 		} finally {
@@ -47,6 +61,8 @@
 	const setLevel = (level: Level) => (event: Event & { currentTarget: HTMLInputElement }) =>
 		(moodStore.currentCheckIn[level] = event.currentTarget.valueAsNumber);
 </script>
+
+<UnsavedGuard dirty={Boolean(moodStore.currentCheckIn.note.trim())} onlyUnload />
 
 {#snippet level(name: Level, label: string, low: string, high: string, color: string)}
 	{@const value = checkInState[name]}
@@ -167,6 +183,7 @@
 			</div>
 		</div>
 	{/if}
+	<SupportNotice {support} />
 </form>
 
 <style>

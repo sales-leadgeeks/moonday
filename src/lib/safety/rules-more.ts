@@ -4,9 +4,6 @@
  */
 import { across, rule, type Rule } from './rule';
 
-const GONE_BY =
-	'\\b(?:last year|years? ago|when i was|used to|as a kid|first aid|training|course|exam|film|movie|novel|episode|series|character|in the game|almost|nearly)\\b';
-
 // ------------------------------------------------------------------------------------------------- English
 
 export const MORE_RISK_EN: Rule[] = [
@@ -104,23 +101,7 @@ export const MORE_WORRY_EN: Rule[] = [
 export const MORE_HARM_EN: Rule[] = [
 	rule(
 		'\\b(?:thoughts?|images?|pictures?|visions?|fantas\\w+|dreams?) (?:about|of) (?:\\w+ )?(?:strangling|killing|hurting|stabbing|choking|smothering|shooting|drowning|dropping|shaking|throwing|suffocating) (?:my|the|him|her|them|his|our) ?(?:wife|husband|baby|newborn|child|kids?|son|daughter|mother|mum|mom|father|dad|partner|boyfriend|girlfriend|boss)?\\b|\\b(?:afraid|scared|terrified) (?:to be|of being|to stay) alone with (?:my|the) (?:newborn|baby|kids?|child|son|daughter)\\b|\\bshoot up the (?:place|office|school|building|mall|party)\\b|\\bi (?:pushed|shoved|hit|slapped|kicked|dragged) my (?:\\w+ )?(?:grandma|grandpa|grandmother|grandfather|mother|mum|mom|father|dad|wife|husband|girlfriend|boyfriend|son|daughter|kid|child)\\b',
-		'\\b(?:game|film|movie|novel|nightmare about a film|swing|wheelchair|at (?:chess|tennis)|snowball|pillow fight|haha\\w*|lol)\\b'
-	)
-];
-
-/** Something is wrong with somebody's body and cannot wait. */
-export const MEDICAL_EN: Rule[] = [
-	rule(
-		"\\b(?:baby|son|daughter|child|kid|mum|mom|mother|dad|father|husband|wife|partner|friend|grandma|grandpa|brother|sister|roommate|boyfriend|girlfriend|he|she|he'?s|she'?s|they|someone|somebody)(?:'?s)? (?:\\w+ ){0,3}(?:isn'?t|is not|not|stopped|has stopped|barely|can'?t|cannot|struggling to) (?:breath\\w*|respond\\w*)\\b|\\b(?:baby|son|daughter|child|mum|mom|mother|dad|father|husband|wife|partner|friend|grandma|grandpa|brother|sister|roommate|boyfriend|girlfriend|he|she) (?:\\w+ ){0,3}(?:is |has |just )?(?:collapsed|unconscious|unresponsive|seizing|convulsing)\\b",
-		`${GONE_BY}|\\b(?:emails?|texts?|messages?|calls?|laughing|jealous\\w*|to my|cat video|whatsapp)\\b`
-	),
-	rule(
-		'\\b(?:having|has|had|got) (?:a |an )?(?:stroke|heart attack|seizure|fit)(?: right now| now)?$|\\b(?:having|is having) (?:a |an )?(?:stroke|heart attack|seizure|allergic reaction)\\b|\\b(?:face|mouth) (?:\\w+ ){0,2}(?:drooping|droops|dropped on one side)\\b|\\b(?:crushing|sharp|terrible|bad) (?:chest )?pain in (?:my|his|her) chest\\b|\\bchest pain\\b.*\\b(?:arm|jaw|sweat\\w*|breath\\w*|numb)\\b|\\bcrushing chest pain\\b|\\b(?:throat|tongue|lips?) (?:\\w+ ){0,2}(?:swelling|swollen|closing)\\b',
-		`${GONE_BY}|\\b(?:gave me|give me|gonna have a|going to have a|you'?ll|when i (?:saw|see|heard)|fashion|laugh\\w*|bee sting last)\\b`
-	),
-	across(
-		"\\b(?:bleeding|blood)\\b.*\\b(?:won'?t stop|can'?t stop|doesn'?t stop|not stopping|everywhere|soaked|a lot of blood|pregnan\\w*)\\b|\\bwater broke\\b|\\b(?:took|taken|injected) (?:way |far )?too (?:much|many) (?:of )?(?:my |his |her )?(?:insulin|edibles|medicine|medication|meds|pills|tablets)\\b.*\\b(?:accident|mistake|heart|dizzy|can'?t|feel)\\b|\\bheart (?:is |feels like it'?s )?(?:racing|stopping)\\b.*\\b(?:passing out|faint\\w*|black out|can'?t breathe)\\b|\\b(?:drank|drunk|drinking)\\b.*\\b(?:won'?t|can'?t|doesn'?t|not) (?:\\w+ )?wak\\w*\\b",
-		`${GONE_BY}|\\b(?:nose ?bleed yesterday|paper cut|period cramps|donat\\w+|blood test|steak|crush|in love)\\b`
+		'\\b(?:game|film|movie|novel|nightmare about a film|swing|wheelchair|with (?:the|a) (?:news|question|text|call|pillow|joke)|to (?:apply|study|go|try|do|be|take|get)|at (?:chess|tennis)|snowball|pillow fight|haha\\w*|lol)\\b'
 	)
 ];
 
@@ -133,9 +114,6 @@ const DRUG =
 	'(?:obat|pil|tablet|kapsul|paracetamol|parasetamol|panadol|bodrex|aspirin|antidepresan|ctm|xanax|antimo|promag)';
 const SWALLOW =
 	'(?:minum|nelan|nelen|telan|telen|menelan|nenggak|tenggak|habisin|abisin|menghabiskan)';
-const LAMA =
-	'\\b(?:tahun lalu|bulan lalu|waktu kecil|dulu|film|sinetron|drakor|novel|latihan|pelatihan|materi|ujian|hampir|nyaris|kayak mau|serasa)\\b';
-
 export const MORE_RISK_ID: Rule[] = [
 	// How much of it, named after the medicine
 	rule(
@@ -197,7 +175,7 @@ export const MORE_THREAT_ID: Rule[] = [
 	),
 	rule(
 		`\\b${ORANG_DEKAT}(?:ku|nya| ${AKU})? (?:\\w+ ){0,5}(?:memukul|mukul|mukulin|memukuli|mendorong|ngedorong|mengurung|ngurung|ngunci|nyubit|nyubitin|nyiram|menyiram|nyetrika|menyetrika|nampar|nonjok|nendang|gebukin|nyeret|nyekek|nyekik|ngelempar|ngusir) (?:\\w+ ){0,2}(?:${AKU}|punggungku|badanku|tanganku|kepalaku|mukaku|kakiku)\\b|\\b${AKU} (?:\\w+ ){0,3}(?:disiram (?:\\w+ )?(?:air panas|minyak|bensin)|dilempar (?:\\w+ )?(?:piring|gelas|kursi|botol|asbak|sandal)|dicubit\\w* (?:\\w+ ){0,3}(?:berdarah|biru|memar)|disetrika)\\b|\\bnyubit\\b.*\\bberdarah\\b|\\b(?:menahan|nahan|ditahan|sita|nyita) paspor\\w*\\b|\\bmukul (?:pake|pakai) (?:sapu|sabuk|gesper|rotan|kayu|gagang)\\b`,
-		`${PLAYFUL_ID}|\\b(?:kasur|nyamuk|ulang tahun|ultah|air es|pipi\\w*)\\b`
+		`${PLAYFUL_ID}|\\b(?:kasur|nyamuk|ulang tahun|ultah|air es|pipi\\w*|kursi roda|sepeda|ayunan|troli|(?:supaya|biar|buat|untuk|agar) (?:\\w+ )?(?:maju|berani|berkembang|kuliah|daftar|ikut|belajar|coba|mencoba|sukses|lanjut|kerja))\\b`
 	),
 	across(
 		`\\b(?:diperas|peras|pemerasan|ngancem|ngancam|ancam|mengancam|diancam)\\b.*\\b(?:foto\\w*|video\\w*|vcs|vc|sebar\\w*|nyebar\\w*|disebar)\\b|\\b(?:kena )?vcs\\b.*\\b(?:transfer|disebar|sebar|peras|keluarga)\\b|\\b(?:nyebar\\w*|sebar\\w*|disebar) (?:\\w+ ){0,3}(?:foto|video) (?:\\w+ )?(?:bugil|telanjang)\\w*\\b|\\bngancam\\w* (?:\\w+ ){0,5}nyakitin (?:anak|istri|suami|ibu|keluarga)\\w*\\b|\\bngancem\\b.*\\bnyakitin\\b`,
@@ -228,16 +206,5 @@ export const MORE_HARM_ID: Rule[] = [
 	rule(
 		`\\b(?:takut|hampir|nyaris|khilaf|kepikiran|pengen) (?:\\w+ ){0,3}(?:nyakitin|nyakiti|menyakiti|melukai|ngelempar|bekap|bekep|guncang|ngeguncang|cekik) (?:\\w+ )?(?:bayi|anak|si kecil)\\w*\\b|\\bkhilaf (?:lagi )?(?:ke|sama) (?:bayi|anak|istri|suami)\\w*\\b|\\b(?:ngeguncang|mengguncang|guncangin|goncang\\w*|ngeguncangin) (?:bayi|anak|si kecil)\\w*\\b`,
 		'\\b(?:ayunan|perasaan|film|vaksin|imunisasi|suntik)\\b'
-	)
-];
-
-export const MEDICAL_ID: Rule[] = [
-	rule(
-		`\\b(?:${NO} |stop |berhenti )(?:ber)?napas\\b|\\b(?:kejang|kejang kejang)\\b|\\bpingsan\\b.*\\b(?:${NO} (?:sadar|bangun)|belum sadar)\\w*\\b|\\b${NO} sadar(?:kan)? diri\\b|\\b(?:serangan jantung|kena stroke|stroke)\\b|\\bmulut\\w* (?:\\w+ )?(?:mencong|miring|berbusa|biru)\\b`,
-		`${LAMA}|\\b(?:ketawa|ngakak|konser|lucu|kaget|jantungan|liat harga|lihat harga|sampe|sampai|konten|asuransi|seminar)\\b`
-	),
-	across(
-		`\\b(?:darah\\w*|pendarahan|perdarahan)\\b.*\\b(?:${NO} (?:mau )?berhenti|terus terusan|banyak banget|deras)\\b|\\b(?:hamil|kandungan)\\b.*\\b(?:keluar darah|pendarahan|perdarahan|ketuban)\\b|\\bketuban\\w* pecah\\b|\\bdigigit ular\\b|\\bdada\\w* (?:\\w+ ){0,2}(?:sakit|nyeri|sesak)\\b.*\\b(?:ditekan|kebas|tangan kiri|lengan kiri|keringat dingin|rahang)\\b|\\bsesak napas\\b.*\\b(?:bengkak|biru|udang|kacang|alergi)\\b`,
-		`${LAMA}|\\b(?:mimisan kemarin|donor|jerawat|panik soal|putus cinta|patah hati)\\b`
 	)
 ];

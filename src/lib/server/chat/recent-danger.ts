@@ -2,10 +2,10 @@ import type { CrisisCategory } from '../../safety/crisis';
 
 /**
  * What the AI service made of somebody's safety, for as long as it matters: when the same message is answered
- * again, and while the next ones are. Kept in memory and nowhere else, because it is a guess about something
+ * again, while the next ones are, and on the next days, when MOONDAY would otherwise suggest going on with it. Kept in memory and nowhere else, because it is a guess about something
  * very private. After a restart the service is asked again.
  */
-const MEMORY_MS = 12 * 60 * 60_000;
+const MEMORY_MS = 7 * 24 * 60 * 60_000;
 const MAX_MESSAGES = 5_000;
 
 type Judgement = { danger: CrisisCategory | null; at: number };

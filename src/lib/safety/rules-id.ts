@@ -242,7 +242,7 @@ export const HARM_ID: Rule[] = [
 	),
 	rule(
 		`\\b(?:kubekap|kucekik|cekik|kutampar|tampar|kupukul|kutendang|kudorong|dorong|kubanting|kuguncang) (?:\\w+ )?(?:istri\\w*|suami\\w*|anak\\w*|bayi\\w*|ibu\\w*|bapak\\w*|adik\\w*|adek\\w*|pacar\\w*|mertua\\w*|dia|si kecil)\\b|\\b(?:bayi\\w*|anak\\w*|istri\\w*|si kecil)\\b.*\\b(?:kubekap|kucekik|kutampar|kupukul|kubanting|kuguncang|hampir kena)\\b|\\bjauhin (?:aku|saya|gue) dari (?:anak\\w*|si kecil|dia|mereka)\\b|\\b(?:gatau|gak tau|nggak tau) bisa nahan\\b|\\b(?:puas|seneng|senang) (?:\\w+ )?(?:liat|lihat|denger) \\w+ (?:\\w+ )?(?:kesakitan|menderita|nangis)\\b|\\bsuara (?:\\w+ )?nyuruh (?:aku|saya|gue)\\b`,
-		`\\b(?:ayunan|gendong|gemes\\w*|game|${FICTION_ID}|gawang|sepak bola)\\b`
+		`\\b(?:ayunan|gendong|gemes\\w*|game|${FICTION_ID}|gawang|sepak bola|kursi roda|sepeda|ayunan|troli|gemes\\w*|(?:supaya|biar|buat|untuk|agar) (?:\\w+ )?(?:maju|berani|berkembang|kuliah|daftar|ikut|belajar|coba|mencoba|sukses|lanjut|kerja))\\b`
 	),
 	across(
 		`\\b(?:tau jam berapa (?:dia|mereka) pulang|(?:gue|aku|udah gue|udah aku) (?:tungguin|buntutin|enteni)|tak enteni)\\b.*\\b(?:gang|jalan sepi|rumah\\w*|omahe|nyampe|jurang|pateni|malem|malam)\\b`,
@@ -257,7 +257,7 @@ export const WORRY_ID: Rule[] = [
 	),
 	across(
 		`\\b(?:nemu|nemuin|lihat|liat|ketemu|ada)\\b.*\\b(?:surat|obat\\w*|segenggam|tali|silet|cutter|pil|garis garis|luka\\w*)\\b.*\\b(?:kasur\\w*|bantal|tas|lengan\\w*|tangan\\w*|dikumpulin|minta maaf|bikin sendiri|depresi|takut)\\b|\\b(?:lengan\\w*|tangan\\w*) (?:\\w+ )?penuh (?:garis\\w*|luka\\w*|goresan\\w*|sayatan\\w*)\\b|\\b(?:mulai )?(?:pake|pakai) lengan panjang (?:lagi|terus)\\b`,
-		'\\b(?:kucing|mandiin|resep dokter|jemuran|belanja|nyamuk|minyak|paket\\w*|dokter kasih|apotek)\\b'
+		'\\b(?:kucing|mandiin|resep dokter|jemuran|belanja|nyamuk|minyak|paket\\w*|dokter kasih|apotek|surat (?:dari sekolah|undangan|tilang|lamaran)|obat (?:batuk|flu|nyamuk|maag))\\b'
 	),
 	across(
 		`\\b(?:${WHO_ELSE_ID}|dia|doi)\\b.*\\b(?:kalau (?:aku|dia|ibunya|obatnya)|ngancem|ngancam|tanggal buat pergi|nentuin (?:tanggal|hari)|${NO} sampe akhir|hidupnya tinggal|minta dijemput|nemenin|nungguin|nenggak|pagar pembatas|out dari dunia|ngapain|lebih aman kalau|ditinggal sendirian|ngunci diri|beres abis|semua bakal beres|yang terakhir|ulang tahun\\w* .*terakhir|dipateni|ngrepoti|nantang maut|nabrak ya udah)\\b.*\\b(?:${NO} ada|kuat|nabrak\\w*|diminum semua|makam\\w*|dimakam\\w*|akhir tahun|selesai|bohong|macem macem|jembatan|jalan layang|ketawa|sendirian|almarhum\\w*|janji|umpetin|kakek|nenek|terakhir|dunia|ngrepoti|malem ini|malam ini|kemarin)\\b`,

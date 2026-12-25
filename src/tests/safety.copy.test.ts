@@ -177,16 +177,20 @@ describe('supportCardCopy', () => {
 		expect(card.links.map(({ href }) => href)).toEqual([
 			'tel:112',
 			'tel:119',
+			// 112 does not answer everywhere in Indonesia.
+			'tel:110',
 			'https://findahelpline.com',
 			'/settings#safety'
 		]);
 		expect(card.links[1].label).toBe(
-			'Telepon 119 (lalu tekan 8), untuk krisis kejiwaan, siang dan malam'
+			'Telepon 119 (lalu tekan 8), untuk bicara saat semuanya terasa terlalu berat, siang dan malam'
 		);
 		expect(card.about).toBe('Nomornya untuk Indonesia, menurut jam di perangkat ini.');
-		expect(supportCardCopy('threatened', 'en', null, 'Asia/Makassar').links[1].href).toBe(
-			'tel:129'
-		);
+		expect(
+			supportCardCopy('threatened', 'en', null, 'Asia/Makassar')
+				.links.slice(0, 3)
+				.map(({ href }) => href)
+		).toEqual(['tel:112', 'tel:110', 'tel:129']);
 		expect(supportCardCopy('medical', 'en', null, 'Asia/Jakarta').links[1].label).toBe(
 			'Call 119, ambulance'
 		);

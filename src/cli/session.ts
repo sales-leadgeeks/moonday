@@ -1,6 +1,4 @@
-import { supportCardCopy } from '../lib/safety/copy';
 import { detectCrisisSignals } from '../lib/safety/crisis';
-import type { Support } from '../lib/safety/support';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
 import { promiseWithTimeout } from '$lib/server/ai/timeout';
@@ -12,6 +10,7 @@ import { CliError, redactSensitiveText, safeErrorMessage, toCliError } from './e
 import { registerCleanup } from './lifecycle';
 import { chosenPerson, whoIsHere } from './person';
 import { findByRef, shortIds } from './refs';
+import { printSupport } from './support';
 import { forTerminal } from './terminal';
 
 // Closing the database lets the process exit after the command finishes.
@@ -23,23 +22,8 @@ registerCleanup(() => closeDatabase());
  * the web client lists and continues.
  */
 
-/**
- * The support card for a terminal: the same words as in the browser, for whoever it is about, in the language they
- * wrote. On stderr, so that stdout stays the reply alone. Never diagnostic.
- */
-export function supportLines({ category, language }: Support, number: string | null = null) {
-	const { title, steps, links, about } = supportCardCopy(category, language, number);
-	const reachable = links.filter(({ href }) => !href.startsWith('/'));
-	return [
-		title,
-		...steps.map((step) => `  - ${step}`),
-		...reachable.map(({ href, label }) => `  - ${href.startsWith('tel:') ? label : href}`),
-		...(about ? [`  (${about})`] : [])
-	].join('\n');
-}
-
 /** The number somebody has set. A database that does not answer must not keep the card from showing. */
-async function ownEmergencyNumber(userId: string | undefined): Promise<string | null> {
+export async function ownEmergencyNumber(userId?: string): Promise<string | null> {
 	try {
 		return await promiseWithTimeout(
 			(async () => {
@@ -57,7 +41,7 @@ async function ownEmergencyNumber(userId: string | undefined): Promise<string | 
 /** Prints it when what somebody wrote may be about danger; says whether it did. */
 export async function showSupportFor(text: string, userId?: string): Promise<boolean> {
 	const signal = detectCrisisSignals(text);
-	if (signal) console.error(supportLines(signal, await ownEmergencyNumber(userId)));
+	if (signal) printSupport(signal, await ownEmergencyNumber(userId));
 	return signal !== null;
 }
 
@@ -160,7 +144,7 @@ export async function runTurnToStdout(
 					conversationId = event.conversationId;
 					// Only the AI service noticed.
 					if (event.safety && !isShown) {
-						console.error(supportLines(event.safety, await ownEmergencyNumber(options.userId)));
+						printSupport(event.safety, await ownEmergencyNumber(options.userId));
 					}
 					if (io.debug) {
 						console.error(`[debug] conversation ${redactSensitiveText(event.conversationId)}`);
@@ -198,9 +182,11 @@ export async function runTurnToStdout(
 					terminal = 'error';
 					failed = true;
 					if (wroteTokens) process.stdout.write('\n');
-					console.error(`Error: ${safeErrorMessage(event.error.message, 'The chat turn failed.')}`);
+					console.error(
+						`Error: ${forTerminal(safeErrorMessage(event.error.message, 'The chat turn failed.'))}`
+					);
 					if (io.debug && event.error.detail) {
-						console.error(`[debug] ${redactSensitiveText(event.error.detail)}`);
+						console.error(`[debug] ${forTerminal(redactSensitiveText(event.error.detail))}`);
 					}
 					break;
 			}

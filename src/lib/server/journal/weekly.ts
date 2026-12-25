@@ -10,6 +10,8 @@ export type WeeklySource = {
 	moods: WeeklyMood[];
 	goals: Array<{ title: string; content: string }>;
 	reflections: Array<{ moodSummary: string | null; suggestedFocus: string | null }>;
+	/** Whether a note of the week, or the reflection on a day, was about danger. */
+	isDark: boolean;
 };
 
 /** The Monday of the week that a moment falls in, where the user is. */
@@ -34,14 +36,14 @@ export function buildWeeklyDraft(source: WeeklySource) {
 		({ title, content }) => !detectCrisisSignals(`${title}\n${content}`)
 	);
 	// Nor is a sentence about not wanting to live what helped. Then the way to a person comes before any goal.
-	const isDark = source.reflections.some(({ moodSummary }) =>
-		detectCrisisSignals(moodSummary ?? '')
-	);
+	const isDark =
+		source.isDark ||
+		source.reflections.some(({ moodSummary }) => detectCrisisSignals(moodSummary ?? ''));
 	const [bright] = source.reflections.filter(
 		({ moodSummary }) => moodSummary && !detectCrisisSignals(moodSummary)
 	);
 	const advice = source.reflections[0]?.suggestedFocus;
-	const focus = (isDark ? advice || goal?.content : goal?.content || advice) || null;
+	const focus = isDark ? say.written.weeklyDangerFocus : goal?.content || advice;
 
 	return {
 		summary:
@@ -51,8 +53,9 @@ export function buildWeeklyDraft(source: WeeklySource) {
 		whatHelped:
 			bright?.moodSummary ||
 			(goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper),
-		whatFeltHeavy:
-			averageStress === null
+		whatFeltHeavy: isDark
+			? say.written.weeklyDanger
+			: averageStress === null
 				? say.written.weeklyNoStress
 				: averageStress > MIDDLE
 					? say.written.weeklyStress(averageStress.toFixed(1))

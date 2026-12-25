@@ -100,6 +100,13 @@ async function contextBudgetFor(options: Pick<CliOptions, 'provider' | 'model'>)
 	};
 }
 
+async function showSupport(): Promise<number> {
+	const { askedFor, supportLines } = await import('./support');
+	const { ownEmergencyNumber } = await import('./session');
+	console.log(supportLines(askedFor(), await ownEmergencyNumber()));
+	return 0;
+}
+
 async function showHistory(): Promise<number> {
 	const { listRecentConversations, formatConversationHistory } = await import('./session');
 	console.log(formatConversationHistory(await listRecentConversations()));
@@ -214,6 +221,8 @@ export async function main(argv: string[]): Promise<number> {
 				return await showModel();
 			case 'doctor':
 				return await showDoctor(doctorOptionsFromCli(options));
+			case 'support':
+				return await showSupport();
 			case 'history':
 				return await showHistory();
 			case 'account': {

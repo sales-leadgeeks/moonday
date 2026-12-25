@@ -3,6 +3,7 @@
 	import { tick } from 'svelte';
 	import { resolveRoute } from '$app/paths';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import SupportLink from './SupportLink.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
 	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 	import { onboardingCopy } from '$lib/onboarding/copy';
@@ -145,6 +146,9 @@
 			>
 				{t.onboarding.skip}
 			</button>
+			<SupportLink
+				class="min-h-11 basis-full text-left text-xs text-slate-gray hover:text-pale-silver md:min-h-9"
+			/>
 		</div>
 	{/snippet}
 </Dialog>

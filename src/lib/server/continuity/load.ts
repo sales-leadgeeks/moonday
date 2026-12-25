@@ -2,6 +2,7 @@ import { and, desc, eq, gte } from 'drizzle-orm';
 import { detectCrisisSignals } from '../../safety/crisis';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import type { DailyContinuity } from '../../types/continuity';
+import { isAboutDanger } from '../chat/safety';
 import { isAutomaticConversationTitle } from '../conversations/title';
 import { db } from '../db';
 import { listOngoing } from '../db/queries/memories';
@@ -18,10 +19,7 @@ const LATEST_MESSAGES = 40;
 /** Whether the last things said in a conversation, or its title, may have been about somebody in danger. */
 async function wasAboutDanger(conversationId: string, title: string | null): Promise<boolean> {
 	const latest = await getMessagesSince(conversationId, null, LATEST_MESSAGES);
-	return [
-		title ?? '',
-		...latest.filter(({ role }) => role === 'user').map(({ content }) => content)
-	].some((text) => detectCrisisSignals(text));
+	return detectCrisisSignals(title ?? '') !== null || latest.some(isAboutDanger);
 }
 
 /** What to open the user's day with, or `null` once they have already talked today. */

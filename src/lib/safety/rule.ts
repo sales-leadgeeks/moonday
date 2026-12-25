@@ -13,7 +13,8 @@ export type Rule = {
 };
 
 function compile(source: string): [RegExp, RegExp] {
-	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)([a-z])\1/g, '$1'))];
+	// A noose would become a nose, and noses run all the time.
+	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)(?!(?<=n)oose)([a-z])\1/g, '$1'))];
 }
 
 /** Matched sentence by sentence, so that a word in one sentence does not excuse another. */

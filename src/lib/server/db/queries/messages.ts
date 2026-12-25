@@ -191,7 +191,7 @@ export async function getMessagesFrom(
 /** Every message of the user's conversations in `[start, end]`, oldest first. */
 export async function getUserMessagesInRange(userId: string, start: Date, end: Date) {
 	return db
-		.select({ role: messages.role, content: messages.content })
+		.select({ id: messages.id, role: messages.role, content: messages.content })
 		.from(messages)
 		.innerJoin(conversations, eq(messages.conversationId, conversations.id))
 		.where(

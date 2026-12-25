@@ -43,9 +43,9 @@ import {
 	resolveConversationFromRows,
 	resolveConversation,
 	runTurnToStdout,
-	supportLines,
 	type ConversationSummary
 } from '../cli/session';
+import { supportLines } from '../cli/support';
 import { CliError } from '../cli/errors';
 import { forTerminal } from '../cli/terminal';
 import { closeDatabase, db } from '../lib/server/db/client';

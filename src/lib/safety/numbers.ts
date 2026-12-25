@@ -4,7 +4,7 @@ import type { SupportCategory, SupportLanguage } from './copy';
  * Phone numbers for the support card, for whoever has not set one, which is whoever needs it first. The country comes
  * from the time zone of the device: nothing is asked or sent, and the card says which country it is about.
  *
- * Only numbers that were looked up are here (on 2026-12-25: Kominfo, Kemenkes and KemenPPPA for Indonesia, FCC and SAMHSA
+ * Only numbers that were looked up are here (on 2026-12-25: Komdigi, Kemenkes, Polri and KemenPPPA for Indonesia, FCC and SAMHSA
  * for the United States, Samaritans and NHS for the United Kingdom, Lifeline for Australia). Everybody else gets the
  * directory of helplines. A wrong number does harm, so look one up before adding it.
  */
@@ -20,6 +20,7 @@ export type LocalNumbers = { country: string; emergency: string; lines: readonly
 
 const DARK_THOUGHTS = ['self', 'someone', 'others', 'anyone'] as const;
 
+/** 112 answers in about four of ten regencies and cities (Komdigi, September 2026), 110 everywhere (Polri). */
 const INDONESIA: LocalNumbers = {
 	country: 'ID',
 	emergency: '112',
@@ -34,13 +35,21 @@ const INDONESIA: LocalNumbers = {
 			extension: '8',
 			on: DARK_THOUGHTS,
 			about: {
-				en: 'for a crisis of the mind, day and night',
-				id: 'untuk krisis kejiwaan, siang dan malam'
+				en: 'to talk when it is too much, day and night',
+				id: 'untuk bicara saat semuanya terasa terlalu berat, siang dan malam'
+			}
+		},
+		{
+			number: '110',
+			on: ['threatened', 'others', 'self', 'someone', 'anyone'],
+			about: {
+				en: 'police, also where 112 does not answer',
+				id: 'polisi, juga kalau 112 tidak menjawab'
 			}
 		},
 		{
 			number: '129',
-			on: ['threatened'],
+			on: ['threatened', 'someone', 'anyone'],
 			about: {
 				en: 'SAPA, for women and children who are hurt or threatened',
 				id: 'SAPA, untuk perempuan dan anak yang disakiti atau diancam'

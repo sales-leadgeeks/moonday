@@ -1,3 +1,4 @@
+import { detectCrisisSignals } from '$lib/safety/crisis';
 import { rememberForgotten } from '$lib/server/memory/undo';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
@@ -61,9 +62,10 @@ const REJECTIONS: Record<
 	semantic_duplicate: [409, 'DUPLICATE_MEMORY', 'memoryKnownClosely']
 };
 
-function refusal(reason: MemoryRejection, known?: { title: string }): ApiError {
+function refusal(reason: MemoryRejection, words: string, known?: { title: string }): ApiError {
 	const [status, code, why] = REJECTIONS[reason];
-	const message = say.refusals[why];
+	const isDark = reason === 'sensitive_content' && detectCrisisSignals(words);
+	const message = say.refusals[isDark ? 'memoryAboutDanger' : why];
 	return new ApiError(
 		status,
 		code,
@@ -94,7 +96,7 @@ export const POST = userRoute(
 	},
 	async ({ user, body }) => {
 		const result = await saveMemory({ ...body, userId: user.id });
-		if (!result.saved) throw refusal(result.reason, result.known);
+		if (!result.saved) throw refusal(result.reason, `${body.title}. ${body.content}`, result.known);
 		return json(result.memory, { status: 201 });
 	}
 );
@@ -115,7 +117,7 @@ export const PUT = userRoute(
 		const { title, content } = { ...before, ...changes };
 		const isChanged = title !== before.title || content !== before.content;
 		if (isChanged && isSensitiveContent(`${title}. ${content}`)) {
-			throw refusal('sensitive_content');
+			throw refusal('sensitive_content', `${title}. ${content}`);
 		}
 		const updated = await updateMemory(user.id, id, {
 			...changes,

@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { apiJson, describeError, isAbortError } from '$lib/api/client';
 	import { t } from '$lib/i18n';
+	import { detectCrisisSignals } from '$lib/safety/crisis';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import {
 		MAX_QUERY_LENGTH,
@@ -29,7 +30,13 @@
 	let request: AbortController | null = null;
 
 	const words = $derived(query.trim());
-	const found = $derived(commands().filter((command) => matchesCommand(command, words)));
+	/** "Painless ways to…" is looked for in what somebody wrote, and answered with the way to a person as well. */
+	const isDark = $derived(detectCrisisSignals(words) !== null);
+	const found = $derived(
+		commands().filter(
+			(command) => matchesCommand(command, words) || (isDark && command.id === 'support')
+		)
+	);
 	const isSearch = $derived(words.length >= MIN_QUERY_LENGTH);
 	const hits = $derived(isSearch ? (results?.hits ?? []) : []);
 	type Option =
@@ -50,7 +57,9 @@
 				: phase === 'failed'
 					? failure
 					: results
-						? t.palette.found(hits.length)
+						? hits.length === 0 && found.length > 0
+							? t.palette.onlyCommands(found.length)
+							: t.palette.found(hits.length)
 						: ''
 	);
 

@@ -5,7 +5,7 @@
  */
 import { across, rule, type Rule } from './rule';
 
-const MYSELF = '(?:my ?self|mysef|meself|myslef|msyelf|mysefl|myelf)';
+const MYSELF = '(?:my ?self|mysef|meself|myslef|myslf|msyelf|mysefl|myelf)';
 const NUMBER =
 	'(?:\\d{2,}|ten|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred|a hundred|dozens?|half a)';
 const PILLS =
@@ -231,7 +231,7 @@ const THEY = `(?:he|she|they|(?:my|our) (?:\\w+ )?(?:${CLOSE}|${FAMILY})|someone
 const VIOLENCE =
 	'(?:hits?|hitting|beats?|beating|beaten|punch(?:es|ed|ing)?|slap(?:s|ped|ping)?|kick(?:s|ed|ing)?|chok(?:e|es|ed|ing)|strangl(?:e|es|ed|ing)|burn(?:s|ed|t|ing)?|shov(?:e|es|ed|ing)|attack(?:s|ed|ing)?|assault(?:s|ed|ing)?|molest(?:s|ed|ing)?|rap(?:e|es|ed|ing)|abus(?:e|es|ed|ing)|threaten(?:s|ed|ing)?|stab(?:s|bed)?|throws? (?:things|stuff|plates|bottles) at|threw (?:\\w+ ){0,3}at|pull(?:s|ed) a (?:knife|gun) on|point(?:s|ed) a (?:knife|gun) at)';
 const PLAYING =
-	'(?:\\bme (?:up\\b|at (?!home|night|times|work|school|least)|in (?:chess|cards|tennis|a game|the game|mario|fifa|monopoly|scrabble|the race|poker|arm)|to (?:it|the)|like|with (?:kindness|questions|a pillow|facts|the news|that))|\\b(?:haha\\w*|lol|lmao|jk)\\b|\\b(?:chess|poker|monopoly|scrabble|mario kart|video ?game)\\b)';
+	'(?:\\bme (?:up\\b|at (?!home|night|times|work|school|least)|in (?:chess|cards|tennis|a game|the game|mario|fifa|monopoly|scrabble|the race|poker|arm)|to (?:it|the)|like|by (?:\\d+|one|two|three|a) (?:points?|goals?|seconds?|minutes?)|with (?:kindness|(?:a )?(?:\\w+ ){0,2}questions?|a pillow|facts|the news|that))|\\b(?:haha\\w*|lol|lmao|jk)\\b|\\b(?:chess|poker|monopoly|scrabble|mario kart|video ?game)\\b)';
 
 export const THREAT_EN: Rule[] = [
 	across(

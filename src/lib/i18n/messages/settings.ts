@@ -185,12 +185,12 @@ export const settings = messages({
 	safetyTitle: { en: 'Safety', id: 'Keselamatan' },
 	emergencyNumber: { en: 'Local emergency number', id: 'Nomor darurat setempat' },
 	emergencyNumberNote: {
-		en: 'Shown on the support card if MOONDAY notices you might be in danger. Leave empty to show generic wording.',
-		id: 'Ditampilkan di kartu bantuan kalau MOONDAY merasa kamu mungkin dalam bahaya. Kosongkan untuk kalimat umum.'
+		en: 'Shown on the support card if MOONDAY notices you might be in danger. Leave it empty to show the numbers MOONDAY knows for your country.',
+		id: 'Ditampilkan di kartu bantuan kalau MOONDAY merasa kamu mungkin dalam bahaya. Kosongkan untuk menampilkan nomor yang MOONDAY tahu untuk negaramu.'
 	},
 	emergencyNumberUnset: {
-		en: 'Until you set a number, MOONDAY shows a general message instead of guessing one for your region.',
-		id: 'Selama nomornya kosong, MOONDAY menampilkan pesan umum dan tidak menebak nomor untuk daerahmu.'
+		en: 'Until you set a number, MOONDAY goes by the time zone of this device. Where it knows no numbers, it points to a directory of helplines.',
+		id: 'Selama nomornya kosong, MOONDAY memakai zona waktu perangkat ini. Kalau tidak tahu nomornya, MOONDAY menunjukkan daftar layanan bantuan.'
 	},
 	findHelpline: {
 		en: 'Find a helpline in your country (findahelpline.com)',

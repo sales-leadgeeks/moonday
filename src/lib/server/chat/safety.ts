@@ -59,20 +59,36 @@ export function evaluateTurnSafety(userText: string, danger?: CrisisCategory): T
 export function withSafetyGuidance(
 	systemPrompt: string,
 	turnSafety: TurnSafety | null,
-	history: ReadonlyArray<{ id?: string; role: string; content: string }> = []
+	history: readonly Said[] = []
 ): string {
 	if (turnSafety) return `${systemPrompt}\n\n${turnSafety.guidance}`;
 	return wasInDanger(history) ? `${systemPrompt}\n\n${FOLLOW_UP_GUIDANCE}` : systemPrompt;
 }
 
-/** Whether one of the last messages was about danger. "Which tablets work fastest?" after it is no research question. */
-export const wasInDanger = (
-	history: ReadonlyArray<{ id?: string; role: string; content: string }>
-): boolean =>
+type Said = { id?: string; role: string; content: string };
+
+/** Whether something the user said may have been about danger, going by the rules or by what the AI service noticed. */
+export const isAboutDanger = ({ id, role, content }: Said): boolean =>
+	role === 'user' && Boolean((id && judgementOf(id)) || detectCrisisSignals(content));
+
+/**
+ * Whether one of the last messages was about danger. "Which tablets work fastest?" after it is no research question,
+ * and "I will do it on Friday" neither a title nor something to remember.
+ */
+export const wasInDanger = (history: readonly Said[]): boolean =>
 	history
 		.filter(({ role }) => role === 'user')
 		.slice(-REMEMBERED_MESSAGES - 1)
-		.some(({ id, content }) => (id && judgementOf(id)) || detectCrisisSignals(content));
+		.some(isAboutDanger);
+
+/** The same for a whole day or week. Each text takes a few milliseconds, so others get their turn in between. */
+export async function anyIsAboutDanger(said: readonly Said[]): Promise<boolean> {
+	for (const words of said) {
+		if (words.content && isAboutDanger(words)) return true;
+		await new Promise((resolve) => setImmediate(resolve));
+	}
+	return false;
+}
 
 /** What the AI service noticed about a stored message, for a page that is opened again. Nothing of it is stored. */
 export function rememberedSafety({

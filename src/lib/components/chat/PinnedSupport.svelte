@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { HeartHandshake } from 'lucide-svelte';
+	import { HeartHandshake, X } from 'lucide-svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -9,11 +9,21 @@
 
 	/**
 	 * The support card stands under the message it belongs to, and the reply pushes it out of sight. So the way to a
-	 * person also stays above the message field, for as long as nothing else was written.
+	 * person also stays above the message field, for as many messages as MOONDAY itself stays careful
+	 * (`chat/safety.ts` on the server), or until it is put away.
 	 */
-	const newest = $derived(chatStore.activeMessages.findLast(({ role }) => role === 'user'));
+	const FOR_MESSAGES = 6;
+	const meant = $derived(
+		chatStore.activeMessages
+			.filter(({ role }) => role === 'user')
+			.slice(-FOR_MESSAGES)
+			.findLast((message) => supportForMessage(message, settingsStore.responseLanguage))
+	);
+	let putAway = $state<string>();
 	const support = $derived(
-		newest ? supportForMessage(newest, settingsStore.responseLanguage) : null
+		meant && meant.content !== putAway
+			? supportForMessage(meant, settingsStore.responseLanguage)
+			: null
 	);
 	const copy = $derived(
 		support &&
@@ -56,6 +66,15 @@
 			class="min-h-11 cursor-pointer font-semibold underline underline-offset-4"
 		>
 			{t.support.more}
+		</button>
+		<button
+			type="button"
+			onclick={() => (putAway = meant?.content)}
+			aria-label={t.support.putAway}
+			title={t.support.putAway}
+			class="-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white"
+		>
+			<X size={16} aria-hidden="true" />
 		</button>
 	</div>
 {/if}
