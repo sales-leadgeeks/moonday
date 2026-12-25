@@ -7,9 +7,16 @@ on:
 permissions:
   contents: read
 
+env:
+  DATABASE_URL: postgres://moonday:moonday@127.0.0.1:5432/moonday
+  APP_ENV: test
+  ENCRYPTION_KEY: 'abcdefghijklmnopqrstuvwxyz123456'
+
+# Two jobs side by side keep a run under ten minutes, and the limit keeps it that way.
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -25,16 +32,13 @@ jobs:
           --health-timeout=5s
           --health-retries=5
 
-    env:
-      DATABASE_URL: postgres://moonday:moonday@127.0.0.1:5432/moonday
-      APP_ENV: test
-      ENCRYPTION_KEY: 'abcdefghijklmnopqrstuvwxyz123456'
-
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      # Actions are pinned to a commit, because a tag can be moved to other code.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          bun-version: 1.3.5
+          persist-credentials: false
+      # From the npm registry like every other package, instead of trusting one more action.
+      - run: npm install --global bun@1.3.5
       - run: bun install --frozen-lockfile
       - run: bun run db:migrate:runtime
       # Backs up, loses and restores an invented installation next to the one above.
@@ -42,7 +46,39 @@ jobs:
       - run: bun run check
       - run: bun run lint
       - run: bun run test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, mobile-chrome]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: moonday
+          POSTGRES_PASSWORD: moonday
+          POSTGRES_DB: moonday
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U moonday -d moonday"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: npm install --global bun@1.3.5
+      - run: bun install --frozen-lockfile
+      - run: bun run db:migrate:runtime
       - run: bun run build
       - run: bun run test:e2e:install
-      # The build above is what the specs run against.
-      - run: bunx playwright test
+      - run: bunx playwright test --project=${{ matrix.project }}
+      # The specs that delete everything need the server to themselves.
+      - run: bunx playwright test --project=deletion --no-deps
+        if: matrix.project == 'chromium'

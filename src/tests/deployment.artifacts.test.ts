@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 function repositoryFile(path: string): string {
@@ -44,7 +47,58 @@ describe('private staging deployment artifacts', () => {
 		expect(workflow).toContain('database_backup_reference:');
 		expect(workflow).toContain('environment: staging');
 		expect(workflow).toContain('Configure pinned-host-key SSH');
-		expect(workflow).toContain('bun-version: 1.3.5');
+		expect(workflow).toContain('bun@1.3.5');
 		expect(workflow).toContain('\'"status":"ok"\'');
+	});
+
+	it('compares the schema with the release that is running, not with the commit before', () => {
+		const deploy = repositoryFile('deploy/moonday-staging-deploy');
+		const [compare] = /^migrations_differ\(\) \{[\s\S]*?^\}/m.exec(deploy)!;
+		const root = mkdtempSync(join(tmpdir(), 'moonday-releases-'));
+		const release = (name: string, files: Record<string, string>) => {
+			const folder = join(root, name, 'src/lib/server/db/migrations');
+			mkdirSync(folder, { recursive: true });
+			for (const [file, text] of Object.entries(files)) writeFileSync(join(folder, file), text);
+			return join(root, name);
+		};
+		const differ = (running: string, next: string) =>
+			execFileSync(
+				'bash',
+				[
+					'-c',
+					`set -Eeuo pipefail\n${compare}\nmigrations_differ "$1" "$2" && echo yes || echo no`,
+					'-',
+					running,
+					next
+				],
+				{ encoding: 'utf8' }
+			).trim();
+		try {
+			const running = release('running', { '0001.sql': 'create table a ();' });
+			const same = release('same', { '0001.sql': 'create table a ();' });
+			const newer = release('newer', {
+				'0001.sql': 'create table a ();',
+				'0002.sql': 'drop table a;'
+			});
+			expect(differ(running, same)).toBe('no');
+			expect(differ(running, newer)).toBe('yes');
+			expect(differ(newer, running)).toBe('yes');
+			// The first deployment has nothing to compare with, and nothing to back up.
+			expect(differ(join(root, 'nothing'), newer)).toBe('no');
+		} finally {
+			rmSync(root, { recursive: true });
+		}
+	});
+
+	it('pins every action to a commit and gives the workflows nothing but reading', () => {
+		const folder = new URL('../../.github/workflows/', import.meta.url);
+		for (const name of readdirSync(folder)) {
+			const workflow = readFileSync(new URL(name, folder), 'utf8');
+			for (const [, action] of workflow.matchAll(/uses:\s*(\S+)/g)) {
+				expect(action, name).toMatch(/@[0-9a-f]{40}$/);
+			}
+			expect(workflow, name).toContain('permissions:\n  contents: read\n\n');
+			expect(workflow, name).not.toMatch(/:\s*write\b/);
+		}
 	});
 });

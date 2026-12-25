@@ -103,6 +103,15 @@ prune_old_releases() {
 	done
 }
 
+# Whether going from one release to another changes the schema. The workflow only knows about the newest commit;
+# several may have been made since the last deployment.
+migrations_differ() {
+	local running="$1/src/lib/server/db/migrations"
+	local next="$2/src/lib/server/db/migrations"
+	[[ -d "$running" ]] || return 1
+	! diff --recursive --brief -- "$running" "$next" >/dev/null
+}
+
 restore_previous_release() {
 	if [[ -n "$previous_sha" && -d "$RELEASE_ROOT/$previous_sha" ]]; then
 		local rollback_link="${CURRENT_LINK}.rollback.$$"
@@ -177,6 +186,11 @@ for required_file in package.json bun.lock server.mjs build/index.js src/lib/ser
 	[[ -e "$temporary_root/$required_file" ]] || die "release is missing $required_file"
 done
 [[ -d "$temporary_root/src/lib/server/db/migrations" ]] || die 'release is missing checked-in migrations'
+
+running_target="$(safe_current_target)"
+if [[ -n "$running_target" && -z "$backup_reference" ]] && migrations_differ "$running_target" "$temporary_root"; then
+	die 'a database backup reference is required: the migrations differ from the running release'
+fi
 
 chown -R moonday:moonday "$temporary_root"
 install -d -o moonday -g moonday -m 0750 /var/lib/moonday /var/cache/moonday/bun /var/cache/moonday/transformers

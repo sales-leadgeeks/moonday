@@ -336,12 +336,15 @@ control. The workflow must:
 2. Run `bun run check`, `bun run lint`, `bun run test`, `bun run build`, and
    the available end-to-end checks before packaging.
 3. Require a non-empty backup reference when the selected commit changes the
-   migration directory.
+   migration directory. The host wrapper decides: it compares with the release
+   that is running, so a change some commits earlier counts as well.
 4. Package only the selected release, build output, runtime dependencies, and
    migration sources. Never include `.env`, credentials, or a developer's
    `node_modules`.
-5. Join the tailnet using the configured short-lived workload identity and
-   connect over SSH with a pinned host key.
+5. Connect over SSH with a pinned host key. A GitHub runner has to join the
+   tailnet for that, and **the workflow has no such step yet**: it depends on the
+   operator's Tailscale account. Add it before the SSH step, pinned to a commit,
+   with `id-token: write` for that job.
 6. Let the root-owned host wrapper install dependencies, run the explicit
    runtime migration command with the migration role, atomically switch
    `/opt/moonday/current`, restart systemd, and wait for readiness.
