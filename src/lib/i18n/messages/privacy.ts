@@ -291,18 +291,18 @@ export const privacy = messages({
 	},
 	encryptedTitle: { en: 'Encrypted in the database', id: 'Terenkripsi di basis data' },
 	encryptedNote: {
-		en: 'What is written in words: messages, titles, recaps, memories, check-in notes, journal entries, reflections, and the name, bio and occupation in your profile. The key is in this server’s settings, not in the database.',
-		id: 'Yang ditulis dengan kata-kata: pesan, judul, rangkuman, ingatan, catatan suasana hati, entri jurnal, renungan, serta nama, tentang kamu, dan pekerjaan di profilmu. Kuncinya ada di pengaturan server ini, bukan di basis data.'
+		en: 'What is written in words: messages, titles, recaps, memories, check-in notes, journal entries, reflections, the characters you made, and the name, bio and occupation in your profile. The key is in this server’s settings, not in the database.',
+		id: 'Yang ditulis dengan kata-kata: pesan, judul, rangkuman, ingatan, catatan suasana hati, entri jurnal, renungan, karakter buatanmu, serta nama, tentang kamu, dan pekerjaan di profilmu. Kuncinya ada di pengaturan server ini, bukan di basis data.'
 	},
 	readableTitle: { en: 'Readable in the database', id: 'Terbaca di basis data' },
 	readableDataNote: {
-		en: 'Dates, mood names and scores, memory categories, how you rated replies, which service wrote them, the names people sign in with, how you like to be spoken to, your check-in preferences with the local emergency number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the database could learn something about you from these.',
-		id: 'Tanggal, nama dan nilai suasana hati, kategori ingatan, penilaianmu atas jawaban, layanan mana yang menulisnya, nama untuk masuk, cara kamu ingin diajak bicara, pengaturan ajakan harian dengan nomor darurat setempat, dan indeks angka yang membuat MOONDAY bisa menemukan ingatan lewat maknanya. Orang yang memegang basis datanya bisa mengetahui sesuatu tentangmu dari semua ini.'
+		en: 'Dates, mood names and scores, energy and stress levels, memory categories, the kinds of journal entries, the traits of characters you made, how you rated replies, which service wrote them, the names people sign in with, how you like to be spoken to, your check-in preferences with the local emergency number, and a numeric index that lets MOONDAY find memories by meaning. Someone with the database could learn something about you from these.',
+		id: 'Tanggal, nama dan nilai suasana hati, tingkat energi dan stres, kategori ingatan, jenis entri jurnal, sifat karakter buatanmu, penilaianmu atas jawaban, layanan mana yang menulisnya, nama untuk masuk, cara kamu ingin diajak bicara, pengaturan ajakan harian dengan nomor darurat setempat, dan indeks angka yang membuat MOONDAY bisa menemukan ingatan lewat maknanya. Orang yang memegang basis datanya bisa mengetahui sesuatu tentangmu dari semua ini.'
 	},
 	browserTitle: { en: 'In this browser', id: 'Di browser ini' },
 	browserNote: {
-		en: 'Your appearance, language, voice, AI and check-in settings, and which similar memories you decided to keep (as numbers, not words). Words that have not reached MOONDAY yet are kept here in plain text until they are sent or thrown away, for seven days at most. Never what MOONDAY already has: messages, memories, journal or check-ins.',
-		id: 'Pengaturan tampilan, bahasa, suara, AI, dan ajakan harianmu, serta ingatan mirip mana yang kamu putuskan untuk disimpan (sebagai angka, bukan kata). Kata-kata yang belum sampai ke MOONDAY disimpan di sini sebagai teks biasa sampai terkirim atau dibuang, paling lama tujuh hari. Yang sudah ada di MOONDAY tidak pernah: pesan, ingatan, jurnal, dan catatan suasana hati.'
+		en: 'Your appearance, language, voice, AI and check-in settings, which similar memories you decided to keep (as numbers, not words), and, where people sign in, cookies and an ID that tell this browser and its account apart. One of the cookies stays for a year, also after signing out. Words that have not reached MOONDAY yet are kept here in plain text until they are sent or thrown away. After seven days they are removed the next time MOONDAY is opened here. Never what MOONDAY already has: messages, memories, journal or check-ins.',
+		id: 'Pengaturan tampilan, bahasa, suara, AI, dan ajakan harianmu, ingatan mirip mana yang kamu putuskan untuk disimpan (sebagai angka, bukan kata), dan, kalau harus masuk dulu, cookie serta sebuah ID untuk mengenali browser ini dan akunnya. Salah satu cookie tetap ada selama setahun, juga setelah keluar. Kata-kata yang belum sampai ke MOONDAY disimpan di sini sebagai teks biasa sampai terkirim atau dibuang. Setelah tujuh hari, semuanya dihapus begitu MOONDAY dibuka lagi di sini. Yang sudah ada di MOONDAY tidak pernah: pesan, ingatan, jurnal, dan catatan suasana hati.'
 	},
 	mediaTitle: { en: 'Photos, videos and audio', id: 'Foto, video, dan audio' },
 	mediaNote: {

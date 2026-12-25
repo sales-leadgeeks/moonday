@@ -26,7 +26,8 @@ not diagnose, and when somebody may be in danger it points to people who can hel
 ## What stays with you
 
 Everything is in a database on your machine, and everything you write in words is encrypted there. To answer, MOONDAY sends
-your message, what came before it and the memories that fit to the AI service **you** choose. With a
+your message, what came before it and the memories that fit to the AI service **you** choose. With keys for several
+services they share the work: one may read the tone of a message that another answers. With a
 [model on your own machine](docs/local-ai.md) and `MOONDAY_LOCAL_ONLY="true"`, nothing leaves your network. The
 **Privacy** page in the app lists what is kept, for how long and who else sees it, and has buttons to download,
 restore and delete it.
