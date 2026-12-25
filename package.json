@@ -31,7 +31,7 @@
 		"test:e2e:update": "vite build && playwright test --update-snapshots",
 		"icons:generate": "bun scripts/generate-pwa-icons.ts",
 		"start": "bun server.mjs",
-		"test": "npm run test:unit -- --run",
+		"test": "vitest run",
 		"db:push": "bun --preload ./src/cli/env-shim.ts node_modules/drizzle-kit/bin.cjs push",
 		"db:generate": "bun --preload ./src/cli/env-shim.ts node_modules/drizzle-kit/bin.cjs generate",
 		"db:migrate": "bun src/lib/server/db/migrate.ts",

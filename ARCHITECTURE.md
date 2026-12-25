@@ -54,9 +54,9 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 
 ### Client
 
-- `src/routes/` contains Home, Chat, Journal, Memories, and Settings pages.
+- `src/routes/` contains the Home, Chat, Journal, Memories, Privacy, Settings, and sign-in pages.
 - `src/lib/components/` contains the moon avatar, conversation UI, mood check-in, selectors, dialogs, and context composers.
-- `src/lib/stores/` contains Svelte 5 reactive state for chat, character, memory, mood, settings, and UI.
+- `src/lib/stores/` contains Svelte 5 reactive state for chat, character, memory, mood, settings, and UI. Only the open conversation is loaded, and at most 200 of its messages are on screen ([performance](docs/performance.md)).
 - `src/lib/voice/` has `dictation` (recording, then text) and `speech` (Kokoro or a browser voice, one replacing the other).
 - Client code never receives provider API keys or imports server-only modules.
 
@@ -77,9 +77,9 @@ Conversation engine + capability policy → AI router → PostgreSQL + pgvector
 
 ### External dependencies
 
-- PostgreSQL with the pgvector extension is the durable store. Local development
-  uses the Docker Compose service; staging uses a fresh managed PostgreSQL
-  database with TLS and operator-controlled backups.
+- PostgreSQL with the pgvector extension is the durable store. On a personal machine it is
+  embedded (PGlite) unless `DATABASE_URL` names a server; staging uses a fresh managed
+  PostgreSQL database with TLS and operator-controlled backups.
 - DeepSeek, Anthropic Claude, Groq, Kiwi and a local model through Ollama are available through one AI interface; configured availability determines fallback. A local default has none.
 - Every request the server makes goes through `src/lib/server/net/outbound.ts` or `public-fetch.ts`; a lint rule sees to that. `MOONDAY_LOCAL_ONLY` is enforced there ([ADR 0015](docs/adr/0015-local-models-and-local-only.md)).
 - Hugging Face Transformers `Xenova/all-MiniLM-L6-v2` runs the current
@@ -100,9 +100,9 @@ performs the following logical sequence:
 2. Find or create the local user, character, and conversation.
 3. Persist the user message. Any stdin/file/link/media context remains model-only
    and is never copied into that row.
-4. Classify emotional tone using constrained labels.
-5. Retrieve a limited set of relevant, non-sensitive memories, by meaning and by words, with the reason
-   each one came up.
+4. Classify emotional tone using constrained labels, and at the same time
+5. retrieve a limited set of relevant, non-sensitive memories, by meaning and by words, with the reason
+   each one came up. A reply never waits for the embedding model to load.
 6. Compile the MOONDAY safety prompt, character style, recap of what came before, every message since, and explicit context.
 7. Route generation through the provider abstraction and stream when requested.
 8. Persist the assistant response and provider metadata.
@@ -126,6 +126,7 @@ Failures returned to the browser use structured, non-sensitive errors. Provider 
 The Drizzle schema in `src/lib/server/db/schema.ts` is authoritative. Its main aggregates are:
 
 - **Identity and preferences:** `users`, `user_profiles`, `character_profiles`.
+- **Signing in, when it is on:** `accounts`, `sessions`.
 - **Conversation:** `conversations`, `messages`.
 - **Reflection:** `mood_logs`, `journal_entries`, `daily_reflections`, `weekly_reflections`,
   `dismissed_patterns`.
@@ -160,9 +161,10 @@ Foreign keys use cascade or set-null behavior according to ownership. Every colu
 ## Testing and verification
 
 - Vitest covers domain logic, provider routing/streaming, routes, database behavior, memory, emotion, voice, reflections, and security cases.
-- Playwright covers responsive layout and visual snapshots.
+- Playwright uses the built server like a person would, on desktop and phone sizes: the real chat path with scripted replies, sign-in, local-only mode, offline, accessibility, budgets, and pictures.
+- `bun run drill` backs up, loses, and restores an installation; `bun run eval` and `bun run measure` tell how good and how fast MOONDAY is.
 - `bun run check`, `bun run lint`, `bun run test`, and `bun run test:e2e` are the primary gates (`bun run test` invokes Vitest; bare `bun test` invokes Bun's unrelated native test runner).
-- Database tests require a reachable PostgreSQL instance and current migrations.
+- Database tests run on PGlite (`DATABASE_URL=pglite:memory`) or on a PostgreSQL server; both are supported and CI uses PostgreSQL.
 
 ## Deployment shape
 

@@ -438,6 +438,7 @@ first and resumes at **Next**.
 ## Blocked
 
 Nothing yet.
+
 - 2026-12-25: SvelteKit stays on version 2. The advisories left there concern features MOONDAY does not use, and
   version 3 is a migration of its own.
 - 2026-12-25: Bun stays on 1.3.5, which the mission, CI and the staging host pin, although PGlite is steadier

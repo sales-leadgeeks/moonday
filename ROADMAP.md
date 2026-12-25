@@ -1,48 +1,34 @@
-# MOONDAY Roadmap
+# Roadmap
 
-**Status:** Forward-looking; priorities may change after private use  
-**Implemented history:** See [docs/product-backlog.md](docs/product-backlog.md)
+The work that [ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md) authorized is built: reliability, ownership of
+one's data, accounts, memory, insights, characters, local models, search, journal, two languages, accessibility,
+offline drafts and release readiness. [The progress file](docs/autonomous/PROGRESS.md) has the evidence for each part,
+and the [backlog](docs/product-backlog.md) the history before it.
 
-[ADR 0008](docs/adr/0008-authorized-scope-beyond-v0-1.md) authorizes the work below; [docs/autonomous/PROGRESS.md](docs/autonomous/PROGRESS.md) tracks it slice by slice.
+## Now: use it
 
-The existing backlog records P0–P10 as complete. This roadmap starts from the current product rather than repeating completed work.
+Several weeks of real use by its owner are worth more than another feature. [What needs a person](TODO.md) comes
+first: real AI services, real voices, real screen readers, and a second pair of eyes on what MOONDAY says to somebody
+in danger.
 
-## Now — reliability and trust hardening
+**Enough when** the owner trusts it, looks at what it remembers, has restored a backup, and would miss it.
 
-- Run the complete check, lint, unit, database, Playwright, and visual-regression suite on a clean environment.
-- Verify encryption-key setup, rotation expectations, and behavior when encryption is disabled.
-- Audit transient image, URL, transcript, and speech data for explicit retention and deletion guarantees.
-- Add observable provider reliability metrics without recording private prompt content.
-- Review error paths so every API returns consistent structured errors and accessible UI recovery.
+## Next: what that use shows
 
-**Exit signal:** a new private installation can be set up from the README, survives provider and database failures cleanly, and passes all automated gates.
+- Where a reply missed the point: the ratings in `bun run db:report`, and cases of one's own in `src/evals/`.
+- Which reflections and patterns were worth reading, by what people say about them, never by the time they spend.
+- Which of the seven missed targets in the [evaluation](docs/evaluation.md) matter in practice.
 
-## Next — private beta quality
+## Not planned
 
-- Improve memory-quality evaluation: false-save rate, missed durable facts, retrieval relevance, and user corrections.
-- Add export/backup and restore for user-owned conversations, memories, moods, and reflections.
-- Add a privacy dashboard that explains encryption, external providers, transient attachments, and deletion scope.
-- Calibrate daily/weekly reflection usefulness using explicit feedback rather than engagement.
-- Improve browser and language coverage for voice, including graceful local-TTS fallback.
-- Establish performance budgets for initial load, chat streaming, local embedding startup, and long histories.
+- Therapy, diagnosis, medical advice, or treating a crisis.
+- Public characters, followers, feeds or a marketplace.
+- Watching accounts, collecting feeds, posting, or acting anywhere on its own.
+- Training models on private conversations.
+- Anything meant to make people come back more often than is good for them.
 
-**Exit signal:** the owner can trust, inspect, back up, restore, and evaluate the companion over several weeks of real use.
+## The rule
 
-## Later — deployable private access
-
-- Add deployment documentation, health checks, backups, restore drills, and secret management.
-- Decide whether encrypted search, managed pgvector, and local-first/offline behavior are needed.
-
-**Exit signal:** MOONDAY can be remotely accessed without weakening the privacy guarantees of the local version.
-
-## Explicitly not planned for this roadmap
-
-- Therapy, diagnosis, medical recommendations, or crisis-treatment workflows.
-- Public characters, followers, social feeds, or a creator marketplace.
-- Passive account monitoring, feed scraping, automated posting, or autonomous external actions.
-- Training models on private conversations without explicit opt-in.
-- Engagement optimization that encourages dependency.
-
-## Prioritization rule
-
-Trust and conversation quality outrank new modalities. A feature that adds memory, external data, proactivity, or autonomy must define consent, retention, deletion, failure behavior, and a measurable user benefit before implementation.
+Trust and the quality of a conversation come before new abilities. Whatever adds memory, outside data, initiative or
+autonomy first says what it asks, how long it keeps it, how it is deleted, what happens when it fails, and what the
+person gets from it.

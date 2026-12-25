@@ -1,24 +1,25 @@
-# MOONDAY Work Queue
+# Open work
 
-This is the short executable queue. The current build is tracked in [docs/autonomous/PROGRESS.md](docs/autonomous/PROGRESS.md). Product intent belongs in [PRD.md](PRD.md); sequencing belongs in [ROADMAP.md](ROADMAP.md); completed history remains in [docs/product-backlog.md](docs/product-backlog.md).
+Only what is really left. What was built is in [docs/autonomous/PROGRESS.md](docs/autonomous/PROGRESS.md), the order of
+things in [ROADMAP.md](ROADMAP.md).
 
-## Documentation baseline
+## Needs a person
 
-- [x] Add a canonical product requirements document.
-- [x] Add an as-built architecture document.
-- [x] Record foundational architecture decisions.
-- [x] Add an interface and behavior design contract.
-- [x] Add a forward-looking roadmap and operational work queue.
-- [ ] Keep these documents updated when their source-of-truth code or decisions change.
+- [ ] Smoke tests with real keys of each AI service, and with a real Ollama ([local models](docs/local-ai.md)).
+- [ ] Run `bun run eval` with the model in use. The rules alone miss seven targets ([evaluation](docs/evaluation.md)).
+- [ ] Have the words for people in danger read by somebody who knows, in both languages (`src/lib/safety/`).
+- [ ] Have the Indonesian texts read by a native reader (`src/lib/i18n/messages/`, `src/lib/server/messages/`).
+- [ ] Voice on real devices: microphone, Kokoro, and the voices of iOS, Android, macOS and Windows.
+- [ ] The main pages with real screen readers ([accessibility](docs/accessibility.md)).
+- [ ] Turn on GitHub Actions for this fork. Until then, CI has never run.
 
-## Immediate engineering work
+## Before the staging server is used again
 
-- [ ] Measure local embedding cold-start latency and document the expected first-query behavior.
+- [ ] A step in `Deploy staging` that joins the tailnet, and the changed deploy script installed on the host
+      ([runbook](docs/deployment/vps-staging.md)).
 
-## Before any public deployment
+## Later, when there is a reason
 
-- [ ] Configure managed secrets, encrypted backups, restore testing, and log retention.
-
-## Maintenance rule
-
-Each task should link to a test, issue, pull request, or ADR when it becomes active. Remove completed one-off tasks from this file after their outcome is captured in durable documentation or release notes.
+- [ ] Bun 1.4, on the host and in CI at the same time. PGlite is steadier there
+      ([local database](docs/local-postgres.md#limits-and-caveats)).
+- [ ] SvelteKit 3, which ends the last advisories of `bun audit`.

@@ -39,7 +39,7 @@ The initial user is an individual running MOONDAY privately who wants a personal
 
 ### Conversation
 
-- Create, continue, rename, branch, summarize, and delete persistent conversations.
+- Create, continue, rename, branch, summarize, search, and delete persistent conversations.
 - Stream or near-stream assistant responses and expose recoverable errors.
 - Support response steering, editing, regeneration, and explicit feedback.
 - Use a server-owned conversation lifecycle and structured API errors.
@@ -61,7 +61,7 @@ The initial user is an individual running MOONDAY privately who wants a personal
 
 ### Personality and language
 
-- Store character profiles in the database.
+- Offer built-in characters and let people make their own.
 - Allow controlled variation in warmth, humor, sarcasm, formality, directness, and response length.
 - Preserve common safety and privacy boundaries across every character.
 - Support English and Indonesian response selection and detection.
@@ -69,15 +69,16 @@ The initial user is an individual running MOONDAY privately who wants a personal
 ### Voice and shared context
 
 - Keep text chat fully usable without voice support.
-- Offer browser speech recognition and synthesis, with optional local speech services.
+- Turn recorded speech into text that is reviewed before it is sent; read replies aloud with a local voice or the browser's.
 - Allow user-initiated text, URL, and image context with clear transient-retention behavior.
 - Do not scrape feeds, connect social accounts, or monitor users passively.
 
 ### Providers and persistence
 
 - Route all language-model calls through a shared provider abstraction.
-- Support DeepSeek and Claude, with additional providers allowed behind the same interface.
-- Persist conversations, messages, mood logs, memories, reflections, character settings, and provider metadata in PostgreSQL through Drizzle.
+- Support Groq, Claude, DeepSeek, Kiwi, and a local model through Ollama behind the same interface, and a mode in which nothing leaves the machine.
+- Persist conversations, messages, mood logs, journal entries, memories, reflections, character settings, and provider metadata in PostgreSQL or embedded PGlite through Drizzle, with personal text encrypted.
+- Export, restore, and delete everything a person owns.
 - Keep the memory embedding dimension configurable and pgvector-ready.
 
 ## Experience requirements
@@ -126,4 +127,4 @@ Quality is evaluated through task completion, response feedback, memory precisio
 - [Architecture decisions](docs/adr/README.md)
 - [Roadmap](ROADMAP.md)
 - [Executable work list](TODO.md)
-- [Detailed product backlog](docs/product-backlog.md)
+- [Product backlog, as history](docs/product-backlog.md)
