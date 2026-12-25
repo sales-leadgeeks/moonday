@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { t } from '$lib/i18n';
 	import { describeError } from '$lib/api/client';
 	import { changePassword as savePassword, signOut } from '$lib/auth/session';
@@ -26,9 +27,12 @@
 			await savePassword(current, next);
 			current = '';
 			next = '';
-			status = { text: t.settings.passwordChanged, failed: false };
+			status = { text: settingsTexts.settings.passwordChanged, failed: false };
 		} catch (error) {
-			status = { text: describeError(error, t.settings.passwordNotChanged), failed: true };
+			status = {
+				text: describeError(error, settingsTexts.settings.passwordNotChanged),
+				failed: true
+			};
 		} finally {
 			busy = null;
 		}
@@ -47,20 +51,21 @@
 	}
 </script>
 
-<SettingsSection bind:open title={t.settings.yourAccount}>
+<SettingsSection bind:open title={settingsTexts.settings.yourAccount}>
 	<p class="text-xs text-slate-gray">
-		{t.settings.signedInAs} <span class="font-semibold text-pale-silver">{username}</span>.
+		{settingsTexts.settings.signedInAs}
+		<span class="font-semibold text-pale-silver">{username}</span>.
 	</p>
 	<form onsubmit={changePassword} class="space-y-3">
 		<PasswordField
 			bind:value={current}
-			label={t.settings.currentPassword}
+			label={settingsTexts.settings.currentPassword}
 			autocomplete="current-password"
 			disabled={busy !== null}
 		/>
 		<PasswordField
 			bind:value={next}
-			label={t.settings.newPassword}
+			label={settingsTexts.settings.newPassword}
 			hint={t.common.passwordHint(MIN_PASSWORD_LENGTH)}
 			autocomplete="new-password"
 			disabled={busy !== null}
@@ -70,7 +75,9 @@
 			disabled={busy !== null || !current || !next}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 		>
-			{busy === 'password' ? t.settings.changing : t.settings.changePassword}
+			{busy === 'password'
+				? settingsTexts.settings.changing
+				: settingsTexts.settings.changePassword}
 		</button>
 	</form>
 	<p
@@ -82,7 +89,7 @@
 		{status?.text ?? ''}
 	</p>
 	<div class="flex flex-wrap gap-3 border-t border-border-subtle pt-4">
-		{#each [{ label: t.app.signOut, everywhere: false }, { label: t.settings.signOutEverywhere, everywhere: true }] as choice (choice.label)}
+		{#each [{ label: t.app.signOut, everywhere: false }, { label: settingsTexts.settings.signOutEverywhere, everywhere: true }] as choice (choice.label)}
 			<button
 				type="button"
 				disabled={busy !== null}

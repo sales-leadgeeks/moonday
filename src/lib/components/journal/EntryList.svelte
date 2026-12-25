@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import { apiSend, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { t } from '$lib/i18n';
@@ -23,7 +24,7 @@
 			await apiSend('/api/journal/entries', { method: 'DELETE', body: { id: entry.id } });
 			onDeleted(entry.id);
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.entryNotDeleted), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.entryNotDeleted), 'error');
 		}
 	}
 </script>
@@ -45,8 +46,8 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title={t.journal.deleteEntryTitle}
-	description={t.journal.deleteEntryNote}
+	title={journalTexts.journal.deleteEntryTitle}
+	description={journalTexts.journal.deleteEntryNote}
 	variant="destructive"
 	confirmLabel={t.common.delete}
 	onconfirm={remove}

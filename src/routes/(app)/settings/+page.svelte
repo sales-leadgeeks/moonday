@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import type { PageProps } from './$types';
 	import { t } from '$lib/i18n';
+	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import ProfileSection from '$lib/components/settings/ProfileSection.svelte';
 	import CompanionSection from '$lib/components/settings/CompanionSection.svelte';
@@ -48,6 +50,10 @@
 			};
 		}
 	});
+	// The support card leads here, to set a number of one's own.
+	afterNavigate(({ to }) => {
+		if (to?.url.hash === '#safety') expandedSections.safety = true;
+	});
 </script>
 
 <svelte:head>
@@ -57,12 +63,12 @@
 <div class="w-full space-y-8">
 	<!-- Page Header -->
 	<div class="space-y-2">
-		<p class="eyebrow">{t.settings.eyebrow}</p>
+		<p class="eyebrow">{settingsTexts.settings.eyebrow}</p>
 		<h1 class="font-display text-3xl font-extrabold tracking-tight text-soft-white">
-			{t.settings.heading}
+			{settingsTexts.settings.heading}
 		</h1>
 		<p class="text-sm text-slate-gray">
-			{t.settings.intro}
+			{settingsTexts.settings.intro}
 		</p>
 	</div>
 

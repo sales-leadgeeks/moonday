@@ -69,23 +69,31 @@ export const GUIDES_EN: readonly Guide[] = [
 			},
 			{
 				question: 'What should they understand, in one sentence?',
+				notInDanger: true,
 				hint: 'The part you would regret not having said.'
 			},
 			{
 				question: 'What would be enough for now?',
+				notInDanger: true,
 				hint: 'It does not all have to be settled in one conversation.'
 			},
 			{
 				question: 'What might it be like from their side?',
+				notInDanger: true,
 				hint: 'A guess is fine. You can ask them.'
 			},
 			{
 				question: 'What is your first sentence?',
+				notInDanger: true,
 				hint: '“I noticed…”, “I would like…” or “It is not easy for me to say this…”'
 			},
 			{
 				question: 'What will you do if it gets too much?',
-				hint: '“Let us go on tomorrow” is a complete sentence. If you may not be safe with them, talk to somebody you trust first.'
+				hint: '“Let us go on tomorrow” is a complete sentence. If you may not be safe with them, talk to somebody you trust first.',
+				inDanger: {
+					question: 'Whom could you talk to first, or instead?',
+					hint: 'Somebody you trust, or one of the numbers here. If you may not be safe with them, you do not have to have this conversation.'
+				}
 			}
 		],
 		closing: 'You have your first sentence. The rest may come in its own time.'
@@ -121,6 +129,7 @@ export const GUIDES_EN: readonly Guide[] = [
 			},
 			{
 				question: 'What of it can wait until tomorrow?',
+				notInDanger: true,
 				hint: 'Note the first step, so you do not have to hold on to it tonight.'
 			},
 			{

@@ -105,6 +105,7 @@ describe('memory store persistence integrity', () => {
 				method: 'PUT',
 				id,
 				insteadOf: suggestion.replaces!.content,
+				completed: false,
 				...fields,
 				content: suggestion.content
 			},

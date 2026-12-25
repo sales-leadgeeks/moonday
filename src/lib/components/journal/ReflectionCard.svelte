@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import { Lightbulb } from 'lucide-svelte';
 	import type { Snippet } from 'svelte';
-	import { t } from '$lib/i18n';
 	import type { DailyReflection } from '$lib/types/journal';
 
 	/** What MOONDAY wrote about one day. */
@@ -15,7 +15,7 @@
 		<Lightbulb size={18} class="mt-0.5 shrink-0 text-moon-yellow" aria-hidden="true" />
 		<div>
 			<h4 class="mb-1 text-xs font-bold tracking-wider text-moon-yellow uppercase">
-				{t.journal.suggestedFocus}
+				{journalTexts.journal.suggestedFocus}
 			</h4>
 			<p class="leading-relaxed text-soft-white">{reflection.suggestedFocus}</p>
 		</div>
@@ -23,13 +23,13 @@
 	<div class="grid grid-cols-1 gap-4 border-t border-slate-gray/10 pt-2 text-sm md:grid-cols-2">
 		<div class="space-y-1">
 			<h4 class="text-xs font-bold tracking-wider text-slate-gray uppercase">
-				{t.journal.emotionalSummary}
+				{journalTexts.journal.emotionalSummary}
 			</h4>
 			<p class="leading-relaxed text-pale-silver">{reflection.emotionalSummary}</p>
 		</div>
 		<div class="space-y-1">
 			<h4 class="text-xs font-bold tracking-wider text-slate-gray uppercase">
-				{t.journal.highlights}
+				{journalTexts.journal.highlights}
 			</h4>
 			<p class="leading-relaxed text-pale-silver">{reflection.importantEvents}</p>
 		</div>

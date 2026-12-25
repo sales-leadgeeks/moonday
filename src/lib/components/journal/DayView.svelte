@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { sectionTexts } from '$lib/i18n/sections-page';
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount, tick } from 'svelte';
@@ -61,7 +63,7 @@
 	async function show(wanted: string) {
 		await tick();
 		const found = document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(wanted)}"]`);
-		if (!found) return uiStore.setNotice(t.journal.somethingGone, 'error');
+		if (!found) return uiStore.setNotice(journalTexts.journal.somethingGone, 'error');
 		found.scrollIntoView({ block: 'center' });
 		found.focus({ preventScroll: true });
 	}
@@ -75,7 +77,7 @@
 				body: { date: day, timeZone, provider: settingsStore.provider }
 			});
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.dayNotReflected), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.dayNotReflected), 'error');
 		} finally {
 			isReflecting = false;
 		}
@@ -131,10 +133,10 @@
 					day: 'numeric'
 				})}
 			</h1>
-			<nav class="flex shrink-0" aria-label={t.journal.otherDays}>
+			<nav class="flex shrink-0" aria-label={journalTexts.journal.otherDays}>
 				<a
 					href={resolve(`/journal/day/${addDays(day, -1)}`)}
-					aria-label={t.journal.dayBefore}
+					aria-label={journalTexts.journal.dayBefore}
 					class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
 				>
 					<ChevronLeft size={18} aria-hidden="true" />
@@ -142,7 +144,7 @@
 				{#if !isToday}
 					<a
 						href={resolve(`/journal/day/${addDays(day, 1)}`)}
-						aria-label={t.journal.dayAfter}
+						aria-label={journalTexts.journal.dayAfter}
 						class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
 					>
 						<ChevronRight size={18} aria-hidden="true" />
@@ -155,24 +157,24 @@
 			class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-glow px-4 text-sm font-bold text-deep-navy transition-colors hover:bg-cyan-glow/90"
 		>
 			<PenLine size={16} aria-hidden="true" />
-			{t.journal.writeAboutDay}
+			{journalTexts.journal.writeAboutDay}
 		</a>
 	</div>
 
 	{#if failed}
-		<Trouble text={t.journal.dayNotLoaded} onRetry={load} class="mt-3" />
+		<Trouble text={journalTexts.journal.dayNotLoaded} onRetry={load} class="mt-3" />
 	{:else if !about}
 		<Waiting />
 	{:else}
 		{#if isEmpty}
 			<p class="rounded-3xl border border-dashed border-slate-gray/15 p-6 text-sm text-slate-gray">
-				{isToday ? t.journal.emptyToday : t.journal.emptyDay}
+				{isToday ? journalTexts.journal.emptyToday : journalTexts.journal.emptyDay}
 			</p>
 		{/if}
 
 		{#if about.checkIns.length > 0}
 			<section aria-labelledby="day-moods" class="space-y-3">
-				<h2 id="day-moods" class={headingClass}>{t.journal.howItFelt}</h2>
+				<h2 id="day-moods" class={headingClass}>{journalTexts.journal.howItFelt}</h2>
 				<ul class="space-y-2">
 					{#each about.checkIns as checkIn (checkIn.id)}
 						<li
@@ -212,7 +214,7 @@
 									href={resolve(`/journal/write?day=${day}&mood=${checkIn.id}`)}
 									class="inline-flex min-h-11 items-center text-xs font-semibold text-cyan-ink underline-offset-4 hover:underline md:min-h-8"
 								>
-									{t.journal.writeAboutMood}
+									{t.mood.writeAboutMood}
 								</a>
 							</div>
 							<button
@@ -221,7 +223,7 @@
 									toDelete = checkIn;
 									confirmOpen = true;
 								}}
-								aria-label={t.journal.deleteCheckIn(feelingOf(checkIn), timeOf(checkIn))}
+								aria-label={journalTexts.journal.deleteCheckIn(feelingOf(checkIn), timeOf(checkIn))}
 								class="icon-button inline-flex h-11 w-11 shrink-0 items-center justify-center text-slate-gray hover:text-soft-red"
 							>
 								<Trash2 size={16} aria-hidden="true" />
@@ -234,7 +236,7 @@
 
 		{#if about.entries.length > 0}
 			<section aria-labelledby="day-entries" class="space-y-3">
-				<h2 id="day-entries" class={headingClass}>{t.journal.yourEntries}</h2>
+				<h2 id="day-entries" class={headingClass}>{journalTexts.journal.yourEntries}</h2>
 				<EntryList
 					entries={about.entries}
 					showDay={false}
@@ -247,7 +249,7 @@
 
 		{#if about.conversations.length > 0}
 			<section aria-labelledby="day-talks" class="space-y-3">
-				<h2 id="day-talks" class={headingClass}>{t.journal.talkedAbout}</h2>
+				<h2 id="day-talks" class={headingClass}>{journalTexts.journal.talkedAbout}</h2>
 				<ul class="space-y-2">
 					{#each about.conversations as talk (talk.id)}
 						<li>
@@ -256,9 +258,11 @@
 								class="{cardClass} flex min-h-11 items-center gap-3 text-sm text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
 							>
 								<MessageCircle size={16} class="shrink-0 text-cyan-ink" aria-hidden="true" />
-								<span class="min-w-0 flex-1 truncate">{talk.title ?? t.palette.conversation}</span>
+								<span class="min-w-0 flex-1 truncate">
+									{talk.title ?? t.common.conversation}
+								</span>
 								<span class="shrink-0 text-xs text-slate-gray">
-									{t.sections.messages_count(talk.count)}
+									{sectionTexts.sections.messages_count(talk.count)}
 								</span>
 							</a>
 						</li>
@@ -269,7 +273,7 @@
 
 		{#if about.reflection || canReflect}
 			<section aria-labelledby="day-reflection" class="space-y-3" aria-busy={isReflecting}>
-				<h2 id="day-reflection" class={headingClass}>{t.journal.moondayReflects}</h2>
+				<h2 id="day-reflection" class={headingClass}>{journalTexts.journal.moondayReflects}</h2>
 				{#if about.reflection}
 					<ReflectionCard reflection={about.reflection} />
 				{/if}
@@ -282,10 +286,10 @@
 							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-ink hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
 						>
 							{isReflecting
-								? t.journal.reflecting
+								? journalTexts.journal.reflecting
 								: about.reflection
-									? t.journal.reflectAgain
-									: t.journal.reflectOnDay}
+									? journalTexts.journal.reflectAgain
+									: journalTexts.journal.reflectOnDay}
 						</button>
 					{/if}
 					{#if about.reflection}
@@ -304,7 +308,7 @@
 				{#if canReflect}
 					<p class="text-xs text-slate-gray">
 						{settingsStore.answering
-							? t.journal.reflectionGoesTo(settingsStore.answering.label)
+							? journalTexts.journal.reflectionGoesTo(settingsStore.answering.label)
 							: t.privacy.nobodyAi}
 					</p>
 				{/if}
@@ -315,8 +319,10 @@
 
 <Dialog
 	bind:open={confirmOpen}
-	title={toDelete === 'reflection' ? t.journal.deleteReflectionTitle : t.journal.deleteCheckInTitle}
-	description={t.journal.deleteEntryNote}
+	title={toDelete === 'reflection'
+		? journalTexts.journal.deleteReflectionTitle
+		: journalTexts.journal.deleteCheckInTitle}
+	description={journalTexts.journal.deleteEntryNote}
 	variant="destructive"
 	confirmLabel={t.common.delete}
 	onconfirm={remove}

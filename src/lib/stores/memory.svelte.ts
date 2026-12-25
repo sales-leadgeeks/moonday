@@ -91,7 +91,8 @@ export class MemoryStore {
 			replaces && !asNew
 				? {
 						method: 'PUT' as const,
-						body: { id: replaces.id, insteadOf: replaces.content, ...fields }
+						// Something new that takes the place of a goal is not done because the old one was.
+						body: { id: replaces.id, insteadOf: replaces.content, completed: false, ...fields }
 					}
 				: {
 						method: 'POST' as const,
@@ -104,7 +105,7 @@ export class MemoryStore {
 		try {
 			const saved = await apiJson<Memory>('/api/memories', request);
 			this.list = [saved, ...this.list.filter((memory) => memory.id !== saved.id)];
-			uiStore.setNotice(t.memories.remembered);
+			uiStore.setNotice(t.notices.remembered);
 			return true;
 		} catch (error) {
 			this.report(t.errors.memoryNotSaved, error);
@@ -127,7 +128,6 @@ export class MemoryStore {
 					id,
 					// It may have been changed on another device since it was loaded here.
 					insteadOf: previous.content,
-					completed: Boolean(previous.completedAt),
 					...updatedFields
 				}
 			});

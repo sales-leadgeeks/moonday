@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { dictation } from '$lib/voice/dictation.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -16,17 +17,17 @@
 	let whyNotOpen = $state(false);
 	const whyNot = $derived(
 		!dictation.isSupported
-			? t.chat.voiceUnsupportedDetail
+			? chatTexts.chat.voiceUnsupportedDetail
 			: settingsStore.offer.localOnly
-				? t.chat.noDictationLocal
-				: t.chat.noDictation
+				? chatTexts.chat.noDictationLocal
+				: chatTexts.chat.noDictation
 	);
 	const label = $derived(
 		dictation.isListening
-			? t.chat.stopDictation
+			? chatTexts.chat.stopDictation
 			: dictation.isTranscribing
-				? t.chat.transcribing
-				: t.chat.startDictation
+				? chatTexts.chat.transcribing
+				: chatTexts.chat.startDictation
 	);
 
 	$effect(() => {
@@ -74,7 +75,7 @@
 
 <Dialog
 	bind:open={whyNotOpen}
-	title={t.chat.voiceUnsupported}
+	title={chatTexts.chat.voiceUnsupported}
 	description={whyNot}
 	confirmLabel={t.common.gotIt}
 />

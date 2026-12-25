@@ -1,3 +1,4 @@
+import { settingsTexts } from '$lib/i18n/settings-page';
 import { t } from '$lib/i18n';
 import { say } from '$lib/server/messages';
 import { z } from 'zod';
@@ -12,7 +13,7 @@ export const usernameSchema = z
 	.string()
 	.max(100)
 	.transform(normalizeUsername)
-	.pipe(z.string().regex(USERNAME_PATTERN, { error: () => t.settings.usernameHint }));
+	.pipe(z.string().regex(USERNAME_PATTERN, { error: () => settingsTexts.settings.usernameHint }));
 
 /** Length is what makes a password hard to guess, so it is the only rule. */
 export const newPasswordSchema = z

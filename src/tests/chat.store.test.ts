@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { ChatStore } from '../lib/stores/chat.svelte';
 
 describe('ChatStore isRerolling and guard clauses', () => {
@@ -167,5 +167,50 @@ describe('ChatStore response feedback', () => {
 		expect(await store.clearResponseFeedback('reply-1')).toBe(false);
 		expect(reply(store)?.feedbackType).toBe('too_generic');
 		expect(store.error).toBe('Unable to clear feedback.');
+	});
+});
+
+describe('a server that falls silent in the middle of a reply', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('has not been stopped by anybody', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(new DOMException('Too late', 'TimeoutError')), 5_000);
+			return controller.signal;
+		});
+		const event = (value: object) => new TextEncoder().encode(`data: ${JSON.stringify(value)}\n\n`);
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
+			if (path !== '/api/chat') {
+				return new Promise<Response>((_, reject) =>
+					options?.signal?.addEventListener('abort', () => reject(options.signal!.reason))
+				);
+			}
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.enqueue(
+							event({ type: 'start', conversationId: 'conv-1', userMessageId: 'user-1' })
+						);
+						controller.enqueue(event({ type: 'token', content: 'The moon' }));
+						// What Chromium makes of it, whatever the reason was.
+						options?.signal?.addEventListener('abort', () =>
+							controller.error(new DOMException('BodyStreamBuffer was aborted', 'AbortError'))
+						);
+					}
+				})
+			);
+		});
+		const store = new ChatStore();
+		store.activeId = 'conv-1';
+		store.messages['conv-1'] = [];
+		void store.sendMessage('Hello?');
+		await vi.advanceTimersByTimeAsync(60_000);
+		const reply = store.messages['conv-1'].at(-1);
+		expect(reply).toMatchObject({ content: 'The moon', interrupted: true });
+		expect(reply?.stopped).toBeUndefined();
+		expect(store.error).toBeTruthy();
 	});
 });

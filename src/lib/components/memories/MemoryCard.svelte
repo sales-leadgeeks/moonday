@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { memoryTexts } from '$lib/i18n/memories-page';
 	import { tick } from 'svelte';
 	import { formatDate, t } from '$lib/i18n';
 	import { Check, Pencil, RotateCcw, Trash2 } from 'lucide-svelte';
@@ -69,8 +70,8 @@
 					type="button"
 					onclick={() => (isEditing = true)}
 					class="{actionClass} hover:text-cyan-ink"
-					aria-label={t.memories.editNamed(memory.title)}
-					title={t.memories.edit}
+					aria-label={memoryTexts.memories.editNamed(memory.title)}
+					title={memoryTexts.memories.edit}
 				>
 					<Pencil size={16} aria-hidden="true" />
 				</button>
@@ -78,8 +79,8 @@
 					type="button"
 					onclick={onForget}
 					class="{actionClass} hover:text-soft-red"
-					aria-label={t.memories.forgetNamed(memory.title)}
-					title={t.memories.forget}
+					aria-label={memoryTexts.memories.forgetNamed(memory.title)}
+					title={memoryTexts.memories.forget}
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</button>
@@ -101,11 +102,11 @@
 				onclick={() => (showsAll = !showsAll)}
 				aria-expanded={showsAll}
 				aria-label={showsAll
-					? t.memories.showLessNamed(memory.title)
-					: t.memories.showAllNamed(memory.title)}
+					? memoryTexts.memories.showLessNamed(memory.title)
+					: memoryTexts.memories.showAllNamed(memory.title)}
 				class="min-h-11 cursor-pointer text-sm font-semibold text-cyan-ink underline underline-offset-4 hover:text-soft-white md:min-h-8"
 			>
-				{showsAll ? t.memories.showLess : t.memories.showAll}
+				{showsAll ? memoryTexts.memories.showLess : memoryTexts.memories.showAll}
 			</button>
 		{/if}
 
@@ -114,14 +115,14 @@
 				type="button"
 				onclick={() => memoryStore.setCompleted(memory.id, !isDone)}
 				aria-label={isDone
-					? t.memories.openAgainNamed(memory.title)
-					: t.memories.markDoneNamed(memory.title)}
+					? memoryTexts.memories.openAgainNamed(memory.title)
+					: memoryTexts.memories.markDoneNamed(memory.title)}
 				class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold text-cyan-ink hover:text-soft-white md:min-h-8"
 			>
 				{#if isDone}
-					<RotateCcw size={15} aria-hidden="true" /> {t.memories.openAgain}
+					<RotateCcw size={15} aria-hidden="true" /> {memoryTexts.memories.openAgain}
 				{:else}
-					<Check size={16} aria-hidden="true" /> {t.memories.markDone}
+					<Check size={16} aria-hidden="true" /> {memoryTexts.memories.markDone}
 				{/if}
 			</button>
 		{/if}
@@ -130,15 +131,15 @@
 			class="flex flex-wrap items-center gap-2 border-t border-slate-gray/10 pt-3 text-xs tabular-nums"
 		>
 			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-ink">
-				{t.memories.importance(memory.importance)}
+				{memoryTexts.memories.importance(memory.importance)}
 			</span>
 			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-ink">
-				{t.memories.confidence(Math.round(memory.confidence * 100))}
+				{memoryTexts.memories.confidence(Math.round(memory.confidence * 100))}
 			</span>
 			<span class="ml-auto text-slate-gray">
 				{memory.completedAt
-					? t.memories.doneOn(date(memory.completedAt))
-					: t.memories.savedOn(date(memory.createdAt))}
+					? memoryTexts.memories.doneOn(date(memory.completedAt))
+					: memoryTexts.memories.savedOn(date(memory.createdAt))}
 			</span>
 		</div>
 	{/if}

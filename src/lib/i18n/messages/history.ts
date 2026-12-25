@@ -20,5 +20,6 @@ export const history = messages({
 	},
 	startOne: { en: 'Start a conversation', id: 'Mulai percakapan' },
 	quietSpace: { en: 'A quiet space to begin.', id: 'Ruang tenang untuk memulai.' },
-	deleteTitle: { en: (title: string) => `Delete “${title}”?`, id: (title) => `Hapus “${title}”?` }
+	deleteTitle: { en: (title: string) => `Delete “${title}”?`, id: (title) => `Hapus “${title}”?` },
+	moreEntries: { en: 'Show more', id: 'Tampilkan lagi' }
 });

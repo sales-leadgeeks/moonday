@@ -1,5 +1,5 @@
+import { chatTexts } from '$lib/i18n/chat-page';
 import { describe, expect, it } from 'vitest';
-import { t } from '$lib/i18n';
 import { RESPONSE_FEEDBACK_TYPES } from '$lib/types/feedback';
 
 describe('response feedback categories', () => {
@@ -12,6 +12,6 @@ describe('response feedback categories', () => {
 			'too_much_humor',
 			'wrong_language'
 		]);
-		expect(t.feedback.wrong_language).toBe('Wrong language');
+		expect(chatTexts.feedback.wrong_language).toBe('Wrong language');
 	});
 });

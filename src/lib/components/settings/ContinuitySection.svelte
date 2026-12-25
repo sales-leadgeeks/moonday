@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { onMount } from 'svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
@@ -38,23 +38,23 @@
 
 <SettingsSection
 	bind:open
-	title={t.settings.continuityTitle}
+	title={settingsTexts.settings.continuityTitle}
 	titleClass="text-pale-silver"
 	bodyClass="pt-4 space-y-4"
 >
 	<p class="text-xs text-slate-gray">
-		{t.settings.continuityIntro}
+		{settingsTexts.settings.continuityIntro}
 	</p>
 	<div
 		class="flex items-center justify-between rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 	>
 		<div>
-			<p class="text-xs font-semibold text-pale-silver">{t.settings.dailyCheckIns}</p>
-			<p class="text-xs text-slate-gray">{t.settings.dailyCheckInsNote}</p>
+			<p class="text-xs font-semibold text-pale-silver">{settingsTexts.settings.dailyCheckIns}</p>
+			<p class="text-xs text-slate-gray">{settingsTexts.settings.dailyCheckInsNote}</p>
 		</div>
 		<button
 			onclick={() => settingsStore.toggleProactiveCheckIns()}
-			aria-label={t.settings.toggleDailyCheckIns}
+			aria-label={settingsTexts.settings.toggleDailyCheckIns}
 			aria-pressed={settingsStore.proactiveCheckInsEnabled}
 			class="relative h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors after:absolute after:-inset-3 {settingsStore.proactiveCheckInsEnabled
 				? 'bg-violet-glow'
@@ -71,14 +71,16 @@
 			class="flex items-center justify-between rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 		>
 			<div>
-				<p class="text-xs font-semibold text-pale-silver">{t.settings.reminders}</p>
+				<p class="text-xs font-semibold text-pale-silver">{settingsTexts.settings.reminders}</p>
 				<p class="text-xs text-slate-gray">
-					{reminderBlocked ? t.settings.remindersBlocked : t.settings.remindersNote}
+					{reminderBlocked
+						? settingsTexts.settings.remindersBlocked
+						: settingsTexts.settings.remindersNote}
 				</p>
 			</div>
 			<button
 				onclick={toggleReminders}
-				aria-label={t.settings.toggleReminders}
+				aria-label={settingsTexts.settings.toggleReminders}
 				aria-pressed={settingsStore.checkInRemindersEnabled}
 				class="relative h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors after:absolute after:-inset-3 {settingsStore.checkInRemindersEnabled
 					? 'bg-violet-glow'
@@ -94,7 +96,7 @@
 	{#if settingsStore.proactiveCheckInsEnabled}
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="text-xs text-slate-gray">
-				{t.settings.frequency}
+				{settingsTexts.settings.frequency}
 				<select
 					value={settingsStore.proactiveCheckInFrequency}
 					onchange={(event) =>
@@ -103,13 +105,13 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="daily">{t.settings.everyDay}</option><option value="weekdays">
-						{t.settings.weekdaysOnly}
+					<option value="daily">{settingsTexts.settings.everyDay}</option><option value="weekdays">
+						{settingsTexts.settings.weekdaysOnly}
 					</option>
 				</select>
 			</label>
 			<label class="text-xs text-slate-gray">
-				{t.settings.preferredTime}
+				{settingsTexts.settings.preferredTime}
 				<select
 					value={settingsStore.proactiveCheckInTime}
 					onchange={(event) =>
@@ -119,9 +121,11 @@
 						)}
 					class="select-dark mt-1.5 w-full text-sm"
 				>
-					<option value="morning">{t.settings.morning}</option><option value="afternoon">
-						{t.settings.afternoon}
-					</option><option value="evening">{t.settings.evening}</option>
+					<option value="morning">{settingsTexts.settings.morning}</option><option
+						value="afternoon"
+					>
+						{settingsTexts.settings.afternoon}
+					</option><option value="evening">{settingsTexts.settings.evening}</option>
 				</select>
 			</label>
 		</div>

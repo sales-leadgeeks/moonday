@@ -1,4 +1,4 @@
-import { t } from '$lib/i18n';
+import { sectionTexts } from '$lib/i18n/sections-page';
 import { privacyTexts } from '$lib/i18n/privacy-page';
 import { apiJson, apiRequest } from '$lib/api/client';
 import {
@@ -12,7 +12,7 @@ import {
 /** For example "1 conversation, 12 messages"; empty when there is nothing to name. */
 export function describeCounts(counts: Partial<Record<DataSection, number>>): string {
 	return DATA_SECTIONS.filter((section) => counts[section])
-		.map((section) => t.sections[`${section}_count`](counts[section]!))
+		.map((section) => sectionTexts.sections[`${section}_count`](counts[section]!))
 		.join(', ');
 }
 

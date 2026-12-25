@@ -22,7 +22,7 @@ export function replyAnnouncement(name: string, content: string, max = 280): str
 		const space = cut.lastIndexOf(' ');
 		text = `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
 	}
-	return t.chat.said(name, text);
+	return t.notices.said(name, text);
 }
 
 /**

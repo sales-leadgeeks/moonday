@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount } from 'svelte';
@@ -92,7 +93,7 @@
 					if (!(error instanceof ApiRequestError) || error.status !== 404) throw error;
 					// Deleted on another device. What is written here is not.
 					beginAnew();
-					uiStore.setNotice(t.journal.savedAsNew, 'info');
+					uiStore.setNotice(journalTexts.journal.savedAsNew, 'info');
 					return apiJson<JournalEntry>('/api/journal/entries', {
 						method: 'POST',
 						body: { id: entryId, kind: 'free', ...body }
@@ -199,7 +200,7 @@
 				beginAnew();
 				fields = { ...fields, ...kept.fields };
 				phase = 'ready';
-				uiStore.setNotice(t.journal.savedAsNew, 'info');
+				uiStore.setNotice(journalTexts.journal.savedAsNew, 'info');
 				changed();
 			}
 		} else if (phase === 'ready') {
@@ -248,7 +249,7 @@
 		if (value === fields.day) return;
 		if (!value || value < EARLIEST || value > today) {
 			field.value = fields.day;
-			if (value > today) uiStore.setNotice(t.journal.notYet);
+			if (value > today) uiStore.setNotice(journalTexts.journal.notYet);
 			return;
 		}
 		fields.day = value;
@@ -288,7 +289,7 @@
 			giveUp();
 			await goto(resolve('/journal'));
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.entryNotDeleted), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.entryNotDeleted), 'error');
 		}
 	}
 
@@ -342,24 +343,24 @@
 		<ChevronLeft size={16} aria-hidden="true" />
 		{t.app.navJournal}
 	</a>
-	<h1 class="sr-only">{t.journal.write}</h1>
+	<h1 class="sr-only">{t.common.writeInJournal}</h1>
 
 	{#if phase === 'loading'}
 		<Waiting />
 	{:else if phase === 'gone'}
-		<p role="alert" class="text-sm text-pale-silver">{t.journal.entryGone}</p>
+		<p role="alert" class="text-sm text-pale-silver">{journalTexts.journal.entryGone}</p>
 	{:else if phase === 'failed'}
-		<Trouble text={t.journal.entryNotLoaded} onRetry={load} class="mt-3" />
+		<Trouble text={journalTexts.journal.entryNotLoaded} onRetry={load} class="mt-3" />
 	{:else}
 		{#if other}
 			<section
 				role="alert"
 				class="space-y-3 rounded-2xl border border-moon-yellow/40 bg-moon-yellow/5 p-4 text-sm text-pale-silver"
 			>
-				<p>{t.journal.changedElsewhere}</p>
+				<p>{journalTexts.journal.changedElsewhere}</p>
 				<blockquote class="max-h-48 overflow-y-auto border-l-2 border-moon-yellow/40 pl-3">
 					<p class="text-xs font-semibold text-slate-gray">
-						{t.journal.otherVersion} · {formatDate(other.updatedAt, {
+						{journalTexts.journal.otherVersion} · {formatDate(other.updatedAt, {
 							dateStyle: 'medium',
 							timeStyle: 'short'
 						})}
@@ -368,7 +369,7 @@
 					<p class="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">{other.content}</p>
 				</blockquote>
 				<div class="flex flex-wrap gap-2">
-					{#each [['both', t.journal.keepBoth], ['this', t.journal.keepThis], ['other', t.journal.takeOther]] as const as [choice, label] (choice)}
+					{#each [['both', journalTexts.journal.keepBoth], ['this', journalTexts.journal.keepThis], ['other', journalTexts.journal.takeOther]] as const as [choice, label] (choice)}
 						<button
 							type="button"
 							onclick={() => decide(choice)}
@@ -382,22 +383,22 @@
 		{/if}
 		<div class="space-y-3">
 			<label class="block">
-				<span class="sr-only">{t.journal.titleOptional}</span>
+				<span class="sr-only">{journalTexts.journal.titleOptional}</span>
 				<input
 					bind:value={fields.title}
 					oninput={changed}
 					maxlength="255"
-					placeholder={t.journal.titleOptional}
+					placeholder={journalTexts.journal.titleOptional}
 					class="{fieldClass} min-h-12 font-display text-lg font-bold"
 				/>
 			</label>
 			<label class="block">
-				<span class="sr-only">{t.journal.yourWords}</span>
+				<span class="sr-only">{journalTexts.journal.yourWords}</span>
 				<textarea
 					bind:value={fields.content}
 					oninput={changed}
 					maxlength={MAX_ENTRY_LENGTH}
-					placeholder={t.journal.writePlaceholder}
+					placeholder={journalTexts.journal.writePlaceholder}
 					class="{fieldClass} field-sizing-content min-h-[40dvh] py-3 text-base leading-relaxed"
 				></textarea>
 			</label>
@@ -407,7 +408,7 @@
 
 		<div class="grid gap-4 sm:grid-cols-3">
 			<label class="block text-xs font-semibold text-slate-gray">
-				{t.journal.dayOfEntry}
+				{journalTexts.journal.dayOfEntry}
 				<input
 					type="date"
 					required
@@ -425,13 +426,13 @@
 			</label>
 			{#if about && about.checkIns.length > 0}
 				<label class="block text-xs font-semibold text-slate-gray">
-					{t.journal.aboutMood}
+					{journalTexts.journal.aboutMood}
 					<select
 						bind:value={fields.moodLogId}
 						onchange={changed}
 						class="select-dark mt-1 w-full text-sm"
 					>
-						<option value={null}>{t.journal.aboutNothing}</option>
+						<option value={null}>{journalTexts.journal.aboutNothing}</option>
 						{#each about.checkIns as { id: moodId, moodLabel, createdAt } (moodId)}
 							<option value={moodId}>
 								{isEmotionLabel(moodLabel) ? emotionDisplay(moodLabel) : moodLabel} · {formatDate(
@@ -445,15 +446,15 @@
 			{/if}
 			{#if conversations.length > 0}
 				<label class="block text-xs font-semibold text-slate-gray">
-					{t.journal.aboutConversation}
+					{journalTexts.journal.aboutConversation}
 					<select
 						bind:value={fields.conversationId}
 						onchange={changed}
 						class="select-dark mt-1 w-full text-sm"
 					>
-						<option value={null}>{t.journal.aboutNothing}</option>
+						<option value={null}>{journalTexts.journal.aboutNothing}</option>
 						{#each conversations as talk (talk.id)}
-							<option value={talk.id}>{talk.title ?? t.palette.conversation}</option>
+							<option value={talk.id}>{talk.title ?? t.common.conversation}</option>
 						{/each}
 					</select>
 				</label>
@@ -467,7 +468,7 @@
 				disabled={isFinishing}
 				class="min-h-11 cursor-pointer rounded-xl bg-cyan-glow px-5 text-sm font-bold text-deep-navy hover:bg-cyan-glow/90 disabled:opacity-50"
 			>
-				{t.journal.done}
+				{journalTexts.journal.done}
 			</button>
 			<button
 				type="button"
@@ -478,7 +479,7 @@
 			</button>
 			{#if autosave.state === 'failed'}
 				<p role="alert" class="text-sm text-soft-red">
-					{describeError(autosave.failure, t.journal.notSavedYet)}
+					{describeError(autosave.failure, journalTexts.journal.notSavedYet)}
 					<button
 						type="button"
 						onclick={() => {
@@ -494,33 +495,33 @@
 				<!-- Not announced: it would interrupt somebody who listens while they write. -->
 				<p class="text-xs text-slate-gray">
 					{other
-						? t.journal.notDecided
+						? journalTexts.journal.notDecided
 						: autosave.state === 'saved'
 							? isStored
-								? t.journal.savedByItself
-								: t.journal.savesByItself
+								? journalTexts.journal.savedByItself
+								: journalTexts.journal.savesByItself
 							: t.common.saving}
 				</p>
 			{/if}
 		</div>
-		<p class="text-xs text-slate-gray">{t.journal.nobodyReads}</p>
+		<p class="text-xs text-slate-gray">{journalTexts.journal.nobodyReads}</p>
 	{/if}
 </div>
 
 <Dialog
 	bind:open={deleteOpen}
-	title={t.journal.deleteEntryTitle}
-	description={t.journal.deleteEntryNote}
+	title={journalTexts.journal.deleteEntryTitle}
+	description={journalTexts.journal.deleteEntryNote}
 	variant="destructive"
 	confirmLabel={t.common.delete}
 	onconfirm={remove}
 />
 <Dialog
 	bind:open={leaveOpen}
-	title={t.journal.leaveTitle}
-	description={t.journal.leaveNote}
-	confirmLabel={t.journal.leaveAnyway}
-	cancelLabel={t.journal.stayHere}
+	title={journalTexts.journal.leaveTitle}
+	description={journalTexts.journal.leaveNote}
+	confirmLabel={journalTexts.journal.leaveAnyway}
+	cancelLabel={journalTexts.journal.stayHere}
 	onconfirm={() => {
 		// The words stay where they are kept.
 		autosave.discard();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { paletteTexts } from '$lib/i18n/palette-page';
 	import { goto } from '$app/navigation';
 	import { Search } from 'lucide-svelte';
 	import { tick } from 'svelte';
@@ -53,13 +54,13 @@
 		!isSearch
 			? ''
 			: phase === 'searching'
-				? t.palette.searching
+				? paletteTexts.palette.searching
 				: phase === 'failed'
 					? failure
 					: results
 						? hits.length === 0 && found.length > 0
-							? t.palette.onlyCommands(found.length)
-							: t.palette.found(hits.length)
+							? paletteTexts.palette.onlyCommands(found.length)
+							: paletteTexts.palette.found(hits.length)
 						: ''
 	);
 
@@ -106,7 +107,7 @@
 			phase = 'idle';
 		} catch (error) {
 			if (isAbortError(error)) return;
-			failure = describeError(error, t.palette.unreachable);
+			failure = describeError(error, paletteTexts.palette.unreachable);
 			phase = 'failed';
 		}
 	}
@@ -148,8 +149,14 @@
 
 	const groups = $derived(
 		[
-			{ name: t.palette.actions, options: options.filter(({ type }) => type === 'command') },
-			{ name: t.palette.results, options: options.filter(({ type }) => type !== 'command') }
+			{
+				name: paletteTexts.palette.actions,
+				options: options.filter(({ type }) => type === 'command')
+			},
+			{
+				name: paletteTexts.palette.results,
+				options: options.filter(({ type }) => type !== 'command')
+			}
 		].filter((group) => group.options.length > 0)
 	);
 </script>
@@ -164,7 +171,7 @@
 		// The dialog itself is only its backdrop; everything else lies inside the panel.
 		if (event.target === dialog) uiStore.paletteOpen = false;
 	}}
-	aria-label={t.palette.title}
+	aria-label={t.app.search}
 	class="palette m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-soft-white md:mx-auto md:mt-[12vh] md:h-auto md:max-w-xl"
 >
 	{#if uiStore.paletteOpen}
@@ -188,8 +195,8 @@
 					aria-autocomplete="list"
 					aria-controls="{uid}-list"
 					aria-activedescendant={options.length ? optionId(activeIndex) : undefined}
-					aria-label={t.palette.placeholder}
-					placeholder={t.palette.placeholder}
+					aria-label={paletteTexts.palette.placeholder}
+					placeholder={paletteTexts.palette.placeholder}
 					class="min-h-14 w-full bg-transparent text-base outline-none placeholder:text-slate-gray"
 				/>
 				<button
@@ -205,7 +212,7 @@
 				bind:this={list}
 				id="{uid}-list"
 				role="listbox"
-				aria-label={t.palette.title}
+				aria-label={t.app.search}
 				class="min-h-0 flex-1 overflow-y-auto p-2"
 			>
 				{#each groups as group (group.name)}
@@ -240,7 +247,7 @@
 									/>
 									<span>{option.command.label}</span>
 								{:else if option.type === 'more'}
-									<span class="font-semibold text-cyan-ink">{t.palette.further}</span>
+									<span class="font-semibold text-cyan-ink">{paletteTexts.palette.further}</span>
 								{:else}
 									<span class="min-w-0 flex-1">
 										<span class="block truncate text-xs text-slate-gray">
@@ -260,7 +267,9 @@
 					</div>
 				{/each}
 				{#if isSearch && phase === 'idle' && results && options.length === 0}
-					<p class="px-3 py-8 text-center text-sm text-slate-gray">{t.palette.nothing}</p>
+					<p class="px-3 py-8 text-center text-sm text-slate-gray">
+						{paletteTexts.palette.nothing}
+					</p>
 				{/if}
 			</div>
 			<p
@@ -269,7 +278,7 @@
 					? 'text-soft-red'
 					: 'text-slate-gray'}"
 			>
-				{status || t.palette.hint}
+				{status || paletteTexts.palette.hint}
 			</p>
 		</div>
 	{/if}

@@ -44,5 +44,13 @@ export const common = messages({
 	},
 	leaveAnyway: { en: 'Leave', id: 'Pergi' },
 	stayHere: { en: 'Stay here', id: 'Tetap di sini' },
-	saveChanges: { en: 'Save changes', id: 'Simpan perubahan' }
+	saveChanges: { en: 'Save changes', id: 'Simpan perubahan' },
+	language: {
+		en: 'Language of this app · Bahasa aplikasi',
+		id: 'Bahasa aplikasi · Language of this app'
+	},
+	you: { en: 'You', id: 'Kamu' },
+	conversation: { en: 'Conversation', id: 'Percakapan' },
+	appearance: { en: 'Appearance', id: 'Tampilan' },
+	writeInJournal: { en: 'Write', id: 'Menulis' }
 });

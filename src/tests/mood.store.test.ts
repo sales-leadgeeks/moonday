@@ -102,6 +102,25 @@ describe('MoodStore persistence', () => {
 		expect(uiStore.notice).toMatchObject({ tone: 'error' });
 	});
 
+	it('makes one check-in of several tries, and leaves alone what is written meanwhile', async () => {
+		const answers = [Promise.reject(new TypeError('offline')), Promise.resolve(new Response('{}'))];
+		const store = new MoodStore();
+		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+			store.currentCheckIn.note += ' and more';
+			return answers.shift()!;
+		});
+		store.selectMood('calm');
+		store.currentCheckIn.note = 'A walk';
+		await expect(store.submitCheckIn()).resolves.toBe(false);
+		await expect(store.submitCheckIn()).resolves.toBe(true);
+		const sent = fetchSpy.mock.calls
+			.filter(([path]) => path === '/api/mood')
+			.map(([, init]) => JSON.parse(String(init?.body)));
+		expect(sent.map(({ note }) => note)).toEqual(['A walk', 'A walk and more']);
+		expect(sent[1].id).toBe(sent[0].id);
+		expect(store.currentCheckIn.note).toBe('A walk and more and more');
+	});
+
 	it('leaves nothing readable in the browser', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }));
 		const store = new MoodStore();

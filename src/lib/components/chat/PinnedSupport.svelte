@@ -5,6 +5,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { supportCardCopy } from '$lib/safety/copy';
+	import type { ChatMessage } from '$lib/chat/types';
 	import { supportForMessage } from '$lib/safety/support';
 
 	/**
@@ -13,16 +14,16 @@
 	 * (`chat/safety.ts` on the server), or until it is put away.
 	 */
 	const FOR_MESSAGES = 6;
+	const supportOf = (message: ChatMessage) =>
+		supportForMessage(message, settingsStore.responseLanguage, chatStore.answeredAt(message.id));
 	const meant = $derived(
 		chatStore.activeMessages
 			.filter(({ role }) => role === 'user')
 			.slice(-FOR_MESSAGES)
-			.findLast((message) => supportForMessage(message, settingsStore.responseLanguage))
+			.findLast((message) => supportOf(message))
 	);
 	const support = $derived(
-		meant && !chatStore.supportPutAway.has(meant.id)
-			? supportForMessage(meant, settingsStore.responseLanguage)
-			: null
+		meant && !chatStore.supportPutAway.has(meant.id) ? supportOf(meant) : null
 	);
 	const copy = $derived(
 		support &&

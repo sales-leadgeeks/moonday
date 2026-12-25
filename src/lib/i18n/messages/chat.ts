@@ -35,8 +35,6 @@ export const chat = messages({
 		en: (day: string) => `MOONDAY reflection — ${day}`,
 		id: (day) => `Renungan MOONDAY — ${day}`
 	},
-	savedToMemories: { en: 'Saved to your memories.', id: 'Tersimpan di ingatanmu.' },
-	you: { en: 'You', id: 'Kamu' },
 	editMessage: { en: 'Edit message', id: 'Ubah pesan' },
 	editWentOn: {
 		en: 'The conversation went on after this. In a new one, everything here stays as it is. Replacing deletes what follows.',
@@ -77,21 +75,9 @@ export const chat = messages({
 		en: (service: string) => `${service} answers from now on. You can change that in Settings.`,
 		id: (service) => `Mulai sekarang ${service} yang menjawab. Kamu bisa mengubahnya di Pengaturan.`
 	},
-	conversationWasGone: {
-		en: 'That conversation was deleted somewhere else. Your message begins a new one.',
-		id: 'Percakapan itu sudah dihapus di tempat lain. Pesanmu memulai percakapan baru.'
-	},
 	waitingToSend: {
 		en: 'This is sent as soon as the conversation is here.',
 		id: 'Ini dikirim begitu percakapannya terbuka.'
-	},
-	hadArrived: {
-		en: 'It had arrived after all, so it is part of the conversation. You can still change it, or delete the conversation.',
-		id: 'Ternyata pesan itu sudah sampai, jadi sudah menjadi bagian percakapan. Kamu masih bisa mengubahnya, atau menghapus percakapannya.'
-	},
-	mayHaveArrived: {
-		en: 'Taken off here. If it had arrived, it will be back once MOONDAY can be reached.',
-		id: 'Sudah dihapus di sini. Kalau ternyata sudah sampai, pesannya akan muncul lagi begitu MOONDAY bisa dihubungi.'
 	},
 	notSent: { en: 'Not sent', id: 'Tidak terkirim' },
 	sendThisAgain: { en: 'Send this message again', id: 'Kirim lagi pesan ini' },
@@ -103,7 +89,6 @@ export const chat = messages({
 	helpful: { en: 'Helpful', id: 'Membantu' },
 	adjustResponse: { en: 'Adjust response', id: 'Sesuaikan jawaban' },
 	moreResponseActions: { en: 'More response actions', id: 'Pilihan lain untuk jawaban ini' },
-	stopSpeaking: { en: 'Stop speaking', id: 'Berhenti membacakan' },
 	speakResponse: { en: 'Speak response', id: 'Bacakan jawaban' },
 	branchHere: { en: 'Branch here', id: 'Bercabang dari sini' },
 	changeRating: { en: 'Change rating', id: 'Ubah penilaian' },
@@ -183,7 +168,6 @@ export const chat = messages({
 	summary: { en: 'Summary', id: 'Ringkasan' },
 	muteMoonday: { en: 'Mute MOONDAY voice', id: 'Matikan suara MOONDAY' },
 	enableVoice: { en: 'Enable MOONDAY voice', id: 'Nyalakan suara MOONDAY' },
-	breatheWithMe: { en: 'Breathe with me', id: 'Bernapas bersamaku' },
 	openCompanionContext: { en: 'Open companion context', id: 'Buka konteks pendamping' },
 	moreChatActions: { en: 'More chat actions', id: 'Pilihan obrolan lainnya' },
 	muteVoice: { en: 'Mute voice', id: 'Matikan suara' },
@@ -297,7 +281,6 @@ export const chat = messages({
 		en: (known: string, proposed: string) => `Keep both: ${known} and ${proposed}`,
 		id: (known, proposed) => `Simpan keduanya: ${known} dan ${proposed}`
 	},
-	keepBoth: { en: 'Keep both', id: 'Simpan keduanya' },
 	notNowFor: { en: (title: string) => `Not now: ${title}`, id: (title) => `Nanti saja: ${title}` },
 	closeHistory: { en: 'Close conversation history', id: 'Tutup riwayat percakapan' },
 	history: { en: 'Conversation history', id: 'Riwayat percakapan' },
@@ -353,10 +336,6 @@ export const chat = messages({
 		en: 'This browser cannot record from the microphone here. Browsers only allow it over https or on the computer MOONDAY runs on.',
 		id: 'Browser ini tidak bisa merekam dari mikrofon di sini. Browser hanya mengizinkannya lewat https atau di komputer tempat MOONDAY berjalan.'
 	},
-	lessOften: {
-		en: 'Thanks. That memory will come up less often.',
-		id: 'Terima kasih. Ingatan itu akan lebih jarang muncul.'
-	},
 	becauseYouMentioned: {
 		en: (words: string) => `because you mentioned ${words}`,
 		id: (words) => `karena kamu menyebut ${words}`
@@ -366,10 +345,6 @@ export const chat = messages({
 		id: 'karena dekat dengan yang kamu tulis'
 	},
 	messageGone: { en: 'That message is not there any more.', id: 'Pesan itu sudah tidak ada.' },
-	said: {
-		en: (name: string, text: string) => `${name} said: ${text}`,
-		id: (name, text) => `${name} berkata: ${text}`
-	},
 	lookingForLast: { en: 'Looking for where we left off…', id: 'Mencari obrolan terakhir kita…' },
 	nobodyAnswers: { en: 'Nobody can answer here yet', id: 'Belum ada yang bisa menjawab di sini' },
 	nobodyAnswersNote: {
@@ -383,5 +358,14 @@ export const chat = messages({
 		id: (images, videos) =>
 			`${videos ? 'Video' : images === 1 ? 'Gambar' : images ? `${images} gambar` : 'Tautan'} ikut dengan pesanmu berikutnya.`
 	},
-	askAboutIt: { en: 'What about it? Or just send it…', id: 'Mau tanya apa? Atau kirim saja…' }
+	askAboutIt: { en: 'What about it? Or just send it…', id: 'Mau tanya apa? Atau kirim saja…' },
+	writeAboutConversation: {
+		en: 'Write about this in the journal',
+		id: 'Menulis tentang ini di jurnal'
+	},
+	writeInJournal: { en: 'Write in the journal', id: 'Menulis di jurnal' },
+	onlyThisReply: {
+		en: 'Shared for this reply only — not saved as a memory',
+		id: 'Hanya untuk jawaban ini — tidak disimpan sebagai ingatan'
+	}
 });

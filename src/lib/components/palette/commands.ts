@@ -1,3 +1,4 @@
+import { paletteTexts } from '$lib/i18n/palette-page';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import {
@@ -38,7 +39,7 @@ export function commands(): Command[] {
 		{
 			id: 'support',
 			label: t.support.needAPerson,
-			also: t.palette.supportWords,
+			also: paletteTexts.palette.supportWords,
 			Icon: HeartHandshake,
 			run: () => uiStore.openSupport()
 		},
@@ -53,7 +54,7 @@ export function commands(): Command[] {
 		},
 		{
 			id: 'write',
-			label: t.journal.write,
+			label: t.common.writeInJournal,
 			also: t.app.navJournal,
 			Icon: PenLine,
 			run: () => goto(resolve('/journal/write'))
@@ -92,7 +93,7 @@ export function commands(): Command[] {
 		},
 		{
 			id: 'breathe',
-			label: t.chat.breatheWithMe,
+			label: t.breathing.breatheWithMe,
 			Icon: Wind,
 			run: () => void (uiStore.breatheOpen = true)
 		},
@@ -105,8 +106,8 @@ export function commands(): Command[] {
 		})),
 		{
 			id: 'theme',
-			label: isLight ? t.palette.toDark : t.palette.toLight,
-			also: t.settings.appearance,
+			label: isLight ? paletteTexts.palette.toDark : paletteTexts.palette.toLight,
+			also: t.common.appearance,
 			Icon: isLight ? Moon : Sun,
 			run: () => settingsStore.setTheme(isLight ? 'dark' : 'light')
 		}

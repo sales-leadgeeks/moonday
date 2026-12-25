@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { memoryTexts } from '$lib/i18n/memories-page';
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import type { PendingMemory } from '$lib/chat/types';
 	import { catchFocus } from '$lib/focus';
@@ -32,9 +34,9 @@
 	class="mb-4 max-w-2xl rounded-xl border border-violet-glow/20 bg-violet-glow/6 p-3 text-xs text-slate-gray"
 >
 	<h2 id="memory-suggestions" tabindex="-1" class="font-semibold text-pale-silver">
-		{t.chat.foundContext}
+		{chatTexts.chat.foundContext}
 	</h2>
-	<p class="mt-1">{t.chat.nothingWithoutYou}</p>
+	<p class="mt-1">{chatTexts.chat.nothingWithoutYou}</p>
 	<ul class="mt-3 space-y-2">
 		{#each suggestions as memory (memory)}
 			<li
@@ -42,20 +44,20 @@
 			>
 				<div class="min-w-0">
 					{#if memory.replaces}
-						<p class="font-semibold text-pale-silver">{t.chat.hasThisChanged}</p>
+						<p class="font-semibold text-pale-silver">{chatTexts.chat.hasThisChanged}</p>
 						<dl class="mt-1 space-y-1">
 							<div>
-								<dt class="inline font-semibold">{t.chat.knownSoFar}</dt>
+								<dt class="inline font-semibold">{chatTexts.chat.knownSoFar}</dt>
 								<dd class="inline">{memory.replaces.content}</dd>
 							</div>
 							<div class="text-pale-silver">
-								<dt class="inline font-semibold">{t.chat.fromNowOn}</dt>
+								<dt class="inline font-semibold">{chatTexts.chat.fromNowOn}</dt>
 								<dd class="inline">{memory.content}</dd>
 							</div>
 						</dl>
 					{:else}
 						{#if memory.type === 'open_thread'}
-							<p>{t.chat.askLater}</p>
+							<p>{chatTexts.chat.askLater}</p>
 						{/if}
 						<p class="font-semibold text-pale-silver">{memory.title}</p>
 						<p class="mt-0.5">{memory.content}</p>
@@ -66,8 +68,8 @@
 						type="button"
 						onclick={() => save(memory)}
 						aria-label={memory.replaces
-							? t.chat.updateMemory(memory.replaces.title)
-							: t.chat.saveMemory(memory.title)}
+							? chatTexts.chat.updateMemory(memory.replaces.title)
+							: chatTexts.chat.saveMemory(memory.title)}
 						class="min-h-11 cursor-pointer font-semibold text-cyan-ink hover:text-soft-white md:min-h-7"
 					>
 						{memory.replaces ? t.common.update : t.common.save}
@@ -76,16 +78,16 @@
 						<button
 							type="button"
 							onclick={() => save(memory, { asNew: true })}
-							aria-label={t.chat.keepBothOf(memory.replaces.title, memory.title)}
+							aria-label={chatTexts.chat.keepBothOf(memory.replaces.title, memory.title)}
 							class="min-h-11 cursor-pointer text-pale-silver hover:text-soft-white md:min-h-7"
 						>
-							{t.chat.keepBoth}
+							{memoryTexts.memories.keepBoth}
 						</button>
 					{/if}
 					<button
 						type="button"
 						onclick={() => dismiss(memory)}
-						aria-label={t.chat.notNowFor(memory.title)}
+						aria-label={chatTexts.chat.notNowFor(memory.title)}
 						class="min-h-11 cursor-pointer hover:text-pale-silver md:min-h-7"
 					>
 						{t.common.notNow}

@@ -11,7 +11,13 @@ import {
 	watchServer
 } from '$lib/api/client';
 import { arrived, forgetUnsent, keepUnsent } from '$lib/chat/unsent';
-import { ConversationStore, pickSessionFields } from '$lib/chat/conversation-store.svelte';
+import {
+	ConversationStore,
+	LOOK_AGAIN_MS,
+	LOOKS,
+	pickSessionFields,
+	waitFor
+} from '$lib/chat/conversation-store.svelte';
 import {
 	consumeChatStream,
 	createReplyTokenBatcher,
@@ -38,8 +44,6 @@ export type {
 
 /** No reply takes longer than that, and how often this page looks whether one has come. */
 const STILL_WRITING_MS = 120_000;
-const LOOKS = 8;
-const LOOK_AGAIN_MS = 2_500;
 /** The server has messages of this conversation that are not on this screen. */
 const MOVED_ON = 'CONVERSATION_MOVED_ON';
 
@@ -59,8 +63,8 @@ export class ChatStore extends ConversationStore {
 	/** Messages that are being changed, by their ID. The words stay here until the server has taken them. */
 	edits = $state<Record<string, string>>({});
 	private failedEditId: string | null = null;
-	/** Text another page put into the message field, for the user to read, change and send. */
-	composerDraft = $state('');
+	/** The next message is not looked through for things to remember. */
+	doNotRememberNext = $state(false);
 	pendingMemories = $state<PendingMemory[]>([]);
 	/**
 	 * Options of the last send (attachments, co-viewer mode, privacy choice), so a
@@ -125,7 +129,7 @@ export class ChatStore extends ConversationStore {
 		this.isLookingForReply = true;
 		try {
 			for (let round = 0; round < LOOKS; round++) {
-				await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
+				await waitFor(LOOK_AGAIN_MS);
 				if (this.activeId !== id || !this.awaitsReply) return;
 				await this.refreshConversation(id);
 			}
@@ -149,7 +153,7 @@ export class ChatStore extends ConversationStore {
 		this.usedMemories = before.filter((memory) => memory.id !== id);
 		try {
 			await apiSend('/api/memories/not-relevant', { method: 'POST', body: { id } });
-			uiStore.setNotice(t.chat.lessOften, 'info');
+			uiStore.setNotice(t.notices.lessOften, 'info');
 		} catch (error) {
 			this.usedMemories = before;
 			uiStore.setNotice(describeError(error, t.privacy.unreachable), 'error');
@@ -202,7 +206,7 @@ export class ChatStore extends ConversationStore {
 			this.messages[conversationId] = (this.messages[localConversationId] || []).filter(
 				({ id }) => id === localUserMessageId
 			);
-			uiStore.setNotice(t.chat.conversationWasGone);
+			uiStore.setNotice(t.notices.conversationWasGone);
 			delete this.messages[localConversationId];
 			if (this.activeId === localConversationId) this.activeId = conversationId;
 			this.replyConversationId = conversationId;
@@ -320,14 +324,18 @@ export class ChatStore extends ConversationStore {
 						...this.pendingMemories.filter(({ arrivedIn }) => isLate || arrivedIn === turn)
 					];
 				}
-				if (typeof data.conversationTitle === 'string' && data.conversationTitle) {
-					this.setLocalTitle(doneConversationId, data.conversationTitle);
-					this.sync?.announceChange(doneConversationId);
-				}
+				this.takeTitle(doneConversationId, data);
 			},
 			failure: t.errors.messageNotSent
 		});
 		return true;
+	}
+
+	/** A new conversation gets its name with its first reply, however often that had to be asked for. */
+	private takeTitle(conversationId: string, { conversationTitle }: DoneEvent) {
+		if (typeof conversationTitle !== 'string' || !conversationTitle) return;
+		this.setLocalTitle(conversationId, conversationTitle);
+		this.sync?.announceChange(conversationId);
 	}
 
 	private setLocalTitle(conversationId: string, title: string) {
@@ -383,6 +391,8 @@ export class ChatStore extends ConversationStore {
 			{ ...before[index], content: newContent }
 		];
 		this.cancelEdit(messageId);
+		// Other words, and perhaps another danger.
+		this.supportPutAway.delete(messageId);
 		this.failedEditId = null;
 		let isAccepted = false;
 		await this.reply({
@@ -438,6 +448,7 @@ export class ChatStore extends ConversationStore {
 				assistantMessageId: existing?.id ?? crypto.randomUUID(),
 				mode: existing ? 'reset' : 'append',
 				resolveUserMessageId: () => userMsg.id,
+				onDone: (data, id) => this.takeTitle(id, data),
 				onRefused: (error) => {
 					this.messages[conversationId] = messages;
 					hasMovedOn = error.code === MOVED_ON;
@@ -576,7 +587,7 @@ export class ChatStore extends ConversationStore {
 	/** Takes an unsent message off the screen, and says so if it is not gone with that. */
 	async discardUnsent(messageId: string) {
 		const message = await this.removeUnsent(messageId);
-		if (message && !message.unsent) uiStore.setNotice(t.chat.hadArrived);
+		if (message && !message.unsent) uiStore.setNotice(t.notices.hadArrived);
 	}
 
 	/** The message that was removed, or the one the server has after all. */
@@ -587,7 +598,7 @@ export class ChatStore extends ConversationStore {
 		const saved = await this.findArrived(conversationId, message);
 		this.error = null;
 		if (saved) return saved;
-		if (saved === undefined) uiStore.setNotice(t.chat.mayHaveArrived);
+		if (saved === undefined) uiStore.setNotice(t.notices.mayHaveArrived);
 		forgetUnsent(conversationId, messageId);
 		this.messages[conversationId] = (this.messages[conversationId] ?? []).filter(
 			({ id, unsent }) => id !== messageId || !unsent
@@ -645,7 +656,12 @@ export class ChatStore extends ConversationStore {
 			});
 			accepted = true;
 			flow.onAccepted?.();
-			ending = await this.streamAssistantReply({ ...flow, response });
+			ending = await this.streamAssistantReply({
+				...flow,
+				response,
+				silence: () =>
+					controller.signal.reason instanceof ApiRequestError ? controller.signal.reason : null
+			});
 		} catch (error) {
 			uiStore.setActivity('idle');
 			if (error instanceof ApiRequestError && error.status > 0) {
@@ -848,8 +864,9 @@ export class ChatStore extends ConversationStore {
 			// Nobody misses a title or a suggestion that does not come.
 			reading.catch(() => {});
 		} catch (error) {
-			stopped = isAbortError(error);
-			throw error;
+			stopped = isAbortError(error) && this.stopped !== null;
+			// The page ended it itself, because the server had gone silent. Nobody else did.
+			throw isAbortError(error) && !stopped ? (flow.silence?.() ?? error) : error;
 		} finally {
 			if (!completed) {
 				// Keep partial text and flag it so the bubble offers a retry; a reply without any text is
@@ -882,7 +899,6 @@ async function calmDownFor(message: string) {
 
 /** For the server to say that a stopped reply has ended. */
 const STOP_PATIENCE_MS = 3_000;
-const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** How the stream of a reply ended: complete, with an error from the server, or in the middle of something. */
 type Ending = 'done' | 'failed' | 'cut';
@@ -895,6 +911,8 @@ type ReplyFlow = {
 	mode: 'append' | 'reset';
 	/** See `ChatStreamHooks`. */
 	sameWords?: boolean;
+	/** Why the page itself gave up on the reply, if it did. */
+	silence?: () => unknown;
 	/** Resolves the user message this reply responds to (start-event emotion). */
 	resolveUserMessageId: () => string | undefined;
 	/** Send only: locate the conversation in `done` by the server's ID when present. */

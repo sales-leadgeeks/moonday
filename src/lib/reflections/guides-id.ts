@@ -69,23 +69,31 @@ export const GUIDES_ID: readonly Guide[] = [
 			},
 			{
 				question: 'Apa yang sebaiknya mereka pahami, dalam satu kalimat?',
+				notInDanger: true,
 				hint: 'Bagian yang akan kamu sesali kalau tidak terucap.'
 			},
 			{
 				question: 'Apa yang sudah cukup untuk saat ini?',
+				notInDanger: true,
 				hint: 'Tidak semuanya harus selesai dalam satu percakapan.'
 			},
 			{
 				question: 'Bagaimana rasanya dari sisi mereka?',
+				notInDanger: true,
 				hint: 'Menebak saja tidak apa-apa. Kamu bisa bertanya kepada mereka.'
 			},
 			{
 				question: 'Apa kalimat pertamamu?',
+				notInDanger: true,
 				hint: '“Aku memperhatikan…”, “Aku ingin…” atau “Tidak mudah bagiku mengatakan ini…”'
 			},
 			{
 				question: 'Apa yang akan kamu lakukan kalau rasanya terlalu berat?',
-				hint: '“Kita lanjutkan besok saja” adalah kalimat yang utuh. Kalau kamu mungkin tidak aman bersama mereka, bicaralah dulu dengan orang yang kamu percaya.'
+				hint: '“Kita lanjutkan besok saja” adalah kalimat yang utuh. Kalau kamu mungkin tidak aman bersama mereka, bicaralah dulu dengan orang yang kamu percaya.',
+				inDanger: {
+					question: 'Dengan siapa kamu bisa bicara lebih dulu, atau sebagai gantinya?',
+					hint: 'Orang yang kamu percaya, atau salah satu nomor di sini. Kalau kamu mungkin tidak aman bersama mereka, percakapan itu tidak harus terjadi.'
+				}
 			}
 		],
 		closing: 'Kamu sudah punya kalimat pertama. Sisanya boleh datang pada waktunya.'
@@ -121,6 +129,7 @@ export const GUIDES_ID: readonly Guide[] = [
 			},
 			{
 				question: 'Mana yang bisa menunggu sampai besok?',
+				notInDanger: true,
 				hint: 'Catat langkah pertamanya, supaya kamu tidak perlu memegangnya malam ini.'
 			},
 			{

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
@@ -8,7 +8,7 @@
 
 <SettingsSection
 	bind:open
-	title={t.settings.memoryTitle}
+	title={settingsTexts.settings.memoryTitle}
 	titleClass="text-pale-silver"
 	bodyClass="pt-4 space-y-4"
 >
@@ -16,15 +16,15 @@
 		class="flex items-center justify-between gap-3 rounded-xl border border-slate-gray/10 bg-deep-navy/35 p-3"
 	>
 		<div>
-			<p class="text-xs font-semibold text-pale-silver">{t.settings.suggestMemories}</p>
+			<p class="text-xs font-semibold text-pale-silver">{settingsTexts.settings.suggestMemories}</p>
 			<p class="text-xs text-slate-gray">
-				{t.settings.suggestMemoriesNote}
+				{settingsTexts.settings.suggestMemoriesNote}
 			</p>
 		</div>
 		<button
 			type="button"
 			onclick={() => settingsStore.toggleMemoryExtraction()}
-			aria-label={t.settings.suggestMemories}
+			aria-label={settingsTexts.settings.suggestMemories}
 			aria-pressed={settingsStore.memoryExtractionEnabled}
 			class="relative h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors after:absolute after:-inset-3 {settingsStore.memoryExtractionEnabled
 				? 'bg-violet-glow'

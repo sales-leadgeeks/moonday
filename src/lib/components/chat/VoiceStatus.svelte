@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { CircleAlert, Mic, Volume2 } from 'lucide-svelte';
 	import { t } from '$lib/i18n';
 	import { dictation, MAX_RECORDING_SECONDS } from '$lib/voice/dictation.svelte';
@@ -18,21 +19,21 @@
 	const error = $derived(dictation.errorMessage ?? speech.errorMessage);
 	const status = $derived(
 		dictation.state === 'starting'
-			? t.chat.startingMicrophone
+			? chatTexts.chat.startingMicrophone
 			: dictation.state === 'listening'
 				? secondsLeft <= 30
 					? t.voice.soonFull
-					: t.chat.listeningTapWhenDone
+					: chatTexts.chat.listeningTapWhenDone
 				: dictation.isTranscribing
-					? t.chat.transcribing
+					? chatTexts.chat.transcribing
 					: speech.state === 'preparing'
-						? t.chat.preparingVoice
+						? chatTexts.chat.preparingVoice
 						: speech.isSpeaking
 							? speech.reader?.kind === 'browser'
 								? t.voice.browserReads
 								: t.voice.moondayReads
 							: dictation.transcript
-								? t.chat.transcriptReady
+								? chatTexts.chat.transcriptReady
 								: ''
 	);
 	const buttonClass =
@@ -67,7 +68,7 @@
 			</button>
 		{:else if speech.isBusy}
 			<button type="button" onclick={() => speech.stop()} class={buttonClass}>
-				{t.chat.stopSpeaking}
+				{t.voice.stopSpeaking}
 			</button>
 		{:else}
 			<button type="button" onclick={onDiscard} class={buttonClass}>{t.common.discard}</button>
@@ -96,7 +97,7 @@
 					dictation.dismissError();
 					speech.errorMessage = null;
 				}}
-				aria-label={dictation.canRetry ? undefined : t.chat.dismissVoiceError}
+				aria-label={dictation.canRetry ? undefined : chatTexts.chat.dismissVoiceError}
 				class={buttonClass}
 			>
 				{dictation.canRetry ? t.common.discard : t.common.close}

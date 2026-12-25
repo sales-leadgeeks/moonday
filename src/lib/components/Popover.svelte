@@ -114,11 +114,15 @@
 		// In whatever part of the page it scrolls.
 		window.addEventListener('scroll', place, { capture: true, passive: true });
 		window.addEventListener('resize', place);
+		// One of its items may unfold more of them.
+		const observer = new ResizeObserver(place);
+		void tick().then(() => contentRef && observer.observe(contentRef));
 		document.addEventListener('keydown', handleKeyDown);
 		document.addEventListener('click', handleClickOutside, { capture: true });
 		return () => {
 			window.removeEventListener('scroll', place, { capture: true });
 			window.removeEventListener('resize', place);
+			observer.disconnect();
 			document.removeEventListener('keydown', handleKeyDown);
 			document.removeEventListener('click', handleClickOutside, { capture: true });
 		};

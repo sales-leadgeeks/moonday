@@ -1,34 +1,17 @@
 import { reader } from './define';
 import { app } from './messages/app';
 import { breathing } from './messages/breathing';
-import { chat } from './messages/chat';
 import { common } from './messages/common';
-import { continuity } from './messages/continuity';
 import { emotions } from './messages/emotions';
 import { errors } from './messages/errors';
 import { goals } from './messages/goals';
 import { history } from './messages/history';
-import { home } from './messages/home';
-import { journal } from './messages/journal';
-import {
-	builtin,
-	coViewing,
-	feedback,
-	memoryTypes,
-	profileParts,
-	sections,
-	styles
-} from './messages/kinds';
-import { memories } from './messages/memories';
+import { builtin, memoryTypes } from './messages/kinds';
 import { mood } from './messages/mood';
 import { moon } from './messages/moon';
+import { notices } from './messages/notices';
 import { onboarding } from './messages/onboarding';
-import { palette } from './messages/palette';
-import { patterns } from './messages/patterns';
 import { privacy } from './messages/privacy';
-import { reflect } from './messages/reflect';
-import { settings } from './messages/settings';
-import { sharing } from './messages/sharing';
 import { support } from './messages/support';
 import { voice } from './messages/voice';
 
@@ -36,38 +19,25 @@ export const MESSAGES = {
 	app,
 	breathing,
 	builtin,
-	chat,
 	common,
-	continuity,
-	coViewing,
 	emotions,
 	errors,
-	feedback,
 	goals,
 	history,
-	home,
-	journal,
-	memories,
 	memoryTypes,
 	mood,
 	moon,
+	notices,
 	onboarding,
-	palette,
-	patterns,
 	privacy,
-	reflect,
-	profileParts,
-	sections,
-	settings,
-	sharing,
-	styles,
 	support,
 	voice
 };
 
 /**
- * Every text of the interface but those of single pages (`privacy-page.ts` and its neighbours), in the language of whoever reads it: `t.chat.sendMessage`,
- * `t.common.useAtLeast(8)`. What only the server says is in `$lib/server/messages`.
+ * Every text that is needed on more than one page, in the language of whoever reads it: `t.common.useAtLeast(8)`. Those of
+ * single pages are next to this one (`chat-page.ts`), so that no other page loads them. What only the server says is in
+ * `$lib/server/messages`.
  */
 export const t = reader(MESSAGES);
 

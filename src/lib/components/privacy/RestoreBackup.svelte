@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatList, t } from '$lib/i18n';
+	import { sectionTexts } from '$lib/i18n/sections-page';
+	import { formatList } from '$lib/i18n';
 	import { privacyTexts } from '$lib/i18n/privacy-page';
 	import { describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -181,7 +182,7 @@
 					<tbody>
 						{#each DATA_SECTIONS as section (section)}
 							<tr class="border-t border-slate-gray/10">
-								<th scope="row" class="px-3 py-2 font-medium">{t.sections[section]}</th>
+								<th scope="row" class="px-3 py-2 font-medium">{sectionTexts.sections[section]}</th>
 								<td class="px-3 py-2 text-right tabular-nums">
 									{preview.sections[section].inBackup}
 								</td>
@@ -196,7 +197,7 @@
 				<p class="text-xs text-pale-silver">
 					{privacyTexts.page.profileChanges(
 						formatList(
-							preview.profile.map((part) => t.profileParts[part]),
+							preview.profile.map((part) => privacyTexts.profileParts[part]),
 							'and'
 						)
 					)}

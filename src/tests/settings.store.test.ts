@@ -20,9 +20,14 @@ globalThis.localStorage = {
 } as Storage;
 
 const reload = vi.fn();
+/** What the page does when another tab changes what is stored. */
+let inAnotherTab: (change: { key: string | null; newValue: string | null }) => void = () => {};
 Object.defineProperty(globalThis, 'window', {
 	configurable: true,
-	value: { location: { reload } }
+	value: {
+		location: { reload },
+		addEventListener: (_: 'storage', listener: typeof inAnotherTab) => (inAnotherTab = listener)
+	}
 });
 const page = { cookie: '' };
 Object.defineProperty(globalThis, 'document', { configurable: true, value: page });
@@ -400,6 +405,32 @@ describe('SettingsStore server sync', () => {
 		await vi.runAllTimersAsync();
 		await flush();
 		expect([...storage]).toEqual([]);
+	});
+
+	it('keeps a change that was made right before the page was left', async () => {
+		const server = { localEmergencyNumber: '112' };
+		handler = serverHandler(server);
+		(await createStore()).setLocalEmergencyNumber('119');
+		// Gone before anything was sent. The next page asks the server, which still has the old number.
+		const next = await createStore();
+		await flush();
+		expect(next.localEmergencyNumber).toBe('119');
+		expect(server.localEmergencyNumber).toBe('119');
+		expect(stored('moonday_settings_pending_sync')).toEqual({});
+	});
+
+	it('takes over what was changed in another tab, so that nothing here writes the old values back', async () => {
+		handler = serverHandler({});
+		const store = await createStore();
+		inAnotherTab({
+			key: 'moonday_settings',
+			newValue: JSON.stringify({ chosenProvider: 'ollama', theme: 'light' })
+		});
+		expect(store.chosenProvider).toBe('ollama');
+		expect(store.theme).toBe('light');
+		// Signing out there clears everything, and that is not a choice of settings.
+		inAnotherTab({ key: 'moonday_settings', newValue: null });
+		expect(store.chosenProvider).toBe('ollama');
 	});
 
 	it('does not replace a local model that is gone with whoever is there', async () => {

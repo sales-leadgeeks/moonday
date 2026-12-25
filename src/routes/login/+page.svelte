@@ -19,6 +19,8 @@
 	let password = $state('');
 	let newPassword = $state('');
 	let isWorking = $state(false);
+	let isReady = $state(false);
+	onMount(() => (isReady = true));
 	let error = $state<string | null>(null);
 	/** The owner chose the password; nothing else opens until the person has one of their own. */
 	let mustChoose = $state(untrack(() => data.mustChangePassword));
@@ -79,7 +81,7 @@
 			<p class="mt-3 text-center text-sm text-pale-silver">
 				{loginTexts.login.chooseYourOwn}
 			</p>
-			<form onsubmit={choose} class="mt-6 space-y-4">
+			<form method="post" onsubmit={choose} class="mt-6 space-y-4">
 				<PasswordField
 					bind:value={password}
 					label={loginTexts.login.givenPassword}
@@ -105,7 +107,8 @@
 				</button>
 			</form>
 		{:else if data.hasOwner}
-			<form onsubmit={submit} class="mt-6 space-y-4">
+			<!-- Before the page is ready, the browser would put the password in the address. -->
+			<form method="post" onsubmit={submit} class="mt-6 space-y-4">
 				<label class="block text-xs font-semibold text-pale-silver">
 					{t.common.name}
 					<input
@@ -136,7 +139,7 @@
 				{/if}
 				<button
 					type="submit"
-					disabled={isWorking}
+					disabled={isWorking || !isReady}
 					class="primary-action min-h-11 w-full cursor-pointer rounded-xl px-4 text-sm font-semibold transition-all duration-300 disabled:cursor-default disabled:opacity-60"
 				>
 					{isWorking ? loginTexts.login.signingIn : loginTexts.login.signIn}
@@ -161,7 +164,7 @@
 	</div>
 	<SupportDetails />
 	<label class="mx-auto mt-6 block w-full max-w-sm text-xs text-slate-gray" for="login-language">
-		{t.settings.language}
+		{t.common.language}
 		<LanguageSelect id="login-language" />
 	</label>
 </main>

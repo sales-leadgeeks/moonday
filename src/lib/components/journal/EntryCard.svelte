@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import { resolve } from '$app/paths';
 	import { MessageCircle, Pencil, Trash2 } from 'lucide-svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
@@ -34,7 +35,7 @@
 				</a>
 			{/if}
 			{#if entry.isDraft}
-				<p class="text-xs font-semibold text-cyan-ink">{t.journal.notFinished}</p>
+				<p class="text-xs font-semibold text-cyan-ink">{journalTexts.journal.notFinished}</p>
 			{/if}
 			{#if entry.title}
 				<h3 class="mt-1 text-base font-bold break-words text-soft-white">{entry.title}</h3>
@@ -43,7 +44,7 @@
 		<div class="flex shrink-0">
 			<a
 				href={resolve(`/journal/write/${entry.id}`)}
-				aria-label={t.journal.editEntryNamed(name)}
+				aria-label={journalTexts.journal.editEntryNamed(name)}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-cyan-ink"
 			>
 				<Pencil size={16} aria-hidden="true" />
@@ -51,7 +52,7 @@
 			<button
 				type="button"
 				onclick={() => onDelete(entry)}
-				aria-label={t.journal.deleteEntryNamed(name)}
+				aria-label={journalTexts.journal.deleteEntryNamed(name)}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-red"
 			>
 				<Trash2 size={16} aria-hidden="true" />
@@ -65,7 +66,7 @@
 		<ul class="mt-3 flex flex-wrap gap-2 text-xs text-slate-gray">
 			{#if entry.mood}
 				<li class="rounded-full border border-slate-gray/15 px-2.5 py-1">
-					{t.journal.feltThen(
+					{journalTexts.journal.feltThen(
 						isEmotionLabel(entry.mood.label)
 							? emotionDisplay(entry.mood.label).toLowerCase()
 							: entry.mood.label
@@ -79,7 +80,7 @@
 						class="flex items-center gap-1.5 rounded-full border border-slate-gray/15 px-2.5 py-1 hover:border-cyan-glow/40 hover:text-soft-white"
 					>
 						<MessageCircle size={12} aria-hidden="true" />
-						{entry.conversation.title ?? t.palette.conversation}
+						{entry.conversation.title ?? t.common.conversation}
 					</a>
 				</li>
 			{/if}

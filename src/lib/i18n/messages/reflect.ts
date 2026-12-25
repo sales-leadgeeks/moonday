@@ -7,6 +7,10 @@ export const reflect = messages({
 		id: 'Masing-masing beberapa menit. Berhentilah kapan pun kamu mau, dan simpan hanya yang ingin kamu simpan.'
 	},
 	saved: { en: 'Saved to your journal.', id: 'Tersimpan di jurnalmu.' },
+	closingInDanger: {
+		en: 'Thank you for writing it down. Please do not stay alone with it: somebody you trust, or one of the numbers here, can be with you now.',
+		id: 'Terima kasih sudah menuliskannya. Tolong jangan menanggungnya sendirian: orang yang kamu percaya, atau salah satu nomor di sini, bisa menemanimu sekarang.'
+	},
 	notSaved: {
 		en: 'It could not be saved yet. Your answers are still here, and the journal keeps them in this browser under “Not finished yet”.',
 		id: 'Belum bisa disimpan. Jawabanmu masih ada di sini, dan jurnal menyimpannya di browser ini di bagian “Belum selesai”.'

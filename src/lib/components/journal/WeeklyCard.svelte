@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-svelte';
 	import { apiJson, describeError } from '$lib/api/client';
 	import { emotionDisplay, emotionHex, isEmotionLabel } from '$lib/emotion/palette';
-	import { formatDate as format, t } from '$lib/i18n';
+	import { formatDate as format } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -83,7 +85,7 @@
 		} catch (error) {
 			// Without this the button just reverts from "Generating…" and nothing
 			// appears, which is indistinguishable from the click not registering.
-			uiStore.setNotice(describeError(error, t.journal.weeklyFailed), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.weeklyFailed), 'error');
 		} finally {
 			weeklyLoading = false;
 		}
@@ -99,7 +101,7 @@
 			);
 			deeperNarrative = { text: data.narrative, source: data.source };
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.deeperFailed), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.deeperFailed), 'error');
 		} finally {
 			narrativeLoading = false;
 		}
@@ -114,10 +116,10 @@
 	let moodTrend = $derived.by(() => {
 		const delta = emotionSummary?.delta;
 		if (delta === null || delta === undefined) return null;
-		if (Math.abs(delta) < 0.5) return { icon: ArrowRight, text: t.journal.sameAsLast };
+		if (Math.abs(delta) < 0.5) return { icon: ArrowRight, text: journalTexts.journal.sameAsLast };
 		return delta > 0
-			? { icon: ArrowUp, text: t.journal.lighterThanLast }
-			: { icon: ArrowDown, text: t.journal.heavierThanLast };
+			? { icon: ArrowUp, text: journalTexts.journal.lighterThanLast }
+			: { icon: ArrowDown, text: journalTexts.journal.heavierThanLast };
 	});
 
 	async function giveWeeklyFeedback(action: 'dismiss' | 'correct') {
@@ -128,8 +130,10 @@
 				body: { id: weekly.id, action, ...(action === 'correct' ? { correction } : {}) }
 			});
 			weekly = data.reflection;
+			correction = '';
+			showCorrection = false;
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.journal.responseFailed), 'error');
+			uiStore.setNotice(describeError(error, journalTexts.journal.responseFailed), 'error');
 		}
 	}
 
@@ -137,12 +141,13 @@
 		format(`${day}T00:00:00`, { weekday: 'long', month: 'short', day: 'numeric' });
 </script>
 
+<UnsavedGuard dirty={Boolean(correction.trim())} />
 <div class="rounded-3xl border border-violet-glow/20 bg-soft-dark-blue p-5 shadow-xl md:p-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h2 class="text-sm font-bold text-soft-white">{t.journal.weeklyEyebrow}</h2>
+			<h2 class="text-sm font-bold text-soft-white">{journalTexts.journal.weeklyEyebrow}</h2>
 			<p class="mt-1 text-sm text-slate-gray">
-				{t.journal.weeklyNote}
+				{journalTexts.journal.weeklyNote}
 			</p>
 		</div>
 		<button
@@ -152,10 +157,10 @@
 			class="min-h-11 rounded-xl bg-violet-glow px-4 text-sm font-semibold text-deep-navy disabled:opacity-50 md:min-h-9"
 		>
 			{weeklyLoading
-				? t.journal.generating
+				? journalTexts.journal.generating
 				: weekly
-					? t.journal.refreshWeekly
-					: t.journal.generateWeekly}
+					? journalTexts.journal.refreshWeekly
+					: journalTexts.journal.generateWeekly}
 		</button>
 	</div>
 	{#if weekly && weekly.status !== 'dismissed'}
@@ -165,25 +170,25 @@
 			</div>
 			<div class="rounded-2xl border border-slate-gray/10 p-3">
 				<p class="text-xs font-bold tracking-wide text-cyan-ink uppercase">
-					{t.journal.helped}
+					{journalTexts.journal.helped}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.whatHelped}</p>
 			</div>
 			<div class="rounded-2xl border border-slate-gray/10 p-3">
 				<p class="text-xs font-bold tracking-wide text-moon-yellow uppercase">
-					{t.journal.heavy}
+					{journalTexts.journal.heavy}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.whatFeltHeavy}</p>
 			</div>
 			<div class="rounded-2xl border border-violet-glow/20 bg-violet-glow/5 p-3 sm:col-span-2">
 				<p class="text-xs font-bold tracking-wide text-violet-ink uppercase">
-					{t.journal.suggestedFocus}
+					{journalTexts.journal.suggestedFocus}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.suggestedFocus}</p>
 			</div>
 		</div>
 		{#if weekly.correction}<p class="mt-3 text-sm text-cyan-ink">
-				{t.journal.yourCorrectionIs(weekly.correction)}
+				{journalTexts.journal.yourCorrectionIs(weekly.correction)}
 			</p>{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
 			<button
@@ -191,16 +196,18 @@
 				onclick={() => (showCorrection = !showCorrection)}
 				class="min-h-11 rounded-lg border border-slate-gray/15 px-3 text-slate-gray hover:text-pale-silver md:min-h-9"
 			>
-				{t.journal.correctThis}
+				{journalTexts.journal.correctThis}
 			</button>
 			<button
 				type="button"
 				onclick={() => giveWeeklyFeedback('dismiss')}
 				class="min-h-11 rounded-lg px-3 text-slate-gray hover:text-soft-red md:min-h-9"
 			>
-				{t.journal.dismissInsight}
+				{journalTexts.journal.dismissInsight}
 			</button>
-			<span class="ml-auto text-xs text-slate-gray">{t.journal.weekOf(formatDate(weekStart))}</span>
+			<span class="ml-auto text-xs text-slate-gray">
+				{journalTexts.journal.weekOf(formatDate(weekStart))}
+			</span>
 		</div>
 		{#if showCorrection}
 			<div class="mt-3 flex gap-2">
@@ -208,29 +215,29 @@
 					bind:value={correction}
 					{@attach (field) => field.focus()}
 					maxlength="1000"
-					placeholder={t.journal.correctionPlaceholder}
-					aria-label={t.journal.yourCorrection}
+					placeholder={journalTexts.journal.correctionPlaceholder}
+					aria-label={journalTexts.journal.yourCorrection}
 					class="min-w-0 flex-1 rounded-xl border border-slate-gray/15 bg-deep-navy px-3 py-2 text-sm text-soft-white"
 				/><button
 					type="button"
 					onclick={() => giveWeeklyFeedback('correct')}
 					class="min-h-11 rounded-xl bg-cyan-glow px-3 text-sm font-semibold text-deep-navy md:min-h-9"
 				>
-					{t.journal.saveCorrection}
+					{journalTexts.journal.saveCorrection}
 				</button>
 			</div>
 		{/if}
 	{:else if weekly?.status === 'dismissed'}
 		<p class="mt-4 text-sm text-slate-gray">
-			{t.journal.weeklyDismissed}
+			{journalTexts.journal.weeklyDismissed}
 		</p>
 	{:else if weeklyDraft}
 		<p class="mt-4 text-sm text-slate-gray">{weeklyDraft.summary}</p>
 	{:else if phase === 'failed'}
-		<Trouble text={t.journal.weekNotLoaded} onRetry={load} class="mt-3" />
+		<Trouble text={journalTexts.journal.weekNotLoaded} onRetry={load} class="mt-3" />
 	{:else if phase === 'ready'}
 		<p class="mt-4 text-sm text-slate-gray">
-			{t.journal.noWeekly}
+			{journalTexts.journal.noWeekly}
 		</p>
 	{/if}
 
@@ -242,12 +249,12 @@
 		>
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<h3 id="emotional-weather-heading" class="text-sm font-bold text-soft-white">
-					{t.journal.weatherThisWeek}
+					{journalTexts.journal.weatherThisWeek}
 				</h3>
 				{#if emotionSummary.averageMood !== null}
 					<p class="flex flex-wrap items-center gap-1.5 text-sm text-pale-silver">
 						<span>
-							{t.journal.averageMood}
+							{journalTexts.journal.averageMood}
 							<span class="font-semibold tabular-nums">
 								{formatScore(emotionSummary.averageMood)}
 							</span>
@@ -265,7 +272,7 @@
 			</div>
 
 			{#if emotionSummary.topEmotions.length > 0}
-				<ul aria-label={t.journal.frequentFeelings} class="mt-3 flex flex-wrap gap-2">
+				<ul aria-label={journalTexts.journal.frequentFeelings} class="mt-3 flex flex-wrap gap-2">
 					{#each emotionSummary.topEmotions as emotion (emotion.label)}
 						<li
 							class="flex items-center gap-1.5 rounded-full border border-slate-gray/15 px-2.5 py-1 text-xs font-semibold text-pale-silver"
@@ -285,10 +292,13 @@
 			{/if}
 
 			{#if emotionSummary.notableShifts.length > 0}
-				<ul aria-label={t.journal.noticeableShifts} class="mt-3 space-y-1 text-sm text-slate-gray">
+				<ul
+					aria-label={journalTexts.journal.noticeableShifts}
+					class="mt-3 space-y-1 text-sm text-slate-gray"
+				>
 					{#each emotionSummary.notableShifts as shift (shift.date)}
 						<li>
-							{t.journal.shift(
+							{journalTexts.journal.shift(
 								formatDate(shift.date),
 								formatScore(shift.from),
 								formatScore(shift.to),
@@ -304,7 +314,9 @@
 			</p>
 			{#if deeperNarrative}
 				<p class="mt-1 text-xs text-slate-gray">
-					{deeperNarrative.source === 'ai' ? t.journal.writtenFromNumbers : t.journal.keptSimple}
+					{deeperNarrative.source === 'ai'
+						? journalTexts.journal.writtenFromNumbers
+						: journalTexts.journal.keptSimple}
 				</p>
 			{/if}
 
@@ -315,11 +327,11 @@
 					disabled={narrativeLoading}
 					class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-ink hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
 				>
-					{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}
+					{narrativeLoading ? journalTexts.journal.reflecting : journalTexts.journal.reflectDeeper}
 				</button>
 			</div>
 			<p class="mt-3 text-xs text-slate-gray">
-				{t.journal.basedOn}
+				{journalTexts.journal.basedOn}
 			</p>
 		</section>
 	{/if}

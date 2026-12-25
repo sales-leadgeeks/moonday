@@ -177,10 +177,10 @@ Each of these is small and single-purpose; the directory names are broader than 
 
 ### Languages
 
-Every text a person sees is in English and Indonesian: `t.chat.sendMessage` from `$lib/i18n` for the interface,
+Every text a person sees is in English and Indonesian: `t.common.save` from `$lib/i18n` for the interface,
 `say.refusals.nameTaken` from `$lib/server/messages` for what only the server says. Both languages of a text stand
-next to each other; add both. The privacy, character and sign-in pages have readers of their own next to `$lib/i18n`, so that other
-pages do not load their texts. On the server the language belongs to the request (`src/hooks.server.ts`), so read a
+next to each other; add both. The chat, journal, settings, privacy, character and sign-in pages have readers of their own next to
+`$lib/i18n` (`chatTexts` in `chat-page.ts`), so that other pages do not load their texts; what is needed elsewhere too belongs in `$lib/i18n`. On the server the language belongs to the request (`src/hooks.server.ts`), so read a
 text inside a function, never into a constant of a module: route failures and Zod messages take `() => say.…`.
 Dates and lists go through `formatDate` and `formatList`. `src/tests/i18n.test.ts` finds what was forgotten.
 

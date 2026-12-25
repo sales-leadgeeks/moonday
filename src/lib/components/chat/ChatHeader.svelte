@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { resolve } from '$app/paths';
 	import { t } from '$lib/i18n';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
@@ -58,15 +59,15 @@
 		<AvatarMoon detail="compact" />
 	</div>
 	<h1 class="min-w-0 truncate font-display text-base font-semibold text-soft-white md:text-lg">
-		{activeConv?.title || t.chat.chattingWith(activeCompanionName)}
+		{activeConv?.title || chatTexts.chat.chattingWith(activeCompanionName)}
 	</h1>
 	<div class="flex shrink-0 items-center justify-end gap-1">
 		<button
 			type="button"
 			onclick={() => (historyDrawerOpen = true)}
 			class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9 xl:hidden short:h-[36px] short:w-[36px]"
-			title={t.chat.openHistory}
-			aria-label={t.chat.openHistory}
+			title={chatTexts.chat.openHistory}
+			aria-label={chatTexts.chat.openHistory}
 			aria-haspopup="dialog"
 		>
 			<History size={18} aria-hidden="true" />
@@ -75,8 +76,8 @@
 			type="button"
 			onclick={() => (historyPanelOpen = !historyPanelOpen)}
 			class="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-gray hover:bg-soft-white/6 xl:inline-flex"
-			title={historyPanelOpen ? t.chat.collapseHistory : t.chat.openHistory}
-			aria-label={historyPanelOpen ? t.chat.collapseHistory : t.chat.openHistory}
+			title={historyPanelOpen ? chatTexts.chat.collapseHistory : chatTexts.chat.openHistory}
+			aria-label={historyPanelOpen ? chatTexts.chat.collapseHistory : chatTexts.chat.openHistory}
 			aria-expanded={historyPanelOpen}
 		>
 			{#if historyPanelOpen}
@@ -93,17 +94,17 @@
 				chatStore.isStreamingHere ||
 				chatStore.isRecapping}
 			class="hidden h-9 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver hover:bg-soft-white/5 disabled:opacity-50 md:flex"
-			title={t.chat.createSummary}
+			title={chatTexts.chat.createSummary}
 		>
 			<BookOpenText size={16} aria-hidden="true" />
-			<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
+			<span>{chatStore.isRecapping ? chatTexts.chat.readingBack : chatTexts.chat.summary}</span>
 		</button>
 		{#if activeConv}
 			<a
 				href={resolve(`/journal/write?conversation=${activeConv.id}`)}
 				class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
-				title={t.journal.writeAboutConversation}
-				aria-label={t.journal.writeAboutConversation}
+				title={chatTexts.chat.writeAboutConversation}
+				aria-label={chatTexts.chat.writeAboutConversation}
 			>
 				<NotebookPen size={18} aria-hidden="true" />
 			</a>
@@ -114,8 +115,12 @@
 			class="icon-button hidden h-11 w-11 md:inline-flex md:h-9 md:w-9 {settingsStore.voiceOutputEnabled
 				? 'text-cyan-ink'
 				: 'text-slate-gray'}"
-			title={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}
-			aria-label={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}
+			title={settingsStore.voiceOutputEnabled
+				? chatTexts.chat.muteMoonday
+				: chatTexts.chat.enableVoice}
+			aria-label={settingsStore.voiceOutputEnabled
+				? chatTexts.chat.muteMoonday
+				: chatTexts.chat.enableVoice}
 			aria-pressed={settingsStore.voiceOutputEnabled}
 		>
 			{#if settingsStore.voiceOutputEnabled}
@@ -128,8 +133,8 @@
 			type="button"
 			onclick={() => (breatheOpen = true)}
 			class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
-			title={t.chat.breatheWithMe}
-			aria-label={t.chat.breatheWithMe}
+			title={t.breathing.breatheWithMe}
+			aria-label={t.breathing.breatheWithMe}
 			aria-haspopup="dialog"
 		>
 			<Wind size={18} aria-hidden="true" />
@@ -138,8 +143,8 @@
 			type="button"
 			onclick={() => (drawerOpen = !drawerOpen)}
 			class="icon-button hidden h-11 w-11 text-slate-gray md:inline-flex md:h-9 md:w-9"
-			title={t.chat.openCompanionContext}
-			aria-label={t.chat.openCompanionContext}
+			title={chatTexts.chat.openCompanionContext}
+			aria-label={chatTexts.chat.openCompanionContext}
 			aria-haspopup="dialog"
 		>
 			<Settings2 size={18} aria-hidden="true" />
@@ -151,15 +156,15 @@
 						type="button"
 						{...props}
 						class="icon-button h-11 w-11 text-slate-gray short:h-[36px] short:w-[36px]"
-						title={t.chat.moreChatActions}
-						aria-label={t.chat.moreChatActions}
+						title={chatTexts.chat.moreChatActions}
+						aria-label={chatTexts.chat.moreChatActions}
 					>
 						<MoreHorizontal size={18} aria-hidden="true" />
 					</button>
 				{/snippet}
 				<div
 					role="menu"
-					aria-label={t.chat.moreChatActions}
+					aria-label={chatTexts.chat.moreChatActions}
 					class="ambient-panel w-56 rounded-2xl p-1.5 shadow-2xl"
 				>
 					<button
@@ -176,7 +181,9 @@
 						}}
 					>
 						<BookOpenText size={16} aria-hidden="true" />
-						<span>{chatStore.isRecapping ? t.chat.readingBack : t.chat.summary}</span>
+						<span>
+							{chatStore.isRecapping ? chatTexts.chat.readingBack : chatTexts.chat.summary}
+						</span>
 					</button>
 					{#if activeConv}
 						<a
@@ -185,7 +192,7 @@
 							class={menuItemClass}
 						>
 							<NotebookPen size={16} aria-hidden="true" />
-							<span>{t.journal.writeAboutConversation}</span>
+							<span>{chatTexts.chat.writeAboutConversation}</span>
 						</a>
 					{/if}
 					<button
@@ -199,10 +206,10 @@
 					>
 						{#if settingsStore.voiceOutputEnabled}
 							<VolumeX size={16} aria-hidden="true" />
-							<span>{t.chat.muteVoice}</span>
+							<span>{chatTexts.chat.muteVoice}</span>
 						{:else}
 							<Volume2 size={16} aria-hidden="true" />
-							<span>{t.chat.unmuteVoice}</span>
+							<span>{chatTexts.chat.unmuteVoice}</span>
 						{/if}
 					</button>
 					<button
@@ -215,7 +222,7 @@
 						}}
 					>
 						<Wind size={16} aria-hidden="true" />
-						<span>{t.chat.breatheWithMe}</span>
+						<span>{t.breathing.breatheWithMe}</span>
 					</button>
 					<button
 						type="button"
@@ -227,7 +234,7 @@
 						}}
 					>
 						<Settings2 size={16} aria-hidden="true" />
-						<span>{t.chat.companionContext}</span>
+						<span>{chatTexts.chat.companionContext}</span>
 					</button>
 				</div>
 			</Popover>
@@ -246,7 +253,7 @@
 		</span>
 	</p>
 	<div class="hidden justify-self-end md:block short:hidden">
-		<label class="sr-only" for="response-language">{t.chat.responseLanguage}</label>
+		<label class="sr-only" for="response-language">{chatTexts.chat.responseLanguage}</label>
 		<select
 			id="response-language"
 			value={settingsStore.responseLanguage}
@@ -255,9 +262,9 @@
 					(event.currentTarget as HTMLSelectElement).value as 'auto' | 'en' | 'id'
 				)}
 			class="select-dark min-h-11 py-1 text-xs md:min-h-9"
-			title={t.chat.responseLanguage}
+			title={chatTexts.chat.responseLanguage}
 		>
-			<option value="auto">{t.chat.autoLanguage}</option>
+			<option value="auto">{chatTexts.chat.autoLanguage}</option>
 			<option value="en">{t.common.english}</option>
 			<option value="id">{t.common.indonesian}</option>
 		</select>

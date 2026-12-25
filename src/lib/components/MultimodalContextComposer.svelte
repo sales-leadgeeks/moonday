@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sharingTexts } from '$lib/i18n/sharing-page';
 	import { t } from '$lib/i18n';
 	import { createContextAttachments } from '$lib/chat/context-attachments.svelte';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
@@ -31,9 +32,9 @@
 <div class="mb-3 rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-4">
 	<div class="flex items-start justify-between gap-3">
 		<div>
-			<h2 class="text-sm font-semibold text-pale-silver">{t.sharing.addVisual}</h2>
+			<h2 class="text-sm font-semibold text-pale-silver">{sharingTexts.sharing.addVisual}</h2>
 			<p class="mt-1 text-xs text-slate-gray">
-				{t.sharing.addVisualNote}
+				{sharingTexts.sharing.addVisualNote}
 			</p>
 		</div>
 		<button
@@ -60,9 +61,9 @@
 			onclick={() => fileInput?.click()}
 			class="rounded-lg border border-slate-gray/15 px-3 py-2 text-xs text-pale-silver hover:border-cyan-glow/50"
 		>
-			{t.sharing.addImageOrVideo}
+			{sharingTexts.sharing.addImageOrVideo}
 		</button>
-		<span class="self-center text-xs text-slate-gray">{t.sharing.mediaLimits}</span>
+		<span class="self-center text-xs text-slate-gray">{sharingTexts.sharing.mediaLimits}</span>
 	</div>
 	{#if attachments.images.length}
 		<div class="mt-3 flex flex-wrap gap-2">
@@ -72,13 +73,13 @@
 				>
 					<img
 						src={image.dataUrl}
-						alt={t.sharing.selectedNamed(image.name)}
+						alt={sharingTexts.sharing.selectedNamed(image.name)}
 						class="h-20 w-20 object-cover"
 					/>
 					<button
 						type="button"
 						onclick={() => attachments.removeImage(image.id)}
-						aria-label={t.sharing.removeNamed(image.name)}
+						aria-label={sharingTexts.sharing.removeNamed(image.name)}
 						class="absolute top-1 right-1 rounded bg-deep-navy/80 px-1.5 py-0.5 text-xs text-soft-white"
 					>
 						{t.common.remove}
@@ -101,7 +102,7 @@
 						<button
 							type="button"
 							onclick={() => attachments.removeVideo(video.id)}
-							aria-label={t.sharing.removeNamed(video.name)}
+							aria-label={sharingTexts.sharing.removeNamed(video.name)}
 							class="text-xs text-soft-white"
 						>
 							{t.common.remove}
@@ -114,7 +115,7 @@
 
 	<div class="mt-4 border-t border-slate-gray/10 pt-3">
 		<label class="text-xs font-semibold text-pale-silver" for="context-url">
-			{t.sharing.linkPreview}
+			{sharingTexts.sharing.linkPreview}
 		</label>
 		<div class="mt-1.5 flex gap-2">
 			<input
@@ -129,11 +130,13 @@
 				disabled={!url.trim() || attachments.isPreviewing}
 				class="rounded-xl border border-cyan-glow/35 px-3 py-2 text-xs text-cyan-ink disabled:opacity-45"
 			>
-				{attachments.isPreviewing ? t.sharing.fetching : t.sharing.fetchPreview}
+				{attachments.isPreviewing
+					? sharingTexts.sharing.fetching
+					: sharingTexts.sharing.fetchPreview}
 			</button>
 		</div>
 		<p class="mt-1.5 text-xs text-slate-gray">
-			{t.sharing.fetchNote}
+			{sharingTexts.sharing.fetchNote}
 		</p>
 		{#if attachments.preview}
 			<div class="mt-2 rounded-xl border border-slate-gray/10 bg-deep-navy/45 p-3">
@@ -142,7 +145,7 @@
 					<button
 						type="button"
 						onclick={attachments.removePreview}
-						aria-label={t.sharing.removePreview}
+						aria-label={sharingTexts.sharing.removePreview}
 						class="text-xs text-slate-gray hover:text-pale-silver"
 					>
 						{t.common.remove}
@@ -164,7 +167,7 @@
 			disabled={!attachments.hasAny}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
 		>
-			{t.sharing.useForNext}
+			{sharingTexts.sharing.useForNext}
 		</button>
 	</div>
 </div>

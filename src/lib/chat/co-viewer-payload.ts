@@ -1,4 +1,5 @@
-import { formatList, t } from '$lib/i18n';
+import { sharingTexts } from '$lib/i18n/sharing-page';
+import { formatList } from '$lib/i18n';
 import { CO_VIEWER_MODES, type CoViewerMode } from '$lib/types/co-viewer';
 import type { ImageAttachment, UrlContext } from '$lib/types/multimodal';
 
@@ -23,7 +24,7 @@ export interface CoViewerPayload {
 export const MAX_CHAT_MESSAGE_LENGTH = 5000;
 
 function textPrefix(mode: CoViewerMode): string {
-	return `${t.coViewing.brought} ${t.coViewing[`${mode}_ask`]}\n\n`;
+	return `${sharingTexts.coViewing.brought} ${sharingTexts.coViewing[`${mode}_ask`]}\n\n`;
 }
 
 /** Every line marked as quoted, so that it never passes for something the user said. */
@@ -47,8 +48,8 @@ export const coViewerMaxContentLength = () =>
 
 function attachmentPhrase(imageCount: number, hasLink: boolean): string {
 	const parts: string[] = [];
-	if (imageCount > 0) parts.push(t.coViewing.screenshots(imageCount));
-	if (hasLink) parts.push(t.coViewing.aLink);
+	if (imageCount > 0) parts.push(sharingTexts.coViewing.screenshots(imageCount));
+	if (hasLink) parts.push(sharingTexts.coViewing.aLink);
 	return formatList(parts, 'and');
 }
 
@@ -70,7 +71,7 @@ export function buildCoViewerPayload({
 	const shared = attachmentPhrase(images.length, hasLink);
 	const message = text
 		? `${textPrefix(mode)}${asQuote(text)}`.slice(0, MAX_CHAT_MESSAGE_LENGTH)
-		: `${t.coViewing.broughtAttached(shared)} ${t.coViewing[`${mode}_ask`]}`;
+		: `${sharingTexts.coViewing.broughtAttached(shared)} ${sharingTexts.coViewing[`${mode}_ask`]}`;
 
 	return {
 		message,

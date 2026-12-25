@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { homeTexts } from '$lib/i18n/home-page';
 	import { t } from '$lib/i18n';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { onMount, tick } from 'svelte';
@@ -24,16 +25,17 @@
 		return MOODS.find((m) => m.label === todayLog.moodLabel) || null;
 	});
 
-	/** The latest check-in may say that somebody is in danger; the card stays for a day, also after a reload. */
-	const support = $derived(
-		moodStore.logs[0]
-			? supportFor(
-					moodStore.logs[0].note,
-					moodStore.logs[0].createdAt,
-					settingsStore.responseLanguage
-				)
-			: null
-	);
+	/**
+	 * A check-in may say that somebody is in danger. The card stays for a day, also after a reload, and also after a calmer
+	 * check-in: a sudden calm can be a sign of its own.
+	 */
+	const support = $derived.by(() => {
+		for (const { note, createdAt } of moodStore.logs.slice(0, 20)) {
+			const found = supportFor(note, createdAt, settingsStore.responseLanguage);
+			if (found) return found;
+		}
+		return null;
+	});
 
 	/** Feelings change within a day. */
 	let isAgain = $state(false);
@@ -52,10 +54,10 @@
 		const name = characterStore.ownName;
 		if (todayLog) {
 			// Nothing cheerful over a note like that.
-			if (support) return t.home.hereWithYou(name);
-			return t.home.gladYouCheckedIn(name);
+			if (support) return homeTexts.home.hereWithYou(name);
+			return homeTexts.home.gladYouCheckedIn(name);
 		}
-		return t.home.greeting(name);
+		return homeTexts.home.greeting(name);
 	});
 </script>
 
@@ -73,14 +75,14 @@
 			<AvatarMoon />
 		</div>
 		<div class="space-y-2">
-			<p class="eyebrow hidden md:block">{t.home.eyebrow}</p>
+			<p class="eyebrow hidden md:block">{homeTexts.home.eyebrow}</p>
 			<h1
 				id="home-heading"
 				class="font-display text-2xl font-extrabold tracking-[-0.04em] text-soft-white select-none sm:text-3xl md:text-5xl"
 			>
-				{t.home.headingStart}
+				{homeTexts.home.headingStart}
 				<span class="bg-gradient-to-r from-cyan-glow to-violet-glow bg-clip-text text-transparent">
-					{t.home.headingEnd}
+					{homeTexts.home.headingEnd}
 				</span>
 			</h1>
 			<p class="mx-auto max-w-lg text-sm leading-relaxed text-slate-gray md:text-base">
@@ -93,9 +95,9 @@
 				class="primary-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold"
 			>
 				<MessageCircle size={18} aria-hidden="true" />
-				<span>{t.home.talk}</span>
+				<span>{homeTexts.home.talk}</span>
 			</a>
-			<p class="text-xs text-slate-gray">{t.home.picksUp}</p>
+			<p class="text-xs text-slate-gray">{homeTexts.home.picksUp}</p>
 			<button
 				type="button"
 				onclick={() => (uiStore.breatheOpen = true)}
@@ -103,7 +105,7 @@
 				class="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
 			>
 				<Wind size={16} aria-hidden="true" />
-				<span>{t.chat.breatheWithMe}</span>
+				<span>{t.breathing.breatheWithMe}</span>
 			</button>
 		</div>
 	</section>
@@ -123,9 +125,9 @@
 			aria-labelledby="today-heading"
 		>
 			<div class="space-y-2">
-				<span class="eyebrow block">{t.home.todaysCheckIn}</span>
+				<span class="eyebrow block">{homeTexts.home.todaysCheckIn}</span>
 				<h2 id="today-heading" class="font-display text-2xl font-bold text-soft-white">
-					{support ? t.home.checkedInPlainly : t.home.checkedIn}
+					{support ? homeTexts.home.checkedInPlainly : homeTexts.home.checkedIn}
 				</h2>
 			</div>
 
@@ -182,7 +184,7 @@
 			{/if}
 
 			<p class="mx-auto max-w-sm text-sm leading-relaxed text-slate-gray">
-				{t.home.revisit}
+				{homeTexts.home.revisit}
 			</p>
 
 			<div class="flex flex-wrap justify-center gap-2">
@@ -191,7 +193,7 @@
 					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-gray/10 bg-soft-dark-blue px-4 text-sm font-semibold text-soft-white transition-all duration-300 hover:bg-slate-gray/10"
 				>
 					<NotebookTabs size={17} aria-hidden="true" />
-					<span>{t.home.viewJournal}</span>
+					<span>{homeTexts.home.viewJournal}</span>
 				</a>
 				<button
 					type="button"
@@ -200,7 +202,7 @@
 					class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-gray/10 bg-soft-dark-blue px-4 text-sm font-semibold text-soft-white transition-all duration-300 hover:bg-slate-gray/10"
 				>
 					<HeartPulse size={17} aria-hidden="true" />
-					<span>{t.home.again}</span>
+					<span>{homeTexts.home.again}</span>
 				</button>
 				{#if todayLog}
 					<a
@@ -208,7 +210,7 @@
 						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-cyan-ink underline-offset-4 hover:underline"
 					>
 						<NotebookPen size={17} aria-hidden="true" />
-						<span>{t.journal.writeAboutMood}</span>
+						<span>{t.mood.writeAboutMood}</span>
 					</a>
 				{/if}
 			</div>

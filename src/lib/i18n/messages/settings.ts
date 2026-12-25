@@ -17,7 +17,6 @@ export const settings = messages({
 		en: 'Choose who writes MOONDAY’s replies. What is sent to them is listed under Privacy.',
 		id: 'Pilih siapa yang menulis jawaban MOONDAY. Apa saja yang dikirim kepada mereka tercantum di halaman Privasi.'
 	},
-	appearance: { en: 'Appearance', id: 'Tampilan' },
 	theme: { en: 'Theme', id: 'Tema' },
 	themeDark: { en: 'Dark', id: 'Gelap' },
 	themeLight: { en: 'Light', id: 'Terang' },
@@ -226,25 +225,6 @@ export const settings = messages({
 		en: (rate: string) => `Speaking pace: ${rate}×`,
 		id: (rate) => `Kecepatan bicara: ${rate}×`
 	},
-	strengthDeepseek: { en: 'Fast and reflective', id: 'Cepat dan reflektif' },
-	strengthClaude: { en: 'Deep reasoning', id: 'Berpikir mendalam' },
-	strengthGroq: { en: 'Answers quickest', id: 'Menjawab paling cepat' },
-	strengthKiwi: { en: 'Text, photos and videos', id: 'Teks, foto, dan video' },
-	strengthOllama: { en: 'On your own machine', id: 'Di mesinmu sendiri' },
-	whoAnswers: { en: 'Who answers', id: 'Siapa yang menjawab' },
-	localModelBefore: {
-		en: 'MOONDAY stays on this machine and your own network. Your model is',
-		id: 'MOONDAY tetap di mesin ini dan jaringanmu sendiri. Modelmu adalah'
-	},
-	localModelAfter: {
-		en: ', and nothing is sent to an online service.',
-		id: ', dan tidak ada yang dikirim ke layanan online.'
-	},
-	noServiceBefore: {
-		en: 'No AI service is set up yet, so MOONDAY cannot answer. Add a key, or a local model, to the',
-		id: 'Belum ada layanan AI yang disiapkan, jadi MOONDAY tidak bisa menjawab. Tambahkan kunci, atau model lokal, ke berkas'
-	},
-	noServiceAfter: { en: 'file and start it again.', id: 'lalu nyalakan lagi.' },
 	eyebrow: { en: 'Make it yours', id: 'Jadikan milikmu' },
 	heading: { en: 'Tune your MOONDAY', id: 'Atur MOONDAY-mu' },
 	intro: {
@@ -252,17 +232,9 @@ export const settings = messages({
 		id: 'Atur kepribadian, suara, kecerdasan, dan batas privasi pendampingmu.'
 	},
 	/** In both languages, for whoever landed in the wrong one. */
-	language: {
-		en: 'Language of this app · Bahasa aplikasi',
-		id: 'Bahasa aplikasi · Language of this app'
-	},
 	languageNote: {
 		en: 'For this browser. The language MOONDAY answers in is set in the conversation.',
 		id: 'Untuk browser ini. Bahasa jawaban MOONDAY diatur di dalam percakapan.'
-	},
-	answersFromNowOn: {
-		en: (service: string) => `${service} answers from now on.`,
-		id: (service) => `Mulai sekarang ${service} yang menjawab.`
 	},
 	newPasswordReady: {
 		en: (name: string) => `${name} can sign in with the new password and then chooses their own.`,
@@ -281,14 +253,6 @@ export const settings = messages({
 	questions: { en: 'Questions', id: 'Pertanyaan' },
 	curiosity: { en: 'Curiosity', id: 'Rasa ingin tahu' },
 	signOutEverywhere: { en: 'Sign out in every browser', id: 'Keluar dari semua browser' },
-	localModelGone: {
-		en: 'You chose your local model, and it is not set up here any more. MOONDAY does not answer until you choose somebody.',
-		id: 'Kamu memilih model lokalmu, dan model itu sudah tidak disiapkan di sini. MOONDAY tidak menjawab sampai kamu memilih yang lain.'
-	},
-	readsTheConversation: {
-		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before.',
-		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya.'
-	},
 	onlineVoice: { en: 'online', id: 'online' },
 	usernameHint: {
 		en: '2 to 32 characters: letters, digits, dots, dashes and underscores, starting with a letter or digit.',

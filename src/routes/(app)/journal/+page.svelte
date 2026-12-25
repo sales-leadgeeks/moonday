@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -47,9 +48,9 @@
 		<div class="space-y-2">
 			<p class="eyebrow">{t.app.navJournal}</p>
 			<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
-				{t.journal.heading}
+				{journalTexts.journal.heading}
 			</h1>
-			<p class="text-sm text-slate-gray">{t.journal.intro}</p>
+			<p class="text-sm text-slate-gray">{journalTexts.journal.intro}</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
 			<a
@@ -57,13 +58,13 @@
 				class="flex min-h-11 items-center gap-2 rounded-xl bg-cyan-glow px-4 text-sm font-bold text-deep-navy transition-colors hover:bg-cyan-glow/90"
 			>
 				<PenLine size={16} aria-hidden="true" />
-				{t.journal.write}
+				{t.common.writeInJournal}
 			</a>
 			{#if today}<a
 					href={resolve(`/journal/day/${today}`)}
 					class="flex min-h-11 items-center rounded-xl border border-slate-gray/20 px-4 text-sm font-semibold text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
 				>
-					{t.journal.today}
+					{journalTexts.journal.today}
 				</a>{/if}
 		</div>
 	</div>
@@ -80,7 +81,7 @@
 
 	<section aria-labelledby="reflections-heading" class="space-y-4">
 		<h2 id="reflections-heading" class="text-sm font-bold text-soft-white">
-			{t.journal.dailyReflections}
+			{journalTexts.journal.dailyReflections}
 		</h2>
 		{#each (reflections ?? []).slice(0, SHOWN_REFLECTIONS) as reflection (reflection.id)}
 			<ReflectionCard {reflection}>
@@ -99,9 +100,13 @@
 			</ReflectionCard>
 		{/each}
 		{#if reflectionsFailed}
-			<Trouble text={t.journal.reflectionsNotLoaded} onRetry={loadReflections} class="mt-3" />
+			<Trouble
+				text={journalTexts.journal.reflectionsNotLoaded}
+				onRetry={loadReflections}
+				class="mt-3"
+			/>
 		{:else if reflections?.length === 0}
-			<p class="text-sm text-slate-gray">{t.journal.noDaily}</p>
+			<p class="text-sm text-slate-gray">{journalTexts.journal.noDaily}</p>
 		{/if}
 	</section>
 </div>

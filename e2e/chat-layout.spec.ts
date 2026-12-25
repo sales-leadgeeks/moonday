@@ -205,6 +205,28 @@ test('a new day is begun where the conversation opens', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'A new day, a gentle choice' })).toBeInViewport();
 });
 
+test('a setting that was changed in another tab is not put back by this one', async ({
+	page,
+	context
+}) => {
+	const other = await context.newPage();
+	await page.goto('/settings');
+	await other.goto('/settings');
+	for (const tab of [page, other]) {
+		await tab.waitForLoadState('networkidle');
+		await tab.locator('details').evaluateAll((all) => {
+			for (const details of all) (details as HTMLDetailsElement).open = true;
+		});
+	}
+	await other.getByRole('combobox', { name: /^Theme/ }).selectOption('light');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	// This one changes something else.
+	await page.getByLabel('Local emergency number').fill('555 0100');
+	await expect(other.getByLabel('Local emergency number')).toHaveValue('555 0100');
+	const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('moonday_settings')!));
+	expect(stored).toMatchObject({ theme: 'light', localEmergencyNumber: '555 0100' });
+});
+
 test('whoever scrolls up while a reply is written stays there', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 640 });
 	await openNewConversation(page);
@@ -227,4 +249,21 @@ test('whoever scrolls up while a reply is written stays there', async ({ page })
 	await page.mouse.wheel(0, 5_000);
 	await page.waitForTimeout(700);
 	expect(await fromTheEnd()).toBeLessThan(80);
+});
+
+test('what comes under a reply does not push it off a small screen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 640 });
+	await openNewConversation(page);
+	const more = Array.from({ length: 7 }, (_, index) => `Line ${index} about bread.`).join('\n');
+	await send(page, `I want to learn to bake bread this winter, please remember that.\n${more}`);
+	const thread = page.locator('#chat-thread');
+	const suggestion = page.getByRole('button', { name: /^Save memory/ }).first();
+	await expect(suggestion).toBeAttached();
+	await page.waitForTimeout(700);
+	const [frame, reply] = await Promise.all([thread.boundingBox(), lastBubble(page).boundingBox()]);
+	expect(reply!.y).toBeGreaterThanOrEqual(frame!.y - 1);
+	// The end is still there for whoever wants it.
+	expect(
+		await thread.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight)
+	).toBeGreaterThan(20);
 });

@@ -13,6 +13,7 @@ import {
 	parseSettings,
 	sanitizeEmergencyNumber,
 	serializeSettings,
+	type PersistedSettings,
 	type ThemePreference
 } from '$lib/settings/persistence';
 import {
@@ -114,20 +115,14 @@ export class SettingsStore {
 	constructor() {
 		if (browser) {
 			const saved = parseSettings(localStorage.getItem(SETTINGS_STORAGE_KEY));
-			this.chosenProvider = saved.chosenProvider;
-			this.responseLanguage = saved.responseLanguage;
-			this.voiceInputEnabled = saved.voiceInputEnabled;
-			this.voiceOutputEnabled = saved.voiceOutputEnabled;
-			this.voiceRate = saved.voiceRate;
-			this.voiceName = saved.voiceName;
-			this.memoryExtractionEnabled = saved.memoryExtractionEnabled;
-			this.proactiveCheckInsEnabled = saved.proactiveCheckInsEnabled;
-			this.proactiveCheckInFrequency = saved.proactiveCheckInFrequency;
-			this.proactiveCheckInTime = saved.proactiveCheckInTime;
-			this.localEmergencyNumber = saved.localEmergencyNumber;
-			this.theme = saved.theme;
-			this.checkInRemindersEnabled = saved.checkInRemindersEnabled;
-			this.onboardingCompleted = saved.onboardingCompleted;
+			this.take(saved);
+			// What was changed in another tab holds here, too. Otherwise the next change here would write the old values back.
+			window.addEventListener('storage', ({ key, newValue }) => {
+				if (newValue === null) return;
+				if (key === SETTINGS_STORAGE_KEY) this.take(parseSettings(newValue));
+				if (key === SETTINGS_DIRTY_STORAGE_KEY) this.dirty = parseDirtyKeys(newValue) ?? this.dirty;
+				if (key === SETTINGS_PENDING_SYNC_STORAGE_KEY) this.pending = parsePendingSync(newValue);
+			});
 
 			const dirty = parseDirtyKeys(readStorage(SETTINGS_DIRTY_STORAGE_KEY));
 			// Missing (not merely empty): first run after upgrade, push pre-existing choices once.
@@ -144,6 +139,23 @@ export class SettingsStore {
 
 			this.initialSync = this.syncFromServer();
 		}
+	}
+
+	private take(saved: PersistedSettings) {
+		this.chosenProvider = saved.chosenProvider;
+		this.responseLanguage = saved.responseLanguage;
+		this.voiceInputEnabled = saved.voiceInputEnabled;
+		this.voiceOutputEnabled = saved.voiceOutputEnabled;
+		this.voiceRate = saved.voiceRate;
+		this.voiceName = saved.voiceName;
+		this.memoryExtractionEnabled = saved.memoryExtractionEnabled;
+		this.proactiveCheckInsEnabled = saved.proactiveCheckInsEnabled;
+		this.proactiveCheckInFrequency = saved.proactiveCheckInFrequency;
+		this.proactiveCheckInTime = saved.proactiveCheckInTime;
+		this.localEmergencyNumber = saved.localEmergencyNumber;
+		this.theme = saved.theme;
+		this.checkInRemindersEnabled = saved.checkInRemindersEnabled;
+		this.onboardingCompleted = saved.onboardingCompleted;
 	}
 
 	private persistDirty() {
@@ -244,12 +256,11 @@ export class SettingsStore {
 		if (!browser) return;
 		if (!this.dirty.includes(key)) this.dirty = [...this.dirty, key];
 		this.persistDirty();
-		if (this.initialSyncInFlight) {
-			// The in-flight GET must not overwrite this edit; the merge pushes it.
-			this.pending = { ...this.pending, [key]: pickSyncedPreferences(this)[key] };
-			this.persistPending();
-			return;
-		}
+		// Until the server has it. The page may be left before it is sent, and what the server says next must not undo it.
+		this.pending = { ...this.pending, [key]: pickSyncedPreferences(this)[key] };
+		this.persistPending();
+		// The merge that follows sends it.
+		if (this.initialSyncInFlight) return;
 		if (!this.queuedKeys.includes(key)) this.queuedKeys = [...this.queuedKeys, key];
 		if (this.patchTimer) clearTimeout(this.patchTimer);
 		this.patchTimer = setTimeout(() => {

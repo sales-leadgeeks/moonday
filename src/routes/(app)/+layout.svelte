@@ -16,7 +16,9 @@
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
+	import Modal from '$lib/components/Modal.svelte';
 	import Notice from '$lib/components/Notice.svelte';
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
 	import { keepFocus } from '$lib/focus-keeper';
@@ -189,7 +191,7 @@
 			class="mt-1 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-gray/15 bg-deep-navy/40 px-3.5 text-sm text-slate-gray transition-colors hover:border-cyan-glow/30 hover:text-soft-white"
 		>
 			<Search size={16} class="shrink-0" aria-hidden="true" />
-			<span class="flex-1 text-left">{t.palette.open}</span>
+			<span class="flex-1 text-left">{t.app.openSearch}</span>
 			<kbd class="font-sans text-xs" aria-hidden="true">{shortcut}</kbd>
 		</button>
 
@@ -260,7 +262,7 @@
 				type="button"
 				onclick={() => (uiStore.paletteOpen = true)}
 				aria-haspopup="dialog"
-				aria-label={t.palette.title}
+				aria-label={t.app.search}
 				class="icon-button shrink-0 text-slate-gray hover:text-soft-white"
 			>
 				<Search size={18} aria-hidden="true" />
@@ -328,8 +330,8 @@
 			type="button"
 			onclick={() => (uiStore.paletteOpen = true)}
 			aria-haspopup="dialog"
-			aria-label={t.palette.title}
-			title={t.palette.title}
+			aria-label={t.app.search}
+			title={t.app.search}
 			class="hidden cursor-pointer items-center justify-center text-slate-gray hover:text-soft-white short:flex {railItemClass}"
 		>
 			<Search size={20} aria-hidden="true" />
@@ -353,6 +355,14 @@
 	{#if paletteWanted}
 		{#await import('$lib/components/palette/CommandPalette.svelte') then { default: CommandPalette }}
 			<CommandPalette />
+		{:catch}
+			<Modal
+				bind:open={uiStore.paletteOpen}
+				aria-label={t.app.search}
+				class="m-auto w-full max-w-lg p-4"
+			>
+				<Trouble text={t.errors.noServer} onRetry={() => location.reload()} />
+			</Modal>
 		{/await}
 	{/if}
 

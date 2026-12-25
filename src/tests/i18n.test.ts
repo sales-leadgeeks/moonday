@@ -2,20 +2,20 @@ import { globSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES, t } from '$lib/i18n';
 import { chooseLocale, LOCALES } from '$lib/i18n/locale';
-import { CHARACTER_MESSAGES } from '$lib/i18n/character-page';
-import { LOGIN_MESSAGES } from '$lib/i18n/login-page';
-import { PAGE_MESSAGES } from '$lib/i18n/privacy-page';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { inLocale } from '$lib/server/locale';
 import { SERVER_MESSAGES, say } from '$lib/server/messages';
 import { textInCode, textInTemplate, textReadOnImport } from './helpers/visible-text';
 
 type Text = string | ((...values: unknown[]) => string);
+/** Every page with texts of its own, so that a new one is looked at without being named here. */
+const PAGES = import.meta.glob<Record<string, unknown>>('../lib/i18n/*-page.ts', { eager: true });
+/** Next to its reader, each of them exports what it reads. */
+const sectionsOf = (page: Record<string, unknown>) =>
+	Object.entries(page).find(([name]) => name.endsWith('_MESSAGES'))?.[1] as object;
 const entries = Object.entries({
 	...MESSAGES,
-	...CHARACTER_MESSAGES,
-	...LOGIN_MESSAGES,
-	...PAGE_MESSAGES,
+	...Object.assign({}, ...Object.values(PAGES).map((page) => sectionsOf(page))),
 	...SERVER_MESSAGES
 }).flatMap(([section, texts]) =>
 	Object.entries(texts as Record<string, Record<string, Text>>).map(

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
@@ -52,19 +53,19 @@
 					{#if chatStore.errorSource === 'reply'}
 						{#if other}
 							<button type="button" onclick={() => onSwitchProvider(other.name)} class={wayOnClass}>
-								{t.chat.tryInstead(other.label)}
+								{chatTexts.chat.tryInstead(other.label)}
 							</button>
 						{/if}
 						{#if chatStore.isWebSearchEnabled}
 							<button type="button" onclick={onRetryWithoutWebSearch} class={wayOnClass}>
-								{t.chat.withoutResearch}
+								{chatTexts.chat.withoutResearch}
 							</button>
 						{/if}
 					{/if}
 				</div>
 				<!-- Nobody has read the message, so nobody can have noticed that it is urgent. -->
 				<p class="mt-2 text-pale-silver">
-					{t.chat.ifItCannotWait}
+					{chatTexts.chat.ifItCannotWait}
 					<SupportLink class="hover:text-soft-white" />
 				</p>
 			{/if}
@@ -75,7 +76,7 @@
 				chatStore.error = null;
 				void catchFocus('#chat-thread');
 			}}
-			aria-label={t.chat.dismissChatError}
+			aria-label={chatTexts.chat.dismissChatError}
 			class="icon-button shrink-0 text-soft-red hover:text-soft-white"
 		>
 			<X size={16} aria-hidden="true" />
@@ -88,21 +89,23 @@
 		aria-labelledby="conversation-recap"
 		class="relative mb-3 max-h-[40dvh] shrink-0 overflow-y-auto rounded-xl border border-cyan-glow/20 bg-cyan-glow/5 p-3 pr-12 text-xs text-slate-gray"
 	>
-		<h2 id="conversation-recap" class="font-semibold text-pale-silver">{t.chat.recapTitle}</h2>
+		<h2 id="conversation-recap" class="font-semibold text-pale-silver">
+			{chatTexts.chat.recapTitle}
+		</h2>
 		<button
 			type="button"
 			onclick={() => {
 				chatStore.artifacts = null;
 				void catchFocus('#chat-thread');
 			}}
-			aria-label={t.chat.closeRecap}
+			aria-label={chatTexts.chat.closeRecap}
 			class="icon-button absolute top-1 right-1 text-slate-gray hover:text-soft-white"
 		>
 			<X size={16} aria-hidden="true" />
 		</button>
 		<p class="mt-1 leading-relaxed">{chatStore.artifacts.summary}</p>
 		{#if chatStore.artifacts.actionItems.length > 0}
-			<p class="mt-3 font-semibold text-pale-silver">{t.chat.possibleNextSteps}</p>
+			<p class="mt-3 font-semibold text-pale-silver">{chatTexts.chat.possibleNextSteps}</p>
 			<ul class="mt-1 list-disc space-y-1 pl-4">
 				{#each chatStore.artifacts.actionItems as item (item)}<li>{item}</li>{/each}
 			</ul>

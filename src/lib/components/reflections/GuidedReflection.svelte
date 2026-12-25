@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { reflectTexts } from '$lib/i18n/reflect-page';
 	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiJson, describeError } from '$lib/api/client';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { forget, keep } from '$lib/kept';
 	import { composeEntry, type Guide } from '$lib/reflections/guides';
 	import { supportFor } from '$lib/safety/support';
@@ -15,8 +17,8 @@
 	import type { JournalEntry } from '$lib/types/journal';
 
 	/**
-	 * One question at a time. The answers live on this page only: leaving it, at any point, is the way to
-	 * keep nothing. At the end the user decides what becomes of them.
+	 * One question at a time. The answers live on this page only: "Leave", at any point, is the way to keep nothing. Whoever
+	 * leaves it by another way is asked first. At the end the user decides what becomes of them.
 	 */
 	let { guide }: { guide: Guide } = $props();
 
@@ -29,12 +31,25 @@
 	let heading = $state<HTMLHeadingElement | null>(null);
 
 	const isAtEnd = $derived(index === guide.steps.length);
-	const step = $derived(guide.steps[index]);
-	const text = $derived(composeEntry(guide, answers));
 	const started = Date.now();
 	const support = $derived(
 		supportFor(answers.join('\n'), new Date(started), settingsStore.responseLanguage, started)
 	);
+	/** What is asked, which is something else once an answer may be about danger. */
+	const steps = $derived(
+		guide.steps.map((step) => (support && step.inDanger ? { ...step, ...step.inDanger } : step))
+	);
+	const step = $derived(steps[index]);
+	const text = $derived(composeEntry({ steps }, answers));
+
+	/** What was decided about: thrown away, taken along, saved, or kept in this browser until it can be. */
+	let settled = $state('');
+
+	/** Also what a failed attempt to save has left in this browser. */
+	function keepNothing() {
+		settled = text;
+		forget(`entry/${entryId}`);
+	}
 
 	async function go(to: number) {
 		const direction = to < index ? -1 : 1;
@@ -56,16 +71,17 @@
 			id: entryId,
 			fields: { title, content: text, day, moodLogId: null, conversationId: null, isDraft: false }
 		});
+		settled = text;
 		try {
 			await apiJson<JournalEntry>('/api/journal/entries', {
 				method: 'POST',
 				body: { id: entryId, kind: guide.kind, day, title, content: text }
 			});
 			forget(`entry/${entryId}`);
-			uiStore.setNotice(t.reflect.saved);
+			uiStore.setNotice(reflectTexts.reflect.saved);
 			await goto(resolve('/journal'));
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.reflect.notSaved), 'error');
+			uiStore.setNotice(describeError(error, reflectTexts.reflect.notSaved), 'error');
 		} finally {
 			isSaving = false;
 		}
@@ -73,7 +89,8 @@
 
 	async function talk() {
 		// Into the message field and not sent: the user reads it once more and decides.
-		chatStore.composerDraft = t.reflect.talkAbout(text);
+		chatStore.composerDraft = reflectTexts.reflect.talkAbout(text);
+		settled = text;
 		await goto(resolve('/chat'));
 	}
 
@@ -83,6 +100,7 @@
 		'primary-action inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-5 text-sm font-bold disabled:cursor-default disabled:opacity-60';
 </script>
 
+<UnsavedGuard dirty={text !== settled} />
 <article class="ambient-panel mx-auto w-full max-w-2xl rounded-[2rem] p-6 shadow-xl md:p-8">
 	<p class="eyebrow">{guide.title}</p>
 	{#if isAtEnd}
@@ -91,12 +109,14 @@
 			tabindex="-1"
 			class="mt-2 font-display text-xl font-bold text-soft-white focus:outline-none md:text-2xl"
 		>
-			{text ? t.reflect.whatYouFound : t.reflect.youLooked}
+			{text ? reflectTexts.reflect.whatYouFound : reflectTexts.reflect.youLooked}
 		</h1>
-		<p class="mt-2 text-sm text-slate-gray">{guide.closing}</p>
+		<p class="mt-2 text-sm text-slate-gray">
+			{support ? reflectTexts.reflect.closingInDanger : guide.closing}
+		</p>
 		{#if text}
 			<dl class="mt-5 space-y-4">
-				{#each guide.steps as { question }, answered (question)}
+				{#each steps as { question }, answered (question)}
 					{#if answers[answered].trim()}
 						<div>
 							<dt class="flex items-baseline justify-between gap-3 text-xs text-slate-gray">
@@ -104,7 +124,7 @@
 								<button
 									type="button"
 									onclick={() => go(answered)}
-									aria-label={t.reflect.changeAnswer(question)}
+									aria-label={reflectTexts.reflect.changeAnswer(question)}
 									class="min-h-11 shrink-0 cursor-pointer underline underline-offset-4 hover:text-pale-silver md:min-h-0"
 								>
 									{t.common.change}
@@ -120,7 +140,9 @@
 		{/if}
 	{:else}
 		<!-- The number of the question, not a score to reach. -->
-		<p class="mt-2 text-xs text-slate-gray">{t.reflect.question(index + 1, guide.steps.length)}</p>
+		<p class="mt-2 text-xs text-slate-gray">
+			{reflectTexts.reflect.question(index + 1, guide.steps.length)}
+		</p>
 		<h1
 			bind:this={heading}
 			id="reflection-question"
@@ -146,28 +168,30 @@
 		{#if isAtEnd}
 			{#if text}
 				<button type="button" onclick={save} disabled={isSaving} class={mainButton}>
-					{isSaving ? t.common.saving : t.reflect.saveToJournal}
+					{isSaving ? t.common.saving : reflectTexts.reflect.saveToJournal}
 				</button>
 				<button type="button" onclick={talk} class={quietButton}>
-					{t.reflect.talkWithMoonday}
+					{reflectTexts.reflect.talkWithMoonday}
 				</button>
 			{/if}
-			<a href={resolve('/journal')} class={quietButton}>
-				{text ? t.reflect.keepNothing : t.onboarding.back}
+			<a href={resolve('/journal')} onclick={keepNothing} class={quietButton}>
+				{text ? reflectTexts.reflect.keepNothing : t.onboarding.back}
 			</a>
 		{:else}
 			<button type="button" onclick={() => go(index + 1)} class={mainButton}>
-				{index === guide.steps.length - 1 ? t.reflect.lookBack : t.onboarding.next}
+				{index === guide.steps.length - 1 ? reflectTexts.reflect.lookBack : t.onboarding.next}
 			</button>
 			{#if index > 0}
 				<button type="button" onclick={() => go(index - 1)} class={quietButton}>
 					{t.onboarding.back}
 				</button>
 			{/if}
-			<a href={resolve('/journal')} class="{quietButton} ml-auto">{t.reflect.leave}</a>
+			<a href={resolve('/journal')} onclick={keepNothing} class="{quietButton} ml-auto">
+				{reflectTexts.reflect.leave}
+			</a>
 		{/if}
 	</div>
 	<p class="mt-4 text-xs text-slate-gray">
-		{isAtEnd ? t.reflect.nothingKept : t.reflect.skipAnytime}
+		{isAtEnd ? reflectTexts.reflect.nothingKept : reflectTexts.reflect.skipAnytime}
 	</p>
 </article>

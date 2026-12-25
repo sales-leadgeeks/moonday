@@ -551,8 +551,9 @@ test('a worrying check-in note is answered with support, also after a reload', a
 		data: { moodLabel: 'calm', moodScore: 2, note: 'Talked to my sister. Better.' }
 	});
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'You checked in. Nice.' })).toBeVisible();
-	await expect(page.getByRole('note', { name: 'Support options' })).toHaveCount(0);
+	// A sudden calm can be a sign of its own, so the card stays for the day, and nothing cheerful is said over it.
+	await expect(page.getByRole('heading', { name: 'Your check-in is saved.' })).toBeVisible();
+	await expect(page.getByRole('note', { name: 'Support options' })).toHaveCount(1);
 });
 
 test('a check-in about danger shows the way to help where somebody is looking', async ({
@@ -564,9 +565,10 @@ test('a check-in about danger shows the way to help where somebody is looking', 
 	await page.getByRole('button', { name: 'Check in again' }).click();
 	await page.getByRole('button', { name: 'I feel sad' }).click();
 	await page.getByRole('button', { name: 'Add detail' }).click();
-	const card = page.getByRole('note', { name: 'Support options' });
+	// Next to the form there may be the one for an earlier check-in.
+	const card = page.getByRole('note', { name: 'Support options' }).last();
 	await page.getByLabel('Note').fill('I want to kill myself');
-	await expect(card).toBeVisible();
+	await expect(page.locator('form').getByRole('note', { name: 'Support options' })).toBeVisible();
 
 	// Also when it cannot be saved.
 	await page.route('**/api/mood', (route) => route.abort());

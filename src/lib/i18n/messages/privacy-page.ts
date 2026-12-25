@@ -7,25 +7,25 @@ export const privacyPage = messages({
 		id: 'Tidak ada: belum ada layanan yang bisa melihatnya'
 	},
 	sharingOne: {
-		en: 'Your message is also used to name its mood, to suggest memories and a title, and to keep the recap of a long conversation.',
-		id: 'Pesanmu juga dipakai untuk mengenali suasananya, menyarankan ingatan dan judul, serta merangkum percakapan yang panjang.'
+		en: 'Your message is also used to name its mood, to notice whether somebody may be in danger, to suggest memories and a title, and to keep the recap of a long conversation.',
+		id: 'Pesanmu juga dipakai untuk mengenali suasananya, memperhatikan apakah ada yang mungkin dalam bahaya, menyarankan ingatan dan judul, serta merangkum percakapan yang panjang.'
 	},
 	sharingLocal: {
 		en: (service: string) =>
-			`These jobs stay with ${service} on your own machine: naming the mood of your message, suggesting memories and titles, and the recap of a long conversation. When you choose another service to answer, that one gets all of this, including what ${service} answered before.`,
+			`These jobs stay with ${service} on your own machine: naming the mood of your message, noticing whether somebody may be in danger, suggesting memories and titles, and the recap of a long conversation. When you choose another service to answer, that one gets all of this, including what ${service} answered before.`,
 		id: (service) =>
-			`Pekerjaan ini tetap pada ${service} di mesinmu sendiri: mengenali suasana pesanmu, menyarankan ingatan dan judul, serta merangkum percakapan yang panjang. Kalau kamu memilih layanan lain untuk menjawab, layanan itu menerima semua ini, termasuk yang sebelumnya dijawab ${service}.`
+			`Pekerjaan ini tetap pada ${service} di mesinmu sendiri: mengenali suasana pesanmu, memperhatikan apakah ada yang mungkin dalam bahaya, menyarankan ingatan dan judul, serta merangkum percakapan yang panjang. Kalau kamu memilih layanan lain untuk menjawab, layanan itu menerima semua ini, termasuk yang sebelumnya dijawab ${service}.`
 	},
 	sharingMany: {
-		en: 'These services share the work: one writes the reply, another may name the mood of your message, suggest memories and titles, keep the recap of a long conversation, or step in when the first does not answer.',
-		id: 'Layanan-layanan ini berbagi tugas: satu menulis jawaban, yang lain bisa mengenali suasana pesanmu, menyarankan ingatan dan judul, merangkum percakapan yang panjang, atau menggantikan kalau yang pertama tidak menjawab.'
+		en: 'These services share the work: one writes the reply, another may name the mood of your message, notice whether somebody may be in danger, suggest memories and titles, keep the recap of a long conversation, or step in when the first does not answer.',
+		id: 'Layanan-layanan ini berbagi tugas: satu menulis jawaban, yang lain bisa mengenali suasana pesanmu, memperhatikan apakah ada yang mungkin dalam bahaya, menyarankan ingatan dan judul, merangkum percakapan yang panjang, atau menggantikan kalau yang pertama tidak menjawab.'
 	},
 	whenMessage: { en: 'When you send a message', id: 'Saat kamu mengirim pesan' },
 	whenMessageDetail: {
 		en: (sharing: string) =>
-			`Your message, the recent part of that conversation with a recap of what came before, your profile, the approved memories that fit, and, if you made it yourself, the description of your companion. Memories marked as sensitive are left out. The time zone of your device and the time there go along, so that “tonight” means something. ${sharing} To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.`,
+			`Your message, the recent part of that conversation with a recap of what came before, your profile, the approved memories that fit, and, if you made it yourself, the description of your companion. MOONDAY does not keep passwords, health details or addresses that it recognises, so those are not among the memories. The time zone of your device and the time there go along, so that “tonight” means something. ${sharing} To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.`,
 		id: (sharing) =>
-			`Pesanmu, bagian terbaru percakapan itu dengan rangkuman dari yang sebelumnya, profilmu, ingatan yang kamu setujui yang cocok, dan deskripsi pendampingmu kalau kamu membuatnya sendiri. Ingatan yang ditandai sensitif tidak disertakan. Zona waktu perangkatmu dan jam di sana ikut dikirim, supaya “malam ini” ada artinya. ${sharing} Untuk menyarankan perubahan pada sesuatu yang sudah diketahuinya, MOONDAY juga mengirim paling banyak delapan ingatan yang dekat dengan pesanmu.`
+			`Pesanmu, bagian terbaru percakapan itu dengan rangkuman dari yang sebelumnya, profilmu, ingatan yang kamu setujui yang cocok, dan deskripsi pendampingmu kalau kamu membuatnya sendiri. MOONDAY tidak menyimpan kata sandi, rincian kesehatan, atau alamat yang dikenalinya, jadi semua itu tidak ada di antara ingatanmu. Zona waktu perangkatmu dan jam di sana ikut dikirim, supaya “malam ini” ada artinya. ${sharing} Untuk menyarankan perubahan pada sesuatu yang sudah diketahuinya, MOONDAY juga mengirim paling banyak delapan ingatan yang dekat dengan pesanmu.`
 	},
 	whenReflection: { en: 'When a reflection is written', id: 'Saat renungan ditulis' },
 	whenReflectionDetail: {
@@ -210,8 +210,8 @@ export const privacyPage = messages({
 		id: 'Yang kamu dan MOONDAY tulis, dan penilaianmu atas jawabannya.'
 	},
 	conversationsKeep: {
-		en: 'Memories you approved stay.',
-		id: 'Ingatan yang kamu setujui tetap ada.'
+		en: 'Memories you approved stay, and so do the reflections on your days.',
+		id: 'Ingatan yang kamu setujui tetap ada, begitu juga renungan tentang hari-harimu.'
 	},
 	memories: { en: 'Memories', id: 'Ingatan' },
 	memoriesNote: {

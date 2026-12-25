@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { memoryTexts } from '$lib/i18n/memories-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
@@ -69,7 +70,7 @@
 	async function focusMemory(id: string) {
 		const position = memoryStore.list.findIndex((memory) => memory.id === id);
 		if (position === -1) {
-			focusStatus = t.memories.noLongerSaved;
+			focusStatus = memoryTexts.memories.noLongerSaved;
 			return;
 		}
 		focusStatus = null;
@@ -191,7 +192,7 @@
 		clearAllDialogOpen = false;
 		const cleared = await memoryStore.clearAllMemories();
 		if (!cleared) {
-			uiStore.setNotice(t.memories.notCleared, 'error');
+			uiStore.setNotice(memoryTexts.memories.notCleared, 'error');
 		}
 	}
 
@@ -242,12 +243,12 @@
 	<!-- Page Header -->
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div class="space-y-2">
-			<p class="eyebrow">{t.memories.eyebrow}</p>
+			<p class="eyebrow">{memoryTexts.memories.eyebrow}</p>
 			<h1 class="font-display text-3xl font-extrabold tracking-tight text-soft-white">
-				{t.memories.heading}
+				{memoryTexts.memories.heading}
 			</h1>
 			<p class="text-sm text-slate-gray">
-				{t.memories.intro}
+				{memoryTexts.memories.intro}
 			</p>
 		</div>
 		{@render constellation('hidden h-24 w-56 shrink-0 text-cyan-ink sm:block')}
@@ -281,8 +282,8 @@
 				<input
 					type="text"
 					bind:value={searchQuery}
-					placeholder={t.memories.searchPlaceholder}
-					aria-label={t.memories.search}
+					placeholder={memoryTexts.memories.searchPlaceholder}
+					aria-label={memoryTexts.memories.search}
 					class="min-h-11 w-full rounded-xl border border-slate-gray/10 bg-deep-navy py-2.5 pr-4 pl-10 text-sm text-soft-white placeholder-slate-gray transition-all duration-300 focus:border-violet-glow/30"
 				/>
 			</div>
@@ -291,11 +292,11 @@
 			<div class="w-full md:w-60">
 				<select
 					bind:value={selectedType}
-					aria-label={t.memories.filter}
+					aria-label={memoryTexts.memories.filter}
 					class="select-dark w-full text-sm"
 				>
-					<option value="all">{t.memories.allCategories}</option>
-					<option value="ongoing">{t.memories.stillOpen}</option>
+					<option value="all">{memoryTexts.memories.allCategories}</option>
+					<option value="ongoing">{memoryTexts.memories.stillOpen}</option>
 					{#each MEMORY_TYPE_ORDER as value (value)}
 						<option {value}>{memoryTypeLabel(value)}</option>
 					{/each}
@@ -309,7 +310,7 @@
 			role="status"
 			class="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-violet-glow/30 bg-soft-dark-blue px-4 py-3 text-sm text-pale-silver shadow-2xl md:bottom-6"
 		>
-			<span>{t.memories.forgotten}</span>
+			<span>{memoryTexts.memories.forgotten}</span>
 			<button
 				type="button"
 				id="undo-forget"
@@ -327,7 +328,7 @@
 			class="ambient-panel space-y-4 rounded-3xl p-5 shadow-xl md:p-6"
 		>
 			<h2 id="add-memory" class="text-sm font-bold text-soft-white">
-				{t.memories.whatToRemember}
+				{memoryTexts.memories.whatToRemember}
 			</h2>
 			<MemoryForm
 				initial={{
@@ -336,7 +337,7 @@
 					type: selectedType === 'ongoing' ? 'personal_goal' : 'preference',
 					importance: 5
 				}}
-				saveLabel={t.memories.rememberThis}
+				saveLabel={memoryTexts.memories.rememberThis}
 				onCancel={stopAdding}
 				onSave={async (fields) => {
 					const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
@@ -353,7 +354,7 @@
 			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10"
 		>
 			<Plus size={16} aria-hidden="true" />
-			{t.memories.addYourself}
+			{memoryTexts.memories.addYourself}
 		</button>
 	{/if}
 
@@ -379,23 +380,25 @@
 				>
 					{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-ink opacity-70')}
 					{#if selectedType === 'ongoing' && !searchQuery.trim()}
-						<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
+						<p class="text-sm font-semibold text-pale-silver">
+							{memoryTexts.memories.nothingWaiting}
+						</p>
 						<p class="mx-auto mt-1 max-w-sm text-sm">
-							{t.memories.nothingWaitingNote}
+							{memoryTexts.memories.nothingWaitingNote}
 						</p>
 					{:else if searchQuery.trim() || selectedType !== 'all'}
-						<p class="text-sm font-semibold text-pale-silver">{t.memories.noMatch}</p>
-						<p class="mx-auto mt-1 max-w-sm text-sm">{t.memories.noMatchNote}</p>
+						<p class="text-sm font-semibold text-pale-silver">{memoryTexts.memories.noMatch}</p>
+						<p class="mx-auto mt-1 max-w-sm text-sm">{memoryTexts.memories.noMatchNote}</p>
 					{:else}
-						<p class="text-sm font-semibold text-pale-silver">{t.memories.none}</p>
+						<p class="text-sm font-semibold text-pale-silver">{memoryTexts.memories.none}</p>
 						<p class="mx-auto mt-1 max-w-sm text-sm">
-							{t.memories.noneNote}
+							{memoryTexts.memories.noneNote}
 						</p>
 						<a
 							href={resolveRoute('/chat')}
 							class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
 						>
-							{t.memories.goToChat}
+							{memoryTexts.memories.goToChat}
 						</a>
 					{/if}
 				</div>
@@ -407,7 +410,7 @@
 				onclick={() => (shown += PAGE_SIZE)}
 				class="min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
 			>
-				{t.memories.showMore(filteredMemories.length - shown)}
+				{memoryTexts.memories.showMore(filteredMemories.length - shown)}
 			</button>
 		{/if}
 	{/if}
@@ -418,39 +421,39 @@
 			aria-labelledby="memories-danger-zone"
 		>
 			<h2 id="memories-danger-zone" class="text-sm font-bold text-soft-red/90">
-				{t.memories.dangerZone}
+				{memoryTexts.memories.dangerZone}
 			</h2>
 			<p class="text-sm text-slate-gray">
-				{t.memories.forgetEverything}
+				{memoryTexts.memories.forgetEverything}
 			</p>
 			<button
 				type="button"
 				onclick={promptClearAll}
 				class="-mx-2 min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-soft-red/80 underline-offset-4 hover:text-soft-red hover:underline md:min-h-9"
 			>
-				{t.memories.clearAll}
+				{memoryTexts.memories.clearAll}
 			</button>
 		</section>
 	{/if}
 
 	<Dialog
 		bind:open={deleteDialogOpen}
-		title={t.memories.forgetTitle}
+		title={memoryTexts.memories.forgetTitle}
 		description={memoryToDelete
-			? t.memories.forgetDescription(memoryToDelete.title)
-			: t.memories.forgetDescriptionShort}
+			? memoryTexts.memories.forgetDescription(memoryToDelete.title)
+			: memoryTexts.memories.forgetDescriptionShort}
 		variant="destructive"
-		confirmLabel={t.memories.forgetConfirm}
+		confirmLabel={memoryTexts.memories.forgetConfirm}
 		onconfirm={confirmDelete}
 		oncancel={cancelDelete}
 	/>
 
 	<Dialog
 		bind:open={clearAllDialogOpen}
-		title={t.memories.clearTitle}
-		description={t.memories.clearDescription}
+		title={memoryTexts.memories.clearTitle}
+		description={memoryTexts.memories.clearDescription}
 		variant="destructive"
-		confirmLabel={t.memories.clearConfirm}
+		confirmLabel={memoryTexts.memories.clearConfirm}
 		onconfirm={confirmClearAll}
 	/>
 </div>

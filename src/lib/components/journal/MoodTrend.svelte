@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { onMount } from 'svelte';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
@@ -37,20 +38,20 @@
 	}
 
 	const trendRanges: Array<{ value: TrendRange; label: string }> = [
-		{ value: 'day', label: t.journal.day },
-		{ value: 'week', label: t.journal.week },
-		{ value: 'month', label: t.journal.month }
+		{ value: 'day', label: journalTexts.journal.day },
+		{ value: 'week', label: journalTexts.journal.week },
+		{ value: 'month', label: journalTexts.journal.month }
 	];
 
 	let trendSeries = $derived.by(() => buildTrendSeries(trendsData, trendRange));
 	let trendDescription = $derived.by(() => {
 		if (trendRange === 'day') {
-			return t.journal.todaysCheckIns(trendSeries.length);
+			return journalTexts.journal.todaysCheckIns(trendSeries.length);
 		}
 		if (trendRange === 'week') {
-			return t.journal.loggedDays(trendSeries.length);
+			return journalTexts.journal.loggedDays(trendSeries.length);
 		}
-		return t.journal.loggedWeeks(trendSeries.length);
+		return journalTexts.journal.loggedWeeks(trendSeries.length);
 	});
 
 	// Drawn in the size it is shown in, so that its words stay readable on a phone.
@@ -111,13 +112,13 @@
 >
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h2 class="text-sm font-bold text-soft-white">{t.journal.moodTrend}</h2>
-			<p class="text-xs text-slate-gray">{t.journal.trendScale(trendDescription)}</p>
+			<h2 class="text-sm font-bold text-soft-white">{journalTexts.journal.moodTrend}</h2>
+			<p class="text-xs text-slate-gray">{journalTexts.journal.trendScale(trendDescription)}</p>
 		</div>
 
 		<div
 			class="flex flex-wrap rounded-xl border border-cyan-glow/10 bg-deep-navy/55 p-1"
-			aria-label={t.journal.trendRange}
+			aria-label={journalTexts.journal.trendRange}
 		>
 			{#each trendRanges as range (range.value)}
 				<button
@@ -138,11 +139,11 @@
 	<div class="flex justify-end gap-4 text-xs text-slate-gray">
 		<div class="flex items-center gap-1.5">
 			<span class="h-2 w-2 rounded-full" style:background-color={POSITIVE_HEX}></span>
-			<span>{t.journal.lighter}</span>
+			<span>{journalTexts.journal.lighter}</span>
 		</div>
 		<div class="flex items-center gap-1.5">
 			<span class="h-2 w-2 rounded-full" style:background-color={NEGATIVE_HEX}></span>
-			<span>{t.journal.heavier}</span>
+			<span>{journalTexts.journal.heavier}</span>
 		</div>
 	</div>
 
@@ -218,7 +219,9 @@
 				<!-- Point Markers & Text Labels -->
 				{#each chartPoints as pt, index (pt.timestamp)}
 					<g class="group/point">
-						<title>{t.journal.trendPoint(pt.axisLabel, formatScore(pt.score), pt.count)}</title>
+						<title>
+							{journalTexts.journal.trendPoint(pt.axisLabel, formatScore(pt.score), pt.count)}
+						</title>
 						<!-- Hover expanding circle -->
 						<circle
 							cx={pt.x}
@@ -265,7 +268,7 @@
 				{/each}
 			</svg>
 		{:else if phase === 'failed'}
-			<Trouble text={t.journal.trendNotLoaded} onRetry={load} class="mt-3" />
+			<Trouble text={journalTexts.journal.trendNotLoaded} onRetry={load} class="mt-3" />
 		{:else if phase === 'loading'}
 			<p class="flex h-28 items-center justify-center text-sm text-slate-gray">
 				{t.common.looking}
@@ -273,16 +276,16 @@
 		{:else}
 			<div class="flex h-28 flex-col items-center justify-center text-center text-slate-gray">
 				<p class="text-sm font-semibold text-pale-silver">
-					{t.journal[`noTrend_${trendRange}`]}
+					{journalTexts.journal[`noTrend_${trendRange}`]}
 				</p>
-				<p class="mt-0.5 text-xs">{t.journal.noTrendNote}</p>
+				<p class="mt-0.5 text-xs">{journalTexts.journal.noTrendNote}</p>
 			</div>
 		{/if}
 	</div>
 
 	{#if moonPoints.length > 0}
 		<div class="space-y-2">
-			<ol aria-label={t.journal.moodMoons} class="flex flex-wrap gap-2">
+			<ol aria-label={journalTexts.journal.moodMoons} class="flex flex-wrap gap-2">
 				{#each moonPoints as pt (pt.timestamp)}
 					<li
 						class="h-6 w-6 rounded-full sm:h-7 sm:w-7"
@@ -291,12 +294,12 @@
 					>
 						<AvatarMoonStatic affect={{ label: pt.emotion, confidence: 1 }} class="h-full w-full" />
 						<span class="sr-only">
-							{t.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}
+							{journalTexts.journal.moonOf(pt.axisLabel, pt.display, formatScore(pt.score))}
 						</span>
 					</li>
 				{/each}
 			</ol>
-			<p class="text-xs text-slate-gray">{t.journal[`moonNote_${trendRange}`]}</p>
+			<p class="text-xs text-slate-gray">{journalTexts.journal[`moonNote_${trendRange}`]}</p>
 		</div>
 	{/if}
 </div>

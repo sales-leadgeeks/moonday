@@ -28,5 +28,6 @@ export const mood = messages({
 	reminder: {
 		en: 'A moment for a quick check-in?',
 		id: 'Ada waktu sebentar untuk mencatat perasaanmu?'
-	}
+	},
+	writeAboutMood: { en: 'Write about it', id: 'Menulis tentang ini' }
 });

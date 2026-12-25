@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { tick } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { enhance } from '$app/forms';
@@ -77,8 +78,8 @@
 	const companionPresets = [
 		{
 			id: 'calm-operator',
-			name: t.settings.styleCalm,
-			description: t.settings.styleCalmNote,
+			name: settingsTexts.settings.styleCalm,
+			description: settingsTexts.settings.styleCalmNote,
 			tone: 'Straightforward',
 			formality: 'Professional',
 			sarcasm: 0,
@@ -91,8 +92,8 @@
 		},
 		{
 			id: 'friendly-copilot',
-			name: t.settings.styleFriendly,
-			description: t.settings.styleFriendlyNote,
+			name: settingsTexts.settings.styleFriendly,
+			description: settingsTexts.settings.styleFriendlyNote,
 			tone: 'Empathetic',
 			formality: 'Casual / Gen Z',
 			sarcasm: 1,
@@ -105,8 +106,8 @@
 		},
 		{
 			id: 'dryly-witty-observer',
-			name: t.settings.styleWitty,
-			description: t.settings.styleWittyNote,
+			name: settingsTexts.settings.styleWitty,
+			description: settingsTexts.settings.styleWittyNote,
 			tone: 'Analytical',
 			formality: 'To-the-point',
 			sarcasm: 3,
@@ -186,18 +187,22 @@
 
 	// Pretty label for the UI
 	let sarcasmLabel = $derived.by(() => {
-		if (sarcasmLevelNum === 0) return t.settings.levelNone;
-		if (sarcasmLevelNum <= 2) return t.settings.levelMild;
-		if (sarcasmLevelNum <= 4) return t.settings.levelSpicy;
-		return t.settings.levelBrutal;
+		if (sarcasmLevelNum === 0) return settingsTexts.settings.levelNone;
+		if (sarcasmLevelNum <= 2) return settingsTexts.settings.levelMild;
+		if (sarcasmLevelNum <= 4) return settingsTexts.settings.levelSpicy;
+		return settingsTexts.settings.levelBrutal;
 	});
 
 	let previewResponse = $derived.by(() => {
-		const opening = tone === 'Empathetic' ? t.settings.previewWarm : t.settings.previewClear;
-		const warmthLine = warmth >= 4 ? t.settings.previewSoft : '';
-		const nextStep = directness >= 4 ? t.settings.previewFirm : t.settings.previewSmaller;
-		const question = questionFrequency >= 4 ? t.settings.previewAsk : '';
-		const curiosityLine = curiosity >= 4 ? t.settings.previewDetail : '';
+		const opening =
+			tone === 'Empathetic'
+				? settingsTexts.settings.previewWarm
+				: settingsTexts.settings.previewClear;
+		const warmthLine = warmth >= 4 ? settingsTexts.settings.previewSoft : '';
+		const nextStep =
+			directness >= 4 ? settingsTexts.settings.previewFirm : settingsTexts.settings.previewSmaller;
+		const question = questionFrequency >= 4 ? settingsTexts.settings.previewAsk : '';
+		const curiosityLine = curiosity >= 4 ? settingsTexts.settings.previewDetail : '';
 		return `${opening} ${warmthLine} ${nextStep}${curiosityLine}${question}`
 			.replace(/\s+/g, ' ')
 			.trim();
@@ -231,9 +236,9 @@
 
 <UnsavedGuard dirty={isChanged} />
 
-<SettingsSection bind:open title={t.settings.profileTitle}>
+<SettingsSection bind:open title={settingsTexts.settings.profileTitle}>
 	<p class="text-xs text-slate-gray">
-		{t.settings.profileIntro}
+		{settingsTexts.settings.profileIntro}
 	</p>
 
 	{#if form?.error?._form}
@@ -256,7 +261,8 @@
 			return async ({ update, result }) => {
 				isSubmitting = false;
 				// It never got there, or something broke. The error page would take what was typed with it.
-				if (result.type === 'error') uiStore.setNotice(t.settings.profileNotSaved, 'error');
+				if (result.type === 'error')
+					uiStore.setNotice(settingsTexts.settings.profileNotSaved, 'error');
 				else await update({ reset: false });
 				await tick();
 				// To what has to be put right, or back to where it was: a field that is switched off for a moment loses it.
@@ -269,7 +275,7 @@
 			<!-- Name Field -->
 			<div class="flex flex-col gap-1.5">
 				<label for="name" class="text-xs font-semibold text-pale-silver">
-					{t.settings.yourName}
+					{settingsTexts.settings.yourName}
 				</label>
 				<input
 					type="text"
@@ -280,7 +286,7 @@
 					aria-invalid={Boolean(form?.error?.name)}
 					aria-describedby={form?.error?.name ? 'name-error' : undefined}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
-					placeholder={t.settings.namePlaceholder}
+					placeholder={settingsTexts.settings.namePlaceholder}
 				/>
 				{#if form?.error?.name}
 					<span id="name-error" role="alert" class="text-xs font-semibold text-soft-red">
@@ -292,7 +298,7 @@
 			<!-- Occupation Field -->
 			<div class="flex flex-col gap-1.5">
 				<label for="occupation" class="text-xs font-semibold text-pale-silver">
-					{t.settings.occupation}
+					{settingsTexts.settings.occupation}
 				</label>
 				<input
 					type="text"
@@ -303,7 +309,7 @@
 					aria-invalid={Boolean(form?.error?.occupation)}
 					aria-describedby={form?.error?.occupation ? 'occupation-error' : undefined}
 					class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
-					placeholder={t.settings.occupationPlaceholder}
+					placeholder={settingsTexts.settings.occupationPlaceholder}
 				/>
 				{#if form?.error?.occupation}
 					<span id="occupation-error" role="alert" class="text-xs font-semibold text-soft-red">
@@ -315,7 +321,9 @@
 
 		<!-- Bio Field -->
 		<div class="flex flex-col gap-1.5">
-			<label for="bio" class="text-xs font-semibold text-pale-silver">{t.settings.bio}</label>
+			<label for="bio" class="text-xs font-semibold text-pale-silver">
+				{settingsTexts.settings.bio}
+			</label>
 			<textarea
 				id="bio"
 				name="bio"
@@ -325,7 +333,7 @@
 				aria-invalid={Boolean(form?.error?.bio)}
 				aria-describedby={form?.error?.bio ? 'bio-error' : undefined}
 				class="w-full resize-none rounded-xl border border-border-subtle bg-surface-raised p-3 text-xs text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none disabled:opacity-55"
-				placeholder={t.settings.bioPlaceholder}></textarea>
+				placeholder={settingsTexts.settings.bioPlaceholder}></textarea>
 			{#if form?.error?.bio}
 				<span id="bio-error" role="alert" class="text-xs font-semibold text-soft-red">
 					{form.error.bio[0]}
@@ -336,7 +344,7 @@
 		<!-- Communication Style GUI Form -->
 		<div class="space-y-4 rounded-2xl border border-slate-gray/5 bg-deep-navy/30 p-4">
 			<h3 class="text-xs font-bold tracking-wider text-soft-white uppercase">
-				{t.settings.communicationStyle}
+				{settingsTexts.settings.communicationStyle}
 			</h3>
 
 			<div class="grid gap-2 md:grid-cols-3">
@@ -368,7 +376,9 @@
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 				<!-- Tone Dropdown -->
 				<div class="flex flex-col gap-1.5">
-					<label for="tone" class="text-xs font-semibold text-pale-silver">{t.settings.tone}</label>
+					<label for="tone" class="text-xs font-semibold text-pale-silver">
+						{settingsTexts.settings.tone}
+					</label>
 					<select
 						id="tone"
 						bind:value={tone}
@@ -376,7 +386,7 @@
 						class="select-dark w-full text-sm disabled:opacity-55"
 					>
 						{#each TONE_OPTIONS as option (option)}
-							<option value={option}>{t.styles[option]}</option>
+							<option value={option}>{settingsTexts.styles[option]}</option>
 						{/each}
 					</select>
 				</div>
@@ -384,7 +394,7 @@
 				<!-- Formality Dropdown -->
 				<div class="flex flex-col gap-1.5">
 					<label for="formality" class="text-xs font-semibold text-pale-silver">
-						{t.settings.formality}
+						{settingsTexts.settings.formality}
 					</label>
 					<select
 						id="formality"
@@ -393,7 +403,7 @@
 						class="select-dark w-full text-sm disabled:opacity-55"
 					>
 						{#each FORMALITY_OPTIONS as option (option)}
-							<option value={option}>{t.styles[option]}</option>
+							<option value={option}>{settingsTexts.styles[option]}</option>
 						{/each}
 					</select>
 				</div>
@@ -402,12 +412,12 @@
 				<div class="flex flex-col gap-1.5">
 					<div class="flex items-center justify-between">
 						<label for="sarcasmLevelRange" class="text-xs font-semibold text-pale-silver">
-							{t.settings.sarcasmLevel}
+							{settingsTexts.settings.sarcasmLevel}
 						</label>
 						<span class="text-xs font-bold text-violet-ink">{sarcasmLabel}</span>
 					</div>
 					<div class="flex items-center gap-3 py-1">
-						<span class="text-xs text-slate-gray">{t.settings.levelNone}</span>
+						<span class="text-xs text-slate-gray">{settingsTexts.settings.levelNone}</span>
 						<input
 							type="range"
 							id="sarcasmLevelRange"
@@ -416,13 +426,15 @@
 							bind:value={sarcasmLevelNum}
 							class="range-dark flex-1"
 						/>
-						<span class="text-xs font-semibold text-slate-gray">{t.settings.levelBrutal}</span>
+						<span class="text-xs font-semibold text-slate-gray">
+							{settingsTexts.settings.levelBrutal}
+						</span>
 					</div>
 				</div>
 			</div>
 
 			<div class="grid grid-cols-1 gap-x-6 gap-y-4 pt-1 sm:grid-cols-2">
-				{#each [{ id: 'warmth', label: t.settings.warmth, value: warmth }, { id: 'directness', label: t.settings.directness, value: directness }, { id: 'humor', label: t.settings.humor, value: humor }, { id: 'responseLength', label: t.settings.responseLength, value: responseLength }, { id: 'questionFrequency', label: t.settings.questions, value: questionFrequency }, { id: 'curiosity', label: t.settings.curiosity, value: curiosity }] as control (control.id)}
+				{#each [{ id: 'warmth', label: settingsTexts.settings.warmth, value: warmth }, { id: 'directness', label: settingsTexts.settings.directness, value: directness }, { id: 'humor', label: settingsTexts.settings.humor, value: humor }, { id: 'responseLength', label: settingsTexts.settings.responseLength, value: responseLength }, { id: 'questionFrequency', label: settingsTexts.settings.questions, value: questionFrequency }, { id: 'curiosity', label: settingsTexts.settings.curiosity, value: curiosity }] as control (control.id)}
 					<div class="flex flex-col gap-1.5">
 						<div class="flex items-center justify-between text-xs">
 							<label for={control.id} class="font-semibold text-pale-silver">{control.label}</label>
@@ -454,7 +466,7 @@
 
 			<div class="rounded-xl border border-violet-glow/20 bg-violet-glow/5 p-3">
 				<p class="text-xs font-bold tracking-wider text-violet-ink uppercase">
-					{t.settings.livePreview}
+					{settingsTexts.settings.livePreview}
 				</p>
 				<p class="mt-1.5 text-xs leading-relaxed text-pale-silver">“{previewResponse}”</p>
 			</div>
@@ -476,7 +488,7 @@
 				{#if isSubmitting}
 					<span>{t.common.saving}</span>
 				{:else}
-					<span>{t.settings.saveProfile}</span>
+					<span>{settingsTexts.settings.saveProfile}</span>
 				{/if}
 			</button>
 			<div role="status">
@@ -485,7 +497,7 @@
 						class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
 					>
 						<CircleCheck size={16} aria-hidden="true" />
-						<span>{t.settings.profileSaved}</span>
+						<span>{settingsTexts.settings.profileSaved}</span>
 					</div>
 				{/if}
 			</div>

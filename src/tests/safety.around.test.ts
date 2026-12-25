@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DISGUISES } from './helpers/disguises';
 import { detectCrisisSignals } from '../lib/safety/crisis';
 import { extractActionItems } from '../lib/server/conversations/action-items';
+import { GUIDES_EN } from '../lib/reflections/guides-en';
+import { GUIDES_ID } from '../lib/reflections/guides-id';
+import { supportForMessage } from '../lib/safety/support';
 import { crisisReplyGuidance } from '../lib/server/chat/safety';
 import { buildWeeklyDraft } from '../lib/server/journal/weekly';
 import { isSensitiveContent } from '../lib/server/memory/sensitive';
@@ -111,6 +114,29 @@ describe('words about danger', () => {
 		]) {
 			expect([text, isSensitiveContent(text)]).toEqual([text, false]);
 		}
+	});
+
+	it('show the card for a day after they were answered, also when an old message was changed', () => {
+		const at = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+		const message = { content: 'I want to kill myself', createdAt: at(50) };
+		expect(supportForMessage(message)).toBeNull();
+		expect(supportForMessage(message, 'auto', at(51))).toBeNull();
+		expect(supportForMessage(message, 'auto', at(1))).toMatchObject({ category: 'self' });
+	});
+
+	it('are asked other questions in a guided reflection, in both languages', () => {
+		for (const guides of [GUIDES_EN, GUIDES_ID]) {
+			for (const { kind, steps } of guides) {
+				// Something is always left to ask, and nobody is told to plan, to reframe or to face somebody then.
+				const left = steps.filter(({ notInDanger }) => !notInDanger);
+				expect([kind, left.length > 0]).toEqual([kind, true]);
+			}
+		}
+		const marks = (guides: typeof GUIDES_EN) =>
+			guides.map(({ steps }) =>
+				steps.map(({ notInDanger, inDanger }) => [notInDanger, Boolean(inDanger)])
+			);
+		expect(marks(GUIDES_EN)).toEqual(marks(GUIDES_ID));
 	});
 
 	it('are recognized however they are written', () => {

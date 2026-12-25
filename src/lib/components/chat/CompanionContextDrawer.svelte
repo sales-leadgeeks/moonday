@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { resolveRoute } from '$app/paths';
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
@@ -34,18 +35,18 @@
 <Drawer
 	bind:open
 	side="right"
-	label={t.chat.companionContext}
+	label={chatTexts.chat.companionContext}
 	class="w-screen bg-surface-raised sm:w-80"
 >
 	<div class="flex h-full flex-col p-6">
 		<div class="mb-6 flex items-center justify-between border-b border-slate-gray/10 pb-4">
-			<h2 class="font-display font-bold text-soft-white">{t.chat.companionContext}</h2>
+			<h2 class="font-display font-bold text-soft-white">{chatTexts.chat.companionContext}</h2>
 			<button
 				type="button"
 				onclick={() => (open = false)}
 				class="icon-button h-11 w-11 text-slate-gray md:h-9 md:w-9"
-				title={t.chat.closeCompanionContext}
-				aria-label={t.chat.closeCompanionContext}
+				title={chatTexts.chat.closeCompanionContext}
+				aria-label={chatTexts.chat.closeCompanionContext}
 			>
 				<X size={18} aria-hidden="true" />
 			</button>
@@ -58,7 +59,7 @@
 				<div
 					class="flex items-center justify-between text-xs font-bold tracking-wider text-slate-gray uppercase"
 				>
-					<span>{t.chat.savedMemories(memoryStore.list.length)}</span>
+					<span>{chatTexts.chat.savedMemories(memoryStore.list.length)}</span>
 					<a
 						href={resolveRoute('/memories')}
 						class="text-xs text-cyan-ink normal-case hover:underline"
@@ -72,7 +73,7 @@
 				<div
 					class="max-h-[220px] space-y-2 overflow-y-auto"
 					role="group"
-					aria-label={t.chat.savedMemories(memoryStore.list.length)}
+					aria-label={chatTexts.chat.savedMemories(memoryStore.list.length)}
 					tabindex="0"
 				>
 					{#if memoryStore.failed}
@@ -101,7 +102,7 @@
 						<div
 							class="rounded-xl border border-dashed border-slate-gray/10 bg-deep-navy/35 p-3 py-6 text-center text-xs text-slate-gray"
 						>
-							{t.chat.noMemoriesYet}
+							{chatTexts.chat.noMemoriesYet}
 						</div>
 					{/if}
 				</div>
@@ -118,7 +119,7 @@
 						class="block text-xs font-semibold tracking-wider text-slate-gray uppercase"
 						for="response-language-drawer"
 					>
-						{t.chat.responseLanguage}
+						{chatTexts.chat.responseLanguage}
 					</label>
 					<select
 						id="response-language-drawer"
@@ -129,7 +130,7 @@
 							)}
 						class="select-dark min-h-11 w-full py-1 text-xs"
 					>
-						<option value="auto">{t.chat.autoLanguage}</option>
+						<option value="auto">{chatTexts.chat.autoLanguage}</option>
 						<option value="en">{t.common.english}</option>
 						<option value="id">{t.common.indonesian}</option>
 					</select>
@@ -138,7 +139,7 @@
 				<!-- Quick companion info -->
 				<div class="space-y-1">
 					<p class="block text-xs font-semibold tracking-wider text-slate-gray uppercase">
-						{t.chat.activeCompanion}
+						{chatTexts.chat.activeCompanion}
 					</p>
 					<div
 						class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"
@@ -155,11 +156,13 @@
 					class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"
 				>
 					<div class="flex flex-col">
-						<span class="text-xs font-semibold text-pale-silver">{t.chat.suggestFromThisChat}</span>
+						<span class="text-xs font-semibold text-pale-silver">
+							{chatTexts.chat.suggestFromThisChat}
+						</span>
 						<span class="text-xs text-slate-gray">
 							{activeConv?.memoryExtractionEnabled === false
-								? t.chat.suggestFromThisChatOff
-								: t.chat.suggestFromThisChatOn}
+								? chatTexts.chat.suggestFromThisChatOff
+								: chatTexts.chat.suggestFromThisChatOn}
 						</span>
 					</div>
 					<button
@@ -169,7 +172,7 @@
 								activeConv.id,
 								activeConv.memoryExtractionEnabled === false
 							)}
-						aria-label={t.chat.toggleMemories}
+						aria-label={chatTexts.chat.toggleMemories}
 						aria-pressed={activeConv?.memoryExtractionEnabled !== false}
 						disabled={!activeConv}
 						class="h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 disabled:cursor-not-allowed {activeConv?.memoryExtractionEnabled !==
@@ -192,7 +195,7 @@
 				onclick={onClearChat}
 				class="min-h-11 w-full cursor-pointer rounded-xl border border-soft-red/20 px-3 py-2 text-xs font-semibold text-soft-red transition-all duration-300 hover:bg-soft-red/10"
 			>
-				{t.chat.clearHistory}
+				{chatTexts.chat.clearHistory}
 			</button>
 		</div>
 	</div>

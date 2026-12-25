@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -17,7 +18,7 @@
 	import type { ProviderName } from '$lib/config/provider-defaults';
 	import type { DailyContinuity } from '$lib/types/continuity';
 	import ChatInput from '$lib/components/ChatInput.svelte';
-	import { buildCoViewerPayload, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
+	import type { CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 	import type MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
@@ -27,20 +28,25 @@
 	import ChatHeader from '$lib/components/chat/ChatHeader.svelte';
 	import ChatNotices from '$lib/components/chat/ChatNotices.svelte';
 	import ChatThread from '$lib/components/chat/ChatThread.svelte';
-	import CompanionContextDrawer from '$lib/components/chat/CompanionContextDrawer.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import PinnedSupport from '$lib/components/chat/PinnedSupport.svelte';
 	import MobileHistoryDrawer from '$lib/components/chat/MobileHistoryDrawer.svelte';
 
 	let scrollContainer = $state<HTMLDivElement | null>(null);
 	let threadContent = $state<HTMLDivElement | null>(null);
 	let drawerOpen = $state(false);
+	let drawerWanted = $state(false);
+	$effect(() => {
+		if (drawerOpen) drawerWanted = true;
+	});
 	let historyPanelOpen = $state(true);
 	let historyDrawerOpen = $state(false);
 	let clearChatDialogOpen = $state(false);
 	let dailyPromptDismissed = $state(false);
 	let dailyContinuity = $state<DailyContinuity | null>(null);
-	let doNotRememberNextMessage = $state(false);
 	let coViewerOpen = $state(false);
+	/** It stays when the panel is closed. */
+	let coViewerText = $state('');
 	let multimodal = $state<MultimodalContextComposer>();
 	let multimodalOpen = $state(false);
 
@@ -85,10 +91,10 @@
 	);
 
 	const starterPrompts = [
-		t.chat.starterUnload,
-		t.chat.starterPlan,
-		t.chat.starterReflect,
-		t.chat.starterListen
+		chatTexts.chat.starterUnload,
+		chatTexts.chat.starterPlan,
+		chatTexts.chat.starterReflect,
+		chatTexts.chat.starterListen
 	];
 
 	function isPreferredContinuityTime() {
@@ -129,7 +135,7 @@
 				.then((isThere) => isThere && threadScroll.showMessage(messageId))
 				.then((isShown) => {
 					if (isShown) return;
-					uiStore.setNotice(t.chat.messageGone, 'error');
+					uiStore.setNotice(chatTexts.chat.messageGone, 'error');
 					void scrollToBottom('auto');
 				});
 		} else {
@@ -179,8 +185,8 @@
 		// the reader had scrolled up while composing.
 		threadScroll.stickToBottom = true;
 		speech.stop(); // Stop speaking user's current speech if they type/send new message
-		const doNotRemember = doNotRememberNextMessage;
-		doNotRememberNextMessage = false;
+		const doNotRemember = chatStore.doNotRememberNext;
+		chatStore.doNotRememberNext = false;
 		const context = attached;
 		attached = null;
 		const sent = await chatStore.sendMessage(text.trim() || (words ?? ''), {
@@ -189,11 +195,12 @@
 			...context
 		});
 		if (!sent) attached = context;
-		if (!sent) doNotRememberNextMessage = doNotRemember;
+		if (!sent) chatStore.doNotRememberNext = doNotRemember;
 		return sent;
 	}
 
 	async function handleCoViewerSubmit(submission: CoViewerSubmission) {
+		const { buildCoViewerPayload } = await import('$lib/chat/co-viewer-payload');
 		const payload = buildCoViewerPayload(submission);
 		if (!payload) return;
 		threadScroll.stickToBottom = true;
@@ -203,7 +210,10 @@
 		// the reason shows in the chat error banner.
 		await chatStore.sendMessage(payload.message, {
 			...payload.options,
-			onAccepted: () => (coViewerOpen = false)
+			onAccepted: () => {
+				coViewerOpen = false;
+				coViewerText = '';
+			}
 		});
 	}
 
@@ -220,10 +230,10 @@
 		!attached
 			? null
 			: attached.videos.length
-				? t.chat.sharedVideo
+				? chatTexts.chat.sharedVideo
 				: attached.images.length
-					? t.chat.sharedImages(attached.images.length)
-					: t.chat.sharedLink
+					? chatTexts.chat.sharedImages(attached.images.length)
+					: chatTexts.chat.sharedLink
 	);
 	function attach(context: Attached) {
 		attached = context;
@@ -232,7 +242,7 @@
 
 	async function switchProvider(provider: ProviderName) {
 		settingsStore.setProvider(provider);
-		uiStore.setNotice(t.chat.nowAnswers(settingsStore.answering?.label ?? provider));
+		uiStore.setNotice(chatTexts.chat.nowAnswers(settingsStore.answering?.label ?? provider));
 		await chatStore.retryLastMessage();
 	}
 
@@ -255,11 +265,12 @@
 	<title>{t.app.navChat} · MOONDAY</title>
 </svelte:head>
 
+<UnsavedGuard dirty={!coViewerOpen && coViewerText.trim() !== ''} />
 <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
 	{#if historyPanelOpen}
 		<aside
 			class="ambient-panel hidden min-h-0 w-[280px] flex-shrink-0 overflow-hidden rounded-[2rem] xl:block"
-			aria-label={t.chat.history}
+			aria-label={chatTexts.chat.history}
 		>
 			<ConversationHistory onSelect={handleSelectChat} />
 		</aside>
@@ -317,29 +328,31 @@
 				{#await import('$lib/components/MultimodalContextComposer.svelte') then { default: Composer }}
 					<Composer bind:this={multimodal} onReady={attach} onClose={closePanel} />
 				{:catch}
-					<Trouble text={t.chat.composerNotLoaded} onRetry={() => location.reload()} />
+					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
 			{#if coViewerOpen}
 				{#await import('$lib/components/CoViewerComposer.svelte') then { default: Composer }}
 					<Composer
+						bind:content={coViewerText}
 						onSubmit={handleCoViewerSubmit}
 						onClose={closePanel}
 						isWaiting={chatStore.isBusy}
 					/>
 				{:catch}
-					<Trouble text={t.chat.composerNotLoaded} onRetry={() => location.reload()} />
+					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
 			<PinnedSupport />
 			<ChatInput
 				onSend={handleSend}
-				attached={attached && t.chat.attachedNow(attached.images.length, attached.videos.length)}
+				attached={attached &&
+					chatTexts.chat.attachedNow(attached.images.length, attached.videos.length)}
 				onDetach={() => (attached = null)}
 				isThinking={chatStore.isThinkingHere || chatStore.isStreamingHere}
 				isWaiting={chatStore.isAnsweringElsewhere}
-				doNotRemember={doNotRememberNextMessage}
-				onToggleDoNotRemember={() => (doNotRememberNextMessage = !doNotRememberNextMessage)}
+				doNotRemember={chatStore.doNotRememberNext}
+				onToggleDoNotRemember={() => (chatStore.doNotRememberNext = !chatStore.doNotRememberNext)}
 				onAddContext={() => {
 					coViewerOpen = false;
 					multimodalOpen = !multimodalOpen;
@@ -359,20 +372,30 @@
 	<MobileHistoryDrawer bind:open={historyDrawerOpen} onSelect={handleSelectChat} />
 
 	<!-- Right Drawer (Remembered Context / Memories & Settings Drawer) -->
-	<CompanionContextDrawer
-		bind:open={drawerOpen}
-		{activeConv}
-		{activeCompanionName}
-		onClearChat={() => (clearChatDialogOpen = true)}
-	/>
+	{#if drawerWanted}
+		{#await import('$lib/components/chat/CompanionContextDrawer.svelte') then { default: ContextDrawer }}
+			<ContextDrawer
+				bind:open={drawerOpen}
+				{activeConv}
+				{activeCompanionName}
+				onClearChat={() => (clearChatDialogOpen = true)}
+			/>
+		{:catch}
+			<Trouble
+				text={chatTexts.chat.composerNotLoaded}
+				onRetry={() => location.reload()}
+				class="absolute inset-x-3 top-3 z-10"
+			/>
+		{/await}
+	{/if}
 </div>
 
 <Dialog
 	bind:open={clearChatDialogOpen}
-	title={t.chat.clearTitle}
-	description={t.chat.clearDescription}
+	title={chatTexts.chat.clearTitle}
+	description={chatTexts.chat.clearDescription}
 	variant="destructive"
-	confirmLabel={t.chat.clearConfirm}
+	confirmLabel={chatTexts.chat.clearConfirm}
 	onconfirm={async () => {
 		if (activeConv) await chatStore.deleteConversation(activeConv.id);
 		drawerOpen = false;

@@ -109,12 +109,11 @@ export function textReadOnImport(path: string): string[] {
 			return;
 		// Worked out when it is asked for.
 		if (node.type === 'CallExpression' && node.callee?.name === '$derived') return;
+		const isText = (reader = '') => ['t', 'say'].includes(reader) || /^\w+Texts$/.test(reader);
 		if (
 			node.type === 'MemberExpression' &&
 			node.object?.type === 'MemberExpression' &&
-			['t', 'say', 'privacyTexts', 'characterTexts', 'loginTexts'].includes(
-				node.object.object?.name
-			)
+			isText(node.object.object?.name)
 		) {
 			found.push(`${node.object.object.name}.${node.object.property?.name}.${node.property?.name}`);
 		}

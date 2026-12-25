@@ -1,4 +1,4 @@
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { chatStore } from '$lib/stores/chat.svelte';
 
 // How close to the bottom still counts as "following along".
@@ -39,9 +39,22 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		);
 	}
 
+	/** The conversation whose last reply was written while somebody read along. */
+	let readAlong: string | null = null;
+
 	/** The newest message; or the top, while nobody has said anything and there is only the greeting. */
-	const newest = (scrollContainer: HTMLElement) =>
-		chatStore.activeMessages.some(({ role }) => role === 'user') ? scrollContainer.scrollHeight : 0;
+	function newest(scrollContainer: HTMLElement): number {
+		if (!chatStore.activeMessages.some(({ role }) => role === 'user')) return 0;
+		const end = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+		if (readAlong === null || readAlong !== chatStore.activeId) return end;
+		// Suggestions and memories come under a reply that is being read. They must not push it off the screen.
+		const last = [...scrollContainer.querySelectorAll('[data-message-id]')].at(-1);
+		if (!last) return end;
+		const top = scrollContainer.scrollTop;
+		const itsBeginning =
+			top + last.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
+		return Math.max(top, Math.min(end, itsBeginning));
+	}
 
 	function pin(scrollContainer: HTMLElement) {
 		scrollContainer.scrollTop = newest(scrollContainer);
@@ -94,6 +107,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	const loadLaterMessages = () => withoutMoving((id) => chatStore.loadNewerMessages(id));
 
 	async function goToNewest() {
+		readAlong = null;
 		if (chatStore.activeId && (await chatStore.loadNewest(chatStore.activeId))) {
 			await scrollToBottom('auto');
 		}
@@ -131,6 +145,22 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 			}
 		}
 	}
+
+	$effect(() => {
+		// Whoever comes back to a conversation begins at its end again.
+		void chatStore.activeId;
+		readAlong = null;
+	});
+	let isBeingWritten = false;
+	$effect(() => {
+		if (chatStore.isThinkingHere || chatStore.isStreamingHere) {
+			isBeingWritten = true;
+			readAlong = null;
+		} else if (isBeingWritten) {
+			isBeingWritten = false;
+			readAlong = untrack(() => chatStore.activeId);
+		}
+	});
 
 	// Trigger scrolling when messages change or content of last message updates, or AI is thinking/streaming
 	$effect(() => {

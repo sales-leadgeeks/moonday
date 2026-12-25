@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { t } from '$lib/i18n';
 	import { TriangleAlert } from 'lucide-svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -14,9 +15,9 @@
 	$effect(() => () => speech.stop());
 </script>
 
-<SettingsSection bind:open title={t.settings.voiceTitle} surface="tinted">
+<SettingsSection bind:open title={settingsTexts.settings.voiceTitle} surface="tinted">
 	<p class="text-xs text-slate-gray">
-		{t.settings.voiceIntro}
+		{settingsTexts.settings.voiceIntro}
 	</p>
 
 	<!-- Voice API Support Banner -->
@@ -25,7 +26,7 @@
 			class="flex items-start gap-2.5 rounded-xl border border-soft-red/20 bg-soft-red/10 p-3.5 text-xs leading-normal text-soft-white"
 		>
 			<TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
-			<span>{t.settings.voiceUnsupported}</span>
+			<span>{settingsTexts.settings.voiceUnsupported}</span>
 		</div>
 	{/if}
 
@@ -35,12 +36,14 @@
 			class="flex items-center justify-between rounded-2xl border border-slate-gray/5 bg-deep-navy/40 p-4"
 		>
 			<div class="flex flex-col">
-				<span class="text-xs font-semibold text-pale-silver">{t.settings.dictation}</span>
-				<span class="mt-0.5 text-xs text-slate-gray">{t.settings.dictationNote}</span>
+				<span class="text-xs font-semibold text-pale-silver">
+					{settingsTexts.settings.dictation}
+				</span>
+				<span class="mt-0.5 text-xs text-slate-gray">{settingsTexts.settings.dictationNote}</span>
 			</div>
 			<button
 				onclick={() => settingsStore.toggleVoiceInput()}
-				aria-label={t.settings.toggleDictation}
+				aria-label={settingsTexts.settings.toggleDictation}
 				aria-pressed={settingsStore.voiceInputEnabled}
 				class="h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 {settingsStore.voiceInputEnabled
 					? 'bg-cyan-glow'
@@ -59,12 +62,14 @@
 			class="flex items-center justify-between rounded-2xl border border-slate-gray/5 bg-deep-navy/40 p-4"
 		>
 			<div class="flex flex-col">
-				<span class="text-xs font-semibold text-pale-silver">{t.settings.readAloud}</span>
-				<span class="mt-0.5 text-xs text-slate-gray">{t.settings.readAloudNote}</span>
+				<span class="text-xs font-semibold text-pale-silver">
+					{settingsTexts.settings.readAloud}
+				</span>
+				<span class="mt-0.5 text-xs text-slate-gray">{settingsTexts.settings.readAloudNote}</span>
 			</div>
 			<button
 				onclick={() => settingsStore.toggleVoiceOutput()}
-				aria-label={t.settings.toggleReadAloud}
+				aria-label={settingsTexts.settings.toggleReadAloud}
 				aria-pressed={settingsStore.voiceOutputEnabled}
 				class="h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-300 {settingsStore.voiceOutputEnabled
 					? 'bg-violet-glow'
@@ -81,24 +86,26 @@
 	{#if speech.isSupported}
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<label class="flex flex-col gap-1.5 text-xs text-slate-gray">
-				<span class="font-semibold text-pale-silver">{t.settings.browserVoice}</span>
+				<span class="font-semibold text-pale-silver">{settingsTexts.settings.browserVoice}</span>
 				<select
 					value={settingsStore.voiceName}
 					onchange={(event) =>
 						settingsStore.setVoiceName((event.currentTarget as HTMLSelectElement).value)}
 					class="select-dark w-full text-sm"
 				>
-					<option value="">{t.settings.matchingVoice}</option>
+					<option value="">{settingsTexts.settings.matchingVoice}</option>
 					{#each speech.voices.filter((voice) => voice.localService || !settingsStore.staysHere) as voice (voice.name)}
 						<option value={voice.name}>
-							{voice.name} ({voice.lang}{voice.localService ? '' : `, ${t.settings.onlineVoice}`})
+							{voice.name} ({voice.lang}{voice.localService
+								? ''
+								: `, ${settingsTexts.settings.onlineVoice}`})
 						</option>
 					{/each}
 				</select>
 			</label>
 			<label class="flex flex-col gap-1.5 text-xs text-slate-gray">
 				<span class="font-semibold text-pale-silver">
-					{t.settings.pace(settingsStore.voiceRate.toFixed(1))}
+					{settingsTexts.settings.pace(settingsStore.voiceRate.toFixed(1))}
 				</span>
 				<input
 					type="range"
@@ -120,7 +127,7 @@
 				isSampling ? speech.stop() : speech.speak(t.voice.sampleText, { subject: SAMPLE })}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-sm font-semibold text-pale-silver hover:border-violet-glow/50 hover:text-soft-white"
 		>
-			{isSampling ? t.chat.stopSpeaking : t.voice.sample}
+			{isSampling ? t.voice.stopSpeaking : t.voice.sample}
 		</button>
 		<p role="status" class="min-w-0 flex-1 text-xs text-slate-gray">
 			{speech.errorMessage ??

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sectionTexts } from '$lib/i18n/sections-page';
 	import { formatDate, t } from '$lib/i18n';
 	import { characterTexts } from '$lib/i18n/character-page';
 	import { privacyTexts } from '$lib/i18n/privacy-page';
@@ -41,7 +42,7 @@
 		},
 		{
 			kind: 'moodLogs',
-			label: t.sections.moodLogs,
+			label: sectionTexts.sections.moodLogs,
 			sections: ['moodLogs'],
 			detail: privacyTexts.page.moodsNote,
 			consequence: privacyTexts.page.moodsGone

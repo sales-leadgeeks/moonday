@@ -1,7 +1,7 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
 import * as schema from './schema';
 import { aiProviderLogs, responseFeedback } from './schema';
-import { feedback } from '../../i18n/messages/kinds';
+import { feedback } from '../../i18n/messages/feedback';
 import type { ResponseFeedbackType } from '../../types/feedback';
 import { safeErrorMessage } from '../security/redaction';
 import { createDatabase } from './connect';

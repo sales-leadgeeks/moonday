@@ -46,5 +46,7 @@ export const app = messages({
 		en: 'MOONDAY cannot be reached right now. Go on writing; it stays in this browser.',
 		id: 'MOONDAY sedang tidak bisa dihubungi. Teruslah menulis; tulisanmu tetap di browser ini.'
 	},
-	lookAgain: { en: 'Look again', id: 'Periksa lagi' }
+	lookAgain: { en: 'Look again', id: 'Periksa lagi' },
+	openSearch: { en: 'Search', id: 'Cari' },
+	search: { en: 'Search and commands', id: 'Cari dan perintah' }
 });

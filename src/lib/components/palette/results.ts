@@ -1,3 +1,4 @@
+import { paletteTexts } from '$lib/i18n/palette-page';
 import { resolve } from '$app/paths';
 import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 import { formatDate, t } from '$lib/i18n';
@@ -23,11 +24,11 @@ export function hrefOf({ kind, id, at, conversationId }: SearchHit): string {
 /** What it is, what it is called and when it was: "You · An evening at home · 24 Dec 2026". */
 export function whereabouts({ kind, title, at, role }: SearchHit): string {
 	const what = {
-		conversation: t.palette.conversation,
-		message: role === 'assistant' ? 'MOONDAY' : t.chat.you,
-		memory: t.palette.memory,
-		entry: t.palette.entry,
-		checkIn: t.palette.checkIn
+		conversation: t.common.conversation,
+		message: role === 'assistant' ? 'MOONDAY' : t.common.you,
+		memory: paletteTexts.palette.memory,
+		entry: paletteTexts.palette.entry,
+		checkIn: paletteTexts.palette.checkIn
 	}[kind];
 	// The day of an entry has no time, and must not slip into the day before.
 	const day = formatDate(kind === 'entry' ? `${at}T00:00:00` : at);

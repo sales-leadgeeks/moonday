@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { formatDate, t } from '$lib/i18n';
+	import { chatTexts } from '$lib/i18n/chat-page';
+	import { formatDate } from '$lib/i18n';
 	import { tick, untrack } from 'svelte';
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
 	import type { DailyContinuity } from '$lib/types/continuity';
-	import DailyContinuityCard from './DailyContinuityCard.svelte';
-	import MemorySuggestions from './MemorySuggestions.svelte';
 	import NobodyAnswers from './NobodyAnswers.svelte';
 	import UsedMemories from './UsedMemories.svelte';
+	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -110,7 +110,7 @@
 	{onscroll}
 	id="chat-thread"
 	role="region"
-	aria-label={t.chat.messages}
+	aria-label={chatTexts.chat.messages}
 	tabindex="-1"
 	class="min-h-0 flex-1 scroll-pt-2 overflow-y-auto overscroll-contain px-1 pt-2 outline-none"
 >
@@ -125,20 +125,20 @@
 					class={pageButtonClass}
 				>
 					{chatStore.loadingOlderConversationId === activeConv.id
-						? t.chat.loadingEarlier
-						: t.chat.loadEarlier}
+						? chatTexts.chat.loadingEarlier
+						: chatTexts.chat.loadEarlier}
 				</button>
 			</div>
 		{/if}
 		{#if chatStore.isOpening && messages.length === 0}
-			<Waiting text={t.chat.lookingForLast} class="justify-center py-10" />
+			<Waiting text={chatTexts.chat.lookingForLast} class="justify-center py-10" />
 		{:else if !hasConversationMessages && !awaitingFirstToken && !chatStore.loadFailed}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">
 				<p class="font-display text-lg font-semibold text-soft-white">
-					{t.chat.emptyGreeting(characterStore.ownName)}
+					{chatTexts.chat.emptyGreeting(characterStore.ownName)}
 				</p>
 				<p class="mt-1 text-sm text-slate-gray">
-					{t.chat.startAnywhere}
+					{chatTexts.chat.startAnywhere}
 				</p>
 			</div>
 		{/if}
@@ -160,7 +160,10 @@
 		<!-- The conversation opens at its end, so that is where a new day begins. -->
 		{#if continuity && !(activeConv && chatStore.hasNewerMessages[activeConv.id])}
 			<div class="mt-6">
-				<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
+				<!-- Loaded when they are there: most conversations have neither. -->
+				{#await import('./DailyContinuityCard.svelte') then { default: DailyContinuityCard }}
+					<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
+				{/await}
 			</div>
 		{/if}
 		{#if activeConv && chatStore.hasNewerMessages[activeConv.id]}
@@ -171,10 +174,10 @@
 					disabled={chatStore.isLoadingNewer}
 					class={pageButtonClass}
 				>
-					{chatStore.isLoadingNewer ? t.chat.loadingLater : t.chat.loadLater}
+					{chatStore.isLoadingNewer ? chatTexts.chat.loadingLater : chatTexts.chat.loadLater}
 				</button>
 				<button type="button" onclick={onToNewest} class={pageButtonClass}>
-					{t.chat.toNewest}
+					{chatTexts.chat.toNewest}
 				</button>
 			</div>
 		{/if}
@@ -185,7 +188,11 @@
 				<UsedMemories />
 			{/if}
 			{#if suggestions.length > 0}
-				<MemorySuggestions {suggestions} />
+				{#await import('./MemorySuggestions.svelte') then { default: MemorySuggestions }}
+					<MemorySuggestions {suggestions} />
+				{:catch}
+					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
+				{/await}
 			{/if}
 		{/if}
 
@@ -194,8 +201,8 @@
 			<div class="my-4 flex flex-wrap items-center gap-2 px-1 text-xs text-slate-gray">
 				<span role="status">
 					{chatStore.isLookingForReply
-						? t.chat.mayStillCome(activeCompanionName)
-						: t.chat.notAnswered(activeCompanionName)}
+						? chatTexts.chat.mayStillCome(activeCompanionName)
+						: chatTexts.chat.notAnswered(activeCompanionName)}
 				</span>
 				<button
 					type="button"
@@ -203,7 +210,7 @@
 					disabled={chatStore.isBusy}
 					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-ink hover:border-cyan-glow/50 md:min-h-8"
 				>
-					{t.chat.getAReply}
+					{chatTexts.chat.getAReply}
 				</button>
 			</div>
 		{/if}
@@ -212,8 +219,10 @@
 			<NobodyAnswers />
 		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isOpening && !chatStore.loadFailed}
 			<div class="mx-auto w-full max-w-lg px-2 pt-3 pb-6 text-center">
-				<p class="font-display text-sm font-semibold text-pale-silver">{t.chat.needAnOpening}</p>
-				<p class="mt-1 text-xs text-slate-gray">{t.chat.borrowOne}</p>
+				<p class="font-display text-sm font-semibold text-pale-silver">
+					{chatTexts.chat.needAnOpening}
+				</p>
+				<p class="mt-1 text-xs text-slate-gray">{chatTexts.chat.borrowOne}</p>
 				<div class="mt-4 grid gap-2 text-left">
 					{#each starterPrompts as prompt (prompt)}
 						<button
@@ -230,7 +239,7 @@
 						onclick={onOpenCoViewer}
 						class="w-full cursor-pointer rounded-2xl border border-violet-glow/25 bg-violet-glow/8 px-4 py-3 text-sm text-pale-silver transition-colors hover:bg-violet-glow/15"
 					>
-						{t.chat.bringDrama}
+						{chatTexts.chat.bringDrama}
 					</button>
 				</div>
 			</div>
@@ -242,7 +251,7 @@
 				<div class="flex max-w-[70%] flex-col gap-1">
 					<div class="px-1 text-xs text-slate-gray select-none">
 						<span class="font-medium text-moon-amber/90">{activeCompanionName}</span>
-						<span>{t.chat.isThinking}</span>
+						<span>{chatTexts.chat.isThinking}</span>
 					</div>
 					<div
 						class="dark-section flex items-center gap-1 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-gray"

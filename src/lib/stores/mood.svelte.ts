@@ -112,10 +112,13 @@ export class MoodStore {
 		}
 	}
 
+	/** Stays the same until it is saved, so that trying again after a lost answer makes one check-in, not two. */
+	private nextId: string = crypto.randomUUID();
+
 	/** Saves the current check-in. Resolves `false`, with everything still filled in, if that fails. */
 	async submitCheckIn(): Promise<boolean> {
 		const log: MoodLog = {
-			id: crypto.randomUUID(),
+			id: this.nextId,
 			...$state.snapshot(this.currentCheckIn),
 			createdAt: new SvelteDate().toISOString()
 		};
@@ -134,8 +137,10 @@ export class MoodStore {
 			uiStore.setNotice(t.errors.checkInNotSaved(describeError(error, t.errors.noServer)), 'error');
 			return false;
 		}
+		this.nextId = crypto.randomUUID();
 		this.logs = [log, ...this.logs];
-		Object.assign(this.currentCheckIn, NOT_GIVEN);
+		// Whoever went on writing while it was saved keeps what they wrote.
+		if (this.currentCheckIn.note === log.note) Object.assign(this.currentCheckIn, NOT_GIVEN);
 		return true;
 	}
 }

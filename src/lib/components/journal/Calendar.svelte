@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { sectionTexts } from '$lib/i18n/sections-page';
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 	import { apiJson } from '$lib/api/client';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
-	import { formatDate, t } from '$lib/i18n';
+	import { formatDate } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
 	import { addDays, localTimeZone } from '$lib/time/day';
 	import type { CalendarDay } from '$lib/types/journal';
@@ -69,9 +71,9 @@
 			about.feeling &&
 				about.mood !== null &&
 				`${isEmotionLabel(about.feeling) ? emotionDisplay(about.feeling) : about.feeling} (${formatScore(about.mood)})`,
-			about.entries > 0 && t.sections.journalEntries_count(about.entries),
-			about.talked && t.journal.talked,
-			about.reflected && t.journal.reflection.toLowerCase()
+			about.entries > 0 && sectionTexts.sections.journalEntries_count(about.entries),
+			about.talked && journalTexts.journal.talked,
+			about.reflected && journalTexts.journal.reflection.toLowerCase()
 		];
 		return [date, ...parts.filter(Boolean)].join(', ');
 	}
@@ -90,7 +92,7 @@
 			<button
 				type="button"
 				onclick={() => (month = previousMonth)}
-				aria-label={t.journal.previousMonth}
+				aria-label={journalTexts.journal.previousMonth}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white"
 			>
 				<ChevronLeft size={18} aria-hidden="true" />
@@ -99,7 +101,7 @@
 				type="button"
 				onclick={() => (month = nextMonth)}
 				disabled={isCurrent}
-				aria-label={t.journal.nextMonth}
+				aria-label={journalTexts.journal.nextMonth}
 				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-soft-white disabled:cursor-default disabled:opacity-30"
 			>
 				<ChevronRight size={18} aria-hidden="true" />
@@ -171,18 +173,20 @@
 	</table>
 
 	{#if phase === 'failed'}
-		<Trouble text={t.journal.monthNotLoaded} onRetry={() => load(month)} class="mt-3" />
+		<Trouble text={journalTexts.journal.monthNotLoaded} onRetry={() => load(month)} class="mt-3" />
 	{:else}
 		<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-gray" aria-hidden="true">
 			<li class="flex items-center gap-1.5">
-				<span class="h-1.5 w-1.5 rounded-full bg-violet-glow"></span>{t.journal.legendWritten}
+				<span class="h-1.5 w-1.5 rounded-full bg-violet-glow"></span>{journalTexts.journal
+					.legendWritten}
 			</li>
 			<li class="flex items-center gap-1.5">
 				<span class="h-1.5 w-1.5 rounded-full bg-cyan-glow"></span>
-				<span class="inline-block first-letter:uppercase">{t.journal.talked}</span>
+				<span class="inline-block first-letter:uppercase">{journalTexts.journal.talked}</span>
 			</li>
 			<li class="flex items-center gap-1.5">
-				<span class="h-1.5 w-1.5 rounded-full bg-moon-yellow"></span>{t.journal.reflection}
+				<span class="h-1.5 w-1.5 rounded-full bg-moon-yellow"></span>{journalTexts.journal
+					.reflection}
 			</li>
 		</ul>
 	{/if}

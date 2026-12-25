@@ -188,11 +188,8 @@ export const journal = messages({
 	monthNotLoaded: { en: 'This month could not be loaded.', id: 'Bulan ini tidak bisa dimuat.' },
 	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari ini tidak bisa dimuat.' },
 	entryNotLoaded: { en: 'Your entry could not be loaded.', id: 'Entrimu tidak bisa dimuat.' },
-	write: { en: 'Write', id: 'Menulis' },
-	writeInJournal: { en: 'Write in the journal', id: 'Menulis di jurnal' },
 	today: { en: 'Today', id: 'Hari ini' },
 	notFinished: { en: 'Not finished yet', id: 'Belum selesai' },
-	moreEntries: { en: 'Show more', id: 'Tampilkan lagi' },
 	editEntryNamed: {
 		en: (name: string) => `Edit entry: ${name}`,
 		id: (name) => `Ubah entri: ${name}`
@@ -208,11 +205,6 @@ export const journal = messages({
 	dayBefore: { en: 'The day before', id: 'Hari sebelumnya' },
 	dayAfter: { en: 'The day after', id: 'Hari sesudahnya' },
 	writeAboutDay: { en: 'Write about this day', id: 'Menulis tentang hari itu' },
-	writeAboutMood: { en: 'Write about it', id: 'Menulis tentang ini' },
-	writeAboutConversation: {
-		en: 'Write about this in the journal',
-		id: 'Menulis tentang ini di jurnal'
-	},
 	emptyToday: {
 		en: 'Nothing here yet today. A check-in, a few lines or a conversation will show up here.',
 		id: 'Belum ada apa-apa hari ini. Catatan suasana hati, beberapa baris tulisan, atau percakapan akan muncul di sini.'

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { memoryTexts } from '$lib/i18n/memories-page';
 	import { t } from '$lib/i18n';
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
@@ -41,7 +42,7 @@
 		const title = fields.title.trim();
 		const content = fields.content.trim();
 		if (!title || !content) {
-			error = t.memories.notEmpty;
+			error = memoryTexts.memories.notEmpty;
 			return;
 		}
 		error = null;
@@ -60,7 +61,7 @@
 />
 <form onsubmit={submit} class="space-y-4">
 	<div class="space-y-1">
-		<label for="{id}-title" class={labelClass}>{t.memories.titleField}</label>
+		<label for="{id}-title" class={labelClass}>{memoryTexts.memories.titleField}</label>
 		<input
 			id="{id}-title"
 			type="text"
@@ -73,7 +74,7 @@
 		/>
 	</div>
 	<div class="space-y-1">
-		<label for="{id}-content" class={labelClass}>{t.memories.content}</label>
+		<label for="{id}-content" class={labelClass}>{memoryTexts.memories.content}</label>
 		<textarea
 			id="{id}-content"
 			rows="3"
@@ -85,7 +86,7 @@
 	</div>
 	<div class="grid grid-cols-2 gap-4">
 		<div class="space-y-1">
-			<label for="{id}-type" class={labelClass}>{t.memories.category}</label>
+			<label for="{id}-type" class={labelClass}>{memoryTexts.memories.category}</label>
 			<select id="{id}-type" bind:value={fields.type} class="select-dark w-full text-sm">
 				{#each MEMORY_TYPE_ORDER as value (value)}
 					<option {value}>{memoryTypeLabel(value)}</option>
@@ -94,7 +95,7 @@
 		</div>
 		<div class="space-y-1">
 			<label for="{id}-importance" class={labelClass}>
-				{t.memories.importanceField(fields.importance)}
+				{memoryTexts.memories.importanceField(fields.importance)}
 			</label>
 			<input
 				id="{id}-importance"

@@ -58,6 +58,22 @@ test('leaving keeps nothing, and talking about it sends nothing by itself', asyn
 	expect(requests.filter((request) => /entries|\/api\/chat/.test(request))).toEqual([]);
 });
 
+test('answers are not lost by a wrong tap, only by leaving on purpose', async ({ page }) => {
+	await seedSettings(page);
+	await page.goto('/journal/reflect/evening');
+	// Before the page is ready there is nobody who could ask.
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('textbox').fill('The unopened letter');
+	await page.getByRole('link', { name: 'Home' }).filter({ visible: true }).first().click();
+	const question = page.getByRole('alertdialog');
+	await expect(question).toBeVisible();
+	await question.getByRole('button', { name: 'Stay' }).click();
+	await expect(page.getByRole('textbox')).toHaveValue('The unopened letter');
+	await page.getByRole('link', { name: 'Home' }).filter({ visible: true }).first().click();
+	await question.getByRole('button', { name: 'Leave' }).click();
+	await expect(page).toHaveURL('/');
+});
+
 test('a worrying answer is met with support, and nothing needs to be saved for it', async ({
 	page
 }) => {

@@ -23,6 +23,8 @@
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement | null>(null);
+	/** Whoever selects a text in it may let go of the mouse beside it. */
+	let isPressedBeside = false;
 
 	$effect(() => {
 		if (!dialog) return;
@@ -36,8 +38,9 @@
 <dialog
 	{...rest}
 	bind:this={dialog}
+	onpointerdown={(event) => (isPressedBeside = event.target === event.currentTarget)}
 	onclick={(event) => {
-		if (event.target === event.currentTarget) open = false;
+		if (isPressedBeside && event.target === event.currentTarget) open = false;
 	}}
 	onclose={(event) => {
 		// A dialog that was opened from this one also tells its parents when it closes.

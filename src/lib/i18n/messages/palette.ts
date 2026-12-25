@@ -1,15 +1,12 @@
 import { messages } from '../define';
 
 export const palette = messages({
-	title: { en: 'Search and commands', id: 'Cari dan perintah' },
-	open: { en: 'Search', id: 'Cari' },
 	placeholder: {
 		en: 'Go somewhere, or find your words…',
 		id: 'Pergi ke mana saja, atau cari kata-katamu…'
 	},
 	actions: { en: 'Do or open', id: 'Lakukan atau buka' },
 	results: { en: 'In what you wrote and kept', id: 'Di yang kamu tulis dan simpan' },
-	conversation: { en: 'Conversation', id: 'Percakapan' },
 	memory: { en: 'Memory', id: 'Ingatan' },
 	entry: { en: 'Journal', id: 'Jurnal' },
 	checkIn: { en: 'Check-in', id: 'Catatan suasana hati' },

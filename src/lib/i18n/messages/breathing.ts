@@ -10,5 +10,6 @@ export const breathing = messages({
 		id: 'Satu menit untuk menenangkan diri. Ikuti lingkarannya: tarik 4 hitungan, embuskan 6. Kamu bisa berhenti kapan saja.'
 	},
 	stop: { en: 'Stop', id: 'Berhenti' },
-	left: { en: (time: string) => `${time} left`, id: (time) => `${time} lagi` }
+	left: { en: (time: string) => `${time} left`, id: (time) => `${time} lagi` },
+	breatheWithMe: { en: 'Breathe with me', id: 'Bernapas bersamaku' }
 });

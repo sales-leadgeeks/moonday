@@ -28,7 +28,10 @@ class MockMediaRecorder {
 const mockTrackStop = vi.fn();
 const mockStream = { getTracks: () => [{ stop: mockTrackStop }] } as unknown as MediaStream;
 let mockGetUserMedia: ReturnType<typeof vi.fn>;
-Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+Object.defineProperty(globalThis, 'window', {
+	configurable: true,
+	value: { addEventListener: () => {} }
+});
 globalThis.localStorage = {
 	getItem: () => null,
 	setItem: () => {},

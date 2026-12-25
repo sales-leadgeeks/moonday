@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount } from 'svelte';
@@ -51,7 +52,9 @@
 
 {#if drafts.length + kept.length > 0}
 	<section aria-labelledby="drafts-heading">
-		<h2 id="drafts-heading" class="text-sm font-bold text-soft-white">{t.journal.notFinished}</h2>
+		<h2 id="drafts-heading" class="text-sm font-bold text-soft-white">
+			{journalTexts.journal.notFinished}
+		</h2>
 		<ul class="mt-3 space-y-2">
 			{#each kept as words (words.name)}
 				<li>
@@ -62,7 +65,7 @@
 						class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-dashed border-moon-yellow/40 px-4 py-2 text-sm text-pale-silver hover:border-moon-yellow/70 hover:text-soft-white"
 					>
 						<span class="min-w-0 truncate">{words.text}</span>
-						<span class="text-xs text-slate-gray">{t.journal.onlyHere}</span>
+						<span class="text-xs text-slate-gray">{journalTexts.journal.onlyHere}</span>
 					</a>
 				</li>
 			{/each}
@@ -84,13 +87,15 @@
 {/if}
 
 <section aria-labelledby="entries-heading">
-	<h2 id="entries-heading" class="text-sm font-bold text-soft-white">{t.journal.yourEntries}</h2>
+	<h2 id="entries-heading" class="text-sm font-bold text-soft-white">
+		{journalTexts.journal.yourEntries}
+	</h2>
 	{#if phase === 'failed'}
-		<Trouble text={t.journal.entriesNotLoaded} onRetry={load} class="mt-3" />
+		<Trouble text={journalTexts.journal.entriesNotLoaded} onRetry={load} class="mt-3" />
 	{:else if phase === 'loading'}
 		<Waiting class="mt-3" />
 	{:else if finished.length === 0}
-		<p class="mt-3 text-sm text-slate-gray">{t.journal.noEntries}</p>
+		<p class="mt-3 text-sm text-slate-gray">{journalTexts.journal.noEntries}</p>
 	{:else}
 		<div class="mt-3">
 			<EntryList
@@ -104,7 +109,7 @@
 				onclick={() => (shown += SHOWN_AT_ONCE)}
 				class="mt-3 min-h-11 cursor-pointer rounded-xl border border-slate-gray/15 px-4 text-sm font-semibold text-pale-silver hover:border-cyan-glow/40 hover:text-soft-white"
 			>
-				{t.journal.moreEntries}
+				{t.history.moreEntries}
 			</button>
 		{/if}
 	{/if}

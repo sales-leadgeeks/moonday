@@ -14,7 +14,7 @@ import {
 	type ServerMessage
 } from './types';
 import { arrived, forgetUnsent, withUnsent } from './unsent';
-import { composerDraft, forget } from '$lib/kept';
+import { composerDraft, forget, recall } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
@@ -30,6 +30,11 @@ type MessagePage = {
 	hasMore: boolean;
 	hasNewer?: boolean;
 };
+
+/** How often, and with what pause, the server is asked for an answer it may still be writing. */
+export const LOOKS = 8;
+export const LOOK_AGAIN_MS = 2_500;
+export const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Conversations and their messages as the server has them. Nothing is cached in the browser, which
@@ -90,6 +95,13 @@ export class ConversationStore {
 		this.isLoading || (this.activeId !== null && this.messages[this.activeId] === undefined)
 	);
 
+	/** When a message in the open conversation got the reply it has now. */
+	answeredAt(messageId: string): string | undefined {
+		const index = this.activeMessages.findIndex(({ id }) => id === messageId);
+		const next = index === -1 ? undefined : this.activeMessages[index + 1];
+		return next?.role === 'assistant' ? next.createdAt : undefined;
+	}
+
 	constructor() {
 		if (!browser) return;
 		this.sync = createConversationSync({
@@ -97,7 +109,12 @@ export class ConversationStore {
 				if (this.isReplying(id)) this.missedChanges.add(id);
 				else void this.refreshConversation(id);
 			},
-			deleted: (id) => this.forgetConversation(id)
+			deleted: (id) => {
+				// What is being typed into it here belongs to nobody who deleted it there.
+				const words = this.activeId === id ? recall<string>(composerDraft(id)) : null;
+				this.forgetConversation(id);
+				if (words) this.composerDraft = words;
+			}
 		});
 		this.firstLoad = this.reload();
 		// Somebody who comes back to this window may have written on their phone in between.
@@ -113,6 +130,10 @@ export class ConversationStore {
 			else void this.loadOpen();
 		});
 	}
+
+	/** Text another page put into the message field, for the user to read, change and send. */
+	composerDraft = $state('');
+	private isLookingAgain = false;
 
 	/** True while the messages of a conversation belong to a reply in progress. */
 	protected isReplying(conversationId: string): boolean {
@@ -216,9 +237,18 @@ export class ConversationStore {
 		};
 		// Something else may have failed, such as changing a message. That stays as it is said.
 		if (isAnswered()) return void this.refreshConversation(id);
-		if ((await this.refreshConversation(id)) && this.activeId === id && isAnswered()) {
+		if (this.isLookingAgain) return;
+		this.isLookingAgain = true;
+		// The server may only now be writing the answer to its end.
+		for (let round = 0; round < LOOKS && this.activeId === id; round++) {
+			if (round > 0) await waitFor(LOOK_AGAIN_MS);
+			if (this.activeId !== id || !(await this.refreshConversation(id))) break;
+			if (this.messages[id]?.at(-1)?.unsent) break;
+			if (!isAnswered()) continue;
 			this.error = null;
+			break;
 		}
+		this.isLookingAgain = false;
 	}
 
 	/**

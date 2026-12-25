@@ -33,7 +33,7 @@ const mockSpeechSynthesis = {
 
 Object.defineProperty(globalThis, 'window', {
 	configurable: true,
-	value: { speechSynthesis: mockSpeechSynthesis }
+	value: { speechSynthesis: mockSpeechSynthesis, addEventListener: () => {} }
 });
 Object.defineProperty(globalThis, 'navigator', {
 	configurable: true,

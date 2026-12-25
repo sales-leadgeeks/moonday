@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { journalTexts } from '$lib/i18n/journal-page';
 	import { formatDate, t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { ChevronRight } from 'lucide-svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
-	import MemoryForm from '$lib/components/memories/MemoryForm.svelte';
 	import { patternWords } from '$lib/journal/pattern-words';
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { localTimeZone } from '$lib/time/day';
@@ -66,14 +67,16 @@
 		aria-labelledby="patterns-heading"
 		class="rounded-3xl border border-slate-gray/10 bg-soft-dark-blue p-5 shadow-xl md:p-6"
 	>
-		<h2 id="patterns-heading" class="text-sm font-bold text-soft-white">{t.patterns.title}</h2>
+		<h2 id="patterns-heading" class="text-sm font-bold text-soft-white">
+			{journalTexts.patterns.title}
+		</h2>
 		<p class="mt-1 text-sm text-slate-gray">
-			{t.patterns.intro}
+			{journalTexts.patterns.intro}
 		</p>
 
 		{#if dismissed}
 			<p role="status" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-pale-silver">
-				{t.patterns.dismissed}
+				{journalTexts.patterns.dismissed}
 				<button
 					type="button"
 					onclick={takeBack}
@@ -100,10 +103,10 @@
 									aria-hidden="true"
 									class="transition-transform group-open:rotate-90"
 								/>
-								{t.patterns.whichDays}
+								{journalTexts.patterns.whichDays}
 							</summary>
 							<p class="tabular-nums">
-								{t.patterns.evidence(
+								{journalTexts.patterns.evidence(
 									insight.evidence.map(formatDay).join(', '),
 									insight.average,
 									insight.otherwise
@@ -112,38 +115,42 @@
 						</details>
 						{#if keeping === insight.key}
 							<div class="mt-3 border-t border-slate-gray/10 pt-3">
-								<p class="mb-3 text-sm text-pale-silver">{t.patterns.yourWords}</p>
-								<MemoryForm
-									initial={{ ...words.memory, type: 'emotional_pattern', importance: 5 }}
-									saveLabel={t.memories.rememberThis}
-									onCancel={() => (keeping = null)}
-									onSave={async (fields) => {
-										const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
-										if (saved) {
-											keeping = null;
-											uiStore.setNotice(t.chat.savedToMemories);
-										}
-										return saved;
-									}}
-								/>
+								<p class="mb-3 text-sm text-pale-silver">{journalTexts.patterns.yourWords}</p>
+								{#await import('$lib/components/memories/MemoryForm.svelte') then { default: MemoryForm }}
+									<MemoryForm
+										initial={{ ...words.memory, type: 'emotional_pattern', importance: 5 }}
+										saveLabel={journalTexts.patterns.rememberThis}
+										onCancel={() => (keeping = null)}
+										onSave={async (fields) => {
+											const saved = await memoryStore.addMemory({ ...fields, confidence: 1 });
+											if (saved) {
+												keeping = null;
+												uiStore.setNotice(t.notices.savedToMemories);
+											}
+											return saved;
+										}}
+									/>
+								{:catch}
+									<Trouble text={t.errors.noServer} onRetry={() => location.reload()} />
+								{/await}
 							</div>
 						{:else}
 							<div class="mt-2 flex flex-wrap gap-2">
 								<button
 									type="button"
 									onclick={() => (keeping = insight.key)}
-									aria-label={t.patterns.keepNamed(words.claim)}
+									aria-label={journalTexts.patterns.keepNamed(words.claim)}
 									class={buttonClass}
 								>
-									{t.patterns.keep}
+									{journalTexts.patterns.keep}
 								</button>
 								<button
 									type="button"
 									onclick={() => dismiss(insight)}
-									aria-label={t.patterns.notMeNamed(words.claim)}
+									aria-label={journalTexts.patterns.notMeNamed(words.claim)}
 									class="{buttonClass} border-transparent text-slate-gray"
 								>
-									{t.patterns.notMe}
+									{journalTexts.patterns.notMe}
 								</button>
 							</div>
 						{/if}
@@ -152,10 +159,10 @@
 			</ul>
 		{:else if report.daysSeen < report.daysNeeded}
 			<p class="mt-3 text-sm text-slate-gray">
-				{t.patterns.notEnough(report.daysNeeded)}
+				{journalTexts.patterns.notEnough(report.daysNeeded)}
 			</p>
 		{:else}
-			<p class="mt-3 text-sm text-slate-gray">{t.patterns.nothingClear}</p>
+			<p class="mt-3 text-sm text-slate-gray">{journalTexts.patterns.nothingClear}</p>
 		{/if}
 	</section>
 {/if}

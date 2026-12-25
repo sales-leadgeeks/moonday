@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { untrack } from 'svelte';
 	import VoiceStatus from './chat/VoiceStatus.svelte';
@@ -100,13 +101,13 @@
 	const researchTitle = $derived(
 		!canResearch
 			? settingsStore.offer.localOnly
-				? t.chat.noResearchLocal
+				? chatTexts.chat.noResearchLocal
 				: settingsStore.answering
-					? t.chat.noResearchBy(settingsStore.answering.label)
+					? chatTexts.chat.noResearchBy(settingsStore.answering.label)
 					: t.privacy.nobodyAi
 			: chatStore.isWebSearchEnabled
-				? t.chat.researchOn
-				: t.chat.enableResearch
+				? chatTexts.chat.researchOn
+				: chatTexts.chat.enableResearch
 	);
 	const isResearching = $derived(chatStore.isWebSearchEnabled && canResearch);
 	const menuItemClass =
@@ -209,8 +210,8 @@
 						aria-haspopup={ariaHasPopup}
 						aria-expanded={ariaExpanded}
 						class="composer-icon"
-						title={t.chat.addContextLong}
-						aria-label={t.chat.addContextLong}
+						title={chatTexts.chat.addContextLong}
+						aria-label={chatTexts.chat.addContextLong}
 					>
 						<Paperclip size={19} aria-hidden="true" />
 					</button>
@@ -219,7 +220,7 @@
 					<div
 						class="grid w-max max-w-[min(20rem,calc(100vw-1rem))] min-w-48 gap-1 rounded-2xl border border-cyan-glow/12 bg-soft-dark-blue p-1.5 text-xs shadow-2xl"
 						role="menu"
-						aria-label={t.chat.addContext}
+						aria-label={chatTexts.chat.addContext}
 					>
 						<button
 							type="button"
@@ -230,7 +231,7 @@
 							}}
 							class={menuItemClass}
 						>
-							{t.chat.addImageOrLink}
+							{chatTexts.chat.addImageOrLink}
 						</button>
 						<button
 							type="button"
@@ -241,7 +242,7 @@
 							}}
 							class={menuItemClass}
 						>
-							{t.chat.bringSomething}
+							{chatTexts.chat.bringSomething}
 						</button>
 						<!-- On a phone there is no room for these next to the words. -->
 						<button
@@ -255,7 +256,7 @@
 							class="{menuItemClass} flex items-center gap-2 sm:hidden"
 						>
 							<BrainCircuit size={16} aria-hidden="true" />
-							<span class="flex-1">{t.chat.suggestionsTurnOff}</span>
+							<span class="flex-1">{chatTexts.chat.suggestionsTurnOff}</span>
 							{#if doNotRemember}<Check size={16} aria-hidden="true" />{/if}
 						</button>
 						<button
@@ -270,7 +271,7 @@
 							class="{menuItemClass} flex items-center gap-2 sm:hidden"
 						>
 							<Globe2 size={16} aria-hidden="true" />
-							<span class="flex-1">{canResearch ? t.chat.webResearch : researchTitle}</span>
+							<span class="flex-1">{canResearch ? chatTexts.chat.webResearch : researchTitle}</span>
 							{#if isResearching}<Check size={16} aria-hidden="true" />{/if}
 						</button>
 					</div>
@@ -285,10 +286,10 @@
 			onfocus={() => uiStore.setComposerFocused(true)}
 			onblur={() => uiStore.setComposerFocused(false)}
 			placeholder={dictation.isListening
-				? t.chat.listening
+				? chatTexts.chat.listening
 				: attached
-					? t.chat.askAboutIt
-					: t.chat.shareAThought}
+					? chatTexts.chat.askAboutIt
+					: chatTexts.chat.shareAThought}
 			rows="1"
 			class="max-h-36 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
 		></textarea>
@@ -298,8 +299,10 @@
 				type="button"
 				onclick={onToggleDoNotRemember}
 				class="composer-icon mobile-secondary-tool {doNotRemember ? 'active-private' : ''}"
-				title={doNotRemember ? t.chat.suggestionsOff : t.chat.suggestionsTurnOff}
-				aria-label={doNotRemember ? t.chat.suggestionsOff : t.chat.suggestionsTurnOff}
+				title={doNotRemember ? chatTexts.chat.suggestionsOff : chatTexts.chat.suggestionsTurnOff}
+				aria-label={doNotRemember
+					? chatTexts.chat.suggestionsOff
+					: chatTexts.chat.suggestionsTurnOff}
 				aria-pressed={doNotRemember}
 			>
 				<BrainCircuit size={18} aria-hidden="true" />
@@ -312,7 +315,9 @@
 					? 'active-research'
 					: ''}"
 				title={researchTitle}
-				aria-label={chatStore.isWebSearchEnabled ? t.chat.disableResearch : t.chat.enableResearch}
+				aria-label={chatStore.isWebSearchEnabled
+					? chatTexts.chat.disableResearch
+					: chatTexts.chat.enableResearch}
 				aria-pressed={chatStore.isWebSearchEnabled}
 			>
 				<Globe2 size={19} aria-hidden="true" />
@@ -322,8 +327,8 @@
 				onclick={isThinking ? handleStop : handleSend}
 				aria-disabled={!isThinking && (!canSend || isHandingOver)}
 				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 aria-disabled:scale-100 aria-disabled:cursor-default md:h-10 md:w-10 short:h-[36px] short:w-[36px]"
-				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
-				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
+				title={isThinking ? chatTexts.chat.stopReply : chatTexts.chat.sendMessage}
+				aria-label={isThinking ? chatTexts.chat.stopReply : chatTexts.chat.sendMessage}
 			>
 				{#if isThinking}
 					<Square size={15} fill="currentColor" aria-hidden="true" />
@@ -340,22 +345,24 @@
 			role={lettersLeft < 0 ? 'alert' : undefined}
 		>
 			{lettersLeft < 0
-				? t.chat.charactersTooMany(-lettersLeft)
-				: t.chat.charactersLeft(lettersLeft)}
+				? chatTexts.chat.charactersTooMany(-lettersLeft)
+				: chatTexts.chat.charactersLeft(lettersLeft)}
 		</p>
 	{/if}
 	{#if isWaiting}
-		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{t.chat.answeringElsewhere}</p>
+		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">
+			{chatTexts.chat.answeringElsewhere}
+		</p>
 	{:else if isHandingOver}
-		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{t.chat.waitingToSend}</p>
+		<p class="mt-2 px-3 text-xs text-slate-gray" role="status">{chatTexts.chat.waitingToSend}</p>
 	{/if}
 	{#if doNotRemember}
 		<p class="mt-2 px-3 text-xs text-slate-gray">
-			{t.chat.notUsedForSuggestions}
+			{chatTexts.chat.notUsedForSuggestions}
 		</p>
 	{/if}
 	{#if isResearching}
-		<p class="mt-2 px-3 text-xs text-slate-gray sm:hidden">{t.chat.researchOn}</p>
+		<p class="mt-2 px-3 text-xs text-slate-gray sm:hidden">{chatTexts.chat.researchOn}</p>
 	{/if}
 </div>
 

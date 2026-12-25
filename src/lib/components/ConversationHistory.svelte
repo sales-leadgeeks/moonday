@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { tick, type Snippet } from 'svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -220,7 +221,7 @@
 				onclick={() => (shown += PAGE_SIZE)}
 				class="min-h-11 w-full cursor-pointer rounded-xl text-sm font-semibold text-pale-silver hover:bg-soft-white/5"
 			>
-				{t.journal.moreEntries}
+				{t.history.moreEntries}
 			</button>
 		{/if}
 	</div>
@@ -229,7 +230,7 @@
 <Dialog
 	bind:open={deleteOpen}
 	title={t.history.deleteTitle(toDelete?.title ?? '')}
-	description={t.chat.clearDescription}
+	description={chatTexts.chat.clearDescription}
 	variant="destructive"
 	confirmLabel={t.common.delete}
 	onconfirm={() => toDelete && chatStore.deleteConversation(toDelete.id)}

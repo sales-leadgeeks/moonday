@@ -71,7 +71,6 @@ export const memories = messages({
 	filter: { en: 'Filter by category', id: 'Saring menurut kategori' },
 	allCategories: { en: 'All categories', id: 'Semua kategori' },
 	stillOpen: { en: 'Still open: goals and threads', id: 'Masih terbuka: tujuan dan urusan' },
-	remembered: { en: 'MOONDAY will remember that.', id: 'MOONDAY akan mengingatnya.' },
 	forgotten: { en: 'Memory forgotten.', id: 'Ingatan dilupakan.' },
 	whatToRemember: { en: 'What should MOONDAY remember?', id: 'Apa yang sebaiknya MOONDAY ingat?' },
 	addYourself: { en: 'Add something yourself', id: 'Tambahkan sendiri' },
@@ -134,5 +133,6 @@ export const memories = messages({
 	showMore: {
 		en: (left: number) => `Show more (${left} left)`,
 		id: (left) => `Tampilkan lagi (${left} lagi)`
-	}
+	},
+	keepBoth: { en: 'Keep both', id: 'Simpan keduanya' }
 });

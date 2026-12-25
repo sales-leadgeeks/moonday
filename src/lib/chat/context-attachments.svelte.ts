@@ -1,4 +1,4 @@
-import { t } from '$lib/i18n';
+import { sharingTexts } from '$lib/i18n/sharing-page';
 import { apiJson, describeError } from '$lib/api/client';
 import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
@@ -48,24 +48,23 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		const image = isImageType(file.type);
 		const video = allowVideo && isVideoType(file.type);
 		if (!image && !video) {
-			error = allowVideo ? t.sharing.wrongFile : t.sharing.wrongImage;
+			error = allowVideo ? sharingTexts.sharing.wrongFile : sharingTexts.sharing.wrongImage;
 			return;
 		}
 		if (image && file.size > MAX_CONTEXT_IMAGE_BYTES) {
-			error = t.sharing.imageTooLarge;
+			error = sharingTexts.sharing.imageTooLarge;
 			return;
 		}
 		if (video && file.size > MAX_CONTEXT_VIDEO_BYTES) {
-			error = t.sharing.videoTooLarge;
+			error = sharingTexts.sharing.videoTooLarge;
 			return;
 		}
 		const reader = new FileReader();
 		reader.onload = () => {
-			error = null;
 			if (image) {
 				videos = [];
 				if (images.length === MAX_CONTEXT_IMAGES)
-					error = t.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
+					error = sharingTexts.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
 				images = [
 					...images,
 					{
@@ -93,6 +92,7 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 	/** `onchange` handler for a file input; resets the input so the same file can be re-picked. */
 	function handleFileInput(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
+		error = null;
 		for (const file of Array.from(input.files || [])) addFile(file);
 		input.value = '';
 	}
@@ -109,7 +109,7 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 			preview = data.preview;
 			return true;
 		} catch (err) {
-			error = describeError(err, t.sharing.linkUnreachable);
+			error = describeError(err, sharingTexts.sharing.linkUnreachable);
 			return false;
 		} finally {
 			isPreviewing = false;
@@ -135,7 +135,6 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		get hasAny() {
 			return images.length > 0 || videos.length > 0 || preview !== null;
 		},
-		addFile,
 		handleFileInput,
 		fetchPreview,
 		removeImage(id: string) {

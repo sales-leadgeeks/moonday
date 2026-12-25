@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
@@ -38,7 +39,10 @@
 	}
 	onMount(() => {
 		load().catch((error) => {
-			status = { text: describeError(error, t.settings.accountsNotLoaded), failed: true };
+			status = {
+				text: describeError(error, settingsTexts.settings.accountsNotLoaded),
+				failed: true
+			};
 		});
 	});
 
@@ -59,8 +63,8 @@
 			}));
 			username = '';
 			password = '';
-			return t.settings.accountReady(name);
-		}, t.settings.accountNotCreated);
+			return settingsTexts.settings.accountReady(name);
+		}, settingsTexts.settings.accountNotCreated);
 	}
 
 	function reset(event: SubmitEvent) {
@@ -74,8 +78,8 @@
 			});
 			resetting = null;
 			resetPassword = '';
-			return t.settings.newPasswordReady(member.username);
-		}, t.settings.otherPasswordNotChanged);
+			return settingsTexts.settings.newPasswordReady(member.username);
+		}, settingsTexts.settings.otherPasswordNotChanged);
 	}
 
 	function remove() {
@@ -84,14 +88,14 @@
 		void attempt(async () => {
 			await apiSend(`/api/accounts/${member.userId}`, { method: 'DELETE' });
 			await load();
-			return t.settings.wasRemoved(member.username);
-		}, t.settings.accountNotRemoved);
+			return settingsTexts.settings.wasRemoved(member.username);
+		}, settingsTexts.settings.accountNotRemoved);
 	}
 </script>
 
-<SettingsSection bind:open title={t.settings.peopleTitle}>
+<SettingsSection bind:open title={settingsTexts.settings.peopleTitle}>
 	<p class="text-xs text-slate-gray">
-		{t.settings.peopleIntro}
+		{settingsTexts.settings.peopleIntro}
 	</p>
 
 	{#if accounts}
@@ -103,7 +107,7 @@
 							{account.username}
 							{#if account.role === 'owner'}
 								<span class="ml-1 text-xs font-medium text-cyan-ink">
-									{t.settings.youTheOwner}
+									{settingsTexts.settings.youTheOwner}
 								</span>
 							{/if}
 						</p>
@@ -117,10 +121,10 @@
 										resetPassword = '';
 									}}
 									aria-expanded={resetting?.userId === account.userId}
-									aria-label={t.settings.newPasswordFor(account.username)}
+									aria-label={settingsTexts.settings.newPasswordFor(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-3 text-xs font-semibold text-pale-silver transition-colors hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 								>
-									{t.settings.newPassword}
+									{settingsTexts.settings.newPassword}
 								</button>
 								<button
 									type="button"
@@ -129,7 +133,7 @@
 										removing = account;
 										removeOpen = true;
 									}}
-									aria-label={t.settings.removeSomeone(account.username)}
+									aria-label={settingsTexts.settings.removeSomeone(account.username)}
 									class="min-h-11 cursor-pointer rounded-xl border border-soft-red/20 px-3 text-xs font-semibold text-soft-red transition-colors hover:bg-soft-red/10 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 								>
 									{t.common.remove}
@@ -141,8 +145,8 @@
 						<form onsubmit={reset} class="mt-3 space-y-3">
 							<PasswordField
 								bind:value={resetPassword}
-								label={t.settings.newPasswordFor(account.username)}
-								hint={t.settings.newPasswordHint}
+								label={settingsTexts.settings.newPasswordFor(account.username)}
+								hint={settingsTexts.settings.newPasswordHint}
 								autocomplete="new-password"
 								disabled={busy}
 							/>
@@ -151,7 +155,7 @@
 								disabled={busy || !resetPassword}
 								class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 							>
-								{t.settings.setPassword}
+								{settingsTexts.settings.setPassword}
 							</button>
 						</form>
 					{/if}
@@ -161,7 +165,7 @@
 	{/if}
 
 	<form onsubmit={add} class="space-y-3 border-t border-border-subtle pt-4">
-		<h3 class="text-xs font-bold text-soft-white">{t.settings.addSomeone}</h3>
+		<h3 class="text-xs font-bold text-soft-white">{settingsTexts.settings.addSomeone}</h3>
 		<label class="block text-xs font-semibold text-pale-silver">
 			{t.common.name}
 			<input
@@ -175,11 +179,13 @@
 				class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 			/>
 		</label>
-		<p id="people-name-hint" class="text-xs text-slate-gray">{t.settings.usernameHint}</p>
+		<p id="people-name-hint" class="text-xs text-slate-gray">
+			{settingsTexts.settings.usernameHint}
+		</p>
 		<PasswordField
 			bind:value={password}
-			label={t.settings.firstPassword}
-			hint={t.settings.firstPasswordHint}
+			label={settingsTexts.settings.firstPassword}
+			hint={settingsTexts.settings.firstPasswordHint}
 			autocomplete="new-password"
 			disabled={busy}
 		/>
@@ -188,7 +194,7 @@
 			disabled={busy || !username || !password}
 			class="min-h-11 cursor-pointer rounded-xl border border-border-subtle px-4 text-xs font-semibold tracking-wide text-soft-white transition-all hover:border-violet-glow/50 disabled:cursor-default disabled:opacity-60 md:min-h-9"
 		>
-			{t.settings.addAccount}
+			{settingsTexts.settings.addAccount}
 		</button>
 	</form>
 	<p
@@ -203,9 +209,9 @@
 
 <Dialog
 	bind:open={removeOpen}
-	title={t.settings.removeTitle(removing?.username ?? '')}
-	description={t.settings.removeDescription}
+	title={settingsTexts.settings.removeTitle(removing?.username ?? '')}
+	description={settingsTexts.settings.removeDescription}
 	variant="destructive"
-	confirmLabel={t.settings.removeConfirm}
+	confirmLabel={settingsTexts.settings.removeConfirm}
 	onconfirm={remove}
 />

@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import CharacterSelector from '$lib/components/CharacterSelector.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
-<SettingsSection bind:open title={t.settings.companionTitle} surface="tinted">
+<SettingsSection bind:open title={settingsTexts.settings.companionTitle} surface="tinted">
 	<p class="text-xs text-slate-gray">
-		{t.settings.companionIntro}
+		{settingsTexts.settings.companionIntro}
 	</p>
 	<div class="pt-2">
 		<CharacterSelector />

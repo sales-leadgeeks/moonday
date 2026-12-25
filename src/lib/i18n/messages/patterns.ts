@@ -37,5 +37,6 @@ export const patterns = messages({
 	nothingClear: {
 		en: 'Nothing stands out clearly right now.',
 		id: 'Saat ini tidak ada yang tampak jelas.'
-	}
+	},
+	rememberThis: { en: 'Remember this', id: 'Ingat ini' }
 });

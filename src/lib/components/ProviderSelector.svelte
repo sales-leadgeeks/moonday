@@ -1,40 +1,42 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { settingsTexts } from '$lib/i18n/settings-page';
 	import type { ProviderName } from '$lib/config/provider-defaults';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
 	const STRENGTHS: Record<ProviderName, string> = {
-		deepseek: t.settings.strengthDeepseek,
-		claude: t.settings.strengthClaude,
-		groq: t.settings.strengthGroq,
-		kiwi: t.settings.strengthKiwi,
-		ollama: t.settings.strengthOllama
+		deepseek: settingsTexts.services.strengthDeepseek,
+		claude: settingsTexts.services.strengthClaude,
+		groq: settingsTexts.services.strengthGroq,
+		kiwi: settingsTexts.services.strengthKiwi,
+		ollama: settingsTexts.services.strengthOllama
 	};
 
 	const { providers, localOnly } = $derived(settingsStore.offer);
 	const answering = $derived(settingsStore.answering);
 
 	function select(name: ProviderName, label: string) {
-		if (answering?.name !== name) uiStore.setNotice(t.settings.answersFromNowOn(label), 'info');
+		if (answering?.name !== name)
+			uiStore.setNotice(settingsTexts.services.answersFromNowOn(label), 'info');
 		settingsStore.setProvider(name);
 	}
 </script>
 
 <div class="space-y-3">
 	<p class="text-xs font-semibold tracking-wider text-slate-gray uppercase select-none">
-		{t.settings.whoAnswers}
+		{settingsTexts.services.whoAnswers}
 	</p>
 	{#if localOnly}
 		<p class="rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-3 text-xs text-pale-silver">
-			{t.settings.localModelBefore}
-			<span class="break-all text-cyan-ink">{answering?.model}</span>{t.settings.localModelAfter}
+			{settingsTexts.services.localModelBefore}
+			<span class="break-all text-cyan-ink">{answering?.model}</span>{settingsTexts.services
+				.localModelAfter}
 		</p>
 	{:else if providers.length === 0}
 		<p class="rounded-2xl border border-slate-gray/15 p-3 text-xs text-pale-silver">
-			{t.settings.noServiceBefore}
+			{settingsTexts.services.noServiceBefore}
 			<code>.env</code>
-			{t.settings.noServiceAfter}
+			{settingsTexts.services.noServiceAfter}
 		</p>
 	{:else}
 		{#if settingsStore.isLocalModelGone}
@@ -42,7 +44,7 @@
 				role="status"
 				class="rounded-2xl border border-moon-yellow/30 p-3 text-xs text-pale-silver"
 			>
-				{t.settings.localModelGone}
+				{settingsTexts.services.localModelGone}
 			</p>
 		{/if}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -70,7 +72,7 @@
 			{/each}
 		</div>
 		{#if providers.length > 1}
-			<p class="text-xs text-slate-gray">{t.settings.readsTheConversation}</p>
+			<p class="text-xs text-slate-gray">{settingsTexts.services.readsTheConversation}</p>
 		{/if}
 	{/if}
 </div>

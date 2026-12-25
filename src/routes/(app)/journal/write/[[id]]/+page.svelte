@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { browser } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
 	import EntryEditor from '$lib/components/journal/EntryEditor.svelte';
-	import { t } from '$lib/i18n';
 
 	let { data } = $props();
 	/**
@@ -23,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>{t.journal.write} · MOONDAY</title>
+	<title>{t.common.writeInJournal} · MOONDAY</title>
 </svelte:head>
 
 {#key visit}

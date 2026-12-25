@@ -80,5 +80,6 @@ export const voice = messages({
 	readByBrowser: {
 		en: (name: string) => `That was “${name}”, a voice of your browser.`,
 		id: (name) => `Itu “${name}”, suara dari browsermu.`
-	}
+	},
+	stopSpeaking: { en: 'Stop speaking', id: 'Berhenti membacakan' }
 });

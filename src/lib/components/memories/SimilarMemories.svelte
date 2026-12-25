@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatDate, t } from '$lib/i18n';
+	import { memoryTexts } from '$lib/i18n/memories-page';
+	import { formatDate } from '$lib/i18n';
 	import { browser } from '$app/environment';
 	import { findSimilarPairs, type SimilarPair } from '$lib/memory/similar';
 	import type { Memory } from '$lib/stores/memory.svelte';
@@ -46,9 +47,9 @@
 	>
 		<div>
 			<h2 id="similar-memories" class="text-sm font-bold text-soft-white">
-				{pairs.length === 1 ? t.memories.twoSimilar : t.memories.someSimilar}
+				{pairs.length === 1 ? memoryTexts.memories.twoSimilar : memoryTexts.memories.someSimilar}
 			</h2>
-			<p class="mt-1 text-sm text-slate-gray">{t.memories.keepBetter}</p>
+			<p class="mt-1 text-sm text-slate-gray">{memoryTexts.memories.keepBetter}</p>
 		</div>
 		<ul class="space-y-3">
 			{#each pairs.slice(0, 3) as pair (pair.key)}
@@ -60,16 +61,16 @@
 									<p class="text-sm font-semibold text-pale-silver">{memory.title}</p>
 									<p class="mt-1 text-sm leading-relaxed text-pale-silver">{memory.content}</p>
 									<p class="mt-1 text-xs text-slate-gray">
-										{t.memories.savedOn(formatDate(memory.createdAt))}
+										{memoryTexts.memories.savedOn(formatDate(memory.createdAt))}
 									</p>
 								</div>
 								<button
 									type="button"
 									onclick={() => onForget(other)}
 									class="min-h-11 cursor-pointer self-start rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10 md:min-h-9"
-									aria-label={t.memories.keepOnlyNamed(memory.title, memory.content)}
+									aria-label={memoryTexts.memories.keepOnlyNamed(memory.title, memory.content)}
 								>
-									{t.memories.keepOnly}
+									{memoryTexts.memories.keepOnly}
 								</button>
 							</div>
 						{/each}
@@ -79,13 +80,13 @@
 						onclick={() => keepBoth(pair)}
 						class="mt-3 min-h-11 cursor-pointer text-sm text-slate-gray underline underline-offset-4 hover:text-pale-silver md:min-h-9"
 					>
-						{t.chat.keepBoth}
+						{memoryTexts.memories.keepBoth}
 					</button>
 				</li>
 			{/each}
 		</ul>
 		{#if pairs.length > 3}
-			<p class="text-xs text-slate-gray">{t.memories.moreSimilar(pairs.length - 3)}</p>
+			<p class="text-xs text-slate-gray">{memoryTexts.memories.moreSimilar(pairs.length - 3)}</p>
 		{/if}
 	</section>
 {/if}

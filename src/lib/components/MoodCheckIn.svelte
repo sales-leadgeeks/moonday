@@ -38,6 +38,8 @@
 	function handleMoodSelect(mood: (typeof MOODS)[number]) {
 		picked = mood.label;
 		moodStore.selectMood(mood.label);
+		// A note that was begun somewhere else goes along with it, so it has to be seen.
+		if (moodStore.currentCheckIn.note.trim()) showDetails = true;
 		// Preview only: the moon reacts now, but nothing is recorded until "Save check-in".
 		uiStore.setAffect({ label: mood.label, confidence: 1, moodScore: mood.score }, { force: true });
 	}

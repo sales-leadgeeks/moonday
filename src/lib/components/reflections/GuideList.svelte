@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { reflectTexts } from '$lib/i18n/reflect-page';
 	import { resolve } from '$app/paths';
 	import { guides } from '$lib/reflections/guides';
 </script>
 
 <section aria-labelledby="guides-heading">
 	<h2 id="guides-heading" class="text-sm font-bold text-soft-white">
-		{t.reflect.title}
+		{reflectTexts.reflect.title}
 	</h2>
 	<p class="mt-1 text-sm text-slate-gray">
-		{t.reflect.intro}
+		{reflectTexts.reflect.intro}
 	</p>
 	<ul class="mt-4 grid gap-3 sm:grid-cols-2">
 		{#each guides() as guide (guide.kind)}

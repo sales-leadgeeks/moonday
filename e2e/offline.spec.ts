@@ -51,6 +51,26 @@ test('without a server it opens, says whom to call, and takes down a thought', a
 	await expect(page.getByText('The dream about the harbour', { exact: true })).toHaveCount(0);
 });
 
+test('it offers no place to write that signing in would empty again', async ({ page }) => {
+	await openInstalled(page, '/memories');
+	const writing = page.getByRole('textbox', {
+		name: 'If you want to write something down already'
+	});
+	// A draft from more than a week ago is not brought back either.
+	await page.evaluate(() => {
+		const at = Date.now() - 8 * 24 * 60 * 60 * 1000;
+		localStorage.setItem('moonday_kept', JSON.stringify({ 'draft/next': { value: 'Old', at } }));
+	});
+	await door.shut();
+	await page.reload();
+	await expect(writing).toHaveValue('');
+	// As `src/lib/auth/session.ts` leaves it.
+	await page.evaluate(() => localStorage.setItem('moonday_signed_out', 'true'));
+	await page.reload();
+	await expect(page.getByRole('link', { name: 'Call 112' })).toBeVisible();
+	await expect(writing).toBeHidden();
+});
+
 test('with nothing written it opens MOONDAY by itself', async ({ page }) => {
 	await openInstalled(page, '/memories');
 	await door.shut();

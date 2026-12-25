@@ -177,7 +177,7 @@
 			<h1 id="title"></h1>
 			<p id="lead" role="status"></p>
 			<button type="button" id="open"></button>
-			<section>
+			<section id="writing">
 				<label for="words" id="words-label"></label>
 				<textarea id="words" maxlength="8000"></textarea>
 				<p id="words-note"></p>
@@ -206,6 +206,8 @@
 							help: 'If someone might be in danger right now, contact your local emergency services, and call someone you trust.',
 							helpline: 'Find a helpline in your country (findahelpline.com)',
 							call: 'Call ',
+							police: ' (police)',
+							ambulance: ' (ambulance)',
 							isBack: 'You can go on',
 							back: 'MOONDAY is back. What you wrote is waiting in the message field.',
 							openBack: 'Open MOONDAY'
@@ -221,6 +223,8 @@
 							help: 'Kalau ada yang mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat, dan telepon seseorang yang kamu percaya.',
 							helpline: 'Cari layanan bantuan di negaramu (findahelpline.com)',
 							call: 'Telepon ',
+							police: ' (polisi)',
+							ambulance: ' (ambulans)',
 							isBack: 'Kamu bisa lanjut',
 							back: 'MOONDAY sudah kembali. Tulisanmu menunggu di kolom pesan.',
 							openBack: 'Buka MOONDAY'
@@ -254,11 +258,17 @@
 						}
 					};
 					var number = String(read('moonday_settings').localEmergencyNumber || '').trim();
+					// Where the general number is not answered everywhere.
+					var others = {};
 					if (!number) {
 						// As in src/lib/safety/numbers.ts; src/tests/offline.numbers.test.ts compares the two.
 						/* numbers */
 						var ZONES = [
-							['112', /^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/],
+							[
+								'112',
+								/^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/,
+								{ police: '110', ambulance: '119' }
+							],
 							[
 								'911',
 								/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Sitka|Nome|Yakutat|Metlakatla|Menominee|(Indiana|Kentucky|North_Dakota)\/\w+|Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Glace_Bay|Goose_Bay|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Swift_Current|Blanc-Sablon|Atikokan)$|^Pacific\/Honolulu$|^(US|Canada)\//
@@ -273,19 +283,28 @@
 						/* end */
 						var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 						for (var i = 0; i < ZONES.length; i++) {
-							if (ZONES[i][1].test(zone)) number = ZONES[i][0];
+							if (!ZONES[i][1].test(zone)) continue;
+							number = ZONES[i][0];
+							others = ZONES[i][2] || {};
 						}
 					}
-					if (number) {
+					var offer = function (what, label) {
 						var call = document.createElement('a');
-						call.href = 'tel:' + number.replace(/[^\d+*#]/g, '');
-						call.textContent = text.call + number;
+						call.href = 'tel:' + what.replace(/[^\d+*#]/g, '');
+						call.textContent = text.call + what + label;
 						by('number').appendChild(call);
-					}
+					};
+					if (number) offer(number, '');
+					if (others.police) offer(others.police, text.police);
+					if (others.ambulance) offer(others.ambulance, text.ambulance);
 
 					var words = by('words');
 					var kept = read(KEY)[DRAFT];
-					if (kept && typeof kept.value === 'string') words.value = kept.value;
+					var WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+					if (kept && typeof kept.value === 'string' && kept.at > Date.now() - WEEK_MS) words.value = kept.value;
+					// Whoever signed out here left nothing behind, and signing in clears this browser once more. What is
+					// written now would be gone, or read by whoever comes next; see src/lib/auth/session.ts.
+					by('writing').hidden = read('moonday_signed_out') === true;
 					words.addEventListener('input', function () {
 						try {
 							var all = read(KEY);
