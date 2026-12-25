@@ -4,7 +4,13 @@
  * Rules are matched against two spellings of a message (see `elongationVariants`), the second with every
  * doubled letter written once. The pattern is prepared the same way, so rules can be written normally.
  */
-export type Rule = { when: RegExp[]; unless: RegExp[]; across: boolean };
+export type Rule = {
+	when: RegExp[];
+	/** More that has to be there, anywhere in the same text. */
+	and?: RegExp[][];
+	unless: RegExp[];
+	across: boolean;
+};
 
 function compile(source: string): [RegExp, RegExp] {
 	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)([a-z])\1/g, '$1'))];
@@ -21,4 +27,10 @@ export const rule = (when: string, unless?: string): Rule => ({
 export const across = (when: string, unless?: string): Rule => ({
 	...rule(when, unless),
 	across: true
+});
+
+/** Several ideas that have to turn up within a few neighbouring sentences, in any order. */
+export const together = ([first, ...rest]: string[], unless?: string): Rule => ({
+	...across(first, unless),
+	and: rest.map(compile)
 });

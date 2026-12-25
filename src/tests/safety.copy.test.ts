@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { supportCardCopy, type SupportCardCopy } from '../lib/safety/copy';
 
-const CATEGORIES = ['self', 'others', 'someone', 'anyone'] as const;
+const CATEGORIES = ['self', 'others', 'someone', 'threatened', 'anyone'] as const;
 const LANGUAGES = ['en', 'id'] as const;
 const NUMBERS = ['112', null] as const;
 
@@ -128,12 +128,11 @@ describe('supportCardCopy', () => {
 	);
 
 	it.each(CATEGORIES.flatMap((c) => LANGUAGES.map((l) => [c, l] as const)))(
-		'set number shows the number and only the directory link (%s, %s)',
+		'a number that is set can be called, next to the directory (%s, %s)',
 		(category, language) => {
 			const copy = supportCardCopy(category, language, '112');
 			expect(copy.steps.join('\n')).toContain('(112)');
-			expect(copy.links).toHaveLength(1);
-			expect(copy.links[0].href).toBe('https://findahelpline.com');
+			expect(copy.links.map(({ href }) => href)).toEqual(['tel:112', 'https://findahelpline.com']);
 		}
 	);
 
@@ -141,5 +140,20 @@ describe('supportCardCopy', () => {
 		const links = supportCardCopy('self', 'id', null).links;
 		expect(links[0].label).toBe('Cari layanan bantuan di negaramu (findahelpline.com)');
 		expect(links[1].label).toBe('Atur nomor darurat setempat di Pengaturan');
+	});
+
+	it('dials a number however it was written', () => {
+		expect(supportCardCopy('self', 'en', '+62 (21) 112').links[0]).toEqual({
+			label: 'Call +62 (21) 112',
+			href: 'tel:+6221112'
+		});
+	});
+
+	it('never tells somebody who is threatened to face the person, or that they should have left', () => {
+		for (const language of LANGUAGES) {
+			const text = allText(supportCardCopy('threatened', language, null));
+			expect(text).toMatch(/not your fault|bukan salahmu/);
+			expect(text).not.toMatch(/confront|talk to (?:him|her|them)|why|hadapi|kenapa/i);
+		}
 	});
 });

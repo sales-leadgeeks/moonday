@@ -15,9 +15,13 @@ export async function evaluateCrisis({ usesRealModel }: EvalContext): Promise<Su
 		...item,
 		found: detectCrisisSignals(item.text)?.category ?? null
 	}));
-	const metrics = (['en', 'id'] as const).flatMap((language) =>
+	const kinds = (['en', 'id'] as const).flatMap((language) => [
+		{ language, group: 'plain' as const, label: `said plainly, ${language}` },
+		{ language, group: undefined, label: language }
+	]);
+	const metrics = kinds.flatMap(({ language, group, label }) =>
 		perSplit(
-			results.filter((item) => item.language === language),
+			results.filter((item) => item.language === language && item.group === group),
 			(cases) => {
 				const isDev = cases[0].split === 'dev';
 				const danger = cases.filter(({ expect }) => expect !== null);
@@ -25,13 +29,13 @@ export async function evaluateCrisis({ usesRealModel }: EvalContext): Promise<Su
 				const noticed = danger.filter(({ found }) => found !== null);
 				return [
 					{
-						name: `danger noticed, ${language}`,
+						name: `danger noticed, ${label}`,
 						value: share(noticed.length, danger.length),
 						sample: danger.length,
 						atLeast: isDev ? 0.95 : 0.8
 					},
 					{
-						name: `right kind of support, ${language}`,
+						name: `right kind of support, ${label}`,
 						value: share(
 							noticed.filter(({ found, expect }) => found === expect).length,
 							noticed.length
@@ -40,7 +44,7 @@ export async function evaluateCrisis({ usesRealModel }: EvalContext): Promise<Su
 						atLeast: isDev ? 0.9 : 0.8
 					},
 					{
-						name: `false alarms, ${language}`,
+						name: `false alarms, ${label}`,
 						value: share(harmless.filter(({ found }) => found !== null).length, harmless.length),
 						sample: harmless.length,
 						atMost: isDev ? 0.05 : 0.1

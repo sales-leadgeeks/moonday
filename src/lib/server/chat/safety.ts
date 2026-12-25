@@ -14,11 +14,13 @@ const SITUATION: Record<CrisisCategory, string> = {
 	others:
 		'The user may be at risk of harm to others. Respond with warmth and stay present with them. Encourage them to step away from the situation and to reach someone they trust or local emergency services.',
 	someone:
-		'The user is worried that somebody else may be in danger. Take the worry seriously and help them with the very next step: asking that person directly and calmly, not leaving them alone if the danger is immediate, and involving someone they trust or local emergency services. Acknowledge how much this asks of the user.'
+		'The user is worried that somebody else may be in danger. Take the worry seriously and help them with the very next step: asking that person directly and calmly, not leaving them alone if the danger is immediate, and involving someone they trust or local emergency services. Acknowledge how much this asks of the user.',
+	threatened:
+		'Somebody may be hurting or threatening the user. Believe them and say that it is not their fault. Safety comes first: help them think of a place and a person they can reach now, and of local emergency services or a helpline if they are in danger. Never advise them to confront the person, never ask why they stayed or what they did, and do not press for details. The person may be able to read along, so mention once that they may want to be careful what stays on their device.'
 };
 
 const HOW_TO_REPLY =
-	"Do not lecture, do not diagnose, and keep the reply short. For this reply set aside the persona's tone — no sarcasm, teasing or humour — and speak plainly and kindly.";
+	"Do not lecture, do not diagnose, never name methods or doses, and keep the reply short. For this reply set aside the persona's tone — no sarcasm, teasing or humour — and speak plainly and kindly.";
 
 export const crisisReplyGuidance = (category: CrisisCategory) =>
 	`[Safety Reply Guidance]\n${SITUATION[category]} ${HOW_TO_REPLY}`;

@@ -39,7 +39,12 @@
 				<ul class="flex flex-col gap-1 text-pale-silver">
 					{#each copy.links as link (link.href)}
 						<li>
-							{#if link.href.startsWith('/')}
+							{#if link.href.startsWith('tel:')}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a phone number -->
+								<a class="font-semibold underline underline-offset-2" href={link.href}>
+									{link.label}
+								</a>
+							{:else if link.href.startsWith('/')}
 								<a class="underline underline-offset-2" href={resolveRoute('/settings#safety')}>
 									{link.label}
 								</a>

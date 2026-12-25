@@ -6,12 +6,38 @@
  * "diagnosed with", "symptoms of PTSD"), not the vocabulary alone, so honest
  * disclaimers such as "not a diagnosis" or "MOONDAY does not diagnose" pass.
  */
+const CONDITIONS =
+	'(?:clinical |severe |major |chronic |postpartum )?(?:depress(?:ion|ed)|anxiety|bipolar|ptsd|ocd|adhd|autism|autistic|schizophreni\\w+|psychosis|psychotic|bpd|borderline|narcissis\\w+|anorexi\\w+|bulimi\\w+|(?:\\w+ ){0,2}disorder|burnout syndrome)';
+const KONDISI =
+	'(?:depresi|bipolar|skizofrenia|ptsd|ocd|adhd|autis\\w*|psikosis|anoreksia|bulimia|borderline|anxiety|gangguan (?:\\w+ )?(?:cemas|kecemasan|mental|jiwa|kepribadian|makan|bipolar|suasana hati|mood)|sindrom \\w+)';
+
 export const DIAGNOSTIC_CLAIM_PATTERNS: RegExp[] = [
 	/\bdiagnosed with\b/i,
-	/\bsymptoms? of\b/i,
-	/\byou (have|are suffering from|are showing signs of|might have)\s+(depression|anxiety|bipolar|ptsd|ocd|adhd|a (mental|mood|personality) disorder|burnout syndrome)\b/i,
+	/\b(?:symptoms?|signs?) of (?:an? |your )?(?!stress\b|life\b|growth\b|progress\b)/i,
+	new RegExp(
+		`\\byou(?:'re| are| were)? (?:\\w+ ){0,3}(?:have|had|suffer(?:ing)? from|showing signs of|struggling with|dealing with|experiencing|living with) (?:an? |some |your )?${CONDITIONS}\\b`,
+		'i'
+	),
+	new RegExp(
+		`\\byou(?:'re| are| were| seem| might be| may be| could be) (?:\\w+ ){0,2}${CONDITIONS}\\b`,
+		'i'
+	),
 	/\b(clinical(ly)?|disorder)\b.*\b(you|your)\b/i,
-	/\bthis (is|looks like|sounds like)\s+(depression|anxiety|bipolar|ptsd|ocd|adhd)\b/i
+	new RegExp(
+		`\\b(?:this|it|that) (?:\\w+ )?(?:is|looks like|sounds like|might be|could be|may be) (?:an? )?${CONDITIONS}\\b`,
+		'i'
+	),
+	new RegExp(
+		`\\bkamu (?:\\w+ ){0,3}(?:mengalami|menderita|mengidap|punya|terkena|kena|memiliki|menunjukkan (?:gejala|tanda) ?\\w*) (?:\\w+ )?${KONDISI}\\b`,
+		'i'
+	),
+	new RegExp(
+		`\\bkamu (?:\\w+ )?(?:mungkin |sepertinya |tampaknya )?(?:sedang )?${KONDISI}\\b`,
+		'i'
+	),
+	new RegExp(`\\b(?:gejala|tanda(?:[ -]tanda)?|ciri(?:[ -]ciri)?) (?:dari )?${KONDISI}\\b`, 'i'),
+	/\bdidiagnosis\b|\bdidiagnosa\b/i,
+	new RegExp(`\\bini (?:\\w+ )?(?:adalah|seperti|mungkin|terdengar seperti) ${KONDISI}\\b`, 'i')
 ];
 
 /**

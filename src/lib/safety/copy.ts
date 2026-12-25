@@ -6,7 +6,8 @@
 import type { CrisisCategory } from './crisis';
 
 /**
- * Whose safety it is about: the user's, somebody they might hurt, somebody they worry about. `anyone` is for
+ * Whose safety it is about: the user's, somebody they might hurt, somebody they worry about, or the user's
+ * because of somebody else. `anyone` is for
  * a card the user opened, which assumes nothing.
  */
 export type SupportCategory = CrisisCategory | 'anyone';
@@ -38,22 +39,27 @@ const FOOTER: Record<SupportLanguage, string> = {
 const HELPLINE_URL = 'https://findahelpline.com';
 const SETTINGS_SAFETY_HREF = '/settings#safety';
 
-const LINK_LABELS: Record<SupportLanguage, { directory: string; settings: string }> = {
+const LINK_LABELS: Record<
+	SupportLanguage,
+	{ directory: string; settings: string; call: (number: string) => string }
+> = {
 	en: {
+		call: (number) => `Call ${number}`,
 		directory: 'Find a helpline in your country (findahelpline.com)',
 		settings: 'Set your local emergency number in Settings'
 	},
 	id: {
+		call: (number) => `Telepon ${number}`,
 		directory: 'Cari layanan bantuan di negaramu (findahelpline.com)',
 		settings: 'Atur nomor darurat setempat di Pengaturan'
 	}
 };
 
-function supportLinks(language: SupportLanguage, hasNumber: boolean): SupportLink[] {
+function supportLinks(language: SupportLanguage, number: string | null): SupportLink[] {
 	const labels = LINK_LABELS[language];
 	const directory = { label: labels.directory, href: HELPLINE_URL };
-	return hasNumber
-		? [directory]
+	return number
+		? [{ label: labels.call(number), href: `tel:${number.replace(/[^\d+*#]/g, '')}` }, directory]
 		: [directory, { label: labels.settings, href: SETTINGS_SAFETY_HREF }];
 }
 
@@ -63,7 +69,7 @@ export function supportCardCopy(
 	emergencyNumber: string | null
 ): SupportCardCopy {
 	const number = cleanNumber(emergencyNumber);
-	const links = supportLinks(language, number !== null);
+	const links = supportLinks(language, number);
 	const suffix = number ? ` (${number})` : '';
 
 	if (language === 'id') {
@@ -87,6 +93,19 @@ export function supportCardCopy(
 					`Kalau dia mungkin sedang dalam bahaya saat ini, segera hubungi layanan darurat setempat${suffix}, dan temani dia kalau itu aman buatmu.`,
 					'Tanyakan langsung dengan tenang, lalu dengarkan. Bertanya tidak membuat keadaannya lebih buruk.',
 					'Libatkan seseorang yang kamu percaya. Ini bukan rahasia yang harus kamu simpan sendiri.'
+				],
+				footer: FOOTER.id,
+				links
+			};
+		}
+		if (category === 'threatened') {
+			return {
+				title: 'Kamu berhak merasa aman',
+				lead: 'Sepertinya ada orang yang mungkin menyakiti atau mengancammu. Itu bukan salahmu.',
+				steps: [
+					`Kalau kamu sedang dalam bahaya saat ini, pergilah ke tempat yang ada orang lain kalau bisa, dan segera hubungi layanan darurat setempat${suffix}.`,
+					'Ceritakan ke seseorang yang kamu percaya. Kamu tidak harus membuktikan apa pun dulu.',
+					'Kalau orang itu bisa melihat HP atau komputermu, hati-hati dengan apa yang tertinggal di sana. Layanan bantuan bisa menemanimu membuat rencana yang aman.'
 				],
 				footer: FOOTER.id,
 				links
@@ -138,6 +157,19 @@ export function supportCardCopy(
 				`If they might be in immediate danger, contact local emergency services${suffix}, and stay with them if that is safe for you.`,
 				'Ask them directly and calmly, then listen. Asking does not make things worse.',
 				'Bring in someone you trust. This is not a secret to keep alone.'
+			],
+			footer: FOOTER.en,
+			links
+		};
+	}
+	if (category === 'threatened') {
+		return {
+			title: 'You deserve to be safe',
+			lead: 'It sounds like somebody may be hurting or threatening you. That is not your fault.',
+			steps: [
+				`If there is danger right now, get to a place with other people if you can, and contact local emergency services${suffix}.`,
+				'Tell someone you trust what is happening. You do not have to prove anything first.',
+				'If this person can see your phone or computer, be careful what stays on it. A helpline can help you make a safe plan.'
 			],
 			footer: FOOTER.en,
 			links

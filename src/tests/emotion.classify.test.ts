@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { parseEmotionResponse, classifyEmotionHeuristic } from '../lib/server/emotion/classify';
+import { describe, expect, it, vi } from 'vitest';
+import { aiRouter } from '../lib/server/ai/router';
+import { classifyEmotion, parseEmotionResponse } from '../lib/server/emotion/classify';
 
 describe('Emotion Parser & Classifier', () => {
 	describe('parseEmotionResponse', () => {
@@ -69,32 +70,21 @@ Some text after the block.
 		});
 	});
 
-	describe('classifyEmotionHeuristic', () => {
-		it('should classify happy keyword', () => {
-			const result = classifyEmotionHeuristic('I had an awesome day, I am so happy!');
-			expect(result.primaryEmotion).toBe('happy');
-			expect(result.moodScore).toBeGreaterThan(0);
-		});
+	it('rounds a decimal score, because the database takes whole numbers', () => {
+		const answer = (moodScore: unknown) =>
+			parseEmotionResponse(JSON.stringify({ primaryEmotion: 'sad', moodScore, confidence: 0.8 }));
+		expect(answer(-2.5).moodScore).toBe(-2);
+		expect(answer(-3.7).moodScore).toBe(-4);
+		expect(Object.is(answer(-0.2).moodScore, -0) || answer(-0.2).moodScore === 0).toBe(true);
+	});
 
-		it('should classify anxious keyword', () => {
-			const result = classifyEmotionHeuristic(
-				'I am extremely worried about the upcoming presentation.'
-			);
-			expect(result.primaryEmotion).toBe('anxious');
-			expect(result.moodScore).toBeLessThan(0);
-		});
-
-		it('should classify overwhelmed keyword and flag for memory storage', () => {
-			const result = classifyEmotionHeuristic('I have too much to do, I am so overwhelmed.');
-			expect(result.primaryEmotion).toBe('overwhelmed');
-			expect(result.shouldStoreMemory).toBe(true);
-			expect(result.suggestedMemoryType).toBe('recurring_problem');
-		});
-
-		it('should default to neutral for normal statements', () => {
-			const result = classifyEmotionHeuristic('I walked to the grocery store today.');
-			expect(result.primaryEmotion).toBe('neutral');
-			expect(result.moodScore).toBe(0);
-		});
+	it('says that nobody has read a message instead of guessing from a word in it', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		vi.spyOn(aiRouter, 'generateChat').mockRejectedValue(new Error('nobody there'));
+		// "happy" is in it, and it used to be stored as +3.
+		const analysis = await classifyEmotion("I'm not happy, I want to die");
+		expect(analysis).toMatchObject({ primaryEmotion: 'neutral', moodScore: 0, isGuess: true });
+		expect(parseEmotionResponse('{broken')).toMatchObject({ isGuess: true });
+		vi.restoreAllMocks();
 	});
 });

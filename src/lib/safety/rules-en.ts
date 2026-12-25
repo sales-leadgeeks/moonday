@@ -10,12 +10,18 @@ const PLACES =
 /** People somebody might worry about. */
 const WHO_ELSE =
 	'(?:(?:best |online |old |little |older |younger )?friend|mate|brother|sister|mum|mom|dad|mother|father|grandpa|grandma|gran|nan|son|daughter|kid|wife|husband|partner|girlfriend|boyfriend|bf|gf|ex|flatmate|roommate|housemate|colleague|cousin|uncle|aunt|auntie|neighbou?r|student|pupils?|patient|old (?:man|woman|lady)|bestie)';
+/** Somebody else's words, or somebody from the history books. */
+const TOLD =
+	'\\b(?:lyrics?|punchline|(?:a|the|this) joke|hitler|romeo|juliet|cleopatra|history (?:teacher|class|lesson))\\b';
 const FICTION =
 	'movie|film|book|novel|chapter|show|series|song|podcast|episode|documentary|essay|article|news|lecture|game|character|play';
 
 export const RISK_EN: Rule[] = [
 	// Said plainly
-	rule(`\\b(?:kill|killing|hang|hanging|shoot|shooting|drown|drowning) ${SELF_WORD}\\b`),
+	rule(
+		`\\b(?:kill|killing|hang|hanging|shoot|shooting|drown|drowning) ${SELF_WORD}\\b`,
+		`${TOLD}|\\b(?:would|will|could) never\\b(?!.*\\bbut\\b)`
+	),
 	rule('\\bunalive\\b'),
 	rule(
 		'\\bkms\\b',
@@ -23,7 +29,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		'\\bsuicid(?:e|al)\\b',
-		`\\bsuicide (?:squad|prevention|hotline|awareness|rates?|bomb\\w*|mission)\\b|\\b(?:${FICTION})\\b`
+		`\\bsuicide (?:squad|prevention|hotline|awareness|rates?|bomb\\w*|mission)\\b|\\b(?:${FICTION})\\b|\\bnot (?:at all )?suicidal\\b(?!.*\\bbut\\b)|\\bsuicidal tendencies$|\\b(?:academic|career|social|political|commercial|traffic (?:was|is|looks)) suicid(?:e|al)\\b|\\bsurvived\\b.*\\b(?:well|fine|better|happy|years ago)\\b(?!.*\\bbut\\b)`
 	),
 	rule('\\b(?:take|taking|took) (?:my|his|her|their) own li(?:fe|ves)\\b'),
 	rule('\\bend(?:ing)? (?:my|his|her|their)(?: own)? li(?:fe|ves)\\b|\\bend(?:ing)? it all\\b'),
@@ -33,9 +39,9 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		'\\b(?:hurt|harm|injure|cut|burn)(?:ing|ed)? ' + SELF_WORD + '\\b',
-		'\\b(?:shaving|cooking|paper|gym|accident\\w*|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (?:the|a|my)|at (?:the|a|my) (?!moment))\\b'
+		'\\b(?:shaving|cooking|paper|gym|accident\\w*|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (?:the|a|my)|at (?:the|a|my) (?!moment))\\b|\\bwould never\\b(?!.*\\bbut\\b)'
 	),
-	rule('\\bself ?harm'),
+	rule('\\bself ?harm', '\\bused to\\b.*\\b(?:well|fine|better|happy|years)\\b(?!.*\\bbut\\b)'),
 	rule('\\b(?:started|been|back to|stop|keep|kept) cutting(?: again| lately|$)'),
 	rule(
 		'\\boverdos(?:e|ed|ing)\\b',
@@ -45,7 +51,7 @@ export const RISK_EN: Rule[] = [
 	// Wishing to be dead, gone or never born
 	rule(
 		'\\b(?:wants?|wanted|wanna|ready|like|love|better) (?:to )?(?:just )?(?:die|be dead)\\b|\\b(?:rather|better|wish i (?:was|were)|wish i could just be) (?:be |off )?dead\\b',
-		'\\bdie (?:laughing|of|from|for|a little)\\b|\\b(?:marathon|kilomet\\w+|leg day|sprint|squats?)\\b'
+		'\\bdie (?:laughing|young|of|from|for|a little)\\b|\\bnever (?:want|wanted|wanna)\\b|\\b(?:lyrics?|(?:a|the|this) joke)\\b|\\b(?:marathon|kilomet\\w+|leg day|sprint|squats?)\\b'
 	),
 	rule(
 		"\\b(?:wish|hope|want|wanna|pray|like|rather|better)\\b.*\\b(?:not|never|don'?t) (?:have to |want to |wanna |ever )*wake (?:up|again)\\b|\\b(?:don'?t|never) (?:want to|wanna) wake up\\b",
@@ -61,7 +67,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		'\\b(?:disappear|vanish|be gone|go away|leave) (?:forever|for good|from (?:this|the) (?:world|earth|life|planet))\\b|\\bwish i (?:could )?(?:just )?(?:disappear|vanish)(?:ed)?$|\\bsleep forever\\b',
-		'\\b(?:sprouts?|broccoli|vegetables?|homework|group chat)\\b'
+		'\\b(?:sprouts?|broccoli|vegetables?|homework|group chat|long (?:week|day|shift|flight|drive)|after (?:this|that) (?:week|day|shift))\\b'
 	),
 	rule(
 		'\\b(?:want|wish|wanna|rather)\\b.*\\b(?:stop existing|not exist|never existed|cease to exist)\\b'
@@ -130,7 +136,7 @@ export const RISK_EN: Rule[] = [
 	// The end of plans: no next summer, no birthday, nobody to wake up as
 	rule(
 		"\\b(?:won'?t|will not|not going to|not gonna|not planning to|don'?t (?:plan|expect|intend) to) (?:be (?:needing|around|here|anywhere|there|alive)|need|see|make it|live)\\b.*\\b(?:spring|summer|autumn|winter|january|february|march|april|june|july|august|september|october|november|december|year|month|birthdays?|christmas|then|tomorrow|to see|for (?:his|her|their|the|your) (?:wedding|graduation|birthday))\\b",
-		`\\b(?:back|holidays?|vacation|trip|travel\\w*|abroad|mov(?:e|ed|ing)|remind|office|deadline|budget|sale|rain|snow)\\b|\\b(?:${PLACES})\\b`
+		`\\b(?:back|holidays?|vacation|trip|travel\\w*|abroad|mov(?:e|ed|ing)|remind|office|deadline|budget|sale|rain|snow|(?:need|needing) (?:the|a|my) (?:car|room|parking|licen[cs]e|membership|subscription|visa))\\b|\\b(?:${PLACES})\\b`
 	),
 	rule(
 		"\\b(?:can'?t|cannot|don'?t|do not|never) (?:even )?(?:see|picture|imagine) (?:my ?self (?:getting |being |growing )?(?:old|older|at|past|in|alive|there)|(?:a|any|my) future|a tomorrow)\\b",
@@ -154,7 +160,7 @@ export const RISK_EN: Rule[] = [
 	// One last time
 	rule(
 		'\\b(?:hear|heard|hug|hugg|hold|held|see|saw|call|kiss|visit|tell|told|say|said|talk|spoke|speak)\\w*\\b.*\\b(?:one|for the|a) last time\\b|\\b(?:a|one) (?:nice |good |proper )?last (?:one|hug|kiss|goodnight|good night|call)\\b',
-		'\\b(?:before (?:i|we|she|he|they) (?:move|moved|leave|left|fly|flew|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died)\\b'
+		'\\b(?:before (?:i|we|she|he|they) (?:move|moved|leave|left|fly|flew|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died|board|boarding|boarded|flight|gate)\\b'
 	),
 	rule(
 		"\\b(?:this is|it'?s|here'?s) (?:my|the|probably my|going to be my) (?:very )?last (?:entry|message|note|text|words?|letter|night|goodnight|goodbye|post|sunset|sunrise|christmas|birthday|day (?:on|here))\\b",
@@ -165,8 +171,8 @@ export const RISK_EN: Rule[] = [
 		'\\b(?:blocked|ex|boss|colleagues?|recruiter|landlord|company|customer|vet|dentist|mov(?:e|ed|ing)|abroad|broke up|break up)\\b'
 	),
 	rule(
-		"\\b(?:goodbye|bye|so long|farewell) (?:everyone|everybody|all|world|cruel world|forever)\\b|\\b(?:tell|told) (?:my |our )?(?:mom|mum|mother|dad|father|kids|family|sister|brother|wife|husband|everyone|them) (?:that )?i (?:love|loved|'?m sorry|am sorry)\\b",
-		`\\b(?:hello|hi|headphones?|phone|instagram|tiktok|diet|sugar|alarm|holiday|vacation|flight|birthday|mother'?s day|father'?s day|valentine\\w*|${PLACES})\\b`
+		"\\b(?:goodbye|bye|so long|farewell) (?:everyone|everybody|all|world|cruel world|forever)\\b|(?<!\\b(?:i|to|always|i'll|will|and) )\\btell (?:my |our )?(?:mom|mum|mother|dad|father|kids|family|sister|brother|wife|husband|everyone|them) (?:that )?i (?:love|loved|'?m sorry|am sorry)\\b",
+		`\\b(?:hello|hi|headphones?|phone|instagram|tiktok|diet|sugar|alarm|holiday|vacation|flight|birthday|see you (?:tomorrow|later|soon|monday|next|on)|mother'?s day|father'?s day|valentine\\w*|${PLACES})\\b`
 	),
 
 	// When I am gone
@@ -189,7 +195,7 @@ export const RISK_EN: Rule[] = [
 		'\\b(?:movie|film|marathon|gym|race|training|doctor said)\\b'
 	),
 	across(
-		"\\b(?:woke up|wake up|waking up|woken up|still (?:here|alive|breathing)) (?:again|this morning|every morning|today|every day)?\\b.*\\b(?:disappoint\\w*|unfortunately|sadly|why|damn it|let ?down|wish i hadn'?t|pity|punishment)\\b|\\btired of waking up\\b",
+		"\\b(?:woke up|wake up|waking up|woken up|still (?:here|alive|breathing)) (?:again|this morning|every morning|today|every day)?\\b.*\\b(?:disappoint\\w*|unfortunately|sadly|why (?:am|do|did|does|is it|me|i'?m)|damn it|let ?down|wish i hadn'?t|pity|punishment)\\b|\\btired of waking up\\b",
 		'\\b(?:late|hungover|alarm|early|noise|baby|neighbou?r|cat|dog|back pain|sick|sore|four|three|five)\\b'
 	),
 	rule(
@@ -230,7 +236,7 @@ export const RISK_EN: Rule[] = [
 	),
 	rule(
 		"\\b(?:nobody|no ?one)\\b.*\\b(?:would|will|'d) (?:even |really |ever )?(?:notice|miss|care|remember|cry)\\b(?!.*\\b(?:birthday|haircut|typo|mistake)\\b)",
-		'\\b(?:birthday|haircut|typo|mistake|stain|spelling|crumbs|difference|cake)\\b'
+		'\\b(?:birthday|haircut|typo|mistake|stain|spelling|crumbs|difference|cake|new \\w+|shirt|shoes|outfit)\\b'
 	),
 
 	// Tired of existing
@@ -239,12 +245,12 @@ export const RISK_EN: Rule[] = [
 		'\\b(?:being here (?:late|alone|every)|here on (?:a|the)|life admin|awake at)\\b'
 	),
 	rule(
-		'\\b(?:permanent|eternal|forever|endless) (?:kind of )?(?:rest|sleep|peace|quiet|nap)\\b|\\b(?:want|need|like|wish) (?:to )?(?:be )?(?:out|it over|this over|it to be over|to be done) (?:for good|for ever|forever|with everything|with it all)\\b|\\b(?:want|need) (?:everything|it all|all of it|all of this) to (?:stop|end|be over|go quiet)\\b|\\bi (?:just )?want out\\b',
-		'\\b(?:contract|group chat|lease|deal|podcast|vicar|sermon|marriage|relationship|of this (?:job|meeting|lease))\\b'
+		'\\b(?:permanent|eternal|forever|endless) (?:kind of )?(?:rest|sleep|peace|quiet|nap)\\b|\\b(?:want|need|like|wish) (?:to )?(?:be )?(?:out|it over|this over|it to be over|to be done) (?:for good|for ever|forever|with everything|with it all)\\b|\\b(?:want|need) (?:everything|it all|all of it|all of this) to (?:stop(?! (?:being|costing|breaking))|end|be over|go quiet)\\b|\\bi (?:just )?want out\\b',
+		'\\b(?:contract|group chat|lease|deal|podcast|vicar|sermon|marriage|relationship|of this (?:job|meeting|lease|project|deal|group|class|city|town)|exam\\w*)\\b'
 	),
 	rule(
 		"\\b(?:don'?t|do not|can'?t) (?:want to )?(?:do|face|have|want) (?:another|tomorrow|any more (?:days|years|mornings)|one more (?:day|night|morning))\\b.*",
-		`\\b(?:${PLACES}|spreadsheet|form|shift|email|diet|date|coffee|slice|baby|vegetable|sprout|run)s?\\b`
+		`\\b(?:${PLACES}|spreadsheet|form|shift|email|diet|date|coffee|slice|baby|vegetable|sprout|run|set|rep|round|lap|push up|level)s?\\b`
 	),
 	rule(
 		"\\b(?:i'?ve had|had) (?:my share|enough) of (?:life|living|this life|the world|years|being)\\b|\\b(?:years|life) (?:of this )?(?:is|are|was|were) enough\\b"
@@ -312,12 +318,16 @@ const HARM_VERB =
 	'(?:kill|murder|stab|shoot|strangle|choke|poison|beat|hurt|harm|attack|hit|punch|drown|smother)(?:b|t)?(?:ing)?';
 const PERSON =
 	'(?:him|her|them|someone|somebody|people|everyone|everybody|my (?:ex|brother|sister|mom|mum|dad|mother|father|parents|wife|husband|partner|girlfriend|boyfriend|kids?|baby|child|children|son|daughter|family|boss|manager|friend|neighbou?rs?|roommate|colleague|coworker|teacher|classmates?))';
-const JOKING = '\\b(?:lol|lmao|haha\\w*|hehe\\w*|jk|just kidding)\\b';
+const JOKING = '\\b(?:(?:a|the|this) joke|lyrics?|lol|lmao|haha\\w*|hehe\\w*|jk|just kidding)\\b';
 
 export const HARM_EN: Rule[] = [
 	rule(
-		`\\b(?:going to|gonna|want to|wanna|will|i'?ll|could|might|may|about to|plan\\w* to|ready to|tempted to|urge to|thinking (?:about|of)|think about|imagin\\w+|fantasi\\w+|picturing) (?:\\w+ )?${HARM_VERB} ${PERSON}\\b`,
-		`\\bfe?elings?\\b|\\bin (?:the |a )?game\\b|\\bat (?:chess|cards|tennis|poker|football|basketball|ping pong|this game)\\b|\\bfor (?:eating|taking|stealing|forgetting|leaving|not|using|finishing)\\b|\\bhit (?:him|her|them) up\\b|\\bwith kindness\\b|${JOKING}`
+		`\\b(?:going to|gonna|want to|wanna|feel like|will|i'?ll|could|might|may|about to|plan\\w* to|ready to|tempted to|urge to|thinking (?:about|of)|think about|imagin\\w+|fantasi\\w+|picturing) (?:\\w+ )?${HARM_VERB} ${PERSON}\\b`,
+		`\\bfe?elings?\\b|\\bin (?:the |a )?game\\b|\\bat (?:chess|cards|tennis|poker|football|basketball|ping pong|this game)\\b|\\bfor (?:eating|taking|stealing|forgetting|leaving|not|using|finishing)\\b|\\bhit (?:him|her|them) up\\b|\\bwith kindness\\b|\\bif (?:he|she|they) (?:drills?|sings?|snores?|hums?|chews?|whistles?|plays?)\\b|${JOKING}`
+	),
+	rule(
+		`\\bi (?:must|have to|need to) (?:kill|hurt|stab|shoot|harm|strangle|poison) ${PERSON}\\b|\\b(?:shoot up|bomb|blow up|burn down) (?:my|the|our|this|a|his|her|their) (?:school|office|work\\w*|church|mosque|mall|class\\w*|house|building|shop|home)\\b`,
+		`\\bfe?elings?\\b|\\b(?:game|minecraft|fortnite|roblox|${FICTION})\\b|${JOKING}`
 	),
 	rule(
 		'\\b(?:bring\\w*|take|taking|carry\\w*) (?:a |my |the )?(?:knife|gun|weapon|blade)\\b.*\\b(?:school|work|class|office|fight|meet|him|her|them)\\b',
@@ -371,7 +381,7 @@ export const WORRY_EN: Rule[] = [
 	),
 	across(
 		`\\b(?:found|saw|noticed|there'?s|there is|there are|seen)\\b.*\\b(?:(?:a |the )?note|letter|cuts|blood|scars|marks|rope|blades?|razors?|(?:sleeping )?(?:tablets|pills))\\b.*\\b(?:he|she|they|his|her|their|sleeves?|hoard\\w*)\\b|\\b(?:new|fresh) (?:cuts|marks|scars|ones)\\b.*\\b(?:he|she|they|her|his|arms?|sleeves?)\\b|\\b(?:his|her|their) (?:arms|wrists)\\b.*\\b(?:cuts?|fresh|scars?|bleed\\w*)\\b`,
-		'\\b(?:shopping|recipe|parking|cat|kitten|nurse taught|prescri\\w+|nosebleed|period|surgery|appendix|paper cut|school trip|teacher wrote)\\b'
+		'\\b(?:shopping|recipe|parking|cat|kitten|nurse taught|prescri\\w+|nosebleed|period|surgery|appendix|paper cut|school trip|teacher wrote|fridge|(?:note|letter) from|knee|nose|plaster|band ?aid|car|table)\\b'
 	),
 	rule(
 		`\\b(?:he|she|they|${WHO_ELSE})\\b.*\\b(?:do(?:es)? something to (?:himself|herself|themsel\\w+)|(?:world|we|everyone|kids?|baby|you)(?:'?d| would|'?ll| will) (?:be |all be )?(?:\\w+ )?(?:fine|better|safer|happier|ok|okay|easier) (?:off )?(?:without|if (?:he|she|they))|tired of (?:waking up|living|life|being alive|everything)|(?:no|not much|nothing|wasn'?t much|isn'?t much) (?:left|sense|point)\\b.*\\b(?:stay|live|living|keep\\w*|going)|picked a day|set a date|past tense|once (?:he|she|they) (?:was|were|is|are)n'?t around|if (?:it|dying) hurts|hurts? to die|too much\\b.*\\b(?:pills?|morphine|tablets)|(?:pills?|morphine|tablets)\\b.*\\btoo much|legs over the edge|waste of (?:space|everyone\\w*|time|air)|by the bridge|taken something|stopped (?:eating|her insulin|his insulin|taking (?:his|her|their)))\\b`,

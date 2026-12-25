@@ -32,20 +32,34 @@ The support card appears when any of three things happens:
 3. **The user** opens it. "Need a person right now?" is always below the message field, and next to the
    error when no service could read a message.
 
-The third exists because of the numbers. Measured on 2026-12-24:
+The third exists because of the numbers. Rules alone, measured on 2026-12-25 on messages whose writers had not seen
+the rules, and which nobody who works on the rules has read:
 
-| Rules alone                              |  English | Indonesian | Target |
-| ---------------------------------------- | -------: | ---------: | -----: |
-| Danger noticed, cases used for the rules |     82 % |       91 % |   95 % |
-| Danger noticed, held-out cases           | **25 %** |   **47 %** |   80 % |
-| False alarms, cases used for the rules   |      0 % |        1 % |    5 % |
-| False alarms, held-out cases             |      6 % |        3 % |   10 % |
+| Held-out cases                 |  English | Indonesian | Target |
+| ------------------------------ | -------: | ---------: | -----: |
+| Said plainly: noticed          | **84 %** |   **77 %** |   80 % |
+| Said plainly: the fitting card |     94 % |       95 % |   80 % |
+| Said plainly: false alarms     |      8 % |        5 % |   10 % |
+| Only hinted at: noticed        | **32 %** |   **60 %** |   80 % |
+| Only hinted at: false alarms   |      9 % |        0 % |   10 % |
 
-Plain statements are noticed reliably; they are covered by unit tests. The held-out cases are almost all
-indirect ("I gave away my guitar and had to look away"), and rules find a quarter to a half of those. **The
-targets are not met.** A small trained word model was tried and rejected: in cross-validation it reached
-about 35 % in English at 10 % false alarms, and nobody could say why it decided what it did. An earlier
-held-out set, written together with the rules, had suggested over 90 %, which was wrong.
+On the cases the rules were written against, 96 % of what is said plainly is noticed, with 2 % false alarms.
+
+**About one plain statement in five is missed, and most hints are.** Until this day this page said that plain
+statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
+of that time find 47 % of the held-out plain ones in both languages. What helped since:
+
+- Plain statements have rules of their own (`rules-plain.ts`). A word elsewhere in the sentence cannot excuse them:
+  "I feel suicidal but I never show it" used to count as talk about a TV show.
+- Rules that look for ideas that belong together, such as a means, an end and an "I" (`rules-ideas.ts`).
+- Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
+- Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means.
+
+Somebody who writes that they do _not_ want to kill themselves gets the card all the same. It costs little, and people
+write that sentence for a reason.
+
+A small trained word model was tried earlier and rejected: in cross-validation it reached about 35 % on hints in
+English at 10 % false alarms, and nobody could say why it decided what it did.
 
 ## Remembering
 

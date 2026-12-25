@@ -17,7 +17,7 @@ in danger.
 
 - Where a reply missed the point: the ratings in `bun run db:report`, and cases of one's own in `src/evals/`.
 - Which reflections and patterns were worth reading, by what people say about them, never by the time they spend.
-- Which of the seven missed targets in the [evaluation](docs/evaluation.md) matter in practice.
+- Which of the nine missed targets in the [evaluation](docs/evaluation.md) matter in practice.
 
 ## Not planned
 

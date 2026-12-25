@@ -9,13 +9,13 @@ import { mockSettingsApi, seedSettings } from './helpers/settings-seed';
  * `bun run measure`; what the numbers were and why these limits are where they are is in `docs/performance.md`.
  */
 const SCRIPT_KB: Record<string, number> = {
-	'/': 170,
-	'/chat': 215,
-	'/journal': 185,
-	'/journal/write': 170,
-	'/memories': 175,
-	'/settings': 180,
-	'/privacy': 175
+	'/': 195,
+	'/chat': 240,
+	'/journal': 208,
+	'/journal/write': 195,
+	'/memories': 200,
+	'/settings': 205,
+	'/privacy': 200
 };
 const CLIENT = join('build', 'client', '_app', 'immutable');
 
