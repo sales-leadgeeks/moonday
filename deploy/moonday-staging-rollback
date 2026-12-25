@@ -25,6 +25,24 @@ safe_sha() {
 	[[ "$1" =~ ^[0-9a-f]{40}$ ]] || die 'release tree has an unsafe name'
 }
 
+# A release that dies at the start has used up the starts that systemd allows. It would refuse the next one too.
+restart_service() {
+	systemctl reset-failed "$SERVICE" || true
+	systemctl restart "$SERVICE"
+}
+
+is_ready() {
+	"$CURL" --fail --silent --show-error --max-time 2 http://127.0.0.1:3000/api/health/ready >/dev/null 2>&1
+}
+
+wait_for_ready() {
+	for _ in $(seq 1 30); do
+		if is_ready; then return 0; fi
+		sleep 1
+	done
+	return 1
+}
+
 restore_current_release() {
 	local restore_link="${CURRENT_LINK}.restore.$$"
 	local release_env_tmp="/etc/moonday/.staging-release.env.$$"
@@ -34,7 +52,9 @@ restore_current_release() {
 	chown root:moonday "$release_env_tmp"
 	chmod 0640 "$release_env_tmp"
 	mv -Tf -- "$release_env_tmp" "$RELEASE_ENV"
-	systemctl restart "$SERVICE" || true
+	if ! restart_service || ! wait_for_ready; then
+		printf 'the original release does not answer either: see journalctl -u %s\n' "$SERVICE" >&2
+	fi
 }
 
 current_target="$(readlink -e -- "$CURRENT_LINK" 2>/dev/null || true)"
@@ -64,21 +84,17 @@ chown root:moonday "$release_env_tmp"
 chmod 0640 "$release_env_tmp"
 mv -Tf -- "$release_env_tmp" "$RELEASE_ENV"
 
-if ! systemctl restart "$SERVICE"; then
+if ! restart_service; then
 	restore_current_release
-	die 'rollback service restart failed; original release was restored'
+	die 'rollback service restart failed; the original release was put back'
 fi
-for attempt in $(seq 1 30); do
-	if "$CURL" --fail --silent --show-error --max-time 2 \
-		http://127.0.0.1:3000/api/health/ready >/dev/null 2>&1; then
-		# Whoever goes back once more does not want to land here again.
-		rm -f -- "$RELEASE_ROOT/$current_sha/$WORKING_MARK"
-		printf 'rolled back to staging release %s\n' "$previous_sha"
-		exit 0
-	fi
-	sleep 1
-done
+if wait_for_ready; then
+	# Whoever goes back once more does not want to land here again.
+	rm -f -- "$RELEASE_ROOT/$current_sha/$WORKING_MARK"
+	printf 'rolled back to staging release %s\n' "$previous_sha"
+	exit 0
+fi
 
 # Restore the known current tree if the rollback itself is not healthy.
 restore_current_release
-die 'rollback release did not become ready; original release was restored'
+die 'rollback release did not become ready; the original release was put back'

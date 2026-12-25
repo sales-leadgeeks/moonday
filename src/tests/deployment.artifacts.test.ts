@@ -71,7 +71,7 @@ describe('private staging deployment artifacts', () => {
 			'mv -- "$temporary_root" "$release_root"',
 			'chown -R root:moonday "$release_root"',
 			'chmod -R u=rwX,g=rX,o= "$release_root"',
-			'systemctl restart'
+			'if ! restart_service; then\n\tprintf'
 		];
 		const places = steps.map((step) => deploy.lastIndexOf(step));
 		expect(places.every((place) => place > 0)).toBe(true);
@@ -171,12 +171,23 @@ describe('private staging deployment artifacts', () => {
 			writeFileSync(at('etc/migration.env'), '');
 			const nothing = '#!/bin/sh\nexit 0\n';
 			const commands = {
-				systemctl: nothing,
+				// Like the real one, it refuses to start what has died too often, until it is told to forget that.
+				systemctl: `#!/bin/sh
+spent=${at('run/spent')}; running=${at('run/running')}
+case "$1" in
+	reset-failed) rm -f "$spent" ;;
+	restart)
+		rm -f "$running"
+		[ -e "$spent" ] && exit 1
+		if [ -e ${at('opt/current')}/crashes ]; then : > "$spent"; else readlink -e ${at('opt/current')} > "$running"; fi ;;
+esac
+exit 0
+`,
 				chown: nothing,
 				sleep: nothing,
 				bun: '#!/bin/sh\n[ "$1" = --version ] && echo 1.3.5\nexit 0\n',
-				// Ready is whichever release has a file that says so.
-				curl: `#!/bin/sh\ntest -f ${at('opt/current')}/answers\n`,
+				// Ready is a release that runs and has a file that says so.
+				curl: `#!/bin/sh\ntest -f "$(cat ${at('run/running')} 2>/dev/null)/answers"\n`,
 				// As somebody else, which only root can do.
 				runuser: '#!/bin/bash\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n',
 				install:
@@ -189,7 +200,7 @@ describe('private staging deployment artifacts', () => {
 		afterEach(() => rmSync(root, { recursive: true }));
 
 		/** Puts a release where the workflow would upload it. */
-		function upload(name: string, { answers = true, links = false } = {}) {
+		function upload(name: string, { answers = true, links = false, crashes = false } = {}) {
 			const folder = at('built');
 			rmSync(folder, { recursive: true, force: true });
 			const files = {
@@ -202,7 +213,8 @@ describe('private staging deployment artifacts', () => {
 				'.svelte-kit/tsconfig.json': '{}',
 				'src/lib/server/db/migrate.ts': '',
 				'src/lib/server/db/migrations/0001.sql': 'create table a ();',
-				...(answers ? { answers: '' } : {})
+				...(answers ? { answers: '' } : {}),
+				...(crashes ? { crashes: '' } : {})
 			};
 			for (const [path, text] of Object.entries(files)) {
 				mkdirSync(dirname(join(folder, path)), { recursive: true });
@@ -215,8 +227,8 @@ describe('private staging deployment artifacts', () => {
 				`tar -czf "${at('incoming', archive)}" -C "${folder}" . && cd "${at('incoming')}" && sha256sum "${archive}" > "${archive}.sha256"`
 			]);
 		}
-		function deploy(name: string) {
-			const script = repositoryFile('deploy/moonday-staging-deploy')
+		function run(script: 'deploy' | 'rollback', ...args: string[]) {
+			const text = repositoryFile(`deploy/moonday-staging-${script}`)
 				.replaceAll('/var/lib/moonday-deploy/incoming', at('incoming'))
 				.replaceAll('/var/lib/moonday', at('lib'))
 				.replaceAll('/var/cache/moonday', at('cache'))
@@ -225,27 +237,57 @@ describe('private staging deployment artifacts', () => {
 				.replace('/run/lock', at('run'))
 				.replace('/usr/local/bin/bun', at('bin/bun'))
 				.replace('/usr/bin/curl', at('bin/curl'));
-			return execFileSync(
-				'bash',
-				['-c', script, 'deploy', at(`incoming/moonday-staging-${name}.tar.gz`), name],
-				{ env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}` }, stdio: 'pipe' }
-			).toString();
+			return execFileSync('bash', ['-c', text, script, ...args], {
+				env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}` },
+				stdio: 'pipe'
+			}).toString();
 		}
-		const running = () => realpathSync(at('opt/current')).slice(-1);
+		const deploy = (name: string) =>
+			run('deploy', at(`incoming/moonday-staging-${name}.tar.gz`), name);
+		/** The release that runs, which is not always the one the link points to. */
+		const inUse = () => {
+			const current = realpathSync(at('opt/current'));
+			return readFileSync(at('run/running'), 'utf8').trim() === current && current.slice(-1);
+		};
 
 		it('puts back what ran before by itself, and takes the same release again once it can answer', () => {
 			upload(sha('a'));
 			expect(deploy(sha('a'))).toContain('is ready');
 			upload(sha('b'), { answers: false });
 			expect(() => deploy(sha('b'))).toThrow(/did not become ready; restoring the previous/);
-			expect(running()).toBe('a');
+			expect(inUse()).toBe('a');
 
 			upload(sha('b'));
 			expect(deploy(sha('b'))).toContain('is ready');
-			expect(running()).toBe('b');
+			expect(inUse()).toBe('b');
 			// One that has worked is never replaced.
 			upload(sha('a'));
 			expect(() => deploy(sha('a'))).toThrow(/release SHA already exists/);
+		});
+
+		it('starts the release before again when the new one has died as often as systemd allows', () => {
+			upload(sha('a'));
+			deploy(sha('a'));
+			upload(sha('b'), { crashes: true });
+			expect(() => deploy(sha('b'))).toThrow(/did not become ready; restoring the previous/);
+			expect(inUse()).toBe('a');
+
+			// One that worked, and begins to die later.
+			upload(sha('c'));
+			deploy(sha('c'));
+			writeFileSync(at('opt/releases', sha('c'), 'crashes'), '');
+			writeFileSync(at('run/spent'), '');
+			rmSync(at('run/running'));
+			expect(run('rollback')).toContain('rolled back');
+			expect(inUse()).toBe('a');
+		});
+
+		it('says so when the release before does not answer any more either', () => {
+			upload(sha('a'));
+			deploy(sha('a'));
+			rmSync(at('opt/releases', sha('a'), 'answers'));
+			upload(sha('b'), { crashes: true });
+			expect(() => deploy(sha('b'))).toThrow(/previous release does not answer either/);
 		});
 
 		it('takes no release that brings a link along', () => {

@@ -39,7 +39,8 @@ LockPersonality=true
 CapabilityBoundingSet=
 AmbientCapabilities=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadWritePaths=/var/lib/moonday /var/cache/moonday
+# Not the package cache beside it: the next deployment installs from there and runs that with the migration credentials.
+ReadWritePaths=/var/lib/moonday /var/cache/moonday/transformers
 
 [Install]
 WantedBy=multi-user.target

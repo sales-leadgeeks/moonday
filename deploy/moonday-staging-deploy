@@ -129,13 +129,21 @@ migrations_differ() {
 	! diff --recursive --brief -- "$running" "$next" >/dev/null
 }
 
+# A release that dies at the start has used up the starts that systemd allows. It would refuse the next one too.
+restart_service() {
+	systemctl reset-failed "$SERVICE" || true
+	systemctl restart "$SERVICE"
+}
+
 restore_previous_release() {
 	if [[ -n "$previous_sha" && -d "$RELEASE_ROOT/$previous_sha" ]]; then
 		local rollback_link="${CURRENT_LINK}.rollback.$$"
 		ln -s -- "$RELEASE_ROOT/$previous_sha" "$rollback_link"
 		mv -Tf -- "$rollback_link" "$CURRENT_LINK"
 		write_release_environment "$previous_sha"
-		systemctl restart "$SERVICE" || true
+		if ! restart_service || ! wait_for_ready; then
+			printf 'the previous release does not answer either: see journalctl -u %s\n' "$SERVICE" >&2
+		fi
 	else
 		rm -f -- "$CURRENT_LINK" "$RELEASE_ENV"
 	fi
@@ -268,7 +276,7 @@ next_link="${CURRENT_LINK}.next.$$"
 ln -s -- "$release_root" "$next_link"
 mv -Tf -- "$next_link" "$CURRENT_LINK"
 write_release_environment "$release_sha"
-if ! systemctl restart "$SERVICE"; then
+if ! restart_service; then
 	printf 'new release could not restart; restoring the previous application release\n' >&2
 	restore_previous_release
 	die 'service restart failed after deployment'
