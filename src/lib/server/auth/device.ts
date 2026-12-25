@@ -34,6 +34,10 @@ export function rememberDevice(event: RequestEvent, username: string): void {
 	});
 }
 
+export function forgetDevice(event: RequestEvent): void {
+	event.cookies.delete(cookieName(), { path: '/' });
+}
+
 /** An ID for a browser somebody has signed in from before, under `username` if one is given. */
 export function knownDevice(event: RequestEvent, username?: string): string | null {
 	const [random, signature, nameSignature] = event.cookies?.get(cookieName())?.split('.') ?? [];

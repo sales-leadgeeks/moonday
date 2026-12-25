@@ -113,15 +113,18 @@ describe('staging deployment configuration validation', () => {
 		expect(issues.map((entry) => entry.code)).toContain('ENCRYPTION_KEY');
 	});
 
-	it('rejects database URLs that explicitly disable TLS', () => {
-		const issues = inspectStagingConfiguration({
-			source: {
-				...validStagingEnvironment,
-				DATABASE_URL:
-					'postgresql://runtime:runtime-password@db.example.test/moonday?sslmode=disable'
-			}
-		});
+	// With `require` the driver takes any certificate, so it would talk to whoever answers.
+	it.each(['disable', 'prefer', 'require'])(
+		'rejects a database URL that does not check who answers (%s)',
+		(mode) => {
+			const issues = inspectStagingConfiguration({
+				source: {
+					...validStagingEnvironment,
+					DATABASE_URL: `postgresql://runtime:runtime-password@db.example.test/moonday?sslmode=${mode}`
+				}
+			});
 
-		expect(issues.map((entry) => entry.code)).toContain('DATABASE_TLS');
-	});
+			expect(issues.map((entry) => entry.code)).toContain('DATABASE_TLS');
+		}
+	);
 });

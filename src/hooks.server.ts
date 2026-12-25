@@ -1,5 +1,12 @@
 import { building, dev } from '$app/environment';
-import { error, redirect, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
+import {
+	error,
+	redirect,
+	type Handle,
+	type HandleServerError,
+	type RequestEvent,
+	type ServerInit
+} from '@sveltejs/kit';
 import { chooseLocale, LOCALE_COOKIE } from '$lib/i18n/locale';
 import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
@@ -40,6 +47,16 @@ export const init: ServerInit = async () => {
 	}
 	// The development server ends by itself, and at once.
 	if (!dev) stopWhenAsked();
+};
+
+/** SvelteKit would print the whole error, and the one of a failed query holds what was asked for. */
+export const handleError: HandleServerError = ({ error: failure, event, status, message }) => {
+	if (status !== 404) {
+		logError('request.failed', failure, { route: event.route.id ?? 'unknown', status });
+		// While developing, the place matters more, and the data is invented.
+		if (dev) console.error(failure);
+	}
+	return { message };
 };
 
 /** How long open connections may take to finish once the process has been asked to stop. */

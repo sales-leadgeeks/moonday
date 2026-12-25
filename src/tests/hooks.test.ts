@@ -9,7 +9,7 @@ vi.mock('$lib/server/config/runtime', () => ({
 	getRuntimeVariable: (name: string) => environment[name as 'ORIGIN']
 }));
 
-import { handle } from '../hooks.server';
+import { handle, handleError } from '../hooks.server';
 
 type Options = { method?: string; headers?: Record<string, string>; address?: string };
 
@@ -113,6 +113,27 @@ describe('server hook', () => {
 		expect((await request('/chat', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status).toBe(
 			200
 		);
+	});
+});
+
+describe('an error nobody expected', () => {
+	it('is noted without what the query was asked for', () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const failure = Object.assign(new Error('Failed query: select … params: a-private-word'), {
+			name: 'DrizzleQueryError'
+		});
+		const shown = handleError({
+			error: failure,
+			event: { route: { id: '/(app)/settings' } } as unknown as RequestEvent,
+			status: 500,
+			message: 'Internal Error'
+		});
+		expect(shown).toEqual({ message: 'Internal Error' });
+		const structured = logged.mock.calls.filter(([line]) => typeof line === 'string');
+		expect(structured).toHaveLength(1);
+		expect(structured[0][0]).toContain('DrizzleQueryError');
+		expect(structured[0][0]).not.toContain('a-private-word');
+		logged.mockRestore();
 	});
 });
 

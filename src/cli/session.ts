@@ -10,6 +10,7 @@ import { CliError, redactSensitiveText, safeErrorMessage, toCliError } from './e
 import { registerCleanup } from './lifecycle';
 import { chosenPerson, whoIsHere } from './person';
 import { findByRef, shortIds } from './refs';
+import { forTerminal } from './terminal';
 
 // Closing the database lets the process exit after the command finishes.
 registerCleanup(() => closeDatabase());
@@ -146,7 +147,7 @@ export async function runTurnToStdout(
 					}
 					break;
 				case 'token':
-					process.stdout.write(event.content);
+					process.stdout.write(forTerminal(event.content));
 					wroteTokens = true;
 					break;
 				case 'status':
@@ -163,7 +164,7 @@ export async function runTurnToStdout(
 					}
 					for (const memory of event.pendingMemories) {
 						console.error(
-							`moonday memory suggestion: "${redactSensitiveText(memory.title)}" [${redactSensitiveText(memory.type)}] — review in the web app to save.`
+							`moonday memory suggestion: "${forTerminal(redactSensitiveText(memory.title))}" [${redactSensitiveText(memory.type)}] — review in the web app to save.`
 						);
 					}
 					break;

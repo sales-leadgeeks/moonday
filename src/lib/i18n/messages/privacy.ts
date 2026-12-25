@@ -306,9 +306,9 @@ export const privacy = messages({
 	deleteEverything: { en: 'Delete everything', id: 'Hapus semuanya' },
 	deleteEverythingNote: {
 		en: (isMember: boolean) =>
-			`${isMember ? 'All of the above, this browser’s settings and your account. You can only sign in again if the owner makes you a new one.' : 'All of the above and this browser’s settings. MOONDAY starts over as if you had never met.'} Backups you downloaded are yours to delete.`,
+			`${isMember ? 'All of the above, this browser’s settings and your account. You can only sign in again if the owner makes you a new one.' : 'All of the above and this browser’s settings. MOONDAY starts over as if you had never met.'} Backups that you downloaded or that somebody made of the server are yours to delete.`,
 		id: (isMember) =>
-			`${isMember ? 'Semua yang di atas, pengaturan browser ini, dan akunmu. Kamu baru bisa masuk lagi kalau pemilik membuatkan akun baru.' : 'Semua yang di atas dan pengaturan browser ini. MOONDAY mulai dari awal seolah kalian belum pernah bertemu.'} Cadangan yang sudah kamu unduh perlu kamu hapus sendiri.`
+			`${isMember ? 'Semua yang di atas, pengaturan browser ini, dan akunmu. Kamu baru bisa masuk lagi kalau pemilik membuatkan akun baru.' : 'Semua yang di atas dan pengaturan browser ini. MOONDAY mulai dari awal seolah kalian belum pernah bertemu.'} Cadangan yang sudah kamu unduh atau yang dibuat dari server perlu dihapus sendiri.`
 	},
 	deleteEverythingTitle: {
 		en: 'Delete everything MOONDAY knows about you?',

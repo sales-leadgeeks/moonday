@@ -214,6 +214,7 @@ export async function prepareVariantTurn(
 	const sharedLink = urlContext ? linkContext(urlContext) : '';
 	const base64 = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(',') + 1);
 	const answeredExtras: Partial<ChatMessage> = {
+		...(urlContext ? { sharedUrl: urlContext.url } : {}),
 		...(images.length
 			? {
 					images: images.map(({ mediaType, dataUrl }) => ({ mediaType, data: base64(dataUrl) }))

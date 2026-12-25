@@ -24,6 +24,8 @@ Object.defineProperty(globalThis, 'window', {
 	configurable: true,
 	value: { location: { reload } }
 });
+const page = { cookie: '' };
+Object.defineProperty(globalThis, 'document', { configurable: true, value: page });
 
 type Call = { url: string; method: string; body: unknown };
 type Handler = (call: Call, init: RequestInit | undefined) => Promise<Response> | Response;
@@ -348,6 +350,7 @@ describe('SettingsStore server sync', () => {
 
 		expect(order).toEqual(['DELETE /api/data (storage present)', 'cleared (storage empty)']);
 		expect(reload).toHaveBeenCalledTimes(1);
+		expect(page.cookie).toMatch(/^moonday_language=;.*max-age=0/);
 	});
 
 	it('does not write deleted preferences back after the profile was deleted', async () => {

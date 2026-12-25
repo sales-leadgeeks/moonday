@@ -395,11 +395,11 @@ first and resumes at **Next**.
     and questions about doses, no rule against naming methods, web search on flagged turns; (minor) [x] "Need a
     person" on Home and in the journal; [x] number as a phone link; [x] "hari ini" on past days; [x] "MOONDAY akan
     mengingat ini"; [x] "chat with MOONDAY" as a focus; [x] check-in notes in the web app show a card already (Home).
-  - Security (major): [x] unescaped HTML when `marked` throws; [ ] deleted data stays in PGlite's files; [ ] Docker
-    databases listen on every interface; [ ] PGlite files writable by other users of the machine; (minor) [ ] staging
-    accepts `sslmode=require`; [ ] terminal sets passwords without having them changed; [x] SearXNG asked although not
-    set up; [ ] quoted "> URL:" counts as the user's; [ ] control characters reach the terminal; [ ] cookies outlive
-    "delete everything"; [ ] no `handleError` hook.
+  - Security (major): [x] unescaped HTML when `marked` throws; [x] deleted data stays in PGlite's files; [ ] Docker
+    databases listen on every interface; [x] PGlite files writable by other users of the machine; (minor) [x] staging
+    accepts `sslmode=require`; [x] terminal sets passwords without having them changed; [x] SearXNG asked although not
+    set up; [x] quoted "> URL:" counts as the user's; [x] control characters reach the terminal; [x] cookies outlive
+    "delete everything"; [x] no `handleError` hook.
   - Operations and documents (critical): [x] without Node, `test:e2e` takes `DATABASE_URL` from `.env` and deletes the
     diary; a running dev server is reused with its database; (major) [ ] README's Ollama and Claude setup keeps the
     Groq model name; [ ] terminal client cannot start on staging (`$lib` needs `.svelte-kit/tsconfig.json`);

@@ -1,4 +1,5 @@
 import {
+	chmodSync,
 	closeSync,
 	existsSync,
 	mkdirSync,
@@ -31,6 +32,11 @@ export interface DatabaseHandle {
 	kind: DatabaseKind;
 	close(options?: { timeout?: number }): Promise<void>;
 	migrate(migrationsFolder: string): Promise<void>;
+	/**
+	 * Writes the files again with only what is still there. A deleted row otherwise stays in them until its place is
+	 * needed. Only where the files are ours: a PostgreSQL server looks after its own (`docs/encryption.md`).
+	 */
+	forgetDeleted?(): Promise<void>;
 }
 
 export interface CreateDatabaseOptions {
@@ -324,6 +330,26 @@ async function migratePgliteInstance(
 	});
 }
 
+/** PGlite creates its files so that every user of the machine may read them. Nobody else gets into the directory. */
+function keepToOwner(dataDir: string): void {
+	mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+	try {
+		chmodSync(dataDir, 0o700);
+	} catch (error) {
+		// It may belong to somebody else who shares it on purpose, or the file system knows no permissions.
+		console.warn(
+			`PGlite: could not restrict ${basename(dataDir)} to its owner (${String(error)}).`
+		);
+	}
+}
+
+async function rewritePgliteFiles(pg: PGliteInstance): Promise<void> {
+	await pg.exec('VACUUM FULL');
+	// What was deleted is still in the log. A new one begins, and the checkpoint removes the old.
+	await pg.exec('SELECT pg_switch_wal()');
+	await pg.exec('CHECKPOINT');
+}
+
 async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanceRecord> {
 	let lockPath: string | null = null;
 	let releaseOnExit: (() => void) | null = null;
@@ -331,6 +357,7 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		// Lock before PGlite touches the directory: a second process must fail, not open it.
 		mkdirSync(dirname(dataDir), { recursive: true });
 		lockPath = await acquirePgliteLock(dataDir);
+		keepToOwner(dataDir);
 		const heldLock = lockPath;
 		releaseOnExit = () => removeLock(heldLock);
 		process.once('exit', releaseOnExit);
@@ -347,6 +374,8 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		await pg.exec('CREATE EXTENSION IF NOT EXISTS vector');
 		// PGlite starts in the machine's zone; that stays available as the setting's `reset_val`.
 		await pg.exec("SET TIME ZONE 'UTC'");
+		// Old log files are deleted instead of being used again with their old content.
+		await pg.exec('SET wal_recycle = off');
 		return { pg, modules, lockPath, releaseOnExit, migration: null, closing: null };
 	} catch (error) {
 		if (pg && !pg.closed) await pg.close().catch(() => {});
@@ -428,7 +457,8 @@ export async function createPgliteDatabase(
 		db: db as unknown as MoondayDatabase,
 		kind: 'pglite',
 		close: () => closePgliteInstance(record, dataDir, opened),
-		migrate
+		migrate,
+		...(dataDir === null ? {} : { forgetDeleted: () => rewritePgliteFiles(record.pg) })
 	};
 }
 

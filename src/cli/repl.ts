@@ -9,6 +9,7 @@ import type { ExecutionContext } from '$lib/server/capabilities';
 import { formatConfiguredChatDefault, inspectConfiguredChatDefaults, PROVIDER_NAMES } from './args';
 import { CliError, redactSensitiveText, toCliError } from './errors';
 import { goals, mood, search } from './notes';
+import { forTerminal } from './terminal';
 import { parseDoctorCommandArgs, renderDoctorReport, runDoctor } from './doctor';
 import {
 	formatConversationHistory,
@@ -159,7 +160,7 @@ export async function continueConversation(session: ReplSession, ref?: string) {
 		.limit(6);
 	for (const message of recent.reverse()) {
 		const speaker = message.role === 'user' ? 'you' : 'moonday';
-		const singleLine = message.content.replace(/\s+/g, ' ').trim();
+		const singleLine = forTerminal(message.content).replace(/\s+/g, ' ').trim();
 		const preview = singleLine.length > 100 ? `${singleLine.slice(0, 99)}…` : singleLine;
 		console.log(`  ${speaker}: ${preview}`);
 	}

@@ -73,11 +73,13 @@ const ADDRESS = /https?:\/\/[^\s<>"')\]]+/gi;
  * Addresses the user wrote or confirmed themselves. Only these may be opened on their behalf: a page could
  * otherwise ask for an address with something private in it, and opening it would give that away.
  */
-export function addressesFromUser(messages: ReadonlyArray<{ role: string; content: string }>) {
+export function addressesFromUser(
+	messages: ReadonlyArray<{ role: string; content: string; sharedUrl?: string }>
+) {
 	const addresses = new Set<string>();
-	for (const { role, content } of messages) {
+	for (const { role, content, sharedUrl = '' } of messages) {
 		if (role !== 'user') continue;
-		const own = [withoutUntrusted(content), /^URL: (\S+)$/m.exec(content)?.[1] ?? ''].join(' ');
+		const own = `${withoutUntrusted(content)} ${sharedUrl}`;
 		for (const [found] of own.matchAll(ADDRESS)) {
 			try {
 				addresses.add(new URL(found.replace(/[.,;:!?]+$/, '')).href);

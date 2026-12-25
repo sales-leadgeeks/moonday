@@ -56,6 +56,19 @@ first, because only one process can open the data directory. With PostgreSQL it 
 
 Older backups still need the old key. Keep it as long as you keep them.
 
+## What remains after something was deleted
+
+A database marks a deleted row as free and overwrites it when it needs the place. Until then it can be found in the
+files. Texts are encrypted there, but not everything is: labels, scores, times and the vectors used for recall are
+readable for whoever has the files.
+
+- **PGlite** (`pglite:<path>`): after "delete everything", and after kinds of data were deleted on the privacy page,
+  MOONDAY writes all files again without them and removes the old log. A single deleted memory, entry or conversation
+  waits for that, or for its place to be needed. The directory is open to its owner only.
+- **PostgreSQL** looks after its own files. `VACUUM FULL` by the owner of the tables does the same at once; the
+  write-ahead log and the backups of the server keep the rows for as long as they are kept.
+- **Backups**, downloaded or made of the server, are never touched. Delete those you no longer want.
+
 ## When something cannot be read
 
 `bun run db:encrypt -- --check` counts values that no configured key opens and exits with an error. They

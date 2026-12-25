@@ -192,7 +192,7 @@ The staging environment must set these values:
 | `HOST`                       | `127.0.0.1`                                                              |
 | `PORT`                       | Exactly `3000` for the checked-in unit and readiness probe               |
 | `ORIGIN`                     | HTTPS Tailscale Serve URL                                                |
-| `DATABASE_URL`               | Managed PostgreSQL runtime URL with `sslmode=require` or verification    |
+| `DATABASE_URL`               | Managed PostgreSQL runtime URL with `sslmode=verify-full`                |
 | `MIGRATION_DATABASE_URL`     | Managed PostgreSQL migration URL with TLS; deploy step only              |
 | `DEFAULT_AI_PROVIDER`        | Explicit provider selected by the operator, normally `groq`              |
 | `DEFAULT_AI_MODEL`           | A valid model for that provider, currently `openai/gpt-oss-20b` for Groq |

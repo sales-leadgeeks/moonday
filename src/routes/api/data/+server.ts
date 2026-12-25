@@ -1,7 +1,10 @@
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
+import { forgetDevice } from '$lib/server/auth/device';
 import { endSession, startSession } from '$lib/server/auth/sessions';
+import { runInBackground } from '$lib/server/background';
+import { forgetDeleted } from '$lib/server/db/client';
 import { deleteUser, deleteUserData, summarizeUserData } from '$lib/server/db/queries/user-data';
 import { userRoute } from '$lib/server/http';
 import { describeExternalServices } from '$lib/server/privacy';
@@ -37,11 +40,15 @@ export const DELETE = userRoute(
 	async ({ event, user, body }) => {
 		if ('everything' in body) {
 			const successor = await deleteUser(user.id);
+			runInBackground('forget_deleted', forgetDeleted);
+			if (!successor) forgetDevice(event);
 			if (event.locals.session) {
 				await (successor ? startSession(event, successor.id) : endSession(event));
 			}
 			return new Response(null, { status: 204 });
 		}
-		return json({ removed: await deleteUserData(user.id, [...new Set(body.kinds)]) });
+		const removed = await deleteUserData(user.id, [...new Set(body.kinds)]);
+		runInBackground('forget_deleted', forgetDeleted);
+		return json({ removed });
 	}
 );

@@ -1,3 +1,4 @@
+import { forgetLanguage } from '$lib/i18n/choose';
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
 import { isStillTheSamePerson } from '$lib/auth/person';
@@ -343,6 +344,7 @@ export class SettingsStore {
 			return false;
 		}
 		localStorage.clear();
+		forgetLanguage();
 		reloadOtherTabs();
 		window.location.reload();
 		return true;

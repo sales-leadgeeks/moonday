@@ -14,6 +14,8 @@ export type RoutingTaskType =
 export type ChatMessage = {
 	role: 'system' | 'user' | 'assistant' | 'tool';
 	content: string;
+	/** The address of a link the user confirmed. For MOONDAY only; the model reads it in the text. */
+	sharedUrl?: string;
 	name?: string;
 	tool_call_id?: string;
 	tool_calls?: unknown[];

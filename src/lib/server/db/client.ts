@@ -42,6 +42,9 @@ if (!building && handle.hosts) await assertLocalDatabase(handle.hosts);
 export const db: MoondayDatabase = handle.db;
 export const databaseKind: DatabaseKind = handle.kind;
 
+/** Where the files are ours, nothing that was deleted stays in them. */
+export const forgetDeleted = async (): Promise<void> => handle.forgetDeleted?.();
+
 /** Closes the database once the work that still uses it has ended. */
 export async function closeDatabase(options?: { timeout?: number }): Promise<void> {
 	await settleBackground();

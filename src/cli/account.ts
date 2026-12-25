@@ -17,6 +17,7 @@ export const ACCOUNT_ACTIONS = ['list', 'add', 'password', 'remove'] as const;
 export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
 
 const DEFAULT_OWNER_NAME = 'owner';
+const CHOOSES_OWN = 'They choose a password of their own when they first sign in.';
 
 async function choosePassword(name: string): Promise<string> {
 	const password = await readLine(`New password for ${name}: `, { secret: true });
@@ -72,8 +73,11 @@ export async function runAccountCommand(
 
 			const passwordHash = await hashPassword(await choosePassword(name));
 			if (account) {
-				await queries.setPassword(account.userId, passwordHash);
+				// Whoever chose it knows it, so a member chooses their own when they sign in.
+				const mustChange = account.role !== 'owner';
+				await queries.setPassword(account.userId, passwordHash, { mustChange });
 				console.log(`Password changed. ${name} is signed out everywhere.`);
+				if (mustChange) console.log(CHOOSES_OWN);
 			} else {
 				await queries.createAccount({ username: name, passwordHash, role: 'owner' });
 				console.log(`${name} is the owner now. Everything stored so far belongs to them.`);
@@ -88,9 +92,15 @@ export async function runAccountCommand(
 			}
 			if (await queries.findAccount(name)) throw new CliError(`${name} is already in use.`);
 			const passwordHash = await hashPassword(await choosePassword(name));
-			const account = await queries.createAccount({ username: name, passwordHash, role: 'member' });
+			const account = await queries.createAccount({
+				username: name,
+				passwordHash,
+				role: 'member',
+				mustChangePassword: true
+			});
 			if (!account) throw new CliError(`${name} is already in use.`);
 			console.log(`${name} can sign in now.`);
+			console.log(CHOOSES_OWN);
 			note();
 			return 0;
 		}

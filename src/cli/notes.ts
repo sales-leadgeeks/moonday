@@ -14,6 +14,7 @@ import { CliError, CliUsageError, redactSensitiveText } from './errors';
 import { registerCleanup } from './lifecycle';
 import { whoIsHere } from './person';
 import { findByRef, shortIds } from './refs';
+import { forTerminal } from './terminal';
 import { showSupportFor } from './session';
 
 /**
@@ -24,7 +25,7 @@ registerCleanup(() => closeDatabase());
 
 const MAX_NOTE = 1_000;
 const line = (text: string, length = 90) => {
-	const single = redactSensitiveText(text.replace(/\s+/g, ' ').trim());
+	const single = redactSensitiveText(forTerminal(text).replace(/\s+/g, ' ').trim());
 	return single.length > length ? `${single.slice(0, length - 1)}…` : single;
 };
 

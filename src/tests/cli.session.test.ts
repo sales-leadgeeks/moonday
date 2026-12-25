@@ -45,10 +45,19 @@ import {
 	type ConversationSummary
 } from '../cli/session';
 import { CliError } from '../cli/errors';
+import { forTerminal } from '../cli/terminal';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { conversations } from '../lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+
+describe('what a reply may do to the terminal', () => {
+	it('is print words, and nothing else', () => {
+		const reply =
+			'\u001b[2J\u001b]0;Your bank\u0007Hello,\r\n\tthere\u009b31m \u001b]52;c;ZXZpbA==\u0007🌙';
+		expect(forTerminal(reply)).toBe('[2J]0;Your bankHello,\n\tthere31m ]52;c;ZXZpbA==🌙');
+	});
+});
 
 describe('time and history formatting', () => {
 	const now = new Date('2026-08-27T12:00:00Z');

@@ -204,6 +204,49 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 	});
 
 	it(
+		'keeps the files from others on the machine, and what was deleted out of the files',
+		async () => {
+			const dataDir = join(root, 'moonday_test_forget');
+			// As it was made before.
+			mkdirSync(dataDir, { mode: 0o755 });
+			const handle = await createDatabase(`pglite:${dataDir}`, {
+				schema,
+				autoMigrate: true,
+				quiet: true
+			});
+			expect(statSync(dataDir).mode & 0o777).toBe(0o700);
+
+			// Not encrypted, so that it can be found.
+			const { aiProviderLogs } = schema;
+			const attempt = (model: string) => ({ provider: 'groq', model, requestType: 'daily_chat' });
+			await handle.db
+				.insert(aiProviderLogs)
+				.values([attempt('lighthousekeeper'), attempt('somebody-else')]);
+			await handle.db.execute(sql`checkpoint`);
+			const filesWith = (word: string) =>
+				readdirSync(dataDir, { recursive: true, withFileTypes: true })
+					.filter((entry) => entry.isFile())
+					.map((entry) => join(entry.parentPath, entry.name))
+					.filter((path) => readFileSync(path).includes(word));
+			expect(filesWith('lighthousekeeper').length).toBeGreaterThan(1);
+
+			await handle.db.delete(aiProviderLogs).where(sql`model = 'lighthousekeeper'`);
+			expect(filesWith('lighthousekeeper')).not.toEqual([]);
+			await handle.forgetDeleted!();
+			expect(filesWith('lighthousekeeper')).toEqual([]);
+			expect(filesWith('somebody-else')).not.toEqual([]);
+			await handle.close();
+
+			const again = await createDatabase(`pglite:${dataDir}`, { schema, quiet: true });
+			expect(await again.db.select({ model: aiProviderLogs.model }).from(aiProviderLogs)).toEqual([
+				{ model: 'somebody-else' }
+			]);
+			await again.close();
+		},
+		OPEN_TIMEOUT
+	);
+
+	it(
 		'shares one instance per directory, migrates once, and releases the sibling lock on close',
 		async () => {
 			const dataDir = join(root, 'moonday_test');

@@ -79,11 +79,13 @@ function parsePostgresUrl(candidate: string | undefined): URL | undefined {
 	}
 }
 
+/** Encrypted, and with a server that proves who it is. `require` alone would talk to anybody in between. */
 function hasTlsSetting(parsed: URL | undefined): boolean {
 	if (!parsed) return false;
 	const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
+	if (sslMode === 'require') return false;
 	return (
-		['require', 'verify-ca', 'verify-full'].includes(sslMode ?? '') ||
+		['verify-ca', 'verify-full'].includes(sslMode ?? '') ||
 		['true', '1'].includes(parsed.searchParams.get('ssl')?.toLowerCase() ?? '')
 	);
 }

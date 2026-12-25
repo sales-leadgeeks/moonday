@@ -6,3 +6,8 @@ export function chooseLanguage(locale: Locale): void {
 	document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax${secure}`;
 	location.reload();
 }
+
+/** From the next page on, the language of the browser counts again. */
+export function forgetLanguage(): void {
+	document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0`;
+}
