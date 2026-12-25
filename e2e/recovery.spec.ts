@@ -25,9 +25,10 @@ test('a reply can be stopped, and asked for again without repeating the message'
 	await expect(page.getByRole('alert')).toBeHidden();
 	expect(await roles(page, conversationId)).toEqual(['assistant', 'user']);
 
-	// A reload shows only what is stored, and still offers the missing reply.
+	// A reload shows only what is stored, and still offers the missing reply. That page cannot know that the last one
+	// stopped it, so it looks first whether something is still coming.
 	await page.reload();
-	await expect(page.getByText('has not answered this yet')).toBeVisible();
+	await expect(page.getByText('may still be answering')).toBeVisible();
 	await page.getByRole('button', { name: 'Get a reply' }).click();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 	await expect.poll(() => roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
@@ -158,11 +159,14 @@ test('an edit that does not arrive keeps its words, and Retry sends that edit', 
 	await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click();
 	await expect(words).toBeHidden();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-	expect(await savedMessages(page, conversationId)).toEqual([
-		expect.anything(),
-		{ role: 'user', content: 'Inside the tunnel.' },
-		expect.anything()
-	]);
+	// It is stored a moment after its last word appears.
+	await expect
+		.poll(() => savedMessages(page, conversationId))
+		.toEqual([
+			expect.anything(),
+			{ role: 'user', content: 'Inside the tunnel.' },
+			expect.anything()
+		]);
 });
 
 test('a message that hangs is still there after the page was closed', async ({ page }) => {

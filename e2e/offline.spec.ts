@@ -102,7 +102,7 @@ test('a journal entry written without a server is saved when it is back', async 
 	await door.shut();
 	const words = `Rain on the roof ${Date.now()}`;
 	await page.getByRole('textbox', { name: 'Your words' }).fill(words);
-	await expect(page.getByRole('alert')).toContainText('only on this page');
+	await expect(page.getByRole('alert')).toContainText('only in this browser');
 	expect(await kept(page)).toContain(words);
 
 	// The page is gone before the server is back.

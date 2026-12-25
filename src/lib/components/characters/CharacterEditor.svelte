@@ -7,6 +7,7 @@
 	import { CHARACTER_LIMITS, type Trait } from '$lib/characters/types';
 	import { characterStore, type CharacterDraft } from '$lib/stores/character.svelte';
 	import SupportCard from '$lib/components/SupportCard.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -24,6 +25,8 @@
 	// The form starts from what is given and then belongs to the user.
 	// svelte-ignore state_referenced_locally
 	let draft = $state<CharacterDraft>({ ...initial, traits: { ...initial.traits } });
+	/** What the form began with, to know whether anything would be lost. */
+	const begun = JSON.stringify($state.snapshot(draft));
 	let isSaving = $state(false);
 	let error = $state<string | null>(null);
 	let sample = $state(t.characters.sampleMessage);
@@ -123,6 +126,7 @@
 	const labelClass = 'block text-sm font-semibold text-pale-silver';
 </script>
 
+<UnsavedGuard dirty={!isSaving && JSON.stringify(draft) !== begun} />
 <form onsubmit={save} class="space-y-6">
 	<div class="ambient-panel space-y-5 rounded-3xl p-5 shadow-xl md:p-6">
 		<div>
@@ -213,7 +217,7 @@
 				type="button"
 				onclick={tryOut}
 				disabled={isTrying || !sample.trim()}
-				class="min-h-11 cursor-pointer rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow hover:bg-cyan-glow/10 disabled:cursor-default disabled:opacity-60"
+				class="min-h-11 cursor-pointer rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink hover:bg-cyan-glow/10 disabled:cursor-default disabled:opacity-60"
 			>
 				{isTrying ? t.characters.listening : t.characters.tryIt}
 			</button>

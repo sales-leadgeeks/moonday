@@ -114,8 +114,10 @@ performs the following logical sequence:
     transient context is excluded. A suggestion may propose to replace a known
     memory ([ADR 0013](docs/adr/0013-memory-changes-proposed-never-made.md)).
 
-Changing a message deletes what came after it, so the request says what the newest message on that screen was
-(`lastSeenId`). If another device has added something since, the answer is 409, and the browser shows it first.
+Changing a message deletes what came after it, so the request lists what of that is on the screen (`replaces`); asking
+for another reply names the message (`rerollId`). If another device has added something, the answer is 409 and nothing is
+changed. A reply says which message came right before its question, and whether somebody wrote meanwhile, so the browser
+looks again when it has missed something.
 
 Cancellation is explicit: after the user row exists, it remains; a partial
 assistant response is discarded. A race after the reply has been stored can leave a

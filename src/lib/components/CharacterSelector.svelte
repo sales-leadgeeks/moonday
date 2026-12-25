@@ -34,10 +34,10 @@
 	}
 
 	const SHOWN: Array<{ trait: Trait; label: string; color: string }> = [
-		{ trait: 'warmth', label: t.characters.warmth, color: 'text-yellow-200' },
-		{ trait: 'humor', label: t.characters.humor, color: 'text-cyan-400' },
+		{ trait: 'warmth', label: t.characters.warmth, color: 'text-moon-amber' },
+		{ trait: 'humor', label: t.characters.humor, color: 'text-cyan-ink' },
 		{ trait: 'sarcasm', label: t.characters.sarcasm, color: 'text-soft-red' },
-		{ trait: 'honesty', label: t.characters.candor, color: 'text-violet-glow' }
+		{ trait: 'honesty', label: t.characters.candor, color: 'text-violet-ink' }
 	];
 	/** Traits go to ten; five dots are easier to take in. */
 	const dots = (value: number) => Math.round(value / 2);
@@ -60,9 +60,9 @@
 					aria-pressed={selected}
 					class="flex flex-1 cursor-pointer flex-col rounded-2xl p-5 pb-3 text-left select-none"
 				>
-					<span class="mb-2 flex w-full items-center justify-between gap-2">
-						<span class="flex min-w-0 items-center gap-2 font-bold text-soft-white">
-							<span class="truncate">{character.name}</span>
+					<span class="mb-2 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+						<span class="flex min-w-0 flex-wrap items-center gap-2 font-bold text-soft-white">
+							<span class="[overflow-wrap:anywhere]">{character.name}</span>
 							{#if selected}
 								<span
 									class="inline-flex shrink-0 items-center gap-1 rounded-full bg-moon-amber px-2 py-0.5 text-xs font-bold text-deep-navy"
@@ -73,7 +73,7 @@
 							{/if}
 						</span>
 						<span
-							class="shrink-0 rounded border border-slate-gray/10 bg-deep-navy/50 px-2 py-0.5 text-xs font-semibold tracking-wider text-slate-gray uppercase"
+							class="min-w-0 rounded border border-slate-gray/10 bg-deep-navy/50 px-2 py-0.5 text-xs font-semibold tracking-wider [overflow-wrap:anywhere] text-slate-gray uppercase"
 						>
 							{character.mood ?? t.characters.yours}
 						</span>
@@ -86,7 +86,7 @@
 					>
 						{#each SHOWN as { trait, label, color } (trait)}
 							{@const level = dots(character.traits[trait])}
-							<span class="flex items-center justify-between">
+							<span class="flex flex-wrap items-center justify-between gap-x-3">
 								<span>{label}</span>
 								<span class={color} aria-hidden="true">
 									{'●'.repeat(level)}{'○'.repeat(5 - level)}
@@ -139,7 +139,7 @@
 	</div>
 	<a
 		href={resolve('/(app)/settings/characters/[ref]', { ref: 'new' })}
-		class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"
+		class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10"
 	>
 		<Plus size={16} aria-hidden="true" />
 		{t.characters.create}

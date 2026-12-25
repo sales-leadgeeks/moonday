@@ -27,6 +27,7 @@ async function firstEvent(emotion: PreparedTurn['emotion']): Promise<ChatTurnEve
 		conversationId: 'c1',
 		conversationTitle: null,
 		userMessageId: 'u1',
+		previousMessageId: null,
 		userMessage: 'hi',
 		emotion,
 		usedMemories: [],

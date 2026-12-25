@@ -63,8 +63,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				message: 'x',
 				stream: false,
 				conversationId: theirs.conversation,
-				reroll: true,
-				lastSeenId: null
+				rerollId: theirs.userMessage
 			},
 			status: 404
 		},
@@ -74,7 +73,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				stream: false,
 				conversationId: theirs.conversation,
 				editId: theirs.userMessage,
-				lastSeenId: null
+				replaces: null
 			},
 			status: 404
 		},
@@ -84,7 +83,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 				stream: false,
 				conversationId: mine.conversation,
 				editId: theirs.userMessage,
-				lastSeenId: null
+				replaces: null
 			},
 			status: 404
 		},
@@ -201,6 +200,7 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 		{ body: { id: theirs.memory, content: 'Mine now' }, status: 404 }
 	],
 	'DELETE /api/memories': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
+	'POST /api/memories/undo': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
 	'POST /api/memories/not-relevant': (theirs) => [{ body: { id: theirs.memory }, status: 404 }],
 	'GET /api/mood': () => [{ status: 200 }],
 	'POST /api/mood': (theirs) => [

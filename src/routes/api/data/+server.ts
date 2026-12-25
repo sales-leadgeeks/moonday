@@ -1,3 +1,4 @@
+import { dropForgotten } from '$lib/server/memory/undo';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -38,6 +39,7 @@ export const DELETE = userRoute(
 		}
 	},
 	async ({ event, user, body }) => {
+		dropForgotten(user.id);
 		if ('everything' in body) {
 			const successor = await deleteUser(user.id);
 			runInBackground('forget_deleted', forgetDeleted);

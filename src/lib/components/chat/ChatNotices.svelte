@@ -4,6 +4,7 @@
 	import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
+	import { catchFocus } from '$lib/focus';
 	import { X } from 'lucide-svelte';
 
 	let {
@@ -15,6 +16,9 @@
 		onSwitchProvider: (provider: ProviderName) => void;
 		onRetryWithoutWebSearch: () => void;
 	} = $props();
+
+	const wayOnClass =
+		'min-h-11 cursor-pointer font-semibold underline underline-offset-4 hover:text-soft-white md:min-h-8';
 
 	/** Somebody else to ask. Never offered in passing when the user's words were to stay with a local model. */
 	const other = $derived.by(() => {
@@ -34,26 +38,25 @@
 		<div class="min-w-0">
 			<span>{chatStore.error}</span>
 			{#if chatStore.errorSource !== 'action'}
-				<div class="mt-2 flex flex-wrap gap-2">
-					<button type="button" onclick={onRetry} class="font-semibold hover:text-soft-white">
+				<div class="mt-1 flex flex-wrap gap-x-4">
+					<button
+						type="button"
+						onclick={() => {
+							onRetry();
+							void catchFocus('#chat-thread');
+						}}
+						class={wayOnClass}
+					>
 						{t.common.retry}
 					</button>
 					{#if chatStore.errorSource === 'reply'}
 						{#if other}
-							<button
-								type="button"
-								onclick={() => onSwitchProvider(other.name)}
-								class="font-semibold hover:text-soft-white"
-							>
+							<button type="button" onclick={() => onSwitchProvider(other.name)} class={wayOnClass}>
 								{t.chat.tryInstead(other.label)}
 							</button>
 						{/if}
 						{#if chatStore.isWebSearchEnabled}
-							<button
-								type="button"
-								onclick={onRetryWithoutWebSearch}
-								class="font-semibold hover:text-soft-white"
-							>
+							<button type="button" onclick={onRetryWithoutWebSearch} class={wayOnClass}>
 								{t.chat.withoutResearch}
 							</button>
 						{/if}
@@ -68,7 +71,10 @@
 		</div>
 		<button
 			type="button"
-			onclick={() => (chatStore.error = null)}
+			onclick={() => {
+				chatStore.error = null;
+				void catchFocus('#chat-thread');
+			}}
 			aria-label={t.chat.dismissChatError}
 			class="icon-button shrink-0 text-soft-red hover:text-soft-white"
 		>
@@ -85,7 +91,10 @@
 		<h2 id="conversation-recap" class="font-semibold text-pale-silver">{t.chat.recapTitle}</h2>
 		<button
 			type="button"
-			onclick={() => (chatStore.artifacts = null)}
+			onclick={() => {
+				chatStore.artifacts = null;
+				void catchFocus('#chat-thread');
+			}}
 			aria-label={t.chat.closeRecap}
 			class="icon-button absolute top-1 right-1 text-slate-gray hover:text-soft-white"
 		>

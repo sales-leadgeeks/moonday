@@ -1,5 +1,5 @@
 import { seedSettings } from './helpers/settings-seed';
-import { expect, test, type TestInfo } from '@playwright/test';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import {
 	composer,
 	lastBubble,
@@ -237,27 +237,31 @@ test('the message field is free as soon as the reply is there, and the title com
 	await expect.poll(title, { timeout: 10_000 }).toBe('About The heron came back');
 });
 
-test('nothing that was written on another device is deleted or answered unseen', async ({
-	page,
-	browser
-}) => {
+/** The same conversation on a second device. */
+async function onPhone(page: Page, browser: Browser, id: string) {
+	const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+	const phone = await context.newPage();
+	await seedSettings(phone);
+	await phone.goto(`/chat?conversation=${id}`);
+	await expect(lastBubble(phone)).toBeVisible();
+	return phone;
+}
+async function changeFirst(page: Page, words: string) {
+	await page.getByRole('button', { name: 'Edit message' }).first().click();
+	await page.getByRole('textbox', { name: 'Edit message' }).fill(words);
+}
+
+test('nothing that was written on another device is deleted unseen', async ({ page, browser }) => {
 	const id = await openNewConversation(page);
 	await send(page, 'Written on the laptop.');
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-
-	const phone = await browser.newContext({ baseURL: new URL(page.url()).origin });
-	const other = await phone.newPage();
-	await seedSettings(other);
-	await other.goto(`/chat?conversation=${id}`);
-	await send(other, 'Written on the phone.');
-	await expect(lastBubble(other)).toContainText('Written on the phone.');
+	const phone = await onPhone(page, browser, id);
+	await send(phone, 'Written on the phone.');
+	await expect(lastBubble(phone)).toContainText('Written on the phone.');
 	await expect.poll(async () => (await savedMessages(page, id)).length).toBe(5);
 
 	// The laptop has not heard of it. It is shown first, with the changed words still at hand.
-	const mine = page.getByText('Written on the laptop.', { exact: true });
-	await mine.hover();
-	await page.getByRole('button', { name: 'Edit message' }).first().click();
-	await page.getByRole('textbox', { name: 'Edit message' }).fill('Written on my laptop.');
+	await changeFirst(page, 'Written on my laptop.');
 	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 	await expect(page.getByRole('alert')).toContainText('went on somewhere else');
 	await expect(page.getByText('Written on the phone.', { exact: true })).toBeVisible();
@@ -266,7 +270,53 @@ test('nothing that was written on another device is deleted or answered unseen',
 	);
 	await expect(page.getByRole('button', { name: 'Say it in a new conversation' })).toBeVisible();
 	expect((await savedMessages(page, id)).length).toBe(5);
-	await phone.close();
+	await phone.context().close();
+});
+
+test('whoever goes on sees what was written on another device in between', async ({
+	page,
+	browser
+}) => {
+	const id = await openNewConversation(page);
+	await send(page, 'First from the laptop.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	const phone = await onPhone(page, browser, id);
+	await send(phone, 'Before the laptop goes on.');
+	await expect(lastBubble(phone)).toContainText('Before the laptop goes on.');
+	await expect.poll(async () => (await savedMessages(page, id)).length).toBe(5);
+
+	await send(page, 'Second from the laptop.');
+	await expect(page.getByText('Before the laptop goes on.', { exact: true })).toBeVisible();
+
+	// And while a reply is being written.
+	await send(page, '[[fake:slow=150]] Third from the laptop.');
+	await expect(lastBubble(page)).toContainText('I hear you');
+	await send(phone, 'During the reply.');
+	await expect(page.getByText('During the reply.', { exact: true })).toBeVisible({
+		timeout: 15_000
+	});
+	await phone.context().close();
+});
+
+test('another try that was stopped can be asked for again', async ({ page }) => {
+	const id = await openNewConversation(page);
+	await send(page, '[[fake:slow=150]] Tell me about the tide.');
+	await expect(lastBubble(page)).toContainText('possible right now?');
+	const again = page.getByRole('button', { name: 'Regenerate' });
+	if (await again.isVisible()) await again.click();
+	else {
+		await page.getByRole('button', { name: 'More response actions' }).last().click();
+		await page.getByRole('menuitem', { name: 'Regenerate' }).click();
+	}
+	// The new one has begun, and is not finished.
+	await expect(lastBubble(page)).not.toContainText('possible right now?');
+	await expect(lastBubble(page)).toContainText('I hear you');
+	await page.getByRole('button', { name: 'Stop this reply' }).click();
+	await expect(page.getByText('Stopped', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Retry this interrupted reply' }).click();
+	await expect(lastBubble(page)).toContainText('possible right now?');
+	await expect(page.getByRole('alert')).toBeHidden();
+	expect((await savedMessages(page, id)).length).toBe(3);
 });
 
 test('a conversation keeps its character on another device', async ({ page, browser }) => {
@@ -343,6 +393,83 @@ test('the support card needs neither server nor network', async ({ page, context
 	await expect(card).toBeVisible();
 	await expect(card).toContainText('Ask them directly');
 	expect(conversationId).toBeTruthy();
+});
+
+test('the focus stays near what a keyboard has pressed, also when that is gone', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'chromium', 'about keyboards');
+	await openNewConversation(page);
+	await send(page, 'A word about herons.');
+	const press = async (name: string | RegExp) => {
+		await page.getByRole('button', { name }).last().focus();
+		await page.keyboard.press('Enter');
+	};
+	const focused = page.locator(':focus');
+	await press('Helpful');
+	await expect(page.getByText('You rated this')).toBeVisible();
+	await expect(focused).toHaveAttribute('data-message-id', /./);
+	await press('Regenerate');
+	await expect(page.getByRole('button', { name: 'Regenerate' })).toBeEnabled();
+	await expect(focused).toHaveAttribute('id', 'chat-thread');
+	await press('Summary');
+	await expect(page.getByRole('heading', { name: 'Conversation recap' })).toBeVisible();
+	await expect(focused).toHaveText('Summary');
+	await press('Close the recap');
+	await expect(focused).toHaveAttribute('id', 'chat-thread');
+
+	await send(page, '[[fake:slow=400]] And another.');
+	await press('Stop');
+	await expect(page.getByRole('button', { name: 'Send message' })).toBeFocused();
+});
+
+type Listed = { id: string; createdAt: string };
+/** Changes what the server says about the messages of every conversation, however the page asks for them. */
+const rewriteMessages = (page: Page, change: (messages: Listed[]) => Listed[]) =>
+	page.route(/\/api\/conversations(\?|$)/, async (route) => {
+		if (route.request().method() !== 'GET') return route.continue();
+		const answer = (await (await route.fetch()).json()) as {
+			messages: Listed[] | Record<string, Listed[]>;
+		};
+		answer.messages = Array.isArray(answer.messages)
+			? change(answer.messages)
+			: Object.fromEntries(Object.entries(answer.messages).map(([id, list]) => [id, change(list)]));
+		await route.fulfill({ json: answer });
+	});
+
+test('older messages say on which day they were written', async ({ page }) => {
+	const id = await openNewConversation(page);
+	await send(page, 'Said today.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect(page.locator('#chat-thread p > time')).toHaveCount(0);
+	const daysAgo = [3, 3, 1];
+	await rewriteMessages(page, (messages) =>
+		messages.map((message, index) => ({
+			...message,
+			createdAt: new Date(Date.now() - (daysAgo[index] ?? 1) * 86_400_000).toISOString()
+		}))
+	);
+	await page.goto(`/chat?conversation=${id}`);
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect(page.locator('#chat-thread p > time')).toHaveCount(2);
+});
+
+test('an answer that is still being written when the page is loaded again is waited for', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	await send(page, 'Sent just before a reload.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	// The page is loaded again before the server has finished.
+	let isWritten = false;
+	await rewriteMessages(page, (messages) => (isWritten ? messages : messages.slice(0, 2)));
+	await page.reload();
+	await expect(page.getByText('may still be answering')).toBeVisible();
+	// Whoever does not want to wait can ask again; the server never keeps two.
+	await expect(page.getByRole('button', { name: 'Get a reply' })).toBeVisible();
+	isWritten = true;
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await expect(page.getByText('may still be answering')).toBeHidden();
 });
 
 test('a check-in keeps only what was given, and another one is possible the same day', async ({

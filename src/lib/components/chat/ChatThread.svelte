@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
-	import { tick } from 'svelte';
+	import { formatDate, t } from '$lib/i18n';
+	import { tick, untrack } from 'svelte';
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
 	import type { DailyContinuity } from '$lib/types/continuity';
@@ -64,6 +64,25 @@
 		)
 	);
 
+	const day = ({ createdAt }: ChatMessage) => new Date(createdAt).toDateString();
+	/** Where a new day begins. A conversation of today needs no date. */
+	const startsDay = (message: ChatMessage, before: ChatMessage | undefined) =>
+		before ? day(message) !== day(before) : day(message) !== new Date().toDateString();
+	function dayOf({ createdAt }: ChatMessage) {
+		const isThisYear = new Date(createdAt).getFullYear() === new Date().getFullYear();
+		return formatDate(createdAt, {
+			weekday: 'long',
+			month: 'long',
+			day: 'numeric',
+			...(isThisYear ? {} : { year: 'numeric' })
+		});
+	}
+
+	// The page may have been opened while the answer was still being written.
+	$effect(() => {
+		if (chatStore.awaitsReply) untrack(() => void chatStore.lookForReply());
+	});
+
 	// Screen-reader announcement of a finished reply. Only fires when streaming
 	// falls to false (never per token); clearing first lets identical replies re-announce.
 	let announcement = $state('');
@@ -126,8 +145,13 @@
 				</p>
 			</div>
 		{/if}
-		{#each messages as msg (msg.id)}
+		{#each messages as msg, index (msg.id)}
 			{#if msg.role !== 'system' && msg.id !== emptyAssistantShellId}
+				{#if startsDay(msg, messages[index - 1])}
+					<p class="mt-6 mb-2 text-center text-xs font-semibold text-slate-gray short:mt-3">
+						<time datetime={msg.createdAt}>{dayOf(msg)}</time>
+					</p>
+				{/if}
 				<ChatBubble
 					message={msg}
 					characterName={activeCompanionName}
@@ -165,12 +189,16 @@
 		{#if chatStore.awaitsReply && !chatStore.error}
 			<!-- The reply was stopped or failed, possibly before this page was opened. -->
 			<div class="my-4 flex flex-wrap items-center gap-2 px-1 text-xs text-slate-gray">
-				<span>{t.chat.notAnswered(activeCompanionName)}</span>
+				<span role="status">
+					{chatStore.isLookingForReply
+						? t.chat.mayStillCome(activeCompanionName)
+						: t.chat.notAnswered(activeCompanionName)}
+				</span>
 				<button
 					type="button"
 					onclick={() => chatStore.retryLastMessage()}
 					disabled={chatStore.isBusy}
-					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-glow hover:border-cyan-glow/50 md:min-h-8"
+					class="message-action min-h-11 rounded-lg border border-cyan-glow/20 px-3 font-semibold text-cyan-ink hover:border-cyan-glow/50 md:min-h-8"
 				>
 					{t.chat.getAReply}
 				</button>

@@ -110,7 +110,7 @@
 		</div>
 
 		<div
-			class="flex rounded-xl border border-cyan-glow/10 bg-deep-navy/55 p-1"
+			class="flex flex-wrap rounded-xl border border-cyan-glow/10 bg-deep-navy/55 p-1"
 			aria-label={t.journal.trendRange}
 		>
 			{#each trendRanges as range (range.value)}
@@ -120,7 +120,7 @@
 					aria-pressed={trendRange === range.value}
 					class="min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors md:min-h-8 {trendRange ===
 					range.value
-						? 'bg-cyan-glow/15 text-cyan-glow'
+						? 'bg-cyan-glow/15 text-cyan-ink'
 						: 'text-slate-gray hover:text-pale-silver'}"
 				>
 					{range.label}

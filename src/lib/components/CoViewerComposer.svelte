@@ -8,6 +8,7 @@
 		createContextAttachments
 	} from '$lib/chat/context-attachments.svelte';
 	import { linkHost, linkLabel } from '$lib/chat/shared-context';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { Image as ImageIcon, Link as LinkIcon, X } from 'lucide-svelte';
 
 	let {
@@ -58,6 +59,7 @@
 	}
 </script>
 
+<UnsavedGuard dirty={!submitting && (content.trim() !== '' || attachments.hasAny)} />
 <div
 	class="mb-3 rounded-2xl border border-violet-glow/25 bg-violet-glow/5 p-4"
 	aria-label={t.chat.bringSomething}
@@ -79,6 +81,7 @@
 	</div>
 
 	<textarea
+		{@attach (field) => field.focus()}
 		bind:value={content}
 		rows="4"
 		maxlength={coViewerMaxContentLength()}

@@ -40,15 +40,20 @@ import {
 } from '../lib/server/db/queries/messages';
 import { conversations, messages } from '../lib/server/db/schema';
 
-/** What an up-to-date screen would send; a test about an outdated one gives its own `lastSeenId`. */
-async function send(body: Record<string, unknown>) {
-	const lastSeen =
-		(body.editId || body.reroll) && body.lastSeenId === undefined
-			? { lastSeenId: (await thread(String(body.conversationId))).at(-1)?.id ?? null }
-			: {};
-	const response = await chat(
-		apiEvent('POST', '/api/chat', { stream: false, ...lastSeen, ...body })
-	);
+/**
+ * What an up-to-date screen would send. `reroll: true` stands for the newest message of the user; a test about an outdated
+ * screen gives its own `replaces` or `rerollId`.
+ */
+async function send({ reroll, ...body }: Record<string, unknown>) {
+	const rows = body.editId || reroll ? await thread(String(body.conversationId)) : [];
+	const after = rows.slice(rows.findIndex(({ id }) => id === body.editId) + 1);
+	const seen = {
+		...(body.editId && body.replaces === undefined ? { replaces: after.map(({ id }) => id) } : {}),
+		...(reroll
+			? { rerollId: rows.findLast(({ role }) => role === 'user')?.id ?? crypto.randomUUID() }
+			: {})
+	};
+	const response = await chat(apiEvent('POST', '/api/chat', { stream: false, ...seen, ...body }));
 	return { status: response.status, body: await response.json() };
 }
 
@@ -166,35 +171,76 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 	});
 
 	describe('when somebody went on somewhere else', () => {
-		/** Two devices with the same conversation: what `laptop` has on screen is older than what the phone wrote. */
+		/** Two devices with the same conversation: `laptop` is what the laptop has on screen. */
 		async function twoDevices() {
 			const { body } = await send({ message: 'From the laptop' });
 			const { conversationId } = body;
-			const laptop = (await thread(conversationId)).at(-1)!;
+			const laptop = await thread(conversationId);
 			await send({ conversationId, message: 'From the phone' });
 			return { conversationId, laptop, before: await thread(conversationId) };
 		}
+		const ids = (rows: Array<{ id: string }>) => rows.map(({ id }) => id);
 
 		it('changes and deletes nothing that has not been seen', async () => {
 			const { conversationId, laptop, before } = await twoDevices();
-			for (const lastSeenId of [laptop.id, '00000000-0000-4000-8000-00000000dead']) {
-				const edit = { message: 'A typo less', editId: before[1].id };
-				for (const change of [edit, { message: 'x', reroll: true }]) {
-					const { status, body } = await send({ conversationId, lastSeenId, ...change });
-					expect([status, body.error.code]).toEqual([409, 'CONVERSATION_MOVED_ON']);
-				}
-			}
+			const edit = { conversationId, message: 'A typo less', editId: before[1].id };
+			const refused = await send({ ...edit, replaces: ids(laptop.slice(2)) });
+			expect([refused.status, refused.body.error.code]).toEqual([409, 'CONVERSATION_MOVED_ON']);
 			expect(texts(await thread(conversationId))).toEqual(texts(before));
 
 			// Whoever has seen it, or was told that there is more, may.
+			expect((await send({ ...edit, replaces: null })).status).toBe(200);
+			expect(await thread(conversationId)).toHaveLength(3);
+		});
+
+		it('notices what is missing on a screen that shows something newer', async () => {
+			const { conversationId, laptop } = await twoDevices();
+			// The laptop goes on without having heard of the phone, so the newest message is its own.
+			await send({ conversationId, message: 'From the laptop again' });
+			const all = await thread(conversationId);
+			const seen = [...laptop.slice(2), ...all.slice(-2)];
 			const { status } = await send({
 				conversationId,
 				message: 'A typo less',
-				editId: before[1].id,
-				lastSeenId: null
+				editId: all[1].id,
+				replaces: ids(seen)
 			});
-			expect(status).toBe(200);
-			expect(await thread(conversationId)).toHaveLength(3);
+			expect(status).toBe(409);
+			expect(texts(await thread(conversationId))).toEqual(texts(all));
+		});
+
+		it('answers no message that was not asked about', async () => {
+			const { conversationId, laptop, before } = await twoDevices();
+			const { status, body } = await send({
+				conversationId,
+				message: 'From the laptop',
+				rerollId: laptop[1].id
+			});
+			expect([status, body.error.code]).toEqual([409, 'CONVERSATION_MOVED_ON']);
+			expect(texts(await thread(conversationId))).toEqual(texts(before));
+		});
+
+		it('says what the browser may not know, before and after the reply', async () => {
+			const { conversationId, before } = await twoDevices();
+			const generateChat = aiRouter.generateChat.bind(aiRouter);
+			const slow = vi.spyOn(aiRouter, 'generateChat').mockImplementation((async (
+				...args: Parameters<typeof generateChat>
+			) => {
+				if (args[0] === 'daily_chat') {
+					await createMessage({ conversationId, role: 'user', content: 'Meanwhile' });
+				}
+				return generateChat(...args);
+			}) as typeof generateChat);
+			const response = await chat(
+				apiEvent('POST', '/api/chat', { conversationId, message: 'Third', stream: true })
+			);
+			const events = (await response.text())
+				.split('\n')
+				.filter((line) => line.startsWith('data: '))
+				.map((line) => JSON.parse(line.slice(6)));
+			slow.mockRestore();
+			expect(events[0]).toMatchObject({ type: 'start', previousMessageId: before.at(-1)!.id });
+			expect(events.find(({ type }) => type === 'stored')).toMatchObject({ wentOn: true });
 		});
 
 		it('refuses a request that does not say what was on screen', async () => {
@@ -485,7 +531,10 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 	it('keeps a name that was given while MOONDAY was thinking of one', async () => {
 		const { body } = await send({ message: 'Something new' });
 		const user = await getOrCreateLocalUser();
+		const { updatedAt } = (await listConversations(user.id, body.conversationId))[0];
 		await updateConversation(user.id, body.conversationId, { title: 'My own name' });
+		// A name is nothing that was said: it stays where it is in the list.
+		expect((await listConversations(user.id, body.conversationId))[0].updatedAt).toEqual(updatedAt);
 		await expect(
 			generateAndPersistConversationTitle(body.conversationId, 'Something new', 'I hear you.')
 		).resolves.toBe('My own name');

@@ -107,7 +107,7 @@ describe('chat recovery', () => {
 		await store.retryLastMessage();
 		expect(thread(store)).toEqual(['user: hello', 'assistant: I hear you.']);
 		expect(store.messages['conv-1'][0].unsent).toBeUndefined();
-		expect(requests().at(-1)?.body?.reroll).toBeUndefined();
+		expect(requests().at(-1)?.body?.rerollId).toBeUndefined();
 	});
 
 	it('does not send a message again that had arrived, and only asks for its answer', async () => {
@@ -119,7 +119,10 @@ describe('chat recovery', () => {
 		const inDatabase = [saved('u0', 'user', 'again'), hello, saved('u1', 'user', 'again')];
 		fetchSpy.mockResolvedValueOnce(page(inDatabase)).mockResolvedValueOnce(sse({ tokens: TOKENS }));
 		await store.retryLastMessage();
-		expect(requests().at(-1)?.body).toMatchObject({ reroll: true, message: 'again' });
+		expect(requests().at(-1)?.body).toMatchObject({
+			rerollId: expect.any(String),
+			message: 'again'
+		});
 		expect(thread(store)).toEqual([
 			'user: again',
 			'assistant: Hello!',
@@ -166,7 +169,10 @@ describe('chat recovery', () => {
 
 		fetchSpy.mockResolvedValueOnce(sse({ tokens: TOKENS }));
 		await store.retryLastMessage();
-		expect(requests().at(-1)?.body).toMatchObject({ reroll: true, message: 'hello' });
+		expect(requests().at(-1)?.body).toMatchObject({
+			rerollId: expect.any(String),
+			message: 'hello'
+		});
 		expect(thread(store)).toEqual(['user: hello', 'assistant: I hear you.']);
 	});
 
@@ -341,6 +347,16 @@ describe('chat recovery', () => {
 
 	it('stops a reply on request, keeps its text and reports no error', async () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+			// Afterwards it looks whether the server has finished all the same. It has not.
+			if (init?.method !== 'POST') {
+				const stored = {
+					id: 'u1',
+					role: 'user',
+					content: 'hello',
+					createdAt: '2026-10-01T08:00:00Z'
+				};
+				return Response.json({ messages: [stored], hasMore: false });
+			}
 			const encoder = new TextEncoder();
 			const lines = sseBody({ tokens: TOKENS, end: 'none' });
 			return new Response(

@@ -109,7 +109,7 @@
 			type="button"
 			onclick={() => settingsStore.toggleVoiceOutput()}
 			class="icon-button hidden h-11 w-11 md:inline-flex md:h-9 md:w-9 {settingsStore.voiceOutputEnabled
-				? 'text-cyan-glow'
+				? 'text-cyan-ink'
 				: 'text-slate-gray'}"
 			title={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}
 			aria-label={settingsStore.voiceOutputEnabled ? t.chat.muteMoonday : t.chat.enableVoice}

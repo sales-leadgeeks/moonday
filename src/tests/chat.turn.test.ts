@@ -370,8 +370,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 			chatRequestEvent({
 				conversationId: done.conversationId,
 				message: 'reroll my confidence',
-				reroll: true,
-				lastSeenId: done.assistantMessageId,
+				rerollId: done.userMessageId,
 				stream: true
 			})
 		);
@@ -469,8 +468,7 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 					conversationId: done.conversationId,
 					// The reroll body text is not what the check runs on.
 					message: 'try again',
-					reroll: true,
-					lastSeenId: done.assistantMessageId,
+					rerollId: done.userMessageId,
 					stream: true
 				})
 			);

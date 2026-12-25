@@ -49,10 +49,10 @@ test('nothing written is lost when the server cannot be reached', async ({ page 
 	await expect(page.getByText('Saves by itself while you write.')).toBeVisible();
 	await page.route('**/api/journal/entries', (route) => route.abort());
 	await words(page).fill(text);
-	await expect(page.getByRole('alert')).toContainText('only on this page');
+	await expect(page.getByRole('alert')).toContainText('only in this browser');
 
 	await page.getByRole('main').getByRole('link', { name: 'Journal' }).click();
-	const question = page.getByRole('alertdialog', { name: 'Leave without the latest words?' });
+	const question = page.getByRole('alertdialog', { name: 'Leave before it is saved?' });
 	await expect(question).toBeVisible();
 	await question.getByRole('button', { name: 'Stay here' }).click();
 	await expect(words(page)).toHaveValue(text);
@@ -63,6 +63,48 @@ test('nothing written is lost when the server cannot be reached', async ({ page 
 	await page.getByRole('main').getByRole('link', { name: 'Journal' }).click();
 	await expect(page).toHaveURL(/\/journal$/);
 	await expect(page.getByText(text)).toBeVisible();
+});
+
+test('words that could not be saved wait in the journal of this browser', async ({
+	page
+}, info) => {
+	const text = `Kept while nobody answered ${unique(info)}`;
+	await page.goto('/journal/write');
+	await expect(words(page)).toBeVisible();
+	await page.route('**/api/journal/entries', (route) =>
+		route.request().method() === 'POST' ? route.abort() : route.continue()
+	);
+	await words(page).fill(text);
+	await expect(page.getByRole('alert')).toContainText('only in this browser');
+	await page.getByRole('link', { name: 'Journal' }).first().click();
+	const question = page.getByRole('alertdialog', { name: 'Leave before it is saved?' });
+	await question.getByRole('button', { name: 'Leave' }).click();
+
+	await expect(page).toHaveURL(/\/journal$/);
+	const waiting = page.getByRole('region', { name: 'Not finished yet' });
+	await expect(waiting.getByText('only in this browser so far')).toBeVisible();
+	await page.unroute('**/api/journal/entries');
+	await waiting.getByText(text).click();
+	await expect(words(page)).toHaveValue(text);
+	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+});
+
+test('an entry that was deleted on another device is not the end of what is being written', async ({
+	page
+}, info) => {
+	const text = `First words ${unique(info)}`;
+	await page.goto('/journal/write');
+	await words(page).fill(text);
+	await expect(page).toHaveURL(/\/journal\/write\/[0-9a-f-]{36}$/);
+	const first = page.url().split('/').at(-1)!;
+	await page.request.delete('/api/journal/entries', { data: { id: first } });
+
+	await words(page).fill(`${text}, and more`);
+	await expect(page.getByText('saved as a new one')).toBeVisible();
+	await expect(page).not.toHaveURL(new RegExp(first));
+	const second = page.url().split('/').at(-1)!;
+	const saved = await (await page.request.get(`/api/journal/entries/${second}`)).json();
+	expect(saved.content).toBe(`${text}, and more`);
 });
 
 test('leaving in the middle of a sentence saves it first', async ({ page }, info) => {
@@ -101,7 +143,7 @@ test('words written on two devices both survive', async ({ page }, info) => {
 	// Words that never arrived meet a newer version when the page is opened again.
 	await page.route('**/api/journal/entries', (route) => route.abort());
 	await words(page).fill(`${text}, lost in a tunnel`);
-	await expect(page.getByRole('alert')).toContainText('only on this page');
+	await expect(page.getByRole('alert')).toContainText('only in this browser');
 	await page.goto('about:blank');
 	await page.unroute('**/api/journal/entries');
 	await elsewhere(`${text}, finished at home`);

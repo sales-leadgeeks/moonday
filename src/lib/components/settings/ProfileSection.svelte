@@ -353,7 +353,7 @@
 						<label for="sarcasmLevelRange" class="text-xs font-semibold text-pale-silver">
 							{t.settings.sarcasmLevel}
 						</label>
-						<span class="text-xs font-bold text-violet-glow">{sarcasmLabel}</span>
+						<span class="text-xs font-bold text-violet-ink">{sarcasmLabel}</span>
 					</div>
 					<div class="flex items-center gap-3 py-1">
 						<span class="text-xs text-slate-gray">{t.settings.levelNone}</span>
@@ -375,7 +375,7 @@
 					<div class="flex flex-col gap-1.5">
 						<div class="flex items-center justify-between text-xs">
 							<label for={control.id} class="font-semibold text-pale-silver">{control.label}</label>
-							<span class="text-violet-glow tabular-nums">{control.value}/5</span>
+							<span class="text-violet-ink tabular-nums">{control.value}/5</span>
 						</div>
 						<input
 							id={control.id}
@@ -402,7 +402,7 @@
 			</div>
 
 			<div class="rounded-xl border border-violet-glow/20 bg-violet-glow/5 p-3">
-				<p class="text-xs font-bold tracking-wider text-violet-glow uppercase">
+				<p class="text-xs font-bold tracking-wider text-violet-ink uppercase">
 					{t.settings.livePreview}
 				</p>
 				<p class="mt-1.5 text-xs leading-relaxed text-pale-silver">“{previewResponse}”</p>
@@ -435,7 +435,7 @@
 			<button
 				type="submit"
 				disabled={isSubmitting}
-				class="flex cursor-pointer items-center gap-2 rounded-xl border border-violet-glow/20 bg-violet-glow/5 px-4 py-2.5 text-xs font-semibold tracking-wide text-violet-glow transition-all duration-300 hover:bg-violet-glow/15 disabled:border-slate-gray/15 disabled:bg-slate-gray/10 disabled:text-slate-gray"
+				class="flex cursor-pointer items-center gap-2 rounded-xl border border-violet-glow/20 bg-violet-glow/5 px-4 py-2.5 text-xs font-semibold tracking-wide text-violet-ink transition-all duration-300 hover:bg-violet-glow/15 disabled:border-slate-gray/15 disabled:bg-slate-gray/10 disabled:text-slate-gray"
 			>
 				{#if isSubmitting}
 					<span>{t.common.saving}</span>

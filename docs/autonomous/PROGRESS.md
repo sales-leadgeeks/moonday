@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Audit two: fix what is still open in the lists of the five reviewers (safety and server are done), then audits three
-and four from scratch.
+7.2 Everything found so far is fixed. Audit three from scratch with fresh reviewers, then audit four: two in a row have to
+find nothing critical or major.
 
 ## Environment notes
 
@@ -464,7 +464,7 @@ and four from scratch.
     [x] runbook: liveness body, `authorized_keys` of an account without a home; [x] `SEARXNG_SECRET` not passed on;
     [x] tests skip silently without a database, leave rows behind, depend on order, read `KIWILLM_API_KEY`; browser tests
     inherit settings from `.env`; `eval --json` writes held-out texts; [x] AGENTS.md, DESIGN.md, CLAUDE.md, README,
-    co-viewer and ADR 0006 state superseded things; [x] unused texts and `GET /api/feedback`; [x] no licence, changelog
+    co-viewer and ADR 0006 state superseded things; [x] unused texts and `GET /api/feedback`; [ ] no licence, changelog
     or version (for the owner).
   - Server (critical): [x] an edit from a device with an old view deletes what another device wrote since; [x] Claude
     requests carry a `temperature` its current models refuse, thinking comes as the first block, and the conversation
@@ -480,15 +480,24 @@ and four from scratch.
     hang 50 s when the server starts before PostgreSQL.
   - Browser (major): [x] a quick check-in stores energy and stress nobody gave, or the last ones, and the journal draws
     conclusions from them; [x] a conversation opened in another browser gets that browser's character; [x] a refused
-    memory shows an internal key; (minor) [ ] focus falls to the page after many actions; [ ] "Undo" on Memories can
-    fail; [ ] contrast of violet and cyan text on gradients, and in the light theme; [ ] an entry deleted elsewhere is a
-    dead end; [ ] words typed before the page started are not kept; [x] the week credits check-ins that were none;
-    [ ] a long memory cannot be read; [ ] renaming makes a conversation the newest, and a second rename closes the first;
-    [ ] sideways scrolling at 200 % text; [ ] the newest message slides away when the chat area shrinks or a reply is
-    very fast; [ ] a reload during an answer says "not answered"; [ ] the journal's words while the server is away;
-    [ ] other forms lose words without asking; [ ] attachment panels: errors and focus; [x] home shows "/ 5" without a
-    number; [x] one check-in a day; [ ] character ratings in the light theme, cut names, English badges, wrong label;
-    [ ] messages never show a date; [ ] small things (Enter in the passphrase, header at 320 px, "Retry" size, tour).
+    memory shows an internal key; (minor) [x] focus falls to the page after many actions; [x] "Undo" on Memories can
+    fail; [x] contrast of violet and cyan text on gradients, and in the light theme; [x] an entry deleted elsewhere is a
+    dead end; [x] words typed before the page started are not kept; [x] the week credits check-ins that were none;
+    [x] a long memory cannot be read; [x] renaming makes a conversation the newest, and a second rename closes the first;
+    [x] sideways scrolling at 200 % text; [x] the newest message slides away when the chat area shrinks or a reply is
+    very fast; [x] a reload during an answer says "not answered"; [x] the journal's words while the server is away;
+    [x] other forms lose words without asking; [x] attachment panels: errors and focus; [x] home shows "/ 5" without a
+    number; [x] one check-in a day; [x] character ratings in the light theme, cut names, English badges, wrong label;
+    [x] messages never show a date; [x] small things (Enter in the passphrase, header at 320 px, "Retry" size, tour).
+  - A separate review of these fixes (critical): [x] an edit could still delete a message that was not the newest on the
+    screen; [x] after a check that timed out, or that could not read one table, a server with a wrong key encrypted
+    readable data under it; (major) [x] a release that never became ready had already changed the data; [x] readiness asked
+    34 times one after the other; [x] the check for links in a release cut itself off; [x] Stop, then Retry was refused;
+    [x] a reroll could answer a message that was not on the screen; (minor) [x] part of a stopped reply vanished, [x]
+    suggestions were lost when somebody went on at once, [x] encryption blocked the start, [x] and left readable files after
+    a crash, [x] rights to write, the last `sslmode`, the character on two devices, the shown name after a restore.
+  - Left as they are, for a reason: tests inside a file that build on each other; a few pixels of sideways scrolling in
+    Settings in Indonesian with text at 200 % on a phone.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -566,6 +575,10 @@ and four from scratch.
   nobody was guessed at, and the first person to need a number was the one who had none.
 - 2026-12-25: "Refresh" writes a new text for a week and keeps what the user said about the old one.
 - 2026-12-25: A message that is changed in a branch counts on the day it is changed; its original keeps its own.
+- 2026-12-25: An embedded database encrypts by itself what an old release left readable, but only once the key is known to be
+  right. A PostgreSQL server is changed only by commands, so that a release can still be taken back.
+- 2026-12-25: A forgotten memory can be taken back for half a minute from the memory of the server, not from the browser.
+- 2026-12-25: The colours of words are their own (`cyan-ink`, `violet-ink`); the glow of the same name is for surfaces.
 - 2026-12-25: Every reply knows which message it answers (`messages.reply_to_id`). Copies in a branch and restored
   replies do not: it only matters while somebody goes on in two places at once.
 - 2026-12-25: Claude gets no temperature, because its current models refuse one; a character's manner there comes from

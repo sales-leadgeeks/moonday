@@ -16,7 +16,7 @@
 	--color-violet-glow: #8170d8;
 	--color-cyan-glow: #31bfa9;
 	--color-soft-white: #edf5f2;
-	--color-slate-gray: #829b96;
+	--color-slate-gray: #8fa7a1;
 	--color-soft-red: #ff918b;
 	--color-calm-green: #78ddb2;
 	--color-moon-amber: #f5d48f;
@@ -28,6 +28,9 @@
 	--color-shadow: rgb(0 0 0 / 0.35);
 	--color-glow-cyan: #67e6d2;
 	--color-glow-violet: #ad9cff;
+	/* For words. The two above are for surfaces, borders and light, and too close to them to be read there. */
+	--color-cyan-ink: #31bfa9;
+	--color-violet-ink: #b0a3f5;
 
 	--text-xs: 0.8125rem;
 	--text-xs--line-height: 1.25rem;
@@ -47,7 +50,7 @@ html[data-theme='light'] {
 	--color-pale-silver: #2b4542;
 	--color-slate-gray: #4a625e;
 	--color-moon-yellow: #8a6a1e;
-	--color-moon-amber: #8c6a14;
+	--color-moon-amber: #765808;
 	--color-violet-glow: #5a48c7;
 	--color-cyan-glow: #0e7f70;
 	--color-soft-red: #b4332b;
@@ -56,6 +59,25 @@ html[data-theme='light'] {
 	--color-shadow: rgb(16 35 33 / 0.18);
 	--color-glow-cyan: #0e7f70;
 	--color-glow-violet: #5a48c7;
+	--color-cyan-ink: #0a6357;
+	--color-violet-ink: #4a39b0;
+}
+
+@layer base {
+	/* The browser would mix it down to half, too pale to be read. */
+	::placeholder {
+		color: var(--color-slate-gray);
+		opacity: 1;
+	}
+
+	/* With very large text a single word can be wider than a phone. */
+	h1,
+	h2,
+	h3,
+	.eyebrow {
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
 }
 
 @layer components {
@@ -133,7 +155,7 @@ html[data-theme='light'] {
 		font-weight: 650;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: var(--color-cyan-glow);
+		color: var(--color-cyan-ink);
 	}
 
 	.primary-action {

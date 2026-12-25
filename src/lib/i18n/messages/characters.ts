@@ -5,7 +5,7 @@ export const characters = messages({
 	warmth: { en: 'Emotional Warmth', id: 'Kehangatan' },
 	humor: { en: 'Humor Level', id: 'Humor' },
 	sarcasm: { en: 'Sarcasm Level', id: 'Sarkasme' },
-	candor: { en: 'Moral Directness', id: 'Keterusterangan' },
+	candor: { en: 'Candor', id: 'Keterusterangan' },
 	yours: { en: 'yours', id: 'milikmu' },
 	levelOf: { en: (level: number) => `${level} of 5`, id: (level) => `${level} dari 5` },
 	editNamed: { en: (name: string) => `Edit ${name}`, id: (name) => `Ubah ${name}` },

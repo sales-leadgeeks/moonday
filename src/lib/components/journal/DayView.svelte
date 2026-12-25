@@ -119,8 +119,10 @@
 			<ChevronLeft size={16} aria-hidden="true" />
 			{t.app.navJournal}
 		</a>
-		<div class="flex items-center justify-between gap-3">
-			<h1 class="font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1
+				class="min-w-0 font-display text-2xl font-extrabold tracking-tight text-soft-white md:text-3xl"
+			>
 				{formatDate(`${day}T00:00:00`, {
 					weekday: 'long',
 					year: 'numeric',
@@ -177,7 +179,7 @@
 							tabindex="-1"
 							class="{cardClass} flex items-start gap-3 focus:outline-2 focus:outline-cyan-glow/60"
 						>
-							<span class="mt-0.5 text-cyan-glow" aria-hidden="true">
+							<span class="mt-0.5 text-cyan-ink" aria-hidden="true">
 								<MoodIcon
 									name={isEmotionLabel(checkIn.moodLabel) ? checkIn.moodLabel : 'neutral'}
 									size={18}
@@ -207,7 +209,7 @@
 								{/if}
 								<a
 									href={resolve(`/journal/write?day=${day}&mood=${checkIn.id}`)}
-									class="inline-flex min-h-11 items-center text-xs font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-8"
+									class="inline-flex min-h-11 items-center text-xs font-semibold text-cyan-ink underline-offset-4 hover:underline md:min-h-8"
 								>
 									{t.journal.writeAboutMood}
 								</a>
@@ -252,7 +254,7 @@
 								href={resolve(`/chat?conversation=${talk.id}&message=${talk.messageId}`)}
 								class="{cardClass} flex min-h-11 items-center gap-3 text-sm text-pale-silver transition-colors hover:border-cyan-glow/40 hover:text-soft-white"
 							>
-								<MessageCircle size={16} class="shrink-0 text-cyan-glow" aria-hidden="true" />
+								<MessageCircle size={16} class="shrink-0 text-cyan-ink" aria-hidden="true" />
 								<span class="min-w-0 flex-1 truncate">{talk.title ?? t.palette.conversation}</span>
 								<span class="shrink-0 text-xs text-slate-gray">
 									{t.sections.messages_count(talk.count)}
@@ -276,7 +278,7 @@
 							type="button"
 							onclick={reflect}
 							disabled={isReflecting || !settingsStore.answering}
-							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
+							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-ink hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
 						>
 							{isReflecting
 								? t.journal.reflecting

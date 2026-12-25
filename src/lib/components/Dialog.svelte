@@ -85,7 +85,7 @@
 	class="m-auto w-[calc(100%-2rem)] max-w-md"
 >
 	<div
-		class="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-cyan-glow/10 bg-soft-dark-blue p-6 text-soft-white shadow-2xl"
+		class="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-cyan-glow/10 bg-soft-dark-blue p-6 text-soft-white shadow-2xl short:p-4"
 	>
 		<h2 id="{uid}-title" class="text-lg font-semibold">
 			{title}
@@ -101,7 +101,8 @@
 			</div>
 		{/if}
 		{#if footer}
-			<div class="mt-6">
+			<!-- In a window with little height it stays in sight while the rest scrolls. -->
+			<div class="mt-6 bg-soft-dark-blue short:sticky short:-bottom-4 short:mt-2 short:py-2">
 				{@render footer({ confirm: handleConfirm, cancel: handleCancel })}
 			</div>
 		{:else}

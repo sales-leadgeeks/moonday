@@ -32,8 +32,9 @@ The implemented tokens in `src/routes/layout.css` are the source of truth:
 | Secondary accent    | `violet-glow`             | `#8170d8`             |
 | Primary text        | `soft-white`              | `#edf5f2`             |
 | Secondary text      | `pale-silver`             | `#c2d6d1`             |
-| Muted text          | `slate-gray`              | `#829b96`             |
+| Muted text          | `slate-gray`              | `#8fa7a1`             |
 | Error / success     | `soft-red` / `calm-green` | `#ff918b` / `#78ddb2` |
+| Accent as words     | `cyan-ink` / `violet-ink` | `#31bfa9` / `#b0a3f5` |
 
 These are the values of the dark theme, which is the one MOONDAY is designed in. A light theme and "like the system" are in
 Settings; every token has a second value there, under the same name.

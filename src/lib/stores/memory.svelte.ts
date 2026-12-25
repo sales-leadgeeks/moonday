@@ -159,6 +159,23 @@ export class MemoryStore {
 		}
 	}
 
+	/** Takes back that a memory was forgotten a moment ago. */
+	async undoDelete(memory: Memory) {
+		try {
+			const restored = await apiJson<Memory>('/api/memories/undo', {
+				method: 'POST',
+				body: { id: memory.id }
+			});
+			this.list = [restored, ...this.list.filter(({ id }) => id !== restored.id)].sort((a, b) =>
+				b.createdAt.localeCompare(a.createdAt)
+			);
+			return true;
+		} catch (error) {
+			this.report(t.errors.memoryNotSaved, error);
+			return false;
+		}
+	}
+
 	async clearAllMemories() {
 		try {
 			await deleteStoredData(['memories']);

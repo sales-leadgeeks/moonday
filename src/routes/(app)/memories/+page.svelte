@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { resolveRoute } from '$app/paths';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { catchFocus } from '$lib/focus';
 	import { memoryStore, type Memory } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -162,7 +163,8 @@
 		undoTimer = setTimeout(() => {
 			recentlyDeleted = null;
 			undoTimer = null;
-		}, 6000);
+		}, 10_000);
+		await catchFocus('#undo-forget');
 	}
 
 	function cancelDelete() {
@@ -171,12 +173,12 @@
 
 	async function undoDelete() {
 		if (!recentlyDeleted) return;
-		const { type, title, content, importance, confidence, completedAt } = recentlyDeleted;
+		const memory = recentlyDeleted;
 		recentlyDeleted = null;
 		if (undoTimer) clearTimeout(undoTimer);
 		undoTimer = null;
-		const restored = await memoryStore.addMemory({ type, title, content, importance, confidence });
-		if (restored && completedAt) await memoryStore.setCompleted(memoryStore.list[0].id, true);
+		await memoryStore.undoDelete(memory);
+		await catchFocus(`[data-memory-id="${CSS.escape(memory.id)}"]`, '#content');
 	}
 
 	function promptClearAll() {
@@ -234,7 +236,7 @@
 	</svg>
 {/snippet}
 
-<div class="space-y-8 select-none">
+<div class="space-y-8">
 	<!-- Page Header -->
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div class="space-y-2">
@@ -246,7 +248,7 @@
 				{t.memories.intro}
 			</p>
 		</div>
-		{@render constellation('hidden h-24 w-56 shrink-0 text-cyan-glow sm:block')}
+		{@render constellation('hidden h-24 w-56 shrink-0 text-cyan-ink sm:block')}
 	</div>
 
 	<p role="status" class="text-sm text-slate-gray empty:hidden">{focusStatus ?? ''}</p>
@@ -308,8 +310,9 @@
 			<span>{t.memories.forgotten}</span>
 			<button
 				type="button"
+				id="undo-forget"
 				onclick={undoDelete}
-				class="min-h-11 cursor-pointer px-2 font-bold text-violet-glow hover:text-soft-white md:min-h-8"
+				class="min-h-11 cursor-pointer px-2 font-bold text-violet-ink hover:text-soft-white md:min-h-8"
 			>
 				{t.common.undo}
 			</button>
@@ -345,7 +348,7 @@
 			bind:this={addButton}
 			type="button"
 			onclick={() => (isAdding = true)}
-			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10"
+			class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10"
 		>
 			<Plus size={16} aria-hidden="true" />
 			{t.memories.addYourself}
@@ -372,7 +375,7 @@
 				<div
 					class="col-span-1 rounded-3xl border border-dashed border-slate-gray/10 bg-soft-dark-blue/40 p-10 py-16 text-center text-slate-gray select-none md:col-span-2"
 				>
-					{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
+					{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-ink opacity-70')}
 					{#if selectedType === 'ongoing' && !searchQuery.trim()}
 						<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
 						<p class="mx-auto mt-1 max-w-sm text-sm">

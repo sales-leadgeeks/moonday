@@ -24,6 +24,8 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	// messages retain the gentler smooth behavior.
 	let hasCompletedInitialScroll = false;
 	let scrollFrame: number | null = null;
+	/** Until when a scroll is this code's own and says nothing about the reader. */
+	let ownScrollUntil = 0;
 
 	function isNearBottom() {
 		const scrollContainer = getContainer();
@@ -42,6 +44,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		if (scrollFrame !== null) return;
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = null;
+			if (performance.now() < ownScrollUntil && !isNearBottom()) return;
 			// The end of what is loaded is not the end of the conversation.
 			stickToBottom = isNearBottom() && !chatStore.hasNewerMessages[chatStore.activeId ?? ''];
 		});
@@ -96,6 +99,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 					// child render changes scrollHeight between layout passes.
 					scrollContainer.scrollTop = newest(scrollContainer);
 				} else {
+					ownScrollUntil = performance.now() + 1_500;
 					scrollContainer.scrollTo({
 						top: newest(scrollContainer),
 						behavior: 'smooth'
@@ -145,7 +149,17 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 			}
 		});
 		observer.observe(threadContent);
-		return () => observer.disconnect();
+		const container = getContainer();
+		if (!container) return () => observer.disconnect();
+		// It gets smaller as well: a longer message is typed, a panel opens, a phone is turned.
+		observer.observe(container);
+		const readerScrolls = () => (ownScrollUntil = 0);
+		const signs = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+		for (const sign of signs) container.addEventListener(sign, readerScrolls, { passive: true });
+		return () => {
+			observer.disconnect();
+			for (const sign of signs) container.removeEventListener(sign, readerScrolls);
+		};
 	});
 
 	// Webfonts land after the first paint and change line metrics, so the list can

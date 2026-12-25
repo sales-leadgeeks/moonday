@@ -14,13 +14,12 @@
 	import AppServices from '$lib/components/AppServices.svelte';
 	import ConnectionBanner from '$lib/components/ConnectionBanner.svelte';
 	import BreatheWithMe from '$lib/components/BreatheWithMe.svelte';
-	import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
 	import SupportDialog from '$lib/components/SupportDialog.svelte';
 	import SupportLink from '$lib/components/SupportLink.svelte';
 	import Notice from '$lib/components/Notice.svelte';
-	import Onboarding from '$lib/components/Onboarding.svelte';
 	import { resolveRoute } from '$app/paths';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { keepFocus } from '$lib/focus-keeper';
 	import {
 		Bookmark,
 		HeartHandshake,
@@ -106,6 +105,13 @@
 		return () => mq.removeEventListener('change', onChange);
 	});
 
+	onMount(keepFocus);
+
+	let paletteWanted = $state(false);
+	$effect(() => {
+		if (uiStore.paletteOpen) paletteWanted = true;
+	});
+
 	async function leave() {
 		try {
 			await signOut();
@@ -118,6 +124,15 @@
 		return path === href || (href !== '/' && path.startsWith(href));
 	}
 </script>
+
+<svelte:window
+	onkeydown={(event) => {
+		if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey)
+			return;
+		event.preventDefault();
+		uiStore.paletteOpen = !uiStore.paletteOpen;
+	}}
+/>
 
 <div
 	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row short:flex-row"
@@ -156,7 +171,7 @@
 				<span class="eyebrow block">{t.common.companion}</span>
 				<span class="text-sm font-bold text-soft-white">{characterStore.activeCharacter.name}</span>
 				<span
-					class="mt-1 flex items-center justify-center gap-1.5 text-xs text-cyan-glow capitalize"
+					class="mt-1 flex items-center justify-center gap-1.5 text-xs text-cyan-ink capitalize"
 				>
 					<span
 						class="h-1.5 w-1.5 rounded-full bg-cyan-glow shadow-[0_0_10px_var(--color-cyan-glow)]"
@@ -189,7 +204,7 @@
 					href={resolveRoute(item.href)}
 					aria-current={isActive ? 'page' : undefined}
 					class="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-300 {isHighlighted
-						? 'border border-cyan-glow/20 bg-cyan-glow/12 text-cyan-glow shadow-[0_0_24px_color-mix(in_srgb,var(--color-glow-cyan)_8%,transparent)]'
+						? 'border border-cyan-glow/20 bg-cyan-glow/12 text-cyan-ink shadow-[0_0_24px_color-mix(in_srgb,var(--color-glow-cyan)_8%,transparent)]'
 						: 'border border-transparent text-pale-silver hover:bg-soft-white/5 hover:text-soft-white'}"
 				>
 					<item.Icon
@@ -230,15 +245,15 @@
 
 	<!-- Mobile Header Bar -->
 	<header
-		class="z-40 flex h-14 shrink-0 items-center justify-between border-b border-cyan-glow/10 bg-surface-sunken/90 px-4 backdrop-blur-xl select-none md:hidden short:hidden"
+		class="z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-cyan-glow/10 bg-surface-sunken/90 px-4 backdrop-blur-xl select-none md:hidden short:hidden"
 	>
 		<div class="flex items-center gap-2">
 			<span class="font-display text-lg font-extrabold tracking-[0.08em] text-soft-white">
 				MOONDAY
 			</span>
 		</div>
-		<div class="flex items-center gap-3">
-			<span class="text-xs font-semibold text-slate-gray capitalize">
+		<div class="flex min-w-0 items-center gap-3">
+			<span class="truncate text-xs font-semibold text-slate-gray capitalize">
 				{characterStore.activeCharacter.name}
 			</span>
 			<button
@@ -246,7 +261,7 @@
 				onclick={() => (uiStore.paletteOpen = true)}
 				aria-haspopup="dialog"
 				aria-label={t.palette.title}
-				class="icon-button text-slate-gray hover:text-soft-white"
+				class="icon-button shrink-0 text-slate-gray hover:text-soft-white"
 			>
 				<Search size={18} aria-hidden="true" />
 			</button>
@@ -301,7 +316,7 @@
 				aria-current={isActive ? 'page' : undefined}
 				title={item.label}
 				class="flex h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl text-[length:min(var(--text-xs),3.4vw)] transition-all duration-300 {railItemClass}"
-				class:text-cyan-glow={isHighlighted}
+				class:text-cyan-ink={isHighlighted}
 				class:font-bold={isHighlighted}
 				class:text-slate-gray={!isHighlighted}
 			>
@@ -334,12 +349,19 @@
 	<AppServices />
 	<SupportDialog />
 	<BreatheWithMe bind:open={uiStore.breatheOpen} />
-	<CommandPalette />
+	<!-- Loaded when it is first wanted, like the tour: most visits need neither. -->
+	{#if paletteWanted}
+		{#await import('$lib/components/palette/CommandPalette.svelte') then { default: CommandPalette }}
+			<CommandPalette />
+		{/await}
+	{/if}
 
 	<!-- `ready` stays false on the server and until stored settings are loaded, so the
 	     tour never flashes for someone who has already finished it. -->
 	{#if settingsStore.ready && !settingsStore.onboardingCompleted && uiStore.tour.awayOn !== (pendingPath ?? currentPath)}
-		<Onboarding />
+		{#await import('$lib/components/Onboarding.svelte') then { default: Onboarding }}
+			<Onboarding />
+		{/await}
 	{/if}
 </div>
 

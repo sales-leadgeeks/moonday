@@ -22,13 +22,14 @@ export const chatRequestSchema = z
 		characterId: z.string().trim().min(1).max(100).optional(),
 		provider: z.enum(PROVIDER_NAMES).optional(),
 		stream: z.boolean().default(true),
-		reroll: z.boolean().default(false),
+		/** Another reply to this message of the user, their newest one. */
+		rerollId: z.uuid().optional(),
 		editId: z.uuid().optional(),
 		/**
-		 * The newest stored message on the screen of whoever changes a message or wants another reply, `null` when they were
-		 * told that there are more. An edit deletes what comes after it, and that must be nothing they have never seen.
+		 * An edit deletes what comes after the message: these, which are on the screen of whoever asks, or `null` when they
+		 * were told that there are more. Anything else they have never seen, so then nothing is changed.
 		 */
-		lastSeenId: z.uuid().nullable().optional(),
+		replaces: z.array(z.uuid()).max(1_000).nullable().optional(),
 		enableWebSearch: z.boolean().default(false),
 		enableMemoryExtraction: z.boolean().optional(),
 		doNotRemember: z.boolean().optional(),
@@ -63,8 +64,8 @@ export const chatRequestSchema = z
 		language: z.enum(['auto', 'en', 'id']).optional(),
 		timeZone: timeZoneSchema
 	})
-	.refine(({ editId, reroll, lastSeenId }) => !(editId || reroll) || lastSeenId !== undefined, {
-		path: ['lastSeenId'],
+	.refine(({ editId, replaces }) => !editId || replaces !== undefined, {
+		path: ['replaces'],
 		error: () => say.refusals.conversationMovedOn
 	});
 
@@ -74,7 +75,7 @@ export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export function isOrdinaryTurn(request: ChatRequest): boolean {
 	return !(
 		request.editId ||
-		request.reroll ||
+		request.rerollId ||
 		request.enableWebSearch ||
 		request.coViewerMode ||
 		request.images.length ||

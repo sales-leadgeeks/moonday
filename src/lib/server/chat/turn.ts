@@ -99,6 +99,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		conversationId: conversation.id,
 		conversationTitle: conversation.title,
 		userMessageId: userMessage.id,
+		previousMessageId: history.at(-2)?.id ?? null,
 		userMessage: userMessage.content,
 		emotion,
 		usedMemories,

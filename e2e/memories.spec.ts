@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+import { seedSettings } from './helpers/settings-seed';
+
+const unique = (info: { workerIndex: number }) =>
+	`${info.workerIndex}${Date.now()}`.replace(/\d/g, (digit) => 'bcdfghjklm'[Number(digit)]);
+async function remember(page: Page, title: string, content: string) {
+	const response = await page.request.post('/api/memories', {
+		data: { type: 'preference', title, content, importance: 5, confidence: 0.9 }
+	});
+	expect(response.ok()).toBe(true);
+	return (await response.json()) as { id: string; createdAt: string };
+}
+
+test.beforeEach(({ page }) => seedSettings(page));
+
+test('a forgotten memory comes back exactly as it was', async ({ page }, info) => {
+	const title = `Ferry ${unique(info)}`;
+	const { id, createdAt } = await remember(page, title, `Takes the early ferry, ${title}.`);
+	await page.goto(`/memories?focus=${id}`);
+	await page.getByRole('button', { name: `Forget this memory: ${title}` }).click();
+	await page.getByRole('button', { name: 'Forget', exact: true }).click();
+	await expect(page.getByRole('heading', { name: title })).toBeHidden();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByRole('heading', { name: title })).toBeVisible();
+	const all = (await (await page.request.get('/api/memories')).json()) as Array<{ id: string }>;
+	expect(all.find((memory) => memory.id === id)).toMatchObject({ createdAt });
+});
+
+test('a long memory can be read to its end', async ({ page }, info) => {
+	const title = `Recipe ${unique(info)}`;
+	const { id } = await remember(page, title, `${'Stir it slowly. '.repeat(60)}The end of it.`);
+	await page.goto(`/memories?focus=${id}`);
+	const card = page.locator(`[data-memory-id="${id}"]`);
+	const all = card.getByRole('button', { name: `Show all of “${title}”` });
+	await all.click();
+	await expect(card.getByRole('button', { name: `Show less of “${title}”` })).toHaveAttribute(
+		'aria-expanded',
+		'true'
+	);
+	const isWhole = await card
+		.getByText('The end of it.')
+		.evaluate((text) => text.scrollHeight <= text.clientHeight + 1);
+	expect(isWhole).toBe(true);
+});
+
+test('words in a form are not lost by a wrong step', async ({ page }) => {
+	await page.goto('/memories');
+	await page.getByRole('button', { name: 'Add something yourself' }).click();
+	await page.getByRole('textbox', { name: 'Content' }).fill('Half a thought');
+	const link = page.getByRole('link', { name: 'Journal' }).filter({ visible: true }).first();
+	await link.click();
+	const question = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+	await question.getByRole('button', { name: 'Stay here' }).click();
+	await expect(page.getByRole('textbox', { name: 'Content' })).toHaveValue('Half a thought');
+	await link.click();
+	await question.getByRole('button', { name: 'Leave' }).click();
+	await expect(page).toHaveURL(/\/journal$/);
+});

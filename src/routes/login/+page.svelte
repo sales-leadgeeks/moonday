@@ -152,7 +152,7 @@
 				{t.login.useThisCommand}
 			</p>
 			<code
-				class="mt-4 block rounded-xl border border-slate-gray/15 bg-deep-navy/60 px-3 py-2 text-center text-xs text-cyan-glow"
+				class="mt-4 block rounded-xl border border-slate-gray/15 bg-deep-navy/60 px-3 py-2 text-center text-xs text-cyan-ink"
 			>
 				bun run account password
 			</code>

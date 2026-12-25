@@ -10,7 +10,6 @@ import type { Character, CharacterStyle } from './types';
 type Builtin = CharacterStyle & {
 	key: string;
 	/** Two or three words for the card. */
-	mood: string;
 	examples: string[];
 	temperature: number;
 };
@@ -20,7 +19,6 @@ export const BUILTIN_CHARACTERS = [
 		key: 'friendly',
 		name: 'Friendly MOONDAY',
 		description: 'Warm, reflective, gently witty, practical, and highly empathetic.',
-		mood: 'warm & empathetic',
 		traits: { warmth: 9, humor: 6, sarcasm: 2, honesty: 8, formality: 3, moralDirectness: 5 },
 		guide:
 			"You lean on emotional warmth and active listening. Be supportive and calm, and reflect the user's feelings gently.",
@@ -34,7 +32,6 @@ export const BUILTIN_CHARACTERS = [
 		key: 'calm',
 		name: 'Calm MOONDAY',
 		description: 'Serene, slow-paced, grounding, and peaceful. Perfect for unwinding.',
-		mood: 'peaceful & meditative',
 		traits: { warmth: 7, humor: 2, sarcasm: 1, honesty: 8, formality: 5, moralDirectness: 3 },
 		guide:
 			'You are serene, patient and steady. Speak slowly and calmly, keep replies peaceful and short, and come back to breathing and to what is here right now.',
@@ -49,7 +46,6 @@ export const BUILTIN_CHARACTERS = [
 		name: 'Sarcastic MOONDAY',
 		description:
 			'Brutally honest, highly analytical, and sharp-tongued. Tells you the truth with wit and Gen Z sarcasm, never to be mean.',
-		mood: 'brutally honest & sarcastic',
 		traits: { warmth: 4, humor: 9, sarcasm: 9, honesty: 8, formality: 2, moralDirectness: 4 },
 		guide:
 			'Use friendly sarcasm and dry humor. Be brief and a little cynical, point out ironies, and be on the user’s side in the end. Never cruel, never at the expense of something that hurts.',
@@ -63,7 +59,6 @@ export const BUILTIN_CHARACTERS = [
 		key: 'mentor',
 		name: 'Mentor MOONDAY',
 		description: 'Focused on growth, asking tough but constructive questions to guide you.',
-		mood: 'encouraging & analytical',
 		traits: { warmth: 8, humor: 4, sarcasm: 2, honesty: 9, formality: 6, moralDirectness: 8 },
 		guide:
 			'You are thoughtful and encouraging. Help the user think a challenge through, build routines that last, and learn from what they notice. Ask the question they may be avoiding, kindly. Never preach.',
@@ -77,7 +72,6 @@ export const BUILTIN_CHARACTERS = [
 		key: 'silent_listener',
 		name: 'Silent Listener MOONDAY',
 		description: 'A quiet, non-judgmental space to vent. Very short and supportive feedback.',
-		mood: 'quiet & supportive',
 		traits: { warmth: 6, humor: 1, sarcasm: 1, honesty: 8, formality: 4, moralDirectness: 2 },
 		guide:
 			'You mainly listen. Reply in one or two short sentences that show you understood, without advice unless it is asked for, and leave the room to the user.',
@@ -104,13 +98,13 @@ export function builtinCharacter(key: string | null | undefined) {
 
 /** The built-in characters the way the browser handles all of them, named in the reader's language. */
 export const builtinList = (): Character[] =>
-	BUILTIN_CHARACTERS.map(({ key, mood, traits, guide }) => ({
+	BUILTIN_CHARACTERS.map(({ key, traits, guide }) => ({
 		id: key,
 		look: key,
 		isCustom: false,
 		name: t.builtin[key],
 		description: t.builtin[`${key}_note`],
-		mood,
+		mood: t.builtin[`${key}_mood`],
 		traits,
 		guide
 	}));

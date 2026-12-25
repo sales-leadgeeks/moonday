@@ -28,6 +28,8 @@ export type PreparedTurn = {
 	conversationId: string;
 	conversationTitle: string | null;
 	userMessageId: string;
+	/** The message before it. */
+	previousMessageId: string | null;
 	userMessage: string;
 	emotion: TurnEmotion;
 	usedMemories: UsedMemory[];
@@ -183,6 +185,7 @@ export async function* runPreparedTurn(
 			conversationId,
 			conversationTitle: turn.conversationTitle,
 			userMessageId,
+			previousMessageId: turn.previousMessageId,
 			emotion: {
 				primaryEmotion: emotion.primaryEmotion,
 				moodScore: emotion.moodScore,
@@ -241,7 +244,8 @@ export async function* runPreparedTurn(
 			type: 'stored',
 			conversationId,
 			assistantMessageId: assistantMessage.id,
-			userMessageId
+			userMessageId,
+			wentOn: assistantMessage.wentOn
 		});
 		const [conversationTitle, pendingMemories] = await Promise.all([title, suggestMemories(turn)]);
 		throwIfCancelled(signal);

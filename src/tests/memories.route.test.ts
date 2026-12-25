@@ -12,7 +12,9 @@ vi.mock('$lib/server/ai/embeddings', () => ({
 	}
 }));
 
-import { GET, POST, PUT } from '../routes/api/memories/+server';
+import { DELETE, GET, POST, PUT } from '../routes/api/memories/+server';
+import { POST as undo } from '../routes/api/memories/undo/+server';
+import { DELETE as deleteData } from '../routes/api/data/+server';
 import { POST as markNotRelevant } from '../routes/api/memories/not-relevant/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { memories } from '../lib/server/db/schema';
@@ -122,6 +124,28 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 		expect(changed.body.error?.code).toBe('SENSITIVE_CONTENT');
 		const { id: userId } = await getOrCreateLocalUser();
 		expect((await getMemory(userId, id))?.content).toBe('Swimming is what I want.');
+	});
+
+	it('takes a forgotten memory back as it was, once, and also when another one says the same', async () => {
+		const id = await save('Sailing');
+		const { id: userId } = await getOrCreateLocalUser();
+		await updateMemory(userId, id, { completedAt: new Date('2026-10-01T08:00:00Z') });
+		const before = await getMemory(userId, id);
+		// The user kept only one of two that say the same.
+		await db.insert(memories).values({ ...before!, id: crypto.randomUUID() });
+
+		expect((await call(DELETE, 'DELETE', { id })).status).toBe(200);
+		expect(await getMemory(userId, id)).toBeNull();
+		expect((await call(undo, 'POST', { id })).status).toBe(200);
+		expect(await getMemory(userId, id)).toEqual(before);
+		expect((await call(undo, 'POST', { id })).status).toBe(404);
+	});
+
+	it('takes nothing back after everything was deleted', async () => {
+		const id = await save('Rowing');
+		await call(DELETE, 'DELETE', { id });
+		await call(deleteData, 'DELETE', { kinds: ['moodLogs'] }, '/api/data');
+		expect((await call(undo, 'POST', { id })).status).toBe(404);
 	});
 
 	it('notes that a memory did not belong', async () => {

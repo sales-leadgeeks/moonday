@@ -14,6 +14,8 @@ export type ChatTurnEvent =
 			conversationId: string;
 			conversationTitle: string | null;
 			userMessageId: string;
+			/** What was stored right before it, so that a browser that does not know it can look again. */
+			previousMessageId: string | null;
 			emotion: { primaryEmotion: string; moodScore: number; confidence?: number };
 			usedMemories: UsedMemory[];
 			safety?: ChatTurnSafety;
@@ -26,6 +28,8 @@ export type ChatTurnEvent =
 			conversationId: string;
 			assistantMessageId: string;
 			userMessageId: string;
+			/** Somebody wrote in this conversation while the reply was being written. */
+			wentOn: boolean;
 	  }
 	| {
 			type: 'done';

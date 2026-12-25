@@ -40,22 +40,25 @@ function notFound(message: string): ApiError {
 	return new ApiError(404, 'NOT_FOUND', message);
 }
 
-/** Refuses when something was stored that whoever asks has not seen: on another device, in another tab. */
-async function refuseIfMovedOn(
+const movedOn = () => new ApiError(409, 'CONVERSATION_MOVED_ON', say.refusals.conversationMovedOn);
+
+/**
+ * What an edit of this message deletes. Refuses when that would be anything whoever asks has not seen: a message from
+ * another device may well be older than the newest one on their screen.
+ */
+async function whatFollows(
 	source: Pick<typeof db, 'select'>,
 	conversationId: string,
-	lastSeenId: string | null | undefined
-): Promise<void> {
-	if (!lastSeenId) return;
-	const [newest] = await source
+	messageId: string,
+	seen: readonly string[] | null | undefined
+): Promise<string[]> {
+	const later = await source
 		.select({ id: messages.id })
 		.from(messages)
-		.where(eq(messages.conversationId, conversationId))
-		.orderBy(desc(messages.createdAt), desc(messages.id))
-		.limit(1);
-	if (newest?.id !== lastSeenId) {
-		throw new ApiError(409, 'CONVERSATION_MOVED_ON', say.refusals.conversationMovedOn);
-	}
+		.where(and(eq(messages.conversationId, conversationId), sentAfter(messageId)));
+	const ids = later.map(({ id }) => id);
+	if (seen && ids.some((id) => !seen.includes(id))) throw movedOn();
+	return ids;
 }
 
 /** Rewrites a user message and drops everything that was said after it. */
@@ -63,7 +66,7 @@ async function editMessage(
 	conversation: Conversation,
 	messageId: string,
 	content: string,
-	lastSeenId: string | null | undefined,
+	seen: readonly string[] | null | undefined,
 	signal: AbortSignal,
 	chosen?: AIProviderName
 ): Promise<Answered> {
@@ -79,7 +82,7 @@ async function editMessage(
 		)
 		.limit(1);
 	if (!original) throw notFound(say.refusals.messageToEditGone);
-	await refuseIfMovedOn(db, conversation.id, lastSeenId);
+	await whatFollows(db, conversation.id, messageId, seen);
 
 	// Classified before the transaction, which must not stay open during a provider call.
 	const emotion = await readEmotion(content, signal, chosen);
@@ -92,12 +95,7 @@ async function editMessage(
 			.for('update');
 		if (!current) throw notFound(say.refusals.messageToEditGone);
 		// Asked again, now that nobody can add anything: reading the tone took a while.
-		await refuseIfMovedOn(tx, conversation.id, lastSeenId);
-		const later = await tx
-			.select({ id: messages.id })
-			.from(messages)
-			.where(and(eq(messages.conversationId, conversation.id), sentAfter(messageId)));
-		const laterIds = later.map(({ id }) => id);
+		const laterIds = await whatFollows(tx, conversation.id, messageId, seen);
 		if (laterIds.length > 0) {
 			await tx.delete(messages).where(inArray(messages.id, laterIds));
 		}
@@ -149,11 +147,10 @@ async function dangerIn(
 /** The stored message a reroll answers again, with the tone it was given the first time. */
 async function findRerollTarget(
 	conversationId: string,
-	lastSeenId: string | null | undefined,
+	messageId: string,
 	signal: AbortSignal,
 	chosen?: AIProviderName
 ): Promise<Answered> {
-	await refuseIfMovedOn(db, conversationId, lastSeenId);
 	const [message] = await db
 		.select()
 		.from(messages)
@@ -161,6 +158,8 @@ async function findRerollTarget(
 		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(1);
 	if (!message) throw notFound(say.refusals.nothingToReroll);
+	// Somebody went on elsewhere, and would get an answer to words that nobody here has asked about.
+	if (message.id !== messageId) throw movedOn();
 	return {
 		message,
 		emotion: {
@@ -189,7 +188,7 @@ export async function prepareVariantTurn(
 	request: ChatRequest,
 	signal: AbortSignal
 ): Promise<PreparedTurn> {
-	const { editId, reroll, images, videos, urlContext, coViewerMode } = request;
+	const { editId, rerollId, images, videos, urlContext, coViewerMode } = request;
 	const config = getConfig();
 	const { features } = config;
 	const provider = providerFor(request, config);
@@ -197,7 +196,7 @@ export async function prepareVariantTurn(
 	// What these two are about is in a conversation. Starting an empty one instead would only leave that behind.
 	const isGone = async () =>
 		!request.conversationId || !(await getConversation(userId, request.conversationId));
-	if ((editId || reroll) && (await isGone())) {
+	if ((editId || rerollId) && (await isGone())) {
 		throw notFound(editId ? say.refusals.messageToEditGone : say.refusals.nothingToReroll);
 	}
 	const { conversation, character } = await findOrStartConversation(
@@ -208,9 +207,9 @@ export async function prepareVariantTurn(
 	throwIfCancelled(signal);
 
 	const { message, emotion } = editId
-		? await editMessage(conversation, editId, request.message, request.lastSeenId, signal, provider)
-		: reroll
-			? await findRerollTarget(conversation.id, request.lastSeenId, signal, provider)
+		? await editMessage(conversation, editId, request.message, request.replaces, signal, provider)
+		: rerollId
+			? await findRerollTarget(conversation.id, rerollId, signal, provider)
 			: await storeAndRead(conversation.id, request.message, signal, provider);
 	throwIfCancelled(signal);
 	// Checked on the text being answered: for a reroll, that is the stored message.
@@ -260,6 +259,7 @@ export async function prepareVariantTurn(
 		conversationId: conversation.id,
 		conversationTitle: conversation.title,
 		userMessageId: message.id,
+		previousMessageId: history.at(-2)?.id ?? null,
 		userMessage: message.content,
 		emotion,
 		usedMemories,
@@ -284,9 +284,9 @@ export async function prepareVariantTurn(
 		executionContext: mayResearch
 			? createExecutionContext({ capabilities: { tools: true, browser: true } })
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
-		replaceReplies: reroll,
+		replaceReplies: Boolean(rerollId),
 		shouldGenerateConversationTitle:
-			!editId && !reroll && !turnSafety && isAutomaticConversationTitle(conversation.title),
+			!editId && !rerollId && !turnSafety && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			request.enableMemoryExtraction !== false &&

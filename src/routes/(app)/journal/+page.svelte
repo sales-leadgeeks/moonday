@@ -86,7 +86,7 @@
 				{#snippet header()}
 					<a
 						href={resolve(`/journal/day/${reflection.date}`)}
-						class="text-xs font-bold text-violet-glow tabular-nums underline-offset-4 hover:underline"
+						class="text-xs font-bold text-violet-ink tabular-nums underline-offset-4 hover:underline"
 					>
 						{formatDate(`${reflection.date}T00:00:00`, {
 							weekday: 'long',

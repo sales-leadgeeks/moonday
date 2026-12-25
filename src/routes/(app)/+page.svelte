@@ -151,7 +151,7 @@
 							{#if todayLog.energyLevel !== null}
 								<div class="text-center">
 									<span class="mb-1 block text-sm text-slate-gray">{t.mood.energy}</span>
-									<span class="font-semibold text-cyan-glow tabular-nums">
+									<span class="font-semibold text-cyan-ink tabular-nums">
 										{todayLog.energyLevel} / 5
 									</span>
 								</div>
@@ -201,7 +201,7 @@
 				{#if todayLog}
 					<a
 						href={resolveRoute(`/journal/write?mood=${todayLog.id}`)}
-						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-cyan-glow underline-offset-4 hover:underline"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-cyan-ink underline-offset-4 hover:underline"
 					>
 						<NotebookPen size={17} aria-hidden="true" />
 						<span>{t.journal.writeAboutMood}</span>

@@ -149,6 +149,7 @@ export interface StartEvent {
 	type: 'start';
 	conversationId: string;
 	userMessageId: string;
+	previousMessageId?: string | null;
 	conversationTitle?: unknown;
 	usedMemories?: unknown;
 	emotion?: { primaryEmotion?: unknown; moodScore?: unknown; confidence?: unknown };
@@ -157,6 +158,8 @@ export interface StartEvent {
 
 /** The reply is complete and stored. A title and suggestions follow in `done`, which may take a while. */
 export interface StoredEvent {
+	/** Somebody wrote in this conversation while the reply was being written. */
+	wentOn?: boolean;
 	assistantMessageId?: string;
 	conversationId?: string;
 }

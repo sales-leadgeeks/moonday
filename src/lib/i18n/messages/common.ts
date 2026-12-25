@@ -37,5 +37,12 @@ export const common = messages({
 	confirm: { en: 'Confirm', id: 'Konfirmasi' },
 	close: { en: 'Close', id: 'Tutup' },
 	undo: { en: 'Undo', id: 'Urungkan' },
+	unsavedTitle: { en: 'Leave without saving?', id: 'Pergi tanpa menyimpan?' },
+	unsavedNote: {
+		en: 'What you have written here is not saved yet and would be gone.',
+		id: 'Yang kamu tulis di sini belum tersimpan dan akan hilang.'
+	},
+	leaveAnyway: { en: 'Leave', id: 'Pergi' },
+	stayHere: { en: 'Stay here', id: 'Tetap di sini' },
 	saveChanges: { en: 'Save changes', id: 'Simpan perubahan' }
 });

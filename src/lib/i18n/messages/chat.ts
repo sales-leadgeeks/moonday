@@ -198,6 +198,10 @@ export const chat = messages({
 		en: (name: string) => `${name} has not answered this yet.`,
 		id: (name) => `${name} belum menjawab ini.`
 	},
+	mayStillCome: {
+		en: (name: string) => `${name} may still be answering…`,
+		id: (name) => `${name} mungkin masih menjawab…`
+	},
 	getAReply: { en: 'Get a reply', id: 'Minta jawaban' },
 	needAnOpening: { en: 'Need an opening line?', id: 'Butuh kalimat pembuka?' },
 	borrowOne: {

@@ -179,7 +179,7 @@ describe('chat streaming flows', () => {
 			expect(lastRequestBody()).toMatchObject({
 				conversationId: 'conv-1',
 				message: 'earlier',
-				reroll: true
+				rerollId: 'u1'
 			});
 			expect(store.isRerolling).toBe(false);
 			expect(store.isStreaming).toBe(false);
@@ -383,7 +383,7 @@ describe('chat streaming flows', () => {
 			expect(lastRequestBody()).toMatchObject({
 				conversationId: 'conv-1',
 				message: 'earlier',
-				reroll: true
+				rerollId: 'u1'
 			});
 			const messages = store.messages['conv-1'] ?? [];
 			expect(messages.map((m) => m.id)).toEqual(['u1', 'server-assistant-1']);

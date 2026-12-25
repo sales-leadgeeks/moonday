@@ -251,17 +251,22 @@ export const journal = messages({
 	},
 	savedByItself: { en: 'Saved.', id: 'Tersimpan.' },
 	notSavedYet: {
-		en: 'MOONDAY cannot be reached, so your latest words are only on this page. It keeps trying.',
-		id: 'MOONDAY tidak bisa dihubungi, jadi kata-kata terakhirmu hanya ada di halaman ini. Ia terus mencoba.'
+		en: 'MOONDAY cannot be reached, so your latest words are only in this browser. It keeps trying.',
+		id: 'MOONDAY tidak bisa dihubungi, jadi kata-kata terakhirmu hanya ada di browser ini. Ia terus mencoba.'
 	},
 	nobodyReads: {
 		en: 'Only for you. No AI service sees journal entries.',
 		id: 'Hanya untukmu. Tidak ada layanan AI yang melihat entri jurnal.'
 	},
-	leaveTitle: { en: 'Leave without the latest words?', id: 'Pergi tanpa kata-kata terakhir?' },
+	leaveTitle: { en: 'Leave before it is saved?', id: 'Pergi sebelum tersimpan?' },
 	leaveNote: {
-		en: 'They could not be saved. If you leave now, they are gone.',
-		id: 'Kata-kata itu tidak bisa disimpan. Kalau kamu pergi sekarang, semuanya hilang.'
+		en: 'MOONDAY cannot be reached. Your latest words stay in this browser for a week. You find them in the journal, under “Not finished yet”.',
+		id: 'MOONDAY tidak bisa dihubungi. Kata-kata terakhirmu tetap di browser ini selama seminggu. Kamu menemukannya di jurnal, di bagian “Belum selesai”.'
+	},
+	onlyHere: { en: 'only in this browser so far', id: 'baru ada di browser ini' },
+	savedAsNew: {
+		en: 'This entry was deleted somewhere else. Your words are saved as a new one.',
+		id: 'Entri ini sudah dihapus di tempat lain. Kata-katamu disimpan sebagai entri baru.'
 	},
 	leaveAnyway: { en: 'Leave', id: 'Pergi' },
 	stayHere: { en: 'Stay here', id: 'Tetap di sini' }

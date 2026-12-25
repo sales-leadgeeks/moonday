@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { apiJson } from '$lib/api/client';
 	import { formatDate, t } from '$lib/i18n';
+	import { keptNames, recall } from '$lib/kept';
 	import type { JournalEntry } from '$lib/types/journal';
 	import EntryList from './EntryList.svelte';
 
@@ -14,10 +15,15 @@
 	let entries = $state<JournalEntry[]>([]);
 	let phase = $state<'loading' | 'ready' | 'failed'>('loading');
 	let shown = $state(SHOWN_AT_ONCE);
-	const drafts = $derived(entries.filter(({ isDraft }) => isDraft));
+	const drafts = $derived(
+		entries.filter(({ id, isDraft }) => isDraft && !kept.some((words) => words.id === id))
+	);
 	const finished = $derived(entries.filter(({ isDraft }) => !isDraft));
 
-	onMount(load);
+	onMount(() => {
+		findKept();
+		void load();
+	});
 	async function load() {
 		phase = 'loading';
 		try {
@@ -28,14 +34,38 @@
 		}
 	}
 
+	/** What could not be saved, on this device only. */
+	type Kept = { name: string; id: string; text: string };
+	let kept = $state<Kept[]>([]);
+	function findKept() {
+		kept = keptNames('entry/').flatMap((name) => {
+			const words = recall<{ fields?: { title?: string; content?: string } }>(name)?.fields;
+			const text = words?.title?.trim() || words?.content?.trim().slice(0, 80);
+			return text ? [{ name, id: name.slice('entry/'.length), text }] : [];
+		});
+	}
+
 	const beginning = ({ title, content, day }: JournalEntry) =>
 		title || content.trim().slice(0, 80) || formatDate(`${day}T00:00:00`);
 </script>
 
-{#if drafts.length > 0}
+{#if drafts.length + kept.length > 0}
 	<section aria-labelledby="drafts-heading">
 		<h2 id="drafts-heading" class="text-sm font-bold text-soft-white">{t.journal.notFinished}</h2>
 		<ul class="mt-3 space-y-2">
+			{#each kept as words (words.name)}
+				<li>
+					<a
+						href={words.id === 'new'
+							? resolve('/journal/write')
+							: resolve(`/journal/write/${words.id}`)}
+						class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-dashed border-moon-yellow/40 px-4 py-2 text-sm text-pale-silver hover:border-moon-yellow/70 hover:text-soft-white"
+					>
+						<span class="min-w-0 truncate">{words.text}</span>
+						<span class="text-xs text-slate-gray">{t.journal.onlyHere}</span>
+					</a>
+				</li>
+			{/each}
 			{#each drafts as draft (draft.id)}
 				<li>
 					<a

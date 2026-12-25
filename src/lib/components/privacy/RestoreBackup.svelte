@@ -132,6 +132,7 @@
 			<PasswordField
 				bind:value={() => passphrase, (value) => ((passphrase = value), forgetPreview())}
 				label={t.privacy.thisPassphrase}
+				onEnter={() => passphrase && !preview && void run('preview')}
 				disabled={busy !== null}
 			/>
 		{/if}

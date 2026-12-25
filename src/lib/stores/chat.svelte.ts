@@ -1,6 +1,6 @@
 import { t } from '$lib/i18n';
 import type { UsedMemory } from '$lib/types/memory';
-import { SvelteDate } from 'svelte/reactivity';
+import { SvelteDate, SvelteSet } from 'svelte/reactivity';
 import {
 	ApiRequestError,
 	apiRequest,
@@ -37,6 +37,10 @@ export type {
 } from '$lib/chat/types';
 
 const STREAM_FAILED = 'Streaming interrupted.';
+/** No reply takes longer than that, and how often this page looks whether one has come. */
+const STILL_WRITING_MS = 120_000;
+const LOOKS = 8;
+const LOOK_AGAIN_MS = 2_500;
 /** The server has messages of this conversation that are not on this screen. */
 const MOVED_ON = 'CONVERSATION_MOVED_ON';
 
@@ -66,8 +70,8 @@ export class ChatStore extends ConversationStore {
 	private lastSent: { userMessageId: string; options: SendMessageOptions } | null = null;
 	private replyConversationId = $state<string | null>(null);
 	private replyController: AbortController | null = null;
-	/** The end of the last reply's stream: a title and suggestions, which nobody has to wait for. */
-	private afterwords: AbortController | null = null;
+	/** Counts replies. Suggestions may arrive while the next one is being written, and stay until that one has its own. */
+	private turn = 0;
 	private replyEnded: Promise<unknown> = Promise.resolve();
 	private isCheckingArrival = false;
 
@@ -96,6 +100,32 @@ export class ChatStore extends ConversationStore {
 			!this.isThinkingHere && !this.isStreamingHere && last?.role === 'user' && !!last.persisted
 		);
 	});
+
+	/** The user's messages this page has sent. It knows how their replies went. */
+	private readonly sentHere = new SvelteSet<string>();
+	isLookingForReply = $state(false);
+
+	/**
+	 * A message without a reply, sent a moment ago by a page that was closed or loaded again since: the server may still be
+	 * writing. Looks a few times before anybody is told that nothing came.
+	 */
+	async lookForReply() {
+		const id = this.activeId;
+		const last = this.activeMessages.at(-1);
+		if (!id || !last || this.isLookingForReply || this.sentHere.has(last.id)) return;
+		if (Date.now() - Date.parse(last.createdAt) > STILL_WRITING_MS) return;
+		this.isLookingForReply = true;
+		try {
+			for (let round = 0; round < LOOKS; round++) {
+				await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
+				if (this.activeId !== id || !this.awaitsReply) return;
+				await this.refreshConversation(id);
+			}
+		} finally {
+			this.isLookingForReply = false;
+			this.sentHere.add(last.id);
+		}
+	}
 
 	protected override isReplying(conversationId: string): boolean {
 		return this.isBusy && this.replyConversationId === conversationId;
@@ -165,6 +195,7 @@ export class ChatStore extends ConversationStore {
 			if (this.activeId === localConversationId) this.activeId = conversationId;
 			this.replyConversationId = conversationId;
 		}
+		this.sentHere.add(userMessageId);
 		this.updateUserMessageIn(conversationId, localUserMessageId, {
 			id: userMessageId,
 			persisted: true
@@ -201,6 +232,8 @@ export class ChatStore extends ConversationStore {
 			this.messages[conversationId].findLast(({ persisted }) => persisted)?.id ?? null
 		);
 		let startedUserMessageId: string | undefined;
+		/** The one this message begins. */
+		const turn = this.turn + 1;
 
 		await this.reply({
 			conversationId,
@@ -218,6 +251,11 @@ export class ChatStore extends ConversationStore {
 			resolveUserMessageId: () => startedUserMessageId ?? userMsg.id,
 			onAccepted: options.onAccepted,
 			onStart: (data, ctx) => {
+				const before = data.previousMessageId;
+				if (before && !this.messages[conversationId]?.some(({ id }) => id === before)) {
+					// Written on another device. It is shown once this reply is there.
+					this.noteMissed(data.conversationId);
+				}
 				startedUserMessageId =
 					typeof data.userMessageId === 'string' ? data.userMessageId : undefined;
 				forgetUnsent(conversationId, userMsg.id);
@@ -231,13 +269,19 @@ export class ChatStore extends ConversationStore {
 			onDone: (data, streamConversationId) => {
 				const doneConversationId = data.conversationId || streamConversationId;
 				if (Array.isArray(data.pendingMemories)) {
-					this.pendingMemories = data.pendingMemories.map(
+					const fresh = data.pendingMemories.map(
 						(memory: Omit<PendingMemory, 'sourceConversationId' | 'sourceMessageId'>) => ({
 							...memory,
 							sourceConversationId: doneConversationId,
-							sourceMessageId: data.userMessageId || ''
+							sourceMessageId: data.userMessageId || '',
+							arrivedIn: this.turn
 						})
 					);
+					const isLate = this.turn !== turn;
+					this.pendingMemories = [
+						...fresh,
+						...this.pendingMemories.filter(({ arrivedIn }) => isLate || arrivedIn === turn)
+					];
 				}
 				if (typeof data.conversationTitle === 'string' && data.conversationTitle) {
 					this.setLocalTitle(doneConversationId, data.conversationTitle);
@@ -252,15 +296,6 @@ export class ChatStore extends ConversationStore {
 	private setLocalTitle(conversationId: string, title: string) {
 		const conversation = this.conversations.find((candidate) => candidate.id === conversationId);
 		if (conversation) conversation.title = title;
-	}
-
-	/**
-	 * The newest stored message on this screen; `null` when it is known that there are more. The server refuses to delete
-	 * or answer anything if something newer was written somewhere else.
-	 */
-	private lastSeen(conversationId: string): string | null {
-		if (this.hasNewerMessages[conversationId]) return null;
-		return this.messages[conversationId]?.findLast(({ persisted }) => persisted)?.id ?? null;
 	}
 
 	/** Whether the conversation went on after one of the user's messages. */
@@ -301,7 +336,8 @@ export class ChatStore extends ConversationStore {
 		const index = before.findIndex((m) => m.id === messageId);
 		if (index === -1) return;
 		const hadNewer = this.hasNewerMessages[conversationId];
-		const lastSeenId = this.lastSeen(conversationId);
+		/** What this deletes, as far as it is on the screen; `null` when the user knows that there is more. */
+		const replaces = hadNewer ? null : before.slice(index + 1).map(({ id }) => id);
 
 		// Everything after the edited message is about to be replaced, also what is not on screen.
 		this.hasNewerMessages = { ...this.hasNewerMessages, [conversationId]: false };
@@ -317,7 +353,7 @@ export class ChatStore extends ConversationStore {
 			body: {
 				message: newContent,
 				editId: messageId,
-				lastSeenId,
+				replaces,
 				doNotRemember: before[index].doNotRemember
 			},
 			assistantMessageId: crypto.randomUUID(),
@@ -356,8 +392,7 @@ export class ChatStore extends ConversationStore {
 				conversationId,
 				body: {
 					message: userMsg.content,
-					reroll: true,
-					lastSeenId: this.lastSeen(conversationId),
+					rerollId: userMsg.id,
 					doNotRemember: userMsg.doNotRemember
 				},
 				sameWords: true,
@@ -505,8 +540,7 @@ export class ChatStore extends ConversationStore {
 		const { conversationId } = flow;
 		const controller = new AbortController();
 		this.replyController = controller;
-		this.afterwords?.abort();
-		this.afterwords = null;
+		this.turn += 1;
 		this.replyConversationId = conversationId;
 		this.isThinking = true;
 		this.error = null;
@@ -517,7 +551,7 @@ export class ChatStore extends ConversationStore {
 
 		let accepted = false;
 		let refused = false;
-		let finished = false;
+		let ending: Ending = 'cut';
 		try {
 			const response = await apiRequest('/api/chat', {
 				method: 'POST',
@@ -526,8 +560,7 @@ export class ChatStore extends ConversationStore {
 			});
 			accepted = true;
 			flow.onAccepted?.();
-			finished = await this.streamAssistantReply({ ...flow, response });
-			if (finished) this.afterwords = controller;
+			ending = await this.streamAssistantReply({ ...flow, response });
 		} catch (error) {
 			uiStore.setActivity('idle');
 			if (error instanceof ApiRequestError && error.status > 0) {
@@ -554,7 +587,9 @@ export class ChatStore extends ConversationStore {
 			this.replyController = null;
 			const settledId = this.replyConversationId ?? conversationId;
 			this.replyConversationId = null;
-			if (!finished) {
+			if (ending !== 'done') {
+				// The server may have finished all the same, unless it said that it could not.
+				if (accepted && ending === 'cut') this.noteMissed(settledId);
 				await this.settleUnfinished(settledId, flow.resolveUserMessageId, { accepted, refused });
 			}
 			await this.catchUp(settledId);
@@ -584,6 +619,7 @@ export class ChatStore extends ConversationStore {
 			const saved = (this.messages[conversationId] ?? []).at(-1);
 			if (saved?.persisted && saved.role === 'user' && saved.content === text) {
 				forgetUnsent(conversationId, message.id);
+				this.sentHere.add(saved.id);
 				this.updateUserMessageIn(conversationId, saved.id, pickSessionFields(message));
 				return;
 			}
@@ -608,7 +644,7 @@ export class ChatStore extends ConversationStore {
 	 * Flow-specific extras run through `onStart` / `onDone`. Resolves whether the
 	 * reply is complete.
 	 */
-	private async streamAssistantReply(flow: ReplyFlow): Promise<boolean> {
+	private async streamAssistantReply(flow: ReplyFlow): Promise<Ending> {
 		const reader = flow.response.body?.getReader();
 		if (!reader) throw new Error('Response body is not readable');
 
@@ -664,6 +700,7 @@ export class ChatStore extends ConversationStore {
 		});
 
 		let completed = false;
+		let hasFailed = false;
 		let stopped = false;
 		let onStored = () => {};
 		const stored = new Promise<void>((resolve) => (onStored = resolve));
@@ -686,6 +723,7 @@ export class ChatStore extends ConversationStore {
 				},
 				onStored: (data) => {
 					completed = true;
+					if (data.wentOn) this.noteMissed(streamConversationId);
 					const message = getMessage();
 					updateMessage({
 						interrupted: undefined,
@@ -706,7 +744,10 @@ export class ChatStore extends ConversationStore {
 					onStored();
 				},
 				onDone: (data) => flow.onDone?.(data, streamConversationId),
-				onError: (message) => this.fail('reply', message, streamConversationId)
+				onError: (message) => {
+					hasFailed = true;
+					this.fail('reply', message, streamConversationId);
+				}
 			});
 			await Promise.race([reading, stored]);
 			// Nobody misses a title or a suggestion that does not come.
@@ -731,9 +772,12 @@ export class ChatStore extends ConversationStore {
 			}
 			this.isStreaming = false;
 		}
-		return completed;
+		return completed ? 'done' : hasFailed ? 'failed' : 'cut';
 	}
 }
+
+/** How the stream of a reply ended: complete, with an error from the server, or in the middle of something. */
+type Ending = 'done' | 'failed' | 'cut';
 
 type ReplyFlow = {
 	response: Response;

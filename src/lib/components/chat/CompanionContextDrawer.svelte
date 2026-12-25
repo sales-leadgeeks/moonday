@@ -58,7 +58,7 @@
 					<span>{t.chat.savedMemories(memoryStore.list.length)}</span>
 					<a
 						href={resolveRoute('/memories')}
-						class="text-xs text-cyan-glow normal-case hover:underline"
+						class="text-xs text-cyan-ink normal-case hover:underline"
 					>
 						{t.common.manage}
 					</a>
@@ -134,7 +134,7 @@
 						class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"
 					>
 						<span class="text-xs font-bold text-pale-silver">{activeCompanionName}</span>
-						<a href={resolveRoute('/settings')} class="text-xs text-cyan-glow hover:underline">
+						<a href={resolveRoute('/settings')} class="text-xs text-cyan-ink hover:underline">
 							{t.common.change}
 						</a>
 					</div>

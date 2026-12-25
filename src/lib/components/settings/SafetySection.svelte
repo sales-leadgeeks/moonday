@@ -28,7 +28,7 @@
 		{t.settings.emergencyNumberUnset}
 	</p>
 	<a
-		class="inline-block text-xs text-violet-glow underline underline-offset-2"
+		class="inline-block text-xs text-violet-ink underline underline-offset-2"
 		href="https://findahelpline.com"
 		target="_blank"
 		rel="noopener noreferrer"

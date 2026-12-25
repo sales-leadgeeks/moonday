@@ -120,6 +120,16 @@ export const memories = messages({
 		id: (title) => `Buka lagi: ${title}`
 	},
 	rememberThis: { en: 'Remember this', id: 'Ingat ini' },
+	showAll: { en: 'Show all', id: 'Tampilkan semua' },
+	showLess: { en: 'Show less', id: 'Ringkas' },
+	showAllNamed: {
+		en: (title: string) => `Show all of “${title}”`,
+		id: (title) => `Tampilkan semua “${title}”`
+	},
+	showLessNamed: {
+		en: (title: string) => `Show less of “${title}”`,
+		id: (title) => `Ringkas “${title}”`
+	},
 	showMore: {
 		en: (left: number) => `Show more (${left} left)`,
 		id: (left) => `Tampilkan lagi (${left} lagi)`

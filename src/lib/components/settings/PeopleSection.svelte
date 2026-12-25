@@ -102,7 +102,7 @@
 						<p class="min-w-0 text-sm font-semibold break-all text-soft-white">
 							{account.username}
 							{#if account.role === 'owner'}
-								<span class="ml-1 text-xs font-medium text-cyan-glow">
+								<span class="ml-1 text-xs font-medium text-cyan-ink">
 									{t.settings.youTheOwner}
 								</span>
 							{/if}

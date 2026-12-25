@@ -125,7 +125,7 @@
 			<span>{showDetails ? t.mood.hideDetail : t.mood.addDetail}</span>
 			<ChevronDown
 				size={17}
-				class="text-cyan-glow transition-transform {showDetails ? 'rotate-180' : ''}"
+				class="text-cyan-ink transition-transform {showDetails ? 'rotate-180' : ''}"
 				aria-hidden="true"
 			/>
 		</button>
@@ -142,7 +142,7 @@
 					t.mood.energy,
 					t.mood.energyLow,
 					t.mood.energyHigh,
-					'text-cyan-glow'
+					'text-cyan-ink'
 				)}
 				{@render level(
 					'stressLevel',

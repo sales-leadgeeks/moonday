@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import type { Memory } from '$lib/stores/memory.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -54,6 +55,9 @@
 	const labelClass = 'block text-xs uppercase font-bold text-slate-gray';
 </script>
 
+<UnsavedGuard
+	dirty={!isSaving && (fields.title !== initial.title || fields.content !== initial.content)}
+/>
 <form onsubmit={submit} class="space-y-4">
 	<div class="space-y-1">
 		<label for="{id}-title" class={labelClass}>{t.memories.titleField}</label>
@@ -75,7 +79,7 @@
 			rows="3"
 			maxlength="5000"
 			bind:value={fields.content}
-			class="{inputClass} resize-none"
+			class="{inputClass} field-sizing-content max-h-[50dvh] min-h-20 resize-y"
 			aria-invalid={error !== null && !fields.content.trim()}
 			aria-describedby={error ? `${id}-error` : undefined}></textarea>
 	</div>

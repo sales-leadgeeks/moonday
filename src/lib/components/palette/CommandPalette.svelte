@@ -145,15 +145,6 @@
 	);
 </script>
 
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey)
-			return;
-		event.preventDefault();
-		uiStore.paletteOpen = !uiStore.paletteOpen;
-	}}
-/>
-
 <dialog
 	bind:this={dialog}
 	onclose={() => {
@@ -235,12 +226,12 @@
 								{#if option.type === 'command'}
 									<option.command.Icon
 										size={16}
-										class="shrink-0 text-cyan-glow"
+										class="shrink-0 text-cyan-ink"
 										aria-hidden="true"
 									/>
 									<span>{option.command.label}</span>
 								{:else if option.type === 'more'}
-									<span class="font-semibold text-cyan-glow">{t.palette.further}</span>
+									<span class="font-semibold text-cyan-ink">{t.palette.further}</span>
 								{:else}
 									<span class="min-w-0 flex-1">
 										<span class="block truncate text-xs text-slate-gray">

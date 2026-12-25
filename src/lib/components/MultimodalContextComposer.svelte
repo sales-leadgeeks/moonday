@@ -48,6 +48,7 @@
 		/>
 		<button
 			type="button"
+			{@attach (button) => button.focus()}
 			onclick={() => fileInput?.click()}
 			class="rounded-lg border border-slate-gray/15 px-3 py-2 text-xs text-pale-silver hover:border-cyan-glow/50"
 		>
@@ -118,7 +119,7 @@
 				type="button"
 				onclick={() => attachments.fetchPreview(url)}
 				disabled={!url.trim() || attachments.isPreviewing}
-				class="rounded-xl border border-cyan-glow/35 px-3 py-2 text-xs text-cyan-glow disabled:opacity-45"
+				class="rounded-xl border border-cyan-glow/35 px-3 py-2 text-xs text-cyan-ink disabled:opacity-45"
 			>
 				{attachments.isPreviewing ? t.sharing.fetching : t.sharing.fetchPreview}
 			</button>
@@ -143,7 +144,9 @@
 			</div>
 		{/if}
 	</div>
-	{#if attachments.error}<p class="mt-2 text-xs text-soft-red">{attachments.error}</p>{/if}
+	{#if attachments.error}
+		<p role="alert" class="mt-2 text-xs text-soft-red">{attachments.error}</p>
+	{/if}
 	<div class="mt-4 flex justify-end gap-2">
 		<button type="button" onclick={onClose} class="rounded-lg px-3 py-2 text-xs text-slate-gray">
 			{t.common.cancel}

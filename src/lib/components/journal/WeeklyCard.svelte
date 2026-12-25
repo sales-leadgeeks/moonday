@@ -162,7 +162,7 @@
 				<p class="font-semibold text-pale-silver">{weekly.summary}</p>
 			</div>
 			<div class="rounded-2xl border border-slate-gray/10 p-3">
-				<p class="text-xs font-bold tracking-wide text-cyan-glow uppercase">
+				<p class="text-xs font-bold tracking-wide text-cyan-ink uppercase">
 					{t.journal.helped}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.whatHelped}</p>
@@ -174,13 +174,13 @@
 				<p class="mt-1.5 text-pale-silver">{weekly.whatFeltHeavy}</p>
 			</div>
 			<div class="rounded-2xl border border-violet-glow/20 bg-violet-glow/5 p-3 sm:col-span-2">
-				<p class="text-xs font-bold tracking-wide text-violet-glow uppercase">
+				<p class="text-xs font-bold tracking-wide text-violet-ink uppercase">
 					{t.journal.suggestedFocus}
 				</p>
 				<p class="mt-1.5 text-pale-silver">{weekly.suggestedFocus}</p>
 			</div>
 		</div>
-		{#if weekly.correction}<p class="mt-3 text-sm text-cyan-glow">
+		{#if weekly.correction}<p class="mt-3 text-sm text-cyan-ink">
 				{t.journal.yourCorrectionIs(weekly.correction)}
 			</p>{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -242,7 +242,7 @@
 					{t.journal.weatherThisWeek}
 				</h3>
 				{#if emotionSummary.averageMood !== null}
-					<p class="flex items-center gap-1.5 text-sm text-pale-silver">
+					<p class="flex flex-wrap items-center gap-1.5 text-sm text-pale-silver">
 						<span>
 							{t.journal.averageMood}
 							<span class="font-semibold tabular-nums">
@@ -251,7 +251,7 @@
 						</span>
 						{#if moodTrend}
 							{@const TrendIcon = moodTrend.icon}
-							<span class="flex items-center gap-1 text-slate-gray">
+							<span class="flex flex-wrap items-center gap-1 text-slate-gray">
 								<span aria-hidden="true">·</span>
 								<TrendIcon size={14} aria-hidden="true" />
 								{moodTrend.text}
@@ -310,7 +310,7 @@
 					type="button"
 					onclick={reflectDeeper}
 					disabled={narrativeLoading}
-					class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-glow hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
+					class="min-h-11 rounded-lg border border-violet-glow/25 px-3 text-sm font-semibold text-violet-ink hover:bg-violet-glow/10 disabled:opacity-50 md:min-h-9"
 				>
 					{narrativeLoading ? t.journal.reflecting : t.journal.reflectDeeper}
 				</button>

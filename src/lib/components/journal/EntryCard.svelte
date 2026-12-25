@@ -28,13 +28,13 @@
 			{#if showDay}
 				<a
 					href={resolve(`/journal/day/${entry.day}`)}
-					class="text-xs font-bold text-violet-glow tabular-nums underline-offset-4 hover:underline"
+					class="text-xs font-bold text-violet-ink tabular-nums underline-offset-4 hover:underline"
 				>
 					{day}
 				</a>
 			{/if}
 			{#if entry.isDraft}
-				<p class="text-xs font-semibold text-cyan-glow">{t.journal.notFinished}</p>
+				<p class="text-xs font-semibold text-cyan-ink">{t.journal.notFinished}</p>
 			{/if}
 			{#if entry.title}
 				<h3 class="mt-1 text-base font-bold break-words text-soft-white">{entry.title}</h3>
@@ -44,7 +44,7 @@
 			<a
 				href={resolve(`/journal/write/${entry.id}`)}
 				aria-label={t.journal.editEntryNamed(name)}
-				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-cyan-glow"
+				class="icon-button inline-flex h-11 w-11 items-center justify-center text-slate-gray hover:text-cyan-ink"
 			>
 				<Pencil size={16} aria-hidden="true" />
 			</a>

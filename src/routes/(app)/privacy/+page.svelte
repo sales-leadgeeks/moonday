@@ -118,7 +118,7 @@
 {/snippet}
 
 {#snippet notKept()}
-	<ul class="list-disc space-y-2 pl-4 text-xs text-slate-gray marker:text-violet-glow">
+	<ul class="list-disc space-y-2 pl-4 text-xs text-slate-gray marker:text-violet-ink">
 		<li>
 			<span class="font-semibold text-pale-silver">{t.privacy.mediaTitle}</span>
 			{t.privacy.mediaNote}

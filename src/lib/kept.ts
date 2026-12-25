@@ -52,6 +52,13 @@ export const recallAll = <T>(prefix: string): T[] =>
 		.sort(([, a], [, b]) => a.at - b.at)
 		.map(([, { value }]) => value as T);
 
+/** The names of all that begin like this, the newest first. */
+export const keptNames = (prefix: string): string[] =>
+	Object.entries(read())
+		.filter(([name]) => name.startsWith(prefix))
+		.sort(([, a], [, b]) => b.at - a.at)
+		.map(([name]) => name);
+
 /** One of them, or with `/` at the end all that begin like this. */
 export function forget(name: string): void {
 	const kept = read();

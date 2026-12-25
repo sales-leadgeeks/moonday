@@ -5,13 +5,16 @@
 		label,
 		hint,
 		autocomplete = 'off',
-		disabled = false
+		disabled = false,
+		onEnter
 	}: {
 		value?: string;
 		label: string;
 		hint?: string;
 		autocomplete?: 'off' | 'new-password' | 'current-password';
 		disabled?: boolean;
+		/** Where it stands in no form that would be sent. */
+		onEnter?: () => void;
 	} = $props();
 
 	const id = $props.id();
@@ -28,6 +31,11 @@
 			{autocomplete}
 			{disabled}
 			spellcheck="false"
+			onkeydown={(event) => {
+				if (event.key !== 'Enter' || !onEnter) return;
+				event.preventDefault();
+				onEnter();
+			}}
 			aria-describedby={hint ? `${id}-hint` : undefined}
 			class="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-gray/20 bg-deep-navy/50 px-3 text-sm text-soft-white"
 		/>

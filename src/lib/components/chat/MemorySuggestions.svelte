@@ -68,7 +68,7 @@
 						aria-label={memory.replaces
 							? t.chat.updateMemory(memory.replaces.title)
 							: t.chat.saveMemory(memory.title)}
-						class="min-h-11 cursor-pointer font-semibold text-cyan-glow hover:text-soft-white md:min-h-7"
+						class="min-h-11 cursor-pointer font-semibold text-cyan-ink hover:text-soft-white md:min-h-7"
 					>
 						{memory.replaces ? t.common.update : t.common.save}
 					</button>

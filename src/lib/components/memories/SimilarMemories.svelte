@@ -66,7 +66,7 @@
 								<button
 									type="button"
 									onclick={() => onForget(other)}
-									class="min-h-11 cursor-pointer self-start rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-glow transition-colors hover:bg-cyan-glow/10 md:min-h-9"
+									class="min-h-11 cursor-pointer self-start rounded-xl border border-cyan-glow/25 px-4 text-sm font-semibold text-cyan-ink transition-colors hover:bg-cyan-glow/10 md:min-h-9"
 									aria-label={t.memories.keepOnlyNamed(memory.title, memory.content)}
 								>
 									{t.memories.keepOnly}

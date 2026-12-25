@@ -20,6 +20,7 @@
 	import Popover from './Popover.svelte';
 	import MoodIcon from './MoodIcon.svelte';
 	import SupportCard from './SupportCard.svelte';
+	import UnsavedGuard from './UnsavedGuard.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportForMessage } from '$lib/safety/support';
 	import {
@@ -258,12 +259,17 @@
 						{message.role === 'user' ? t.chat.you : characterName}
 					</span>
 					<span aria-hidden="true">·</span>
-					<time>{formattedTime}</time>
+					<time
+						datetime={message.createdAt}
+						title={formatDate(message.createdAt, { dateStyle: 'full', timeStyle: 'short' })}
+					>
+						{formattedTime}
+					</time>
 				</div>
 
 				{#if message.role === 'assistant' && message.status}
 					<div
-						class="flex items-center gap-2 px-1 text-xs font-medium text-cyan-glow"
+						class="flex items-center gap-2 px-1 text-xs font-medium text-cyan-ink"
 						aria-live="polite"
 					>
 						<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-glow"></span>
@@ -290,6 +296,8 @@
 							{/if}
 						</div>
 					{:else if isEditing}
+						<!-- The words stay in the store while the page changes, but not when it is loaded again. -->
+						<UnsavedGuard dirty={chatStore.edits[message.id] !== message.content} onlyUnload />
 						<div class="flex min-w-[200px] flex-col gap-3 md:min-w-[300px]">
 							<textarea
 								{@attach takeCursor}
@@ -713,7 +721,7 @@
 
 				{#if message.role === 'assistant' && message.persisted && ratedLabel}
 					<div class="flex flex-wrap items-center gap-1.5 px-1 text-xs">
-						<span class="pr-1 text-cyan-glow">
+						<span class="pr-1 text-cyan-ink">
 							{#if thanksVisible}{t.chat.thanks}
 							{/if}{t.chat.youRated(ratedLabel)}
 						</span>
@@ -757,7 +765,7 @@
 								onclick={() => submitFeedback(type)}
 								aria-pressed={message.feedbackType === type}
 								class="message-action min-h-11 md:min-h-8 {type === 'helpful'
-									? 'text-cyan-glow'
+									? 'text-cyan-ink'
 									: 'text-soft-red'} {message.feedbackType === type
 									? 'border-cyan-glow/50 bg-cyan-glow/10'
 									: ''}"
@@ -868,7 +876,7 @@
 		.emotion-tag {
 			border-color: color-mix(in srgb, var(--emotion) 35%, transparent);
 			background: color-mix(in srgb, var(--emotion) 8%, transparent);
-			color: color-mix(in srgb, var(--emotion) 80%, var(--color-soft-white));
+			color: color-mix(in srgb, var(--emotion) 36%, var(--color-soft-white));
 		}
 
 		:global(html[data-theme='light']) .emotion-tag {
@@ -919,7 +927,7 @@
 	:global(.markdown-content code) {
 		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 		background-color: color-mix(in srgb, var(--color-soft-white) 12%, transparent);
-		color: var(--color-cyan-glow);
+		color: var(--color-cyan-ink);
 		padding: 0.125rem 0.25rem;
 		border-radius: 0.25rem;
 		font-size: 0.875em;

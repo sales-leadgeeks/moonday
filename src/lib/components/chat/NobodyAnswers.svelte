@@ -16,13 +16,13 @@
 	<p class="mt-2 flex flex-wrap gap-x-4">
 		<a
 			href={resolve('/journal/write')}
-			class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline"
+			class="inline-flex min-h-11 items-center font-semibold text-cyan-ink underline-offset-4 hover:underline"
 		>
 			{t.journal.writeInJournal}
 		</a>
 		<a
 			href={resolve('/')}
-			class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline"
+			class="inline-flex min-h-11 items-center font-semibold text-cyan-ink underline-offset-4 hover:underline"
 		>
 			{t.chat.checkInInstead}
 		</a>

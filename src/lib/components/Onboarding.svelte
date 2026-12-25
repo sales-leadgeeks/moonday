@@ -74,7 +74,7 @@
 			<a
 				href={resolveRoute('/privacy')}
 				onclick={makeRoomFor('/privacy')}
-				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
+				class="inline-flex min-h-11 items-center font-semibold text-cyan-ink underline-offset-4 hover:underline md:min-h-9"
 			>
 				{copy.privacyLink}
 			</a>
@@ -82,7 +82,7 @@
 			<a
 				href={resolveRoute('/memories')}
 				onclick={makeRoomFor('/memories')}
-				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
+				class="inline-flex min-h-11 items-center font-semibold text-cyan-ink underline-offset-4 hover:underline md:min-h-9"
 			>
 				{copy.memoriesLink}
 			</a>

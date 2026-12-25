@@ -40,15 +40,19 @@
 	}
 
 	async function saveRename() {
-		if (renameId && renameValue.trim()) {
-			const renamed = await chatStore.updateConversationTitle(renameId, renameValue.trim());
-			if (renamed) await endRename();
-		}
+		const id = renameId;
+		const title = renameValue.trim();
+		if (!id) return;
+		const current = chatStore.conversations.find((conversation) => conversation.id === id)?.title;
+		// Left empty or as it was: there is nothing to save.
+		if (!title || title === current) return endRename(id);
+		if (await chatStore.updateConversationTitle(id, title)) await endRename(id);
 	}
 
 	/** Where the field was, there is the conversation again, and it has the focus. */
-	async function endRename() {
-		const id = renameId;
+	async function endRename(id: string | null) {
+		// By now another one may be getting its name.
+		if (renameId !== id) return;
 		const hadFocus = list?.contains(document.activeElement);
 		renameId = null;
 		await tick();
@@ -63,7 +67,7 @@
 		// The drawer around it stays open.
 		event.preventDefault();
 		event.stopPropagation();
-		await endRename();
+		await endRename(renameId);
 	}
 
 	async function createConversation() {
@@ -84,7 +88,7 @@
 			<button
 				type="button"
 				onclick={createConversation}
-				class="icon-button h-11 w-11 text-cyan-glow md:h-9 md:w-9"
+				class="icon-button h-11 w-11 text-cyan-ink md:h-9 md:w-9"
 				title={t.history.startNew}
 				aria-label={t.history.startNew}
 			>
@@ -145,7 +149,7 @@
 						<button
 							type="button"
 							onclick={() => startRename(conversation)}
-							class="icon-button h-11 w-11 text-slate-gray hover:text-cyan-glow md:h-7 md:w-7"
+							class="icon-button h-11 w-11 text-slate-gray hover:text-cyan-ink md:h-7 md:w-7"
 							title={t.history.rename}
 							aria-label={t.history.renameNamed(conversation.title)}
 						>

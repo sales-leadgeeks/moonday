@@ -124,6 +124,7 @@ export async function listConversations(userId: string, id?: string) {
 	}));
 }
 
+/** Gives it a name, or changes how it is remembered. Nothing was said, so it stays where it is in the list. */
 export async function updateConversation(
 	userId: string,
 	id: string,
@@ -131,7 +132,7 @@ export async function updateConversation(
 ): Promise<Conversation | null> {
 	const [conversation] = await db
 		.update(conversations)
-		.set({ ...input, updatedAt: new Date() })
+		.set(input)
 		.where(owned(userId, id))
 		.returning();
 	return conversation ?? null;

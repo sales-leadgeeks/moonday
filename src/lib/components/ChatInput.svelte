@@ -300,8 +300,8 @@
 			<button
 				type="button"
 				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
-				disabled={!isThinking && !canSend}
-				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none md:h-10 md:w-10 short:h-[36px] short:w-[36px]"
+				aria-disabled={!isThinking && !canSend}
+				class="send-button flex h-11 w-11 items-center justify-center rounded-full border border-cyan-glow/30 transition-all hover:scale-105 aria-disabled:scale-100 aria-disabled:cursor-default md:h-10 md:w-10 short:h-[36px] short:w-[36px]"
 				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 			>
@@ -362,7 +362,7 @@
 		box-shadow: 0 0 22px color-mix(in srgb, var(--color-cyan-glow) 20%, transparent);
 	}
 
-	.send-button:disabled {
+	.send-button[aria-disabled='true'] {
 		background: color-mix(in srgb, var(--color-deep-navy) 50%, transparent);
 		color: var(--color-slate-gray);
 		box-shadow: none;
@@ -388,12 +388,12 @@
 
 	.active-private {
 		background: color-mix(in srgb, var(--color-glow-cyan) 12%, transparent);
-		color: var(--color-cyan-glow);
+		color: var(--color-cyan-ink);
 	}
 
 	.active-research {
 		background: color-mix(in srgb, var(--color-glow-violet) 15%, transparent);
-		color: var(--color-violet-glow);
+		color: var(--color-violet-ink);
 	}
 
 	@media (max-width: 767px) {

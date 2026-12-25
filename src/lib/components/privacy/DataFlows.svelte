@@ -75,7 +75,7 @@
 		<div class="py-3 first:pt-0 last:pb-0">
 			<dt class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<span class="text-sm font-semibold text-soft-white">{flow.what}</span>
-				<span class="text-xs font-semibold text-cyan-glow">{flow.to}</span>
+				<span class="text-xs font-semibold text-cyan-ink">{flow.to}</span>
 			</dt>
 			<dd class="mt-1 text-xs text-slate-gray">{flow.detail}</dd>
 		</div>

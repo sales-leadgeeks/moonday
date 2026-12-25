@@ -59,7 +59,7 @@
 						type="button"
 						onclick={() => complete(memory)}
 						aria-label={t.goals.markDone(memory.title)}
-						class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-cyan-glow hover:text-soft-white md:min-h-9"
+						class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-cyan-ink hover:text-soft-white md:min-h-9"
 					>
 						<Check size={16} aria-hidden="true" />
 						{t.goals.done}

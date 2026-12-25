@@ -28,7 +28,7 @@
 	{#if localOnly}
 		<p class="rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-3 text-xs text-pale-silver">
 			{t.settings.localModelBefore}
-			<span class="break-all text-cyan-glow">{answering?.model}</span>{t.settings.localModelAfter}
+			<span class="break-all text-cyan-ink">{answering?.model}</span>{t.settings.localModelAfter}
 		</p>
 	{:else if providers.length === 0}
 		<p class="rounded-2xl border border-slate-gray/15 p-3 text-xs text-pale-silver">

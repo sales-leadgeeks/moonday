@@ -39,7 +39,10 @@ const owned = (userId: string, id: string) => and(eq(memories.id, id), eq(memori
  */
 async function ownSources(
 	userId: string,
-	{ sourceConversationId, sourceMessageId }: CreateMemoryInput
+	{
+		sourceConversationId,
+		sourceMessageId
+	}: Pick<CreateMemoryInput, 'sourceConversationId' | 'sourceMessageId'>
 ) {
 	const [conversation] = sourceConversationId
 		? await db
@@ -137,6 +140,15 @@ export async function updateMemory(userId: string, id: string, input: UpdateMemo
 export async function deleteMemory(userId: string, id: string) {
 	const [result] = await db.delete(memories).where(owned(userId, id)).returning();
 	return result || null;
+}
+
+/** The same memory again, after it was deleted by mistake. Where it came from may be gone by now. */
+export async function putMemoryBack(memory: StoredMemory): Promise<StoredMemory> {
+	const [result] = await db
+		.insert(memories)
+		.values({ ...memory, ...(await ownSources(memory.userId, memory)) })
+		.returning();
+	return result;
 }
 
 /** How close the nearest memories are to a vector, nearest first, by memory ID. */

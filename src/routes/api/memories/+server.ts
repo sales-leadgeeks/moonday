@@ -1,3 +1,4 @@
+import { rememberForgotten } from '$lib/server/memory/undo';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -142,6 +143,7 @@ export const DELETE = userRoute(
 	async ({ user, body }) => {
 		const deleted = await deleteMemory(user.id, body.id);
 		if (!deleted) throw notFound('memory');
+		rememberForgotten(user.id, deleted);
 		return json({ success: true, deleted });
 	}
 );

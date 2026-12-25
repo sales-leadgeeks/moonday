@@ -25,6 +25,17 @@
 		editButton?.focus();
 	}
 	const date = (value: string) => formatDate(value);
+
+	let showsAll = $state(false);
+	let isCut = $state(false);
+	/** Four lines are more or less text, depending on how wide the card is. */
+	function watchLength(text: HTMLElement) {
+		const observer = new ResizeObserver(() => {
+			if (!showsAll) isCut = text.scrollHeight > text.clientHeight + 1;
+		});
+		observer.observe(text);
+		return () => observer.disconnect();
+	}
 </script>
 
 <div
@@ -46,18 +57,18 @@
 			}}
 		/>
 	{:else}
-		<div class="flex items-start justify-between gap-2">
+		<div class="flex flex-wrap items-start justify-between gap-2">
 			<span
-				class="rounded-full border border-violet-glow/15 bg-violet-glow/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-violet-glow uppercase"
+				class="rounded-full border border-violet-glow/15 bg-violet-glow/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-violet-ink uppercase"
 			>
 				{memoryTypeLabel(memory.type)}
 			</span>
-			<div class="flex items-center gap-1.5">
+			<div class="ml-auto flex items-center gap-1.5">
 				<button
 					bind:this={editButton}
 					type="button"
 					onclick={() => (isEditing = true)}
-					class="{actionClass} hover:text-cyan-glow"
+					class="{actionClass} hover:text-cyan-ink"
 					aria-label={t.memories.editNamed(memory.title)}
 					title={t.memories.edit}
 				>
@@ -76,9 +87,27 @@
 		</div>
 
 		<h2 class="pr-10 text-sm font-bold text-soft-white">{memory.title}</h2>
-		<p class="line-clamp-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-pale-silver">
+		<p
+			{@attach watchLength}
+			class="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line text-pale-silver {showsAll
+				? ''
+				: 'line-clamp-4'}"
+		>
 			{memory.content}
 		</p>
+		{#if isCut || showsAll}
+			<button
+				type="button"
+				onclick={() => (showsAll = !showsAll)}
+				aria-expanded={showsAll}
+				aria-label={showsAll
+					? t.memories.showLessNamed(memory.title)
+					: t.memories.showAllNamed(memory.title)}
+				class="min-h-11 cursor-pointer text-sm font-semibold text-cyan-ink underline underline-offset-4 hover:text-soft-white md:min-h-8"
+			>
+				{showsAll ? t.memories.showLess : t.memories.showAll}
+			</button>
+		{/if}
 
 		{#if isOngoingType(memory.type)}
 			<button
@@ -87,7 +116,7 @@
 				aria-label={isDone
 					? t.memories.openAgainNamed(memory.title)
 					: t.memories.markDoneNamed(memory.title)}
-				class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold text-cyan-glow hover:text-soft-white md:min-h-8"
+				class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold text-cyan-ink hover:text-soft-white md:min-h-8"
 			>
 				{#if isDone}
 					<RotateCcw size={15} aria-hidden="true" /> {t.memories.openAgain}
@@ -100,10 +129,10 @@
 		<div
 			class="flex flex-wrap items-center gap-2 border-t border-slate-gray/10 pt-3 text-xs tabular-nums"
 		>
-			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-glow">
+			<span class="rounded-md bg-violet-glow/10 px-2 py-1 text-violet-ink">
 				{t.memories.importance(memory.importance)}
 			</span>
-			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-glow">
+			<span class="rounded-md bg-cyan-glow/10 px-2 py-1 text-cyan-ink">
 				{t.memories.confidence(Math.round(memory.confidence * 100))}
 			</span>
 			<span class="ml-auto text-slate-gray">

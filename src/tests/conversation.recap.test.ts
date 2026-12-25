@@ -267,7 +267,7 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 				apiEvent('POST', '/api/chat', {
 					stream: false,
 					conversationId: id,
-					lastSeenId: null,
+					replaces: null,
 					...body
 				})
 			);

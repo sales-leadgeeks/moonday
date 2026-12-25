@@ -48,7 +48,7 @@
 	>
 		<p
 			class="flex min-w-0 items-center gap-2 {dictation.isListening
-				? 'text-cyan-glow'
+				? 'text-cyan-ink'
 				: 'text-slate-gray'}"
 		>
 			{#if isDictating || dictation.transcript}

@@ -192,6 +192,17 @@ export async function persistCompletedAssistantTurn({
 			).limit(1);
 		}
 		let place: Date | undefined;
+		const [later] = await tx
+			.select({ id: messages.id })
+			.from(messages)
+			.where(
+				and(
+					eq(messages.conversationId, conversationId),
+					eq(messages.role, 'user'),
+					sentAfter(answeredMessageId)
+				)
+			)
+			.limit(1);
 		if (replaced.length) {
 			const [newest] = await tx
 				.select({ id: messages.id })
@@ -237,7 +248,7 @@ export async function persistCompletedAssistantTurn({
 			.where(eq(conversations.id, conversationId));
 		throwIfCancelled(signal);
 
-		return assistantMessage;
+		return { ...assistantMessage, wentOn: Boolean(later) };
 	});
 }
 

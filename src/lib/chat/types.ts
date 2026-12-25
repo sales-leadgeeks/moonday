@@ -85,6 +85,8 @@ export interface Conversation {
 export type PendingMemory = MemorySuggestion & {
 	sourceConversationId: string;
 	sourceMessageId: string;
+	/** Which reply was being written when it came. */
+	arrivedIn?: number;
 };
 
 export interface ConversationArtifacts {

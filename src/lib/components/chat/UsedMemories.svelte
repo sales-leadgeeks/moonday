@@ -36,7 +36,7 @@
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					<a
 						href={resolveRoute('/memories') + '?focus=' + encodeURIComponent(memory.id)}
-						class="font-semibold text-cyan-glow hover:text-soft-white hover:underline"
+						class="font-semibold text-cyan-ink hover:text-soft-white hover:underline"
 					>
 						{memory.title}<span class="sr-only"> {t.chat.editOrForget}</span>
 					</a>

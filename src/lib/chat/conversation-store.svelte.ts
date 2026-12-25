@@ -143,9 +143,15 @@ export class ConversationStore {
 		this.failure = { source, message, conversationId };
 	}
 
+	/** There is something in this conversation that is not on the screen; it is looked at once the reply is there. */
+	protected noteMissed(id: string) {
+		this.missedChanges.add(id);
+	}
+
 	/** Once a reply is written, what another tab did meanwhile is caught up with. */
 	protected async catchUp(id: string) {
-		if (this.missedChanges.delete(id)) await this.refreshConversation(id);
+		// If somebody writes again before the answer, it is looked at after that.
+		if (this.missedChanges.delete(id) && !(await this.refreshConversation(id))) this.noteMissed(id);
 	}
 
 	async reload() {
@@ -219,13 +225,26 @@ export class ConversationStore {
 			const firstShared = current.findIndex((message) => known.has(message.id));
 			const older = firstShared > 0 ? current.slice(0, firstShared) : [];
 			const session = Object.fromEntries(current.map((message) => [message.id, message]));
+			const lastSaved = saved.at(-1);
+			const asked = current.findLastIndex(({ role }) => role === 'user');
+			const cutOff =
+				lastSaved?.role === 'user' && current[asked]?.id === lastSaved.id
+					? current.slice(asked + 1).filter(({ interrupted }) => interrupted)
+					: [];
 			this.messages[id] = [
 				...older,
-				...saved.map((message) => ({
-					...message,
-					// What only this session knows about a message survives the refresh.
-					...pickSessionFields(session[message.id])
-				})),
+				...saved.map((message) =>
+					// The beginning of another try, in the place of the reply it did not replace.
+					session[message.id]?.interrupted
+						? session[message.id]
+						: {
+								...message,
+								// What only this session knows about a message survives the refresh.
+								...pickSessionFields(session[message.id])
+							}
+				),
+				// What was written of a reply before it was cut off, unless there is one by now.
+				...cutOff.filter(({ id: known }) => !saved.some((message) => message.id === known)),
 				...current.filter((message, index) => {
 					if (!message.unsent) return false;
 					if (!message.mayHaveArrived) return true;
@@ -235,6 +254,10 @@ export class ConversationStore {
 			];
 			if (older.length === 0) {
 				this.hasOlderMessages = { ...this.hasOlderMessages, [id]: page.hasMore };
+			}
+			// Somebody else may have been chosen on another device.
+			if (id === this.activeId) {
+				characterStore.followConversation(page.conversation?.characterKey);
 			}
 			return true;
 		} catch {

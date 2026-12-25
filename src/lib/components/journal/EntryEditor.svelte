@@ -88,6 +88,15 @@
 				saved = await apiJson<JournalEntry>('/api/journal/entries', {
 					method: 'PUT',
 					body: { id: entryId, basedOn, ...body, isDraft: version.isDraft || !content.trim() }
+				}).catch((error) => {
+					if (!(error instanceof ApiRequestError) || error.status !== 404) throw error;
+					// Deleted on another device. What is written here is not.
+					beginAnew();
+					uiStore.setNotice(t.journal.savedAsNew, 'info');
+					return apiJson<JournalEntry>('/api/journal/entries', {
+						method: 'POST',
+						body: { id: entryId, kind: 'free', ...body }
+					});
 				});
 			} else if (content.trim() || title.trim()) {
 				saved = await apiJson<JournalEntry>('/api/journal/entries', {
@@ -126,6 +135,13 @@
 		keepNewest();
 		if (!other) autosave.change(newest);
 	}
+	/** The entry these words belonged to is gone; they become one of their own. */
+	function beginAnew() {
+		forget(keptName());
+		isStored = false;
+		basedOn = undefined;
+		entryId = crypto.randomUUID();
+	}
 	/** Nothing of it is wanted any more, here or anywhere. */
 	function giveUp() {
 		autosave.discard();
@@ -138,7 +154,10 @@
 		if (!isStored) entryId = kept.id;
 		// If somebody went on with it elsewhere since, saving says so and the writer decides.
 		else basedOn = kept.basedOn;
+		// Somebody may have begun to type before the page was ready.
+		const typed = isStored ? '' : fields.content.trim();
 		fields = { ...fields, ...kept.fields };
+		if (typed && typed !== fields.content.trim()) fields.content = `${fields.content}\n\n${typed}`;
 		changed();
 	}
 
@@ -174,7 +193,20 @@
 
 	onMount(async () => {
 		if (isStored) await load();
-		if (phase === 'ready') takeBackKept();
+		if (phase === 'gone') {
+			const kept = recall<Kept>(keptName());
+			if (kept?.fields) {
+				beginAnew();
+				fields = { ...fields, ...kept.fields };
+				phase = 'ready';
+				uiStore.setNotice(t.journal.savedAsNew, 'info');
+				changed();
+			}
+		} else if (phase === 'ready') {
+			takeBackKept();
+			// Typed before the page was ready to notice.
+			if (!newest && !isStored && (fields.title || fields.content)) changed();
+		}
 		await loadDay();
 	});
 
@@ -459,11 +491,11 @@
 	bind:open={leaveOpen}
 	title={t.journal.leaveTitle}
 	description={t.journal.leaveNote}
-	variant="destructive"
 	confirmLabel={t.journal.leaveAnyway}
 	cancelLabel={t.journal.stayHere}
 	onconfirm={() => {
-		giveUp();
+		// The words stay where they are kept.
+		autosave.discard();
 		leaving?.();
 	}}
 />
