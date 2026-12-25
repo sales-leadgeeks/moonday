@@ -133,7 +133,8 @@ export async function insertFullUser({
 			moodScore: 2,
 			energyLevel: 3,
 			stressLevel: 1,
-			note: say('Slept well')
+			note: say('Slept well'),
+			createdAt: at(10)
 		})
 		.returning();
 	await db.insert(dailyReflections).values({

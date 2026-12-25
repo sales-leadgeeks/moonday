@@ -11,9 +11,13 @@ vi.hoisted(() => {
 
 import { closeDatabase, db } from '../lib/server/db/client';
 import { collectUserExport } from '../lib/server/db/queries/export';
+import { createUser } from '../lib/server/db/queries/users';
 import * as schema from '../lib/server/db/schema';
 import type { RouteHandler } from '../lib/server/http/route';
+import { loadPatterns } from '../lib/server/insights/load';
+import { rememberForgotten, takeForgotten } from '../lib/server/memory/undo';
 import { resetRateLimits } from '../lib/server/rateLimiter';
+import { dayIn } from '../lib/time/day';
 import { load as loadSettings } from '../routes/(app)/settings/+page.server';
 
 /**
@@ -343,6 +347,70 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 		// Nothing of the other person has found its way into what this one now has either.
 		const [me] = await db.select().from(schema.users).where(eq(schema.users.id, mine.user));
 		if (me) expectNoTrace(await snapshot(mine.user));
+	});
+
+	it('counts nothing of the other person, in answers that hold only numbers and days', async () => {
+		const month = dayIn('UTC').slice(0, 7);
+		const asked = [
+			['/api/journal/calendar', `?month=${month}`],
+			['/api/journal/calendar', '?month=2026-10'],
+			['/api/journal/trends', ''],
+			['/api/journal/weekly', ''],
+			['/api/insights', ''],
+			['/api/daily-continuity', '']
+		];
+		const locals = await signedIn();
+		const answers = async () => {
+			const texts: string[][] = [];
+			for (const [path, query] of asked) {
+				const response = await handlers.get(`GET ${path}`)!(
+					apiEvent('GET', path + query, undefined, { locals })
+				);
+				expect(response.status, path).toBe(200);
+				texts.push([path + query, await response.text()]);
+			}
+			return texts;
+		};
+		const before = await answers();
+
+		// Two months in which walks and good days go together, today included: a pattern, if anybody saw it.
+		const { id: userId } = await createUser({ displayName: 'Another one' });
+		const [conversation] = await db
+			.insert(schema.conversations)
+			.values({ userId, title: 'Walks' })
+			.returning();
+		for (let ago = 0; ago < 60; ago++) {
+			const createdAt = new Date(Date.now() - ago * 24 * 60 * 60 * 1000);
+			const day = dayIn('UTC', createdAt);
+			const isGood = ago % 2 === 0;
+			const mood = { moodScore: isGood ? 4 : -4, createdAt };
+			const words = isGood ? 'A long walk by the canal' : 'Nothing but letters';
+			await db.insert(schema.moodLogs).values({ userId, moodLabel: 'calm', note: words, ...mood });
+			await db.insert(schema.messages).values({
+				conversationId: conversation.id,
+				role: 'user',
+				content: words,
+				emotionLabel: 'calm',
+				emotionConfidence: 0.9,
+				...mood
+			});
+			await db.insert(schema.journalEntries).values({ userId, kind: 'free', day, content: words });
+			await db.insert(schema.dailyReflections).values({ userId, date: day, moodSummary: words });
+		}
+		try {
+			const patterns = await loadPatterns(userId, 'UTC');
+			expect(patterns.insights.length).toBeGreaterThan(0);
+			expect(await answers()).toEqual(before);
+		} finally {
+			await db.delete(schema.users).where(eq(schema.users.id, userId));
+		}
+	});
+
+	it('gives a memory that was just forgotten back to nobody else', async () => {
+		const memory = { userId: theirs.user, id: theirs.memory, title: 'Tea' };
+		rememberForgotten(theirs.user, memory as never);
+		expect(takeForgotten(mine.user, theirs.memory)).toBeNull();
+		expect(takeForgotten(theirs.user, theirs.memory)).toEqual(memory);
 	});
 
 	it('shows only the own profile in the settings', async () => {

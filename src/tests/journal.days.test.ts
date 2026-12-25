@@ -119,6 +119,16 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 		await write('2026-03-31');
 		await write('2026-04-01');
 		await saveDailyReflection({ userId, date: '2026-03-12', moodSummary: 'SECRETWORDS' });
+		const [talk] = await db
+			.insert(conversations)
+			.values({ userId, createdAt: new Date('2026-03-19T17:59:00Z') })
+			.returning();
+		await db.insert(messages).values({
+			conversationId: talk.id,
+			role: 'user',
+			content: 'SECRETWORDS',
+			createdAt: new Date('2026-03-19T18:00:00Z') // the 20th in Jakarta
+		});
 
 		const days = await monthIn('2026-03', 'Asia/Jakarta');
 		expect(JSON.stringify(days)).not.toContain('SECRETWORDS');
@@ -134,6 +144,7 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 			{ ...nothing, day: '2026-03-01', mood: 4, feeling: 'happy', checkIns: 1 },
 			{ ...nothing, day: '2026-03-10', mood: 0.3, feeling: 'calm', checkIns: 3 },
 			{ ...nothing, day: '2026-03-12', reflected: true },
+			{ ...nothing, day: '2026-03-20', talked: true },
 			{ ...nothing, day: '2026-03-31', entries: 2 }
 		]);
 		// February and December know how long they are.

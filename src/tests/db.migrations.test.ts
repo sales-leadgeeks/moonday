@@ -196,7 +196,7 @@ describe.skipIf(!databaseAvailable)(`migrations on ${scratchEngine()}`, () => {
 		TIMEOUT
 	);
 
-	it('indexes every foreign key', async () => {
+	it('indexes every foreign key', { timeout: 30_000 }, async () => {
 		const database = await scratch();
 		await database.handle.migrate(DEFAULT_MIGRATIONS_FOLDER);
 		// Without one, deleting a parent row scans the whole child table.

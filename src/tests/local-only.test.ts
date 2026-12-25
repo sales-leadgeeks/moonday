@@ -42,6 +42,14 @@ const transformers = vi.hoisted(() => ({
 	}
 }));
 vi.mock('@huggingface/transformers', () => transformers);
+const names = vi.hoisted(() => ({ standsFor: null as string[] | null }));
+vi.mock('node:dns/promises', async (importOriginal) => {
+	const real = await importOriginal<typeof import('node:dns/promises')>();
+	const lookup = async (...asked: Parameters<typeof real.lookup>) =>
+		names.standsFor?.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })) ??
+		real.lookup(...asked);
+	return { ...real, lookup };
+});
 
 import { settleBackground } from '../lib/server/background';
 import { createExecutionContext } from '../lib/server/capabilities';
@@ -188,6 +196,14 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 		['198.18.0.1', false]
 	])('takes %s for local: %s', async (address, expected) => {
 		expect(await isLocalHost(address)).toBe(expected);
+	});
+
+	it('takes a name for local only when everything it stands for is', async () => {
+		names.standsFor = ['192.168.1.20', '8.8.8.8'];
+		expect(await isLocalHost('model.example.test')).toBe(false);
+		names.standsFor = ['192.168.1.20', 'fd12::1'];
+		expect(await isLocalHost('model.example.test')).toBe(true);
+		names.standsFor = null;
 	});
 
 	it('does not download the model that recalls by meaning', async () => {
