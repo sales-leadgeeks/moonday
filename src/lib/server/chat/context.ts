@@ -61,20 +61,24 @@ export async function readEmotion(
 	return { ...analysis, confidence: toStoredConfidence(analysis.confidence) ?? undefined };
 }
 
+/** The tone as it is stored: nothing, when nobody has read the message. */
+export const storedTone = (emotion: TurnEmotion) =>
+	emotion.isGuess
+		? { emotionLabel: null, moodScore: null, emotionConfidence: null }
+		: {
+				emotionLabel: emotion.primaryEmotion,
+				moodScore: emotion.moodScore,
+				emotionConfidence: emotion.confidence ?? null
+			};
+
 /** Labels a stored user message and shows its tone on the conversation. */
 export async function recordEmotion(
 	conversationId: string,
 	messageId: string,
 	emotion: TurnEmotion
 ): Promise<void> {
-	await db
-		.update(messages)
-		.set({
-			emotionLabel: emotion.primaryEmotion,
-			moodScore: emotion.moodScore,
-			emotionConfidence: emotion.confidence ?? null
-		})
-		.where(eq(messages.id, messageId));
+	if (emotion.isGuess) return;
+	await db.update(messages).set(storedTone(emotion)).where(eq(messages.id, messageId));
 	await db
 		.update(conversations)
 		.set({

@@ -2,8 +2,8 @@ import { messages } from '../define';
 
 export const mood = messages({
 	saved: {
-		en: 'Check-in saved. MOONDAY will carry this forward.',
-		id: 'Tersimpan. MOONDAY akan mengingat ini.'
+		en: 'Check-in saved.',
+		id: 'Tersimpan di catatanmu.'
 	},
 	howAreYou: { en: 'How are you feeling right now?', id: 'Bagaimana perasaanmu sekarang?' },
 	pickClosest: {

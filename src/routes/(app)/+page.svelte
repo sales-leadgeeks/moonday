@@ -42,7 +42,7 @@
 	);
 
 	let greetingMessage = $derived.by(() => {
-		const name = characterStore.activeCharacter.name;
+		const name = characterStore.ownName;
 		if (todayLog) {
 			return t.home.gladYouCheckedIn(name);
 		}

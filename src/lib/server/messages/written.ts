@@ -15,8 +15,8 @@ export const written = messages({
 		id: 'Tidak ada peristiwa atau percakapan yang tercatat.'
 	},
 	quietDayFocus: {
-		en: 'Take a brief moment to log how you are feeling and chat with MOONDAY.',
-		id: 'Luangkan waktu sebentar untuk mencatat perasaanmu dan mengobrol dengan MOONDAY.'
+		en: 'Nothing in particular. The next day may simply begin.',
+		id: 'Tidak ada yang khusus. Hari berikutnya boleh dimulai begitu saja.'
 	},
 	neutralMood: { en: 'A day for reflecting.', id: 'Hari untuk merenung.' },
 	neutralSummary: {
@@ -25,8 +25,13 @@ export const written = messages({
 	},
 	neutralEvents: { en: 'Conversations and check-ins.', id: 'Percakapan dan catatan suasana hati.' },
 	neutralFocus: {
-		en: 'Keep checking in from time to time.',
-		id: 'Teruskan mencatat keadaanmu dari waktu ke waktu.'
+		en: 'Nothing in particular. The next day may simply begin.',
+		id: 'Tidak ada yang khusus. Hari berikutnya boleh dimulai begitu saja.'
+	},
+	/** In place of advice, when something that day may have been about danger. */
+	dangerFocus: {
+		en: 'Something about that day sounded very heavy. The next step can be a person: somebody you trust, or a helpline (findahelpline.com). In danger, local emergency services come first.',
+		id: 'Ada yang terdengar sangat berat pada hari itu. Langkah berikutnya boleh seorang manusia: orang yang kamu percaya, atau layanan bantuan (findahelpline.com). Kalau ada bahaya, hubungi layanan darurat setempat dulu.'
 	},
 	weeklyNotEnough: {
 		en: 'There are not enough check-ins yet for a weekly mood pattern.',

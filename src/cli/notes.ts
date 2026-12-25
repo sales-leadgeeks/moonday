@@ -1,7 +1,6 @@
 import { emotionDisplay, EMOTION_LABELS, isEmotionLabel } from '$lib/emotion/palette';
 import { MOOD_SCORES } from '$lib/emotion/moods';
 import { formatScore } from '$lib/journal/score';
-import { detectCrisisSignals } from '$lib/safety/crisis';
 import { closeDatabase } from '$lib/server/db/client';
 import { getMemoriesByUserId, listOngoing, updateMemory } from '$lib/server/db/queries/memories';
 import { createMoodLog, getMoodLogsInDateRange } from '$lib/server/db/queries/mood';
@@ -15,7 +14,7 @@ import { CliError, CliUsageError, redactSensitiveText } from './errors';
 import { registerCleanup } from './lifecycle';
 import { whoIsHere } from './person';
 import { findByRef, shortIds } from './refs';
-import { CLI_SAFETY_RESOURCE_LINE } from './session';
+import { showSupportFor } from './session';
 
 /**
  * Check-ins, goals and search in the terminal. The user types these commands; MOONDAY cannot, and a reply can
@@ -66,7 +65,7 @@ export async function mood(words: string[], { energy, stress }: MoodDetails = {}
 	const note = rest.join(' ').trim();
 	if (note.length > MAX_NOTE) throw new CliUsageError(say.refusals.noteTooLong);
 	// On stderr, like in a conversation, and before anything that can fail.
-	if (note && detectCrisisSignals(note)) console.error(CLI_SAFETY_RESOURCE_LINE);
+	showSupportFor(note);
 	await createMoodLog({
 		userId,
 		moodLabel: feeling,
@@ -109,6 +108,7 @@ async function listGoals(userId: string): Promise<string> {
 async function addGoal(userId: string, words: string): Promise<string> {
 	if (!words) throw new CliUsageError('Usage: moonday goals add <what you are working on>');
 	if (words.length > 5_000) throw new CliUsageError(say.refusals.contentTooLong);
+	showSupportFor(words);
 	const title = words.length > 80 ? `${words.slice(0, 79)}…` : words;
 	const result = await saveMemory({
 		userId,

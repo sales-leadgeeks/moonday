@@ -41,7 +41,7 @@ import {
 	resolveConversationFromRows,
 	resolveConversation,
 	runTurnToStdout,
-	CLI_SAFETY_RESOURCE_LINE,
+	supportLines,
 	type ConversationSummary
 } from '../cli/session';
 import { CliError } from '../cli/errors';
@@ -332,13 +332,11 @@ describe('runTurnToStdout', () => {
 			safety: { flagged: true, category: 'self', language: 'en' }
 		});
 		expect(flagged.stdout).toBe('I am here.\n');
-		expect(flagged.stderr).toEqual([CLI_SAFETY_RESOURCE_LINE]);
-		expect(CLI_SAFETY_RESOURCE_LINE).toBe(
-			'If you might be in danger, please reach someone you trust or local emergency services.'
-		);
+		expect(flagged.stderr).toEqual([supportLines({ category: 'self', language: 'en' })]);
+		expect(flagged.stderr[0]).toContain('contact your local emergency services');
 
 		const neutral = await run(startEvent);
-		expect(neutral.stderr).not.toContain(CLI_SAFETY_RESOURCE_LINE);
+		expect(neutral.stderr.join()).not.toContain('emergency');
 	});
 
 	it('cancels the turn when the abort signal fires mid-stream', async () => {

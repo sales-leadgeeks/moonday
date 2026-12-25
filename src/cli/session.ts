@@ -1,4 +1,6 @@
+import { supportCardCopy } from '../lib/safety/copy';
 import { detectCrisisSignals } from '../lib/safety/crisis';
+import type { Support } from '../lib/safety/support';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
 import { conversations } from '$lib/server/db/schema';
@@ -18,9 +20,26 @@ registerCleanup(() => closeDatabase());
  * the web client lists and continues.
  */
 
-/** Printed once when the turn's crisis check flagged the message. Never diagnostic. */
-export const CLI_SAFETY_RESOURCE_LINE =
-	'If you might be in danger, please reach someone you trust or local emergency services.';
+/**
+ * The support card for a terminal: the same words as in the browser, for whoever it is about, in the language they
+ * wrote. On stderr, so that stdout stays the reply alone. Never diagnostic.
+ */
+export function supportLines({ category, language }: Support): string {
+	const { title, steps, links } = supportCardCopy(category, language, null);
+	const reachable = links.filter(({ href }) => href.startsWith('https:'));
+	return [
+		title,
+		...steps.map((step) => `  - ${step}`),
+		...reachable.map(({ href }) => `  - ${href}`)
+	].join('\n');
+}
+
+/** Prints it when what somebody wrote may be about danger; says whether it did. */
+export function showSupportFor(text: string): boolean {
+	const signal = detectCrisisSignals(text);
+	if (signal) console.error(supportLines(signal));
+	return signal !== null;
+}
 
 export type TurnOutcome = {
 	ok: boolean;
@@ -86,9 +105,8 @@ export async function runTurnToStdout(
 	io: { debug?: boolean; signal?: AbortSignal } = {}
 ): Promise<TurnOutcome> {
 	const signal = io.signal || options.signal;
-	// Before anything that can fail. One plain line on stderr, so stdout stays the reply alone.
-	const isWorrying = Boolean(detectCrisisSignals(options.message));
-	if (isWorrying) console.error(CLI_SAFETY_RESOURCE_LINE);
+	// Before anything that can fail.
+	const isShown = showSupportFor(options.message);
 	const turn = runChatTurn({ ...options, userId: options.userId ?? chosenPerson()?.id, signal });
 	let conversationId: string | undefined;
 	let wroteTokens = false;
@@ -115,7 +133,7 @@ export async function runTurnToStdout(
 				case 'start':
 					conversationId = event.conversationId;
 					// Only the AI service noticed.
-					if (event.safety && !isWorrying) console.error(CLI_SAFETY_RESOURCE_LINE);
+					if (event.safety && !isShown) console.error(supportLines(event.safety));
 					if (io.debug) {
 						console.error(`[debug] conversation ${redactSensitiveText(event.conversationId)}`);
 						if (event.usedMemories.length) {

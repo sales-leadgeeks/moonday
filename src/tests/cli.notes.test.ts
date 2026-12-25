@@ -4,7 +4,6 @@ import { CliError, CliUsageError } from '../cli/errors';
 import { goals, mood, search } from '../cli/notes';
 import { checkPassword } from '../cli/person';
 import { findByRef, shortIds } from '../cli/refs';
-import { CLI_SAFETY_RESOURCE_LINE } from '../cli/session';
 import { hashPassword } from '../lib/server/auth/password';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createAccount } from '../lib/server/db/queries/accounts';
@@ -94,7 +93,19 @@ describe.skipIf(!databaseAvailable)('notes in the terminal', () => {
 
 	it('says whom to turn to when a note is worrying', async () => {
 		await mood(['sad', ...'I do not want to be here anymore'.split(' ')]);
-		expect(warned).toEqual([CLI_SAFETY_RESOURCE_LINE]);
+		expect(warned).toHaveLength(1);
+		expect(warned[0]).toContain("You don't have to carry this alone");
+		expect(warned[0]).toContain('https://findahelpline.com');
+		// A page of the web app is no help in a terminal.
+		expect(warned[0]).not.toContain('/settings');
+
+		// Somebody else, and in the language it was written in. A goal like that is not kept.
+		warned.length = 0;
+		await expect(
+			goals(['add', ...'temanku mau bunuh diri malam ini'.split(' ')])
+		).rejects.toThrow();
+		expect(warned).toHaveLength(1);
+		expect(warned[0]).toContain('Kekhawatiranmu penting');
 	});
 
 	it('keeps goals until they are done, and only one’s own', async () => {

@@ -196,7 +196,7 @@ export const journal = messages({
 	otherDays: { en: 'Other days', id: 'Hari lain' },
 	dayBefore: { en: 'The day before', id: 'Hari sebelumnya' },
 	dayAfter: { en: 'The day after', id: 'Hari sesudahnya' },
-	writeAboutDay: { en: 'Write about this day', id: 'Menulis tentang hari ini' },
+	writeAboutDay: { en: 'Write about this day', id: 'Menulis tentang hari itu' },
 	writeAboutMood: { en: 'Write about it', id: 'Menulis tentang ini' },
 	writeAboutConversation: {
 		en: 'Write about this in the journal',
@@ -208,22 +208,22 @@ export const journal = messages({
 	},
 	emptyDay: {
 		en: 'Nothing was noted on this day. If you remember something, you can still write it down.',
-		id: 'Tidak ada yang dicatat pada hari ini. Kalau kamu ingat sesuatu, kamu masih bisa menuliskannya.'
+		id: 'Tidak ada yang dicatat pada hari itu. Kalau kamu ingat sesuatu, kamu masih bisa menuliskannya.'
 	},
 	howItFelt: { en: 'How it felt', id: 'Bagaimana rasanya' },
 	talkedAbout: { en: 'Conversations', id: 'Percakapan' },
 	moondayReflects: { en: 'A reflection by MOONDAY', id: 'Renungan dari MOONDAY' },
-	reflectOnDay: { en: 'Let MOONDAY reflect on this day', id: 'Minta MOONDAY merenungkan hari ini' },
+	reflectOnDay: { en: 'Let MOONDAY reflect on this day', id: 'Minta MOONDAY merenungkan hari itu' },
 	reflectAgain: { en: 'Write it again', id: 'Tulis ulang' },
 	reflectionGoesTo: {
 		en: (service: string) =>
 			`Your check-ins with their notes and the messages of this day go to ${service} for it. Journal entries never do.`,
 		id: (service) =>
-			`Catatan suasana hati beserta keterangannya dan pesan hari ini dikirim ke ${service}. Entri jurnal tidak pernah.`
+			`Catatan suasana hati beserta keterangannya dan pesan pada hari itu dikirim ke ${service}. Entri jurnal tidak pernah.`
 	},
 	dayNotReflected: {
 		en: 'This day could not be reflected on. Please try again.',
-		id: 'Hari ini belum bisa direnungkan. Silakan coba lagi.'
+		id: 'Hari itu belum bisa direnungkan. Silakan coba lagi.'
 	},
 	deleteCheckIn: {
 		en: (feeling: string, time: string) => `Delete check-in: ${feeling}, ${time}`,

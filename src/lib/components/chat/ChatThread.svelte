@@ -9,6 +9,7 @@
 	import NobodyAnswers from './NobodyAnswers.svelte';
 	import UsedMemories from './UsedMemories.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
+	import { characterStore } from '$lib/stores/character.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { replyAnnouncement, shouldAnnounce } from '$lib/chat/announce';
 
@@ -112,7 +113,7 @@
 		{:else if !hasConversationMessages && !awaitingFirstToken && !chatStore.loadFailed}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">
 				<p class="font-display text-lg font-semibold text-soft-white">
-					{t.chat.emptyGreeting(activeCompanionName)}
+					{t.chat.emptyGreeting(characterStore.ownName)}
 				</p>
 				<p class="mt-1 text-sm text-slate-gray">
 					{t.chat.startAnywhere}

@@ -104,6 +104,34 @@ describe.skipIf(!databaseAvailable)('what is loaded for it', () => {
 		expect(await loadDailyContinuity(userId, 'UTC')).toEqual({ source: 'check_in' });
 	});
 
+	it('never opens the day with danger, not as a goal and not as a conversation', async () => {
+		const { id } = await createUser({ displayName: 'Heavy days' });
+		await createMemory({
+			...memory('personal_goal', 'By Friday'),
+			userId: id,
+			content: 'I want to end my life by Friday'
+		});
+		expect(await loadDailyContinuity(id, 'UTC')).toEqual({ source: 'check_in' });
+
+		const [conversation] = await db
+			.insert(conversations)
+			.values({ userId: id, title: 'About a long evening' })
+			.returning();
+		const yesterday = new Date(Date.now() - 30 * 60 * 60 * 1000);
+		await db.insert(messages).values({
+			conversationId: conversation.id,
+			role: 'user',
+			content: 'I cut my wrists last night',
+			createdAt: yesterday
+		});
+		expect(await loadDailyContinuity(id, 'UTC')).toEqual({ source: 'check_in' });
+		await db.update(messages).set({ content: 'I cooked soup last night' });
+		expect(await loadDailyContinuity(id, 'UTC')).toEqual({
+			source: 'conversation',
+			title: 'About a long evening'
+		});
+	});
+
 	it('ends the day at the user’s midnight', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-10T20:00:00Z') });
 		try {

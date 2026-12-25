@@ -22,6 +22,12 @@ export class CharacterStore {
 		this.list.find(({ id }) => id === this.activeId) ?? this.list[0]
 	);
 
+	/**
+	 * The name MOONDAY introduces itself with. That of a character somebody made is their text, and "I'm Dr. Sari,
+	 * psychologist" is nothing MOONDAY says of itself.
+	 */
+	ownName = $derived(this.activeCharacter.isCustom ? 'MOONDAY' : this.activeCharacter.name);
+
 	constructor() {
 		if (!browser) return;
 		// One of the user's own may not be known yet; `load` checks it.

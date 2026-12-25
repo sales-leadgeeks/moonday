@@ -1,3 +1,4 @@
+import { detectCrisisSignals } from '$lib/safety/crisis';
 import { say } from '$lib/server/messages';
 import { addDays, dayIn } from '../../time/day';
 
@@ -25,7 +26,11 @@ export function buildWeeklyDraft(source: WeeklySource) {
 	const averageStress = stressValues.length
 		? stressValues.reduce((total, stress) => total + stress, 0) / stressValues.length
 		: null;
-	const focus = source.goals[0]?.content || source.reflections[0]?.suggestedFocus || null;
+	// A goal about ending things is nothing to hold up at the end of a week.
+	const [goal] = source.goals.filter(
+		({ title, content }) => !detectCrisisSignals(`${title}\n${content}`)
+	);
+	const focus = goal?.content || source.reflections[0]?.suggestedFocus || null;
 
 	return {
 		summary:
@@ -34,9 +39,7 @@ export function buildWeeklyDraft(source: WeeklySource) {
 				: say.written.weeklyAverage(averageMood.toFixed(1), source.moods.length),
 		whatHelped:
 			source.reflections[0]?.moodSummary ||
-			(source.goals.length
-				? say.written.weeklyGoal(source.goals[0].title)
-				: say.written.weeklyNoHelper),
+			(goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper),
 		whatFeltHeavy:
 			averageStress === null
 				? say.written.weeklyNoStress

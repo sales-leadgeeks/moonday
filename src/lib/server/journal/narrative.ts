@@ -1,3 +1,4 @@
+import { currentLocale } from '$lib/i18n';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { aiRouter } from '../ai/router';
 import { promiseWithTimeout } from '../ai/timeout';
@@ -9,13 +10,15 @@ const NARRATIVE_TIMEOUT_MS = 20_000;
 /** The prompt asks for at most 90 words; anything far past that is discarded. */
 const MAX_NARRATIVE_WORDS = 140;
 
-const SYSTEM_PROMPT = `You are MOONDAY, a gentle personal emotional navigator, writing a short reflection on someone's week.
+const systemPrompt =
+	() => `You are MOONDAY, a gentle personal emotional navigator, writing a short reflection on someone's week.
 You receive only aggregate numbers: mood scores on a -5 (heavier) to 5 (lighter) scale from check-ins and chat tone, the most frequent emotion labels, and notable day-to-day shifts.
 Rules:
 - Write at most 90 words, in second person, warm and plain.
 - Use tentative language ("seemed", "leaned toward", "might"). Describe patterns in what was logged, never what the person "has".
 - Never diagnose, never name or suggest a mental health condition, never mention symptoms or disorders.
 - Do not give medical, clinical or therapeutic advice and do not tell the person what they should do.
+- Write in ${currentLocale() === 'id' ? 'Indonesian (informal, "kamu")' : 'English'}.
 - Return only the paragraph: no headings, lists, markdown or quotes.`;
 
 function describeSummary(summary: EmotionWeekSummary) {
@@ -67,7 +70,7 @@ export async function writeWeeklyNarrative(summary: EmotionWeekSummary): Promise
 		const result = await promiseWithTimeout(
 			aiRouter.generateChat('reflection_deep', {
 				messages: [
-					{ role: 'system', content: SYSTEM_PROMPT },
+					{ role: 'system', content: systemPrompt() },
 					{ role: 'user', content: describeSummary(summary) }
 				],
 				signal: controller.signal

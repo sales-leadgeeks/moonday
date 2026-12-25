@@ -384,8 +384,9 @@ describe.skipIf(!databaseAvailable)('SvelteKit POST /api/chat SSE endpoint', () 
 			.limit(1);
 
 		expect(persistedAssistant.role).toBe('assistant');
-		expect(persistedAssistant.emotionLabel).toBe(startEvent.emotion.primaryEmotion);
-		expect(persistedAssistant.moodScore).toBe(startEvent.emotion.moodScore);
+		// The scripted service gave no readable tone, so none is made up for the record.
+		expect(startEvent.emotion.primaryEmotion).toBe('neutral');
+		expect(persistedAssistant).toMatchObject({ emotionLabel: null, moodScore: null });
 	});
 
 	it('should emit one terminal error and persist no partial assistant after a provider failure', async () => {

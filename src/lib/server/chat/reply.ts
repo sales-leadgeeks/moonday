@@ -9,7 +9,7 @@ import { logError } from '../logging';
 import type { MemorySuggestion, UsedMemory } from '../../types/memory';
 import { asksToRemember, extractMemories, mayHoldMemory } from '../memory/extract';
 import { findRelevantMemories } from '../memory/retrieve';
-import type { HistoryRecord, TurnEmotion } from './context';
+import { storedTone, type HistoryRecord, type TurnEmotion } from './context';
 import { classifyChatTurnError } from './errors';
 import { createEventGuard, type ChatTurnEvent, type ChatTurnSafety } from './events';
 import {
@@ -117,6 +117,8 @@ const KNOWN_MEMORIES = 8;
 async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> {
 	const { userId, userMessage, historyRecords, emotion } = turn;
 	if (!turn.suggestMemories || turn.transientContext) return [];
+	// Not the moment, and nothing that should come up again on its own.
+	if (turn.safety) return [];
 	if (!emotion.shouldStoreMemory && !asksToRemember(userMessage)) return [];
 	if (!mayHoldMemory(userMessage)) return [];
 	try {
@@ -193,9 +195,7 @@ export async function* runPreparedTurn(
 			content,
 			provider,
 			model,
-			emotionLabel: emotion.primaryEmotion,
-			moodScore: emotion.moodScore,
-			emotionConfidence: emotion.confidence ?? null,
+			...storedTone(emotion),
 			answeredMessageId: userMessageId,
 			replaceReplies: turn.replaceReplies,
 			signal

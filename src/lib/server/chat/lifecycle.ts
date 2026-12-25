@@ -208,8 +208,9 @@ export async function persistCompletedAssistantTurn({
 		await tx
 			.update(conversations)
 			.set({
-				lastEmotionLabel: emotionLabel,
-				lastMoodScore: moodScore,
+				...(emotionLabel === null
+					? {}
+					: { lastEmotionLabel: emotionLabel, lastMoodScore: moodScore }),
 				updatedAt: new Date()
 			})
 			.where(eq(conversations.id, conversationId));

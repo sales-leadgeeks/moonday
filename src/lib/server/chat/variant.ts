@@ -16,6 +16,7 @@ import {
 	toHistoryRecord,
 	readEmotion,
 	readTone,
+	storedTone,
 	storeUserMessage,
 	type TurnEmotion
 } from './context';
@@ -77,9 +78,7 @@ async function editMessage(
 			.update(messages)
 			.set({
 				content,
-				emotionLabel: emotion.primaryEmotion,
-				moodScore: emotion.moodScore,
-				emotionConfidence: emotion.confidence ?? null
+				...storedTone(emotion)
 			})
 			.where(eq(messages.id, messageId))
 			.returning();
@@ -100,8 +99,8 @@ async function editMessage(
 			.update(conversations)
 			.set({
 				...(isRecapOutdated ? { summary: null, summaryThroughMessageId: null } : {}),
-				lastEmotionLabel: emotion.primaryEmotion,
-				lastMoodScore: emotion.moodScore,
+				lastEmotionLabel: storedTone(emotion).emotionLabel,
+				lastMoodScore: storedTone(emotion).moodScore,
 				updatedAt: new Date()
 			})
 			.where(eq(conversations.id, conversation.id));
@@ -218,6 +217,8 @@ export async function prepareVariantTurn(
 			: {})
 	};
 	const historyRecords = history.map(toHistoryRecord);
+	// Somebody in danger needs a person, not search results about it.
+	const mayResearch = request.enableWebSearch && !turnSafety;
 
 	return {
 		userId,
@@ -244,8 +245,8 @@ export async function prepareVariantTurn(
 		provider,
 		temperature: character.temperature,
 		stream: request.stream,
-		enableWebSearch: request.enableWebSearch,
-		executionContext: request.enableWebSearch
+		enableWebSearch: mayResearch,
+		executionContext: mayResearch
 			? createExecutionContext({ capabilities: { tools: true, browser: true } })
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: reroll,

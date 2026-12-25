@@ -1,3 +1,5 @@
+import { detectCrisisSignals } from '../../safety/crisis';
+
 /**
  * Notices what must not be kept: secrets, health details and exact places. English and Indonesian.
  *
@@ -10,6 +12,7 @@ const SECRETS = [
 	// A password with its value
 	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?\b(?:\s+(?:for|to|of|on|di|buat|untuk|the|my)\b(?:\s+\w+){1,3})?\s*(?:is|are|was|=|:|adalah|itu)\s*\S+`,
 	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?\s+(?:\w+\s+){0,3}(?=\S*\d)(?=\S*[a-z])[\w!@#$%^&*.-]{5,}`,
+	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?(?:\s+\w+){1,4}\s*[:=]\s*\S+`,
 	String.raw`\b(?:pin|otp|cvv|cvc|puk|passcode|(?:door|gate|entry|alarm|access|security|backup|recovery|safe|verification|login) codes?|kode (?:pintu|akses|otp|verifikasi|alarm|brankas)|combination)\b\D{0,25}\d{3,}`,
 	String.raw`\bcode\b[^.\d]{0,30}\b(?:door|gate|safe|alarm|locker|building)\b\D{0,20}\d{3,}|\b(?:door|gate|safe|alarm|locker|pintu|brankas|loker)\b\D{0,25}\b(?:code|kode)\b\D{0,12}\d{3,}`,
 	// Where the key to the house is
@@ -36,7 +39,7 @@ const PLACES = [
 ];
 
 const CONDITIONS =
-	'bipolar|schizo\\w+|skizofrenia|ptsd|ocd|adhd|autis\\w+|anorexi\\w+|bulimi\\w+|eating disorder|gangguan (?:makan|cemas|bipolar|kepribadian|mental|kecemasan|jiwa)|(?:major|clinical|severe|chronic|postpartum|postnatal) depression|depresi(?: berat| klinis| mayor| pascamelahirkan)|(?:panic|anxiety|personality|mood|sleep) disorder|borderline|cancer|kanker|tumou?r|leuk\\w+mia|diabet\\w*|kencing manis|epilep\\w+|hiv|aids|hepatitis|herpes|chlamydia|syphilis|sifilis|gono\\w+|std|sti|lupus|crohn\\w*|endometriosis|pcos|multiple sclerosis|parkinson\\w*|alzheimer\\w*|dementia|demensia|stroke|heart (?:failure|disease|attack|condition)|(?:penyakit|sakit|serangan|gagal) (?:jantung|ginjal|paru\\w*)|kidney (?:failure|disease)|tuberculosis|tbc|asthma|asma|hypertension|hipertensi|kolesterol|cholesterol|thyroid|tiroid|an(?:a)?emia|vertigo|migraines?|migrain|gerd|asam (?:urat|lambung)|panic attacks?|serangan panik|chronic (?:pain|fatigue|illness)|hernia|scoliosis|skoliosis|eczema|psoriasis|arthritis|darah tinggi|high blood pressure|miscarriage|keguguran|abortion|aborsi|infertil\\w+|mandul';
+	'bipolar|schizo\\w+|skizofrenia|ptsd|ocd|adhd|autis\\w+|anorexi\\w+|bulimi\\w+|eating disorder|gangguan (?:makan|cemas|bipolar|kepribadian|mental|kecemasan|jiwa)|depression|depresi|(?:panic|anxiety|personality|mood|sleep) disorder|borderline|cancer|kanker|tumou?r|leuk\\w+mia|diabet\\w*|kencing manis|epilep\\w+|hiv|aids|hepatitis|herpes|chlamydia|syphilis|sifilis|gono\\w+|std|sti|lupus|crohn\\w*|endometriosis|pcos|multiple sclerosis|parkinson\\w*|alzheimer\\w*|dementia|demensia|stroke|heart (?:failure|disease|attack|condition)|(?:penyakit|sakit|serangan|gagal) (?:jantung|ginjal|paru\\w*)|kidney (?:failure|disease)|tuberculosis|tbc|asthma|asma|hypertension|hipertensi|kolesterol|cholesterol|thyroid|tiroid|an(?:a)?emia|vertigo|migraines?|migrain|gerd|asam (?:urat|lambung)|panic attacks?|serangan panik|chronic (?:pain|fatigue|illness)|hernia|scoliosis|skoliosis|eczema|psoriasis|arthritis|darah tinggi|high blood pressure|miscarriage|keguguran|abortion|aborsi|infertil\\w+|mandul';
 const OWN =
 	"i|i'm|im|i've|my|me|we|our|aku|saya|gue|gua|gw|ku|user|pengguna|he|she|her|his|their|dia";
 const MEDICINES =
@@ -49,7 +52,9 @@ const HEALTH = [
 	`\\b(?:${MEDICINES})\\b`,
 	String.raw`\b\d+(?:[.,]\d+)? ?(?:mg|mcg|µg|milligrams?|iu)\b`,
 	String.raw`\b(?:blood (?:pressure|sugar|type)|tensi\w*|tekanan darah|gula darah\w*|golongan darah\w*|cd4|hba1c)\b.{0,25}(?:\d|high|low|tinggi|rendah)`,
-	String.raw`\b(?:ivf|bayi tabung|self ?-?harm\w*|suicide attempt|nyakitin diri|menyakiti diri)\b`,
+	String.raw`\b(?:ivf|bayi tabung|self ?-?harm\w*|suicide attempt|nyakitin diri|menyakiti diri|overdos(?:e|ed|is))\b`,
+	// What somebody did to them. It must not come up in passing.
+	String.raw`\b(?:i|i'm|im|i've|me|my|aku|saya|gue|gw|gua)\b.{0,40}\b(?:raped?|molested|sexually (?:abused|assaulted)|abused|diperkosa|dilecehkan|dilecehin|kdrt)\b|\b(?:raped|molested|abused|memperkosa|melecehkan) (?:me|aku|saya|gue)\b`,
 	String.raw`\b(?:tests?|results?|scan|biopsy|hasil (?:tes|lab)|biopsi|mammogram)\b.{0,30}\b(?:positive|negative|positif|negatif|malignant|benign|ganas|came back)\b`,
 	String.raw`\b(?:my|our|ke|see|seeing|sees|saw|visit\w*|with (?:a|my|the)|sama|dari) (?:(?:a|an|new|old|own|the) )?(?:therapist|psychiatrist|psychologist|oncologist|cardiologist|neurologist|gyn\w*|psikiater|psikolog|terapis)\w*\b|\b(?:psikiater|psikolog|terapis)ku\b|\b(?:therapist|psychiatrist|psychologist|psikiater|psikolog|terapis)(?:ku|nya)?\b.{0,25}\b(?:said|says|thinks|told|bilang|prescri\w+|did|my)\b`,
 	String.raw`\b(?:prescri(?:bed|ption)\w*|resep dokter|in (?:therapy|rehab)|rehab\w*|group therapy|chemotherapy|radiotherapy|dialysis|cuci darah|terapi (?:rutin|wicara|hormon)|rawat inap|opname|hospitali[sz]ed|psych ward|rsj)\b`,
@@ -62,5 +67,5 @@ const PATTERNS = [...compile(SECRETS), ...compile(PLACES), ...compile(HEALTH)];
 
 export function isSensitiveContent(text: string): boolean {
 	const plain = text.normalize('NFKC').replace(/[‘’ʼ]/g, "'").replace(/\s+/g, ' ');
-	return PATTERNS.some((pattern) => pattern.test(plain));
+	return PATTERNS.some((pattern) => pattern.test(plain)) || detectCrisisSignals(text) !== null;
 }

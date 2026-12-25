@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
+	import SupportCard from '$lib/components/SupportCard.svelte';
+	import { supportFor } from '$lib/safety/support';
 	import type { Memory } from '$lib/stores/memory.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 
 	type Fields = Pick<Memory, 'title' | 'content' | 'type' | 'importance'>;
 
@@ -24,6 +27,12 @@
 	let error = $state<string | null>(null);
 	let isSaving = $state(false);
 	const id = $props.id();
+	/** Only for what is being written now, not for an old memory that is opened. */
+	const support = $derived(
+		fields.content === initial.content && fields.title === initial.title
+			? null
+			: supportFor(`${fields.title}\n${fields.content}`, new Date(), settingsStore.responseLanguage)
+	);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -93,6 +102,9 @@
 			/>
 		</div>
 	</div>
+	{#if support}
+		<SupportCard {...support} emergencyNumber={settingsStore.localEmergencyNumber || null} />
+	{/if}
 	{#if error}
 		<p id="{id}-error" role="alert" class="text-xs text-soft-red">{error}</p>
 	{/if}
