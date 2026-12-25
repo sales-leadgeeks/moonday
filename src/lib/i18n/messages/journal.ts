@@ -178,6 +178,7 @@ export const journal = messages({
 	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari ini tidak bisa dimuat.' },
 	entryNotLoaded: { en: 'Your entry could not be loaded.', id: 'Entrimu tidak bisa dimuat.' },
 	write: { en: 'Write', id: 'Menulis' },
+	writeInJournal: { en: 'Write in the journal', id: 'Menulis di jurnal' },
 	today: { en: 'Today', id: 'Hari ini' },
 	notFinished: { en: 'Not finished yet', id: 'Belum selesai' },
 	moreEntries: { en: 'Show more', id: 'Tampilkan lagi' },

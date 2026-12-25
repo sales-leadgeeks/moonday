@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 	import { apiJson } from '$lib/api/client';
@@ -170,15 +171,7 @@
 	</table>
 
 	{#if phase === 'failed'}
-		<p role="alert" class="mt-3 text-sm text-pale-silver">
-			{t.journal.monthNotLoaded}
-			<button
-				type="button"
-				onclick={() => load(month)}
-				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>{t.common.tryAgain}</button
-			>
-		</p>
+		<Trouble text={t.journal.monthNotLoaded} onRetry={() => load(month)} class="mt-3" />
 	{:else}
 		<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-gray" aria-hidden="true">
 			<li class="flex items-center gap-1.5">

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -155,17 +157,9 @@
 	</div>
 
 	{#if failed}
-		<p role="alert" class="text-sm text-pale-silver">
-			{t.journal.dayNotLoaded}
-			<button
-				type="button"
-				onclick={load}
-				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>{t.common.tryAgain}</button
-			>
-		</p>
+		<Trouble text={t.journal.dayNotLoaded} onRetry={load} class="mt-3" />
 	{:else if !about}
-		<p class="text-sm text-slate-gray" role="status">{t.common.looking}</p>
+		<Waiting />
 	{:else}
 		{#if isEmpty}
 			<p class="rounded-3xl border border-dashed border-slate-gray/15 p-6 text-sm text-slate-gray">

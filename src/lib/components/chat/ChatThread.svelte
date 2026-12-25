@@ -6,7 +6,10 @@
 	import type { DailyContinuity } from '$lib/types/continuity';
 	import DailyContinuityCard from './DailyContinuityCard.svelte';
 	import MemorySuggestions from './MemorySuggestions.svelte';
+	import NobodyAnswers from './NobodyAnswers.svelte';
 	import UsedMemories from './UsedMemories.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { replyAnnouncement, shouldAnnounce } from '$lib/chat/announce';
 
 	let {
@@ -98,7 +101,9 @@
 		{#if continuity}
 			<DailyContinuityCard {continuity} {onSend} onDismiss={onDismissDailyPrompt} />
 		{/if}
-		{#if !hasConversationMessages && !awaitingFirstToken}
+		{#if chatStore.isLoading && messages.length === 0}
+			<Waiting text={t.chat.lookingForLast} class="justify-center py-10" />
+		{:else if !hasConversationMessages && !awaitingFirstToken && !chatStore.loadFailed}
 			<div class="mx-auto max-w-lg px-4 pt-8 pb-2 text-center select-none">
 				<p class="font-display text-lg font-semibold text-soft-white">
 					{t.chat.emptyGreeting(activeCompanionName)}
@@ -142,7 +147,9 @@
 			</div>
 		{/if}
 
-		{#if showStarterPrompts}
+		{#if !settingsStore.answering && !awaitingFirstToken}
+			<NobodyAnswers />
+		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isLoading && !chatStore.loadFailed}
 			<div class="max-w-lg mx-auto w-full px-2 pb-6 pt-3 text-center">
 				<p class="font-display text-sm font-semibold text-pale-silver">{t.chat.needAnOpening}</p>
 				<p class="mt-1 text-xs text-slate-gray">{t.chat.borrowOne}</p>

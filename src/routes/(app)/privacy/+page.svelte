@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
 	import { onMount, type Snippet } from 'svelte';
 	import { describeError } from '$lib/api/client';
@@ -72,7 +73,7 @@
 			>
 		</div>
 	{:else}
-		<p class="text-sm text-slate-gray">{t.common.looking}</p>
+		<Waiting />
 	{/if}
 {/snippet}
 

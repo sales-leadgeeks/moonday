@@ -15,7 +15,10 @@ export const home = messages({
 	headingStart: { en: 'How’s your', id: 'Bagaimana' },
 	headingEnd: { en: 'inner weather?', id: 'cuaca hatimu?' },
 	talk: { en: 'Talk to MOONDAY', id: 'Bicara dengan MOONDAY' },
-	picksUp: { en: 'Picks up where you left off.', id: 'Dilanjutkan dari yang terakhir.' },
+	picksUp: {
+		en: 'Go on where you stopped, or start anywhere.',
+		id: 'Lanjutkan yang terakhir, atau mulai dari mana saja.'
+	},
 	todaysCheckIn: { en: "Today's check-in", id: 'Catatan hari ini' },
 	checkedIn: { en: 'You checked in. Nice.', id: 'Kamu sudah mencatat. Bagus.' },
 	revisit: {

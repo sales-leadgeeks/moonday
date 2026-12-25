@@ -46,7 +46,7 @@ export const sharing = messages({
 	linkPreview: { en: 'Link preview', id: 'Pratinjau tautan' },
 	fetchPreview: { en: 'Fetch preview', id: 'Ambil pratinjau' },
 	removePreview: { en: 'Remove link preview', id: 'Hapus pratinjau tautan' },
-	useForNext: { en: 'Use for next response', id: 'Pakai untuk jawaban berikutnya' },
+	useForNext: { en: 'Add to my message', id: 'Tambahkan ke pesanku' },
 	wrongFile: {
 		en: 'Choose a PNG, JPEG, WebP, GIF, MP4, WebM, or MOV file.',
 		id: 'Pilih berkas PNG, JPEG, WebP, GIF, MP4, WebM, atau MOV.'

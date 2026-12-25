@@ -4,6 +4,7 @@
 	import { resolveRoute } from '$app/paths';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
+	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 	import { onboardingCopy } from '$lib/onboarding/copy';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 
@@ -14,7 +15,14 @@
 	let stepIndex = $state(0);
 	let nextButton = $state<HTMLButtonElement | null>(null);
 
-	const copy = onboardingCopy();
+	const { answering, offer } = settingsStore;
+	const copy = onboardingCopy(
+		undefined,
+		answering && {
+			label: answering.label,
+			isHere: offer.localOnly || answering.name === LOCAL_PROVIDER
+		}
+	);
 	let step = $derived(copy.steps[stepIndex]);
 	let isLast = $derived(stepIndex === copy.steps.length - 1);
 
@@ -55,7 +63,13 @@
 			{/each}
 		</div>
 
-		{#if step.id === 'memory'}
+		{#if step.id === 'words'}
+			<a
+				href={resolveRoute('/privacy')}
+				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"
+				>{copy.privacyLink}</a
+			>
+		{:else if step.id === 'memory'}
 			<a
 				href={resolveRoute('/memories')}
 				class="inline-flex min-h-11 items-center font-semibold text-cyan-glow underline-offset-4 hover:underline md:min-h-9"

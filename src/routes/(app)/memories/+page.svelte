@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
@@ -335,42 +337,47 @@
 		<SimilarMemories memories={memoryStore.list} onForget={forget} />
 	{/if}
 
-	<!-- Memories Grid List -->
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-		{#each filteredMemories as memory (memory.id)}
-			<MemoryCard
-				{memory}
-				isHighlighted={highlightedId === memory.id}
-				onForget={() => promptDelete(memory)}
-			/>
-		{:else}
-			<div
-				class="col-span-1 md:col-span-2 bg-soft-dark-blue/40 border border-dashed border-slate-gray/10 rounded-3xl p-10 text-center text-slate-gray select-none py-16"
-			>
-				{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
-				{#if selectedType === 'ongoing' && !searchQuery.trim()}
-					<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
-					<p class="text-sm max-w-sm mx-auto mt-1">
-						{t.memories.nothingWaitingNote}
-					</p>
-				{:else if searchQuery.trim() || selectedType !== 'all'}
-					<p class="text-sm font-semibold text-pale-silver">{t.memories.noMatch}</p>
-					<p class="text-sm max-w-sm mx-auto mt-1">{t.memories.noMatchNote}</p>
-				{:else}
-					<p class="text-sm font-semibold text-pale-silver">{t.memories.none}</p>
-					<p class="text-sm max-w-sm mx-auto mt-1">
-						{t.memories.noneNote}
-					</p>
-					<a
-						href={resolveRoute('/chat')}
-						class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
-					>
-						{t.memories.goToChat}
-					</a>
-				{/if}
-			</div>
-		{/each}
-	</div>
+	{#if memoryStore.failed}
+		<Trouble text={t.errors.memoriesNotShown} onRetry={() => memoryStore.loadMemories()} />
+	{:else if !memoryStore.loaded}
+		<Waiting />
+	{:else}
+		<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+			{#each filteredMemories as memory (memory.id)}
+				<MemoryCard
+					{memory}
+					isHighlighted={highlightedId === memory.id}
+					onForget={() => promptDelete(memory)}
+				/>
+			{:else}
+				<div
+					class="col-span-1 md:col-span-2 bg-soft-dark-blue/40 border border-dashed border-slate-gray/10 rounded-3xl p-10 text-center text-slate-gray select-none py-16"
+				>
+					{@render constellation('mx-auto mb-4 h-20 w-48 text-cyan-glow opacity-70')}
+					{#if selectedType === 'ongoing' && !searchQuery.trim()}
+						<p class="text-sm font-semibold text-pale-silver">{t.memories.nothingWaiting}</p>
+						<p class="text-sm max-w-sm mx-auto mt-1">
+							{t.memories.nothingWaitingNote}
+						</p>
+					{:else if searchQuery.trim() || selectedType !== 'all'}
+						<p class="text-sm font-semibold text-pale-silver">{t.memories.noMatch}</p>
+						<p class="text-sm max-w-sm mx-auto mt-1">{t.memories.noMatchNote}</p>
+					{:else}
+						<p class="text-sm font-semibold text-pale-silver">{t.memories.none}</p>
+						<p class="text-sm max-w-sm mx-auto mt-1">
+							{t.memories.noneNote}
+						</p>
+						<a
+							href={resolveRoute('/chat')}
+							class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
+						>
+							{t.memories.goToChat}
+						</a>
+					{/if}
+				</div>
+			{/each}
+		</div>
+	{/if}
 
 	{#if memoryStore.list.length > 0}
 		<section

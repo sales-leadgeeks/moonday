@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { PenLine } from 'lucide-svelte';
@@ -95,15 +96,7 @@
 			</ReflectionCard>
 		{/each}
 		{#if reflectionsFailed}
-			<p role="alert" class="text-sm text-pale-silver">
-				{t.journal.reflectionsNotLoaded}
-				<button
-					type="button"
-					onclick={loadReflections}
-					class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-					>{t.common.tryAgain}</button
-				>
-			</p>
+			<Trouble text={t.journal.reflectionsNotLoaded} onRetry={loadReflections} class="mt-3" />
 		{:else if reflections?.length === 0}
 			<p class="text-sm text-slate-gray">{t.journal.noDaily}</p>
 		{/if}

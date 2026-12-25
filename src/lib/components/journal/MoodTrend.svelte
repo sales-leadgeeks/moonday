@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { onMount } from 'svelte';
 	import AvatarMoonStatic from '$lib/components/AvatarMoonStatic.svelte';
 	import { apiJson } from '$lib/api/client';
@@ -250,15 +251,7 @@
 				{/each}
 			</svg>
 		{:else if phase === 'failed'}
-			<p role="alert" class="flex h-28 items-center justify-center gap-2 text-sm text-pale-silver">
-				{t.journal.trendNotLoaded}
-				<button
-					type="button"
-					onclick={load}
-					class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-					>{t.common.tryAgain}</button
-				>
-			</p>
+			<Trouble text={t.journal.trendNotLoaded} onRetry={load} class="mt-3" />
 		{:else if phase === 'loading'}
 			<p class="flex h-28 items-center justify-center text-sm text-slate-gray">
 				{t.common.looking}

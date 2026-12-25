@@ -6,13 +6,20 @@
 import { currentLocale, type Locale } from '$lib/i18n';
 
 export interface OnboardingStep {
-	id: 'about' | 'memory' | 'setup';
+	id: 'about' | 'words' | 'memory' | 'setup';
 	title: string;
 	paragraphs: string[];
 }
 
+/** Who answers on this installation; `null` when nobody can. */
+export type Reader = { label: string; isHere: boolean } | null;
+
 type OnboardingCopy = {
 	steps: OnboardingStep[];
+	/** The step that depends on who answers. It comes second. */
+	words: (reader: Reader) => string[];
+	wordsTitle: string;
+	privacyLink: string;
 	memoriesLink: string;
 	emergencyLabel: string;
 	emergencyHint: string;
@@ -44,6 +51,16 @@ const COPY: Record<Locale, OnboardingCopy> = {
 				paragraphs: ['Both of these are optional, and you can change them later in Settings.']
 			}
 		],
+		wordsTitle: 'Who reads what you write',
+		words: (reader) => [
+			!reader
+				? 'MOONDAY keeps what you write on the computer it runs on. No AI service is set up yet, so nobody can answer; check-ins, the journal, breathing and memories work without one.'
+				: reader.isHere
+					? `Everything you write stays on the computer MOONDAY runs on. ${reader.label} answers there, too.`
+					: `MOONDAY keeps what you write on the computer it runs on. To answer, it sends your messages to ${reader.label}, an AI service on the internet.`,
+			'What you write in the journal never goes to an AI service. The privacy page shows everything that is kept and everyone who sees it, and lets you take it with you or delete it.'
+		],
+		privacyLink: 'Open the privacy page',
 		memoriesLink: 'Open the Memories page',
 		emergencyLabel: 'Local emergency number (optional)',
 		emergencyHint:
@@ -74,6 +91,16 @@ const COPY: Record<Locale, OnboardingCopy> = {
 				paragraphs: ['Keduanya pilihan saja, dan bisa kamu ubah nanti di Pengaturan.']
 			}
 		],
+		wordsTitle: 'Siapa yang membaca tulisanmu',
+		words: (reader) => [
+			!reader
+				? 'MOONDAY menyimpan tulisanmu di komputer tempatnya berjalan. Belum ada layanan AI yang disiapkan, jadi belum ada yang bisa menjawab; catatan suasana hati, jurnal, latihan napas, dan ingatan tetap berfungsi.'
+				: reader.isHere
+					? `Semua yang kamu tulis tetap di komputer tempat MOONDAY berjalan. ${reader.label} juga menjawab di sana.`
+					: `MOONDAY menyimpan tulisanmu di komputer tempatnya berjalan. Untuk menjawab, pesanmu dikirim ke ${reader.label}, layanan AI di internet.`,
+			'Yang kamu tulis di jurnal tidak pernah dikirim ke layanan AI. Halaman privasi menunjukkan semua yang disimpan dan siapa saja yang melihatnya, dan di sana kamu bisa membawa atau menghapusnya.'
+		],
+		privacyLink: 'Buka halaman privasi',
 		memoriesLink: 'Buka halaman Ingatan',
 		emergencyLabel: 'Nomor darurat setempat (opsional)',
 		emergencyHint:
@@ -81,15 +108,25 @@ const COPY: Record<Locale, OnboardingCopy> = {
 	}
 };
 
-export const onboardingCopy = (locale: Locale = currentLocale()) => COPY[locale];
+export function onboardingCopy(locale: Locale = currentLocale(), reader: Reader = null) {
+	const { steps, words, wordsTitle, ...rest } = COPY[locale];
+	const [about, ...others] = steps;
+	const reading: OnboardingStep = { id: 'words', title: wordsTitle, paragraphs: words(reader) };
+	return { ...rest, steps: [about, reading, ...others] };
+}
 
-/** Every user-visible string of the tour, for the tone check. */
+/** Every user-visible string of the tour, whoever answers, for the tone check. */
 export function allOnboardingCopy(locale: Locale): string[] {
-	const { steps, memoriesLink, emergencyLabel, emergencyHint } = COPY[locale];
-	return [
-		...steps.flatMap((step) => [step.title, ...step.paragraphs]),
-		memoriesLink,
-		emergencyLabel,
-		emergencyHint
+	const readers: Reader[] = [
+		null,
+		{ label: 'Claude', isHere: false },
+		{ label: 'Ollama', isHere: true }
 	];
+	return readers.flatMap((reader) => {
+		const { steps, ...rest } = onboardingCopy(locale, reader);
+		return [
+			...steps.flatMap(({ title, paragraphs }) => [title, ...paragraphs]),
+			...Object.values(rest)
+		];
+	});
 }

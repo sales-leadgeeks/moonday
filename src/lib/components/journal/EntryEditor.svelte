@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount } from 'svelte';
 	import { beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -217,19 +219,11 @@
 	<h1 class="sr-only">{t.journal.write}</h1>
 
 	{#if phase === 'loading'}
-		<p role="status" class="text-sm text-slate-gray">{t.common.looking}</p>
+		<Waiting />
 	{:else if phase === 'gone'}
 		<p role="alert" class="text-sm text-pale-silver">{t.journal.entryGone}</p>
 	{:else if phase === 'failed'}
-		<p role="alert" class="text-sm text-pale-silver">
-			{t.journal.entryNotLoaded}
-			<button
-				type="button"
-				onclick={load}
-				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>{t.common.tryAgain}</button
-			>
-		</p>
+		<Trouble text={t.journal.entryNotLoaded} onRetry={load} class="mt-3" />
 	{:else}
 		<div class="space-y-3">
 			<label class="block">

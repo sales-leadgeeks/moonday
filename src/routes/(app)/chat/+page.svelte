@@ -158,6 +158,8 @@
 	});
 
 	async function handleSend(text: string) {
+		// Something that is only shown still needs words to be about.
+		const words = attachedAs;
 		dailyPromptDismissed = true;
 		// Sending is an explicit request to see what comes back, so re-pin even if
 		// the reader had scrolled up while composing.
@@ -165,7 +167,13 @@
 		speech.stop(); // Stop speaking user's current speech if they type/send new message
 		const doNotRemember = doNotRememberNextMessage;
 		doNotRememberNextMessage = false;
-		const sent = await chatStore.sendMessage(text, { doNotRemember });
+		const context = attached;
+		attached = null;
+		const sent = await chatStore.sendMessage(text.trim() || (words ?? ''), {
+			doNotRemember: doNotRemember || Boolean(context),
+			...context
+		});
+		if (!sent) attached = context;
 		if (!sent) doNotRememberNextMessage = doNotRemember;
 		return sent;
 	}
@@ -184,23 +192,21 @@
 		});
 	}
 
-	async function handleMultimodalContext(context: {
-		images: ImageAttachment[];
-		videos: VideoAttachment[];
-		urlContext?: UrlContext;
-	}) {
+	type Attached = { images: ImageAttachment[]; videos: VideoAttachment[]; urlContext?: UrlContext };
+	/** Goes with the next message, and with that one only. */
+	let attached = $state.raw<Attached | null>(null);
+	const attachedAs = $derived(
+		!attached
+			? null
+			: attached.videos.length
+				? t.chat.sharedVideo
+				: attached.images.length
+					? t.chat.sharedImages(attached.images.length)
+					: t.chat.sharedLink
+	);
+	function attach(context: Attached) {
+		attached = context;
 		multimodalOpen = false;
-		const description = context.videos.length
-			? t.chat.sharedVideo
-			: context.images.length
-				? t.chat.sharedImages(context.images.length)
-				: t.chat.sharedLink;
-		await chatStore.sendMessage(description, {
-			doNotRemember: true,
-			images: context.images,
-			videos: context.videos,
-			urlContext: context.urlContext
-		});
 	}
 
 	async function switchProvider(provider: ProviderName) {
@@ -281,16 +287,15 @@
 		<!-- Chat Input Area -->
 		<div class="mt-2 pt-3">
 			{#if multimodalOpen}
-				<MultimodalContextComposer
-					onReady={handleMultimodalContext}
-					onClose={() => (multimodalOpen = false)}
-				/>
+				<MultimodalContextComposer onReady={attach} onClose={() => (multimodalOpen = false)} />
 			{/if}
 			{#if coViewerOpen}
 				<CoViewerComposer onSubmit={handleCoViewerSubmit} onClose={() => (coViewerOpen = false)} />
 			{/if}
 			<ChatInput
 				onSend={handleSend}
+				attached={attached && t.chat.attachedNow(attached.images.length, attached.videos.length)}
+				onDetach={() => (attached = null)}
 				isThinking={isThinkingOrStreaming}
 				doNotRemember={doNotRememberNextMessage}
 				onToggleDoNotRemember={() => (doNotRememberNextMessage = !doNotRememberNextMessage)}

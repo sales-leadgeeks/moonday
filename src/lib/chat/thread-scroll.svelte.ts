@@ -34,6 +34,10 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		);
 	}
 
+	/** The newest message; or the top, while nobody has said anything and there is only the greeting. */
+	const newest = (scrollContainer: HTMLElement) =>
+		chatStore.activeMessages.some(({ role }) => role === 'user') ? scrollContainer.scrollHeight : 0;
+
 	function handleMessagesScroll() {
 		if (scrollFrame !== null) return;
 		scrollFrame = requestAnimationFrame(() => {
@@ -72,10 +76,10 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 				if (behavior === 'auto' || reduceMotion) {
 					// Directly assigning scrollTop is deterministic even when a late
 					// child render changes scrollHeight between layout passes.
-					scrollContainer.scrollTop = scrollContainer.scrollHeight;
+					scrollContainer.scrollTop = newest(scrollContainer);
 				} else {
 					scrollContainer.scrollTo({
-						top: scrollContainer.scrollHeight,
+						top: newest(scrollContainer),
 						behavior: 'smooth'
 					});
 				}
@@ -119,7 +123,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		const observer = new ResizeObserver(() => {
 			const scrollContainer = getContainer();
 			if (stickToBottom && scrollContainer) {
-				scrollContainer.scrollTop = scrollContainer.scrollHeight;
+				scrollContainer.scrollTop = newest(scrollContainer);
 			}
 		});
 		observer.observe(threadContent);

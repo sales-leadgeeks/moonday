@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -56,7 +57,7 @@
 		</p>
 	</div>
 	{#if !loaded}
-		<p class="text-sm text-slate-gray">{t.common.looking}</p>
+		<Waiting />
 	{:else if initial}
 		{#key page.url.href}
 			<CharacterEditor {initial} id={isNew ? undefined : page.params.ref} />

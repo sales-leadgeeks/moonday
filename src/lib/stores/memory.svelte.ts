@@ -30,19 +30,24 @@ export class MemoryStore {
 	list = $state<Memory[]>([]);
 	/** True once the list has come from the server, so "empty" can be told from "not loaded". */
 	loaded = $state(false);
+	/** The last attempt to load it did not work. */
+	failed = $state(false);
 
 	constructor() {
 		if (browser) localStorage.removeItem(LEGACY_CACHE_KEY);
 	}
 
 	async loadMemories() {
+		this.failed = false;
 		try {
 			const data = await apiJson<unknown>('/api/memories');
 			if (Array.isArray(data)) this.list = data as Memory[];
 			this.loaded = true;
 			return true;
 		} catch (error) {
-			uiStore.setNotice(describeError(error, t.errors.memoriesNotShown), 'error');
+			// Once there is a list, it stays; only then does a word aside tell more than the page does.
+			if (this.loaded) uiStore.setNotice(describeError(error, t.errors.memoriesNotShown), 'error');
+			else this.failed = true;
 			return false;
 		}
 	}

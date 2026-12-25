@@ -21,7 +21,7 @@ test.describe('welcome tour', () => {
 		);
 	});
 
-	test('walks the three steps once and stays closed after a reload', async ({ page }) => {
+	test('walks the steps once and stays closed after a reload', async ({ page }) => {
 		await mockSettingsApi(page, {});
 		await seedSettings(page, { onboardingCompleted: false });
 		await page.goto('/');
@@ -30,6 +30,11 @@ test.describe('welcome tour', () => {
 		await expect(dialog).toBeVisible({ timeout: 15_000 });
 		await expect(dialog).toHaveAccessibleName('MOONDAY is a personal emotional navigator');
 		await expect(dialog.getByText('It is not therapy and it does not diagnose')).toBeVisible();
+
+		await dialog.getByRole('button', { name: 'Next' }).click();
+		await expect(dialog).toHaveAccessibleName('Who reads what you write');
+		await expect(dialog.getByText(/an AI service on the internet/)).toBeVisible();
+		await expect(dialog.getByRole('link', { name: 'Open the privacy page' })).toBeVisible();
 
 		await dialog.getByRole('button', { name: 'Next' }).click();
 		await expect(dialog).toHaveAccessibleName('Memory works by suggestion');

@@ -15,6 +15,8 @@
 	let {
 		onSend,
 		isThinking = false,
+		attached = null,
+		onDetach,
 		doNotRemember = false,
 		onToggleDoNotRemember,
 		onAddContext,
@@ -22,6 +24,9 @@
 	} = $props<{
 		onSend: (text: string) => void;
 		isThinking?: boolean;
+		/** What goes with the next message, in words. It can be sent without any others. */
+		attached?: string | null;
+		onDetach?: () => void;
 		doNotRemember?: boolean;
 		onToggleDoNotRemember?: () => void;
 		onAddContext?: () => void;
@@ -86,9 +91,11 @@
 	// fires no blur, so clear the flag on teardown as well.
 	$effect(() => () => uiStore.setComposerFocused(false));
 
+	const canSend = $derived(Boolean(textValue.trim() || attached));
+
 	// Handle sending messages
 	function handleSend() {
-		if (!textValue.trim() || isThinking) return;
+		if (!canSend || isThinking) return;
 		const text = textValue;
 		textValue = '';
 		dictation.transcript = '';
@@ -130,6 +137,22 @@
 	class="relative rounded-3xl border border-cyan-glow/12 composer-shell p-2.5 transition-colors focus-within:border-cyan-glow/40 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-cyan-glow"
 >
 	<VoiceStatus onDiscard={discardTranscript} />
+	{#if attached}
+		<div
+			class="mb-2 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-deep-navy/35 py-0.5 pr-1 pl-3 text-xs"
+		>
+			<p class="flex min-w-0 items-center gap-2 text-pale-silver">
+				<Paperclip size={14} class="shrink-0" aria-hidden="true" />
+				{attached}
+			</p>
+			<button
+				type="button"
+				onclick={onDetach}
+				class="min-h-11 shrink-0 cursor-pointer rounded-lg px-3 font-semibold text-pale-silver hover:bg-soft-white/6 hover:text-soft-white"
+				>{t.common.remove}</button
+			>
+		</div>
+	{/if}
 
 	<div class="flex items-end gap-1.5">
 		<div class="flex shrink-0 items-center gap-1">
@@ -191,7 +214,11 @@
 			onkeydown={handleKeyDown}
 			onfocus={() => uiStore.setComposerFocused(true)}
 			onblur={() => uiStore.setComposerFocused(false)}
-			placeholder={dictation.isListening ? t.chat.listening : t.chat.shareAThought}
+			placeholder={dictation.isListening
+				? t.chat.listening
+				: attached
+					? t.chat.askAboutIt
+					: t.chat.shareAThought}
 			rows="1"
 			class="max-h-36 min-h-11 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray"
 		></textarea>
@@ -232,7 +259,7 @@
 			<button
 				type="button"
 				onclick={isThinking ? () => chatStore.stopReply() : handleSend}
-				disabled={!isThinking && !textValue.trim()}
+				disabled={!isThinking && !canSend}
 				class="flex h-11 w-11 items-center justify-center rounded-full md:h-10 md:w-10 send-button border border-cyan-glow/30 transition-all hover:scale-105 disabled:scale-100 disabled:bg-deep-navy/50 disabled:text-slate-gray disabled:shadow-none"
 				title={isThinking ? t.chat.stopReply : t.chat.sendMessage}
 				aria-label={isThinking ? t.chat.stopReply : t.chat.sendMessage}

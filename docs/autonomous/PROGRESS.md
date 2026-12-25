@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-5.8 Empty, loading, error and first-use states.
+6.1 Performance budgets.
 
 ## Environment notes
 
@@ -335,10 +335,20 @@ first and resumes at **Next**.
     caches the program only; a test reads every cache and looks for a person's words.
   - Fixed on the way: "Send again" had always sent the last message, whichever was clicked, and had taken what was
     said since off the screen. A message whose answer got lost is no longer stored twice.
-- [ ] 5.8 Empty, loading, error and first-use states
+- [x] 5.8 Empty, loading, error and first-use states
+  - No page says that there is nothing while it is still looking or could not look; a test holds and breaks every
+    request to see. `Waiting` and `Trouble` are the one way to say either.
+  - The welcome tour says who reads what one writes: which AI service, or that it stays here, or that nobody can
+    answer. The chat says the last one before somebody writes, with what works all the same.
+  - A photo or link goes with the message the user writes. It had been sent at once with a sentence they never wrote.
+  - A conversation that has not begun is shown from its greeting on, not from its end.
   - "Use for next response" sends at once with a canned English sentence, so nobody can ask their own
     question about a photo or link; a failed send loses the attachment.
-- [ ] 5.9 Terminal parity
+- [x] 5.9 Terminal parity
+  - `mood`, `goals` and `search`, also as `/mood`, `/goals` and `/search`. The user types them; a reply can neither
+    run them nor see what they print, so ADR 0005 and 0006 hold as they are (`docs/terminal-capability-context.md`).
+  - `--as <name>` acts for another account after its password. Accounts themselves were there already.
+  - What the server core logs no longer ends up between somebody's lines.
 
 ### Phase 6: Performance and release readiness
 

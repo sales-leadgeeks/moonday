@@ -4,6 +4,9 @@
 	import { chatStore, type Conversation } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
 	import Drawer from '$lib/components/Drawer.svelte';
+	import Trouble from '$lib/components/Trouble.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
+	import { memoryTypeLabel } from '$lib/memory/labels';
 	import ProviderSelector from '$lib/components/ProviderSelector.svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { X } from 'lucide-svelte';
@@ -60,6 +63,11 @@
 				</div>
 
 				<div class="space-y-2 max-h-[220px] overflow-y-auto">
+					{#if memoryStore.failed}
+						<Trouble text={t.errors.memoriesNotShown} onRetry={() => memoryStore.loadMemories()} />
+					{:else if !memoryStore.loaded}
+						<Waiting />
+					{/if}
 					{#each memoryStore.list as memory (memory.id)}
 						<div
 							class="p-3 bg-deep-navy/55 border border-slate-gray/5 rounded-xl text-xs space-y-1"
@@ -70,18 +78,19 @@
 								<span
 									class="rounded bg-slate-gray/10 px-1 text-xs uppercase tracking-wide text-slate-gray"
 								>
-									{memory.type.replace('_', ' ')}
+									{memoryTypeLabel(memory.type)}
 								</span>
 							</div>
 							<p class="text-xs leading-normal text-slate-gray">{memory.content}</p>
 						</div>
-					{:else}
+					{/each}
+					{#if memoryStore.loaded && memoryStore.list.length === 0}
 						<div
 							class="rounded-xl border border-dashed border-slate-gray/10 bg-deep-navy/35 p-3 py-6 text-center text-xs text-slate-gray"
 						>
 							{t.chat.noMemoriesYet}
 						</div>
-					{/each}
+					{/if}
 				</div>
 			</div>
 

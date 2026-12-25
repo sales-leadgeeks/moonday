@@ -29,7 +29,8 @@ the server rather than meaning "no". The loopback, Host and origin checks stay i
   cannot lock anybody out. Wrong names and wrong passwords cannot be told apart by answer or time.
 - **One gate** in `src/hooks.server.ts` covers every route except the sign-in page, `/api/session` and the
   health checks. Every query takes the user ID as well, so the gate is not the only thing between two people.
-- **The terminal client and `bun run account`** open the database themselves and act for the owner. That is
+- **The terminal client and `bun run account`** open the database themselves and act for the owner, or with
+  `--as <name>` for somebody else after their password. That is
   also the way back in for an owner who has lost the password.
 
 ## Consequences

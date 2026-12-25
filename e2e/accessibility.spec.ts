@@ -202,13 +202,22 @@ test.describe('accessibility', () => {
 							? isMarked(node.parentElement, levels - 1)
 							: false;
 					};
-					const { left, top, width, height } = element.getBoundingClientRect();
-					const x = left + width / 2;
-					const y = top + height / 2;
-					const above = document.elementFromPoint(x, y);
-					const isCovered =
-						!above ||
-						!(element.contains(above) || above.contains(element) || above.closest('label'));
+					const place = () => {
+						const { left, top, width, height } = element.getBoundingClientRect();
+						const x = left + width / 2;
+						const y = top + height / 2;
+						const above = document.elementFromPoint(x, y);
+						const isSeen =
+							above &&
+							(element.contains(above) || above.contains(element) || above.closest('label'));
+						return { x, y, isCovered: !isSeen };
+					};
+					// What scrolls it into view may take a few frames.
+					let { x, y, isCovered } = place();
+					for (let frame = 0; frame < 30 && isCovered; frame++) {
+						await new Promise((resolve) => requestAnimationFrame(resolve));
+						({ x, y, isCovered } = place());
+					}
 					const problem = !isMarked(element, 3)
 						? `no focus mark: ${label}`
 						: isCovered

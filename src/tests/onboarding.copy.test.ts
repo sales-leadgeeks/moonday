@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { allOnboardingCopy, onboardingCopy } from '$lib/onboarding/copy';
+import { allOnboardingCopy, onboardingCopy, type Reader } from '$lib/onboarding/copy';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 
 describe.each(['en', 'id'] as const)('onboarding copy in %s', (locale) => {
 	const { steps } = onboardingCopy(locale);
 
-	it('has the three steps in order', () => {
-		expect(steps.map((step) => step.id)).toEqual(['about', 'memory', 'setup']);
+	it('has the steps in order', () => {
+		expect(steps.map((step) => step.id)).toEqual(['about', 'words', 'memory', 'setup']);
+	});
+
+	it('says plainly where the words go', () => {
+		const about = (reader: Reader) =>
+			onboardingCopy(locale, reader).steps.find(({ id }) => id === 'words')!.paragraphs[0];
+		expect(about({ label: 'Claude', isHere: false })).toMatch(/Claude.*internet/);
+		expect(about({ label: 'Ollama', isHere: true })).toMatch(/Ollama/);
+		expect(about({ label: 'Ollama', isHere: true })).not.toMatch(/internet/);
+		expect(about(null)).toMatch(/nobody can answer|belum ada yang bisa menjawab/);
 	});
 
 	it.each(steps.map((step) => [step.id, step] as const))(

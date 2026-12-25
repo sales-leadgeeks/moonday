@@ -59,3 +59,11 @@ The web process is also local-only for this MVP: `bun run start` defaults the
 Node adapter to `127.0.0.1:3000`, and `src/hooks.server.ts` rejects non-loopback
 clients. Explicitly changing `HOST` is an operator deployment decision and
 still requires authentication and tenant isolation before public exposure.
+
+## Commands of the user
+
+`mood`, `goals`, `search`, `history` and `account` are typed by the user and work on the database directly
+(`src/cli/notes.ts`, `session.ts`, `account.ts`). They are not capabilities: no reply can name, run or see them,
+their output is not added to a conversation, and they send nothing anywhere. `--as <name>` acts for another
+account and asks for its password. Whoever can run the client can open the database anyway; the password keeps
+people from ending up in each other's conversations by a slip.

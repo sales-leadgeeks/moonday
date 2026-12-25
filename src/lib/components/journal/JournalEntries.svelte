@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
+	import Waiting from '$lib/components/Waiting.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiJson } from '$lib/api/client';
@@ -54,16 +56,10 @@
 <section aria-labelledby="entries-heading">
 	<h2 id="entries-heading" class="text-sm font-bold text-soft-white">{t.journal.yourEntries}</h2>
 	{#if phase === 'failed'}
-		<p role="alert" class="mt-3 text-sm text-pale-silver">
-			{t.journal.entriesNotLoaded}
-			<button
-				type="button"
-				onclick={load}
-				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>{t.common.tryAgain}</button
-			>
-		</p>
-	{:else if phase === 'ready' && finished.length === 0}
+		<Trouble text={t.journal.entriesNotLoaded} onRetry={load} class="mt-3" />
+	{:else if phase === 'loading'}
+		<Waiting class="mt-3" />
+	{:else if finished.length === 0}
 		<p class="mt-3 text-sm text-slate-gray">{t.journal.noEntries}</p>
 	{:else}
 		<div class="mt-3">

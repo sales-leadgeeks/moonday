@@ -129,7 +129,21 @@ describe('memory store persistence integrity', () => {
 
 		const loaded = await store.loadMemories();
 
+		// The page shows it where the memories would be, with another try.
 		expect(loaded).toBe(false);
+		expect(store).toMatchObject({ failed: true, loaded: false });
+	});
+
+	it('keeps the memories that are there when a later load fails, and says so', async () => {
+		const store = new MemoryStore();
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'm1', title: 'Rain' }])));
+		await store.loadMemories();
+		fetchSpy.mockRejectedValue(new Error('offline'));
+		expect(await store.loadMemories()).toBe(false);
+		expect(store.list).toHaveLength(1);
+		expect(store.failed).toBe(false);
 		expect(uiStore.notice?.tone).toBe('error');
 	});
 });

@@ -28,8 +28,15 @@ test('a photo is gone from the browser and the server after the reply', async ({
 		.setInputFiles({ name: 'beach.png', mimeType: 'image/png', buffer: PHOTO });
 	await expect(page.getByRole('button', { name: 'Remove beach.png' })).toBeVisible();
 	const reply = page.waitForRequest((request) => request.url().endsWith('/api/chat'));
-	await page.getByRole('button', { name: 'Use for next response' }).click();
-	expect((await reply).postData()).toContain('beach.png');
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	// It waits for the words that go with it.
+	await expect(page.getByText('An image goes with your next message.')).toBeVisible();
+	await page.locator('textarea').first().fill('Where might this be?');
+	await page.getByRole('button', { name: 'Send message' }).click();
+	const sent = (await reply).postData()!;
+	expect(sent).toContain('beach.png');
+	expect(sent).toContain('Where might this be?');
+	await expect(page.getByText('An image goes with your next message.')).toBeHidden();
 	await expect.poll(async () => (await savedMessages(page, conversationId)).length).toBe(3);
 
 	const kept = await page.evaluate(async () => {

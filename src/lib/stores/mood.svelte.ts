@@ -1,6 +1,7 @@
 import { t } from '$lib/i18n';
 import { SvelteDate } from 'svelte/reactivity';
-import { emotionHex, isEmotionLabel } from '$lib/emotion/palette';
+import { MOOD_SCORES } from '$lib/emotion/moods';
+import { emotionHex, isEmotionLabel, type EmotionLabel } from '$lib/emotion/palette';
 import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
 import { uiStore } from './ui.svelte';
 
@@ -14,100 +15,16 @@ export interface MoodLog {
 	createdAt: string;
 }
 
-export type MoodIconName =
-	| 'happy'
-	| 'motivated'
-	| 'hopeful'
-	| 'calm'
-	| 'neutral'
-	| 'tired'
-	| 'confused'
-	| 'anxious'
-	| 'sad'
-	| 'lonely'
-	| 'angry'
-	| 'overwhelmed';
+/** Every feeling has an icon of its own name. */
+export type MoodIconName = EmotionLabel;
 
-export const MOODS: {
-	label: MoodIconName;
-	icon: MoodIconName;
-	score: number;
+export const MOODS = (Object.keys(MOOD_SCORES) as EmotionLabel[]).map((label) => ({
+	label,
+	icon: label,
+	score: MOOD_SCORES[label],
 	/** Palette colour for this emotion (see `$lib/emotion/palette`). */
-	hex: string;
-}[] = [
-	{
-		label: 'happy',
-		icon: 'happy',
-		score: 4,
-		hex: emotionHex('happy')
-	},
-	{
-		label: 'motivated',
-		icon: 'motivated',
-		score: 5,
-		hex: emotionHex('motivated')
-	},
-	{
-		label: 'hopeful',
-		icon: 'hopeful',
-		score: 3,
-		hex: emotionHex('hopeful')
-	},
-	{
-		label: 'calm',
-		icon: 'calm',
-		score: 2,
-		hex: emotionHex('calm')
-	},
-	{
-		label: 'neutral',
-		icon: 'neutral',
-		score: 0,
-		hex: emotionHex('neutral')
-	},
-	{
-		label: 'tired',
-		icon: 'tired',
-		score: -1,
-		hex: emotionHex('tired')
-	},
-	{
-		label: 'confused',
-		icon: 'confused',
-		score: -2,
-		hex: emotionHex('confused')
-	},
-	{
-		label: 'anxious',
-		icon: 'anxious',
-		score: -3,
-		hex: emotionHex('anxious')
-	},
-	{
-		label: 'sad',
-		icon: 'sad',
-		score: -4,
-		hex: emotionHex('sad')
-	},
-	{
-		label: 'lonely',
-		icon: 'lonely',
-		score: -3,
-		hex: emotionHex('lonely')
-	},
-	{
-		label: 'angry',
-		icon: 'angry',
-		score: -4,
-		hex: emotionHex('angry')
-	},
-	{
-		label: 'overwhelmed',
-		icon: 'overwhelmed',
-		score: -5,
-		hex: emotionHex('overwhelmed')
-	}
-];
+	hex: emotionHex(label)
+}));
 
 /** Where earlier releases kept check-ins, notes included, in plaintext in the browser. */
 const LEGACY_CACHE_KEY = 'moonday_mood_logs';

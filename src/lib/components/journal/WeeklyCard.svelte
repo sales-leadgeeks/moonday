@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
 	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-svelte';
 	import { apiJson, describeError } from '$lib/api/client';
@@ -219,15 +220,7 @@
 	{:else if weeklyDraft}
 		<p class="mt-4 text-sm text-slate-gray">{weeklyDraft.summary}</p>
 	{:else if phase === 'failed'}
-		<p role="alert" class="mt-4 text-sm text-pale-silver">
-			{t.journal.weekNotLoaded}
-			<button
-				type="button"
-				onclick={load}
-				class="min-h-11 cursor-pointer underline underline-offset-4 hover:text-soft-white"
-				>{t.common.tryAgain}</button
-			>
-		</p>
+		<Trouble text={t.journal.weekNotLoaded} onRetry={load} class="mt-3" />
 	{:else if phase === 'ready'}
 		<p class="mt-4 text-sm text-slate-gray">
 			{t.journal.noWeekly}

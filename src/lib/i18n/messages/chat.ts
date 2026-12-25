@@ -317,5 +317,19 @@ export const chat = messages({
 	said: {
 		en: (name: string, text: string) => `${name} said: ${text}`,
 		id: (name, text) => `${name} berkata: ${text}`
-	}
+	},
+	lookingForLast: { en: 'Looking for where we left off…', id: 'Mencari obrolan terakhir kita…' },
+	nobodyAnswers: { en: 'Nobody can answer here yet', id: 'Belum ada yang bisa menjawab di sini' },
+	nobodyAnswersNote: {
+		en: 'MOONDAY needs an AI service or a model on this machine to talk, and none is set up. Whoever installed MOONDAY finds the steps in its README. Check-ins, the journal, breathing and memories work without one.',
+		id: 'Untuk mengobrol, MOONDAY membutuhkan layanan AI atau model di mesin ini, dan belum ada yang disiapkan. Yang memasang MOONDAY bisa menemukan langkahnya di README. Catatan suasana hati, jurnal, latihan napas, dan ingatan tetap berfungsi.'
+	},
+	checkInInstead: { en: 'Check in instead', id: 'Catat suasana hati saja' },
+	attachedNow: {
+		en: (images: number, videos: number) =>
+			`${videos ? 'A video goes' : images === 1 ? 'An image goes' : images ? `${images} images go` : 'A link goes'} with your next message.`,
+		id: (images, videos) =>
+			`${videos ? 'Video' : images === 1 ? 'Gambar' : images ? `${images} gambar` : 'Tautan'} ikut dengan pesanmu berikutnya.`
+	},
+	askAboutIt: { en: 'What about it? Or just send it…', id: 'Mau tanya apa? Atau kirim saja…' }
 });

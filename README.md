@@ -48,12 +48,17 @@ journalctl -u api -n 100 | bun run moonday "find the likely failure"
 bun run moonday --file ./server.go "explain this handler"
 bun run moonday history              # list conversations
 bun run moonday continue 82f1        # continue by id prefix
+bun run moonday mood calm "slept well" # check in; without a feeling, today's check-ins
+bun run moonday goals                # what is still open; goals add | done | reopen
+bun run moonday search garden        # words in conversations, memories and notes
+bun run moonday --as mira history    # for another account, after its password
 bun run moonday provider             # provider availability
 bun run moonday model                # current model routing
 bun run moonday doctor               # probe the configured provider/model
 ```
 
-Interactive commands: `/help /new /history /continue /model /provider /doctor /memory /clear /exit`.
+Interactive commands: `/help /new /history /continue /mood /goals /search /model /provider /doctor /memory
+/clear /exit`. You type them; MOONDAY can neither run them nor see what they print.
 
 The CLI runs in **chat mode**: conversation only. Terminal access does not
 imply shell permission — Moonday reads only explicitly supplied stdin or
