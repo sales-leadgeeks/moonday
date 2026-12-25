@@ -120,11 +120,8 @@ export const PUT = userRoute(
 			}
 			return {
 				...changes,
-				// Something new that takes the place of a goal is not done because the old one was.
 				...(completed === undefined
-					? insteadOf !== undefined && isChanged
-						? { completedAt: null }
-						: {}
+					? {}
 					: { completedAt: completed ? (before.completedAt ?? new Date()) : null })
 			};
 		});

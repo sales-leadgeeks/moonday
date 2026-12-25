@@ -50,6 +50,11 @@ it('exits with an error only when something cannot be read, and never repeats wh
 	expect(wrongKey).toMatchObject({ status: 1 });
 	expect(wrongKey.said).toContain('cannot be read with ENCRYPTION_KEY');
 
+	// It would put what is readable under a key that opens nothing else.
+	const damaging = encrypt({ ENCRYPTION_KEY: KEYS.new });
+	expect(damaging).toMatchObject({ status: 1, said: expect.stringContaining('Encryption failed') });
+	expect(encrypt({}, '--check')).toMatchObject({ status: 0, said: fine.said });
+
 	const rotating = { ENCRYPTION_KEY: KEYS.new, ENCRYPTION_KEY_PREVIOUS: KEYS.old };
 	expect(encrypt(rotating, '--check')).toMatchObject({
 		status: 0,

@@ -318,8 +318,11 @@ class Restore {
 
 	/** A recap counts only with the message it reaches to, and that comes after the conversation. */
 	private async recaps(conversationIds: IdPlan, messageIds: IdPlan): Promise<void> {
-		for (const { id, summary, summaryThroughMessageId: through } of this.backup.conversations) {
+		for (const conversation of this.backup.conversations) {
+			const { id, summary, summaryThroughMessageId: through } = conversation;
 			if (!summary || !through || !this.stored.has(through) || conversationIds.has(id)) continue;
+			// In a file that somebody changed by hand it may be one from somewhere else.
+			if (!conversation.messages.some((message) => message.id === through)) continue;
 			await this.tx
 				.update(conversations)
 				.set({ summaryThroughMessageId: messageIds.of(through) })

@@ -65,9 +65,11 @@ function assertNoProxy({ protocol, hostname }: URL): void {
 	const environment = getRuntimeEnvironment();
 	const setting = (key: string) => environment[key] || environment[key.toLowerCase()];
 	if (!setting(name)) return;
-	const direct = (setting('NO_PROXY') ?? '').split(',').map((entry) => entry.trim());
+	// Where both are set, Bun goes by the small letters, even when nothing stands there.
+	const exceptions = environment.no_proxy === undefined ? 'NO_PROXY' : 'no_proxy';
+	const direct = (environment[exceptions] ?? '').split(',').map((entry) => entry.trim());
 	if (direct.includes('*') || direct.includes(hostname)) return;
-	throw new LocalOnlyError('a proxy', say.refusals.proxyInBetween(name, hostname));
+	throw new LocalOnlyError('a proxy', say.refusals.proxyInBetween(name, hostname, exceptions));
 }
 
 /**

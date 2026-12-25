@@ -173,6 +173,11 @@ describe.skipIf(!databaseAvailable)('notes in the terminal', () => {
 		expect(found).not.toContain('stranger');
 		expect(await search(['nothinglikethis'])).toBe('Nothing with these words.');
 		await expect(search([])).rejects.toThrow(CliUsageError);
+		// Whoever looks for words like that may not be looking for a message.
+		warned.length = 0;
+		await search(['lantern']);
+		await search(['i', 'want', 'to', 'die']);
+		expect(warned).toHaveLength(1);
 	});
 
 	it('acts for somebody else only with their password', async () => {

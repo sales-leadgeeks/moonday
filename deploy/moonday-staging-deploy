@@ -94,7 +94,6 @@ mark_as_working() {
 prune_old_releases() {
 	local current_sha=''
 	local current_target
-	local path
 	local sha
 	local index=0
 	local -a releases=()
@@ -105,12 +104,11 @@ prune_old_releases() {
 		safe_release_name "$current_sha"
 	fi
 
-	while IFS= read -r path; do
-		sha="${path##*/}"
+	while IFS= read -r sha; do
 		if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
 			releases+=("$sha")
 		fi
-	done < <(find "$RELEASE_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -nr)
+	done < <(find "$RELEASE_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -nr | cut -d' ' -f2-)
 
 	for sha in "${releases[@]}"; do
 		if (( index >= 4 )) && [[ "$sha" != "$current_sha" ]]; then

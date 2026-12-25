@@ -124,7 +124,9 @@ export class Lines {
 			await new Promise((resolve) => setTimeout(resolve, PASTE_MS));
 			// A command is one of its own.
 			if (this.waiting.length === 0 || this.waiting[0].startsWith('/')) return message;
-			message += `\n${this.waiting.shift()}`;
+			while (this.waiting.length > 0 && !this.waiting[0].startsWith('/')) {
+				message += `\n${this.waiting.shift()}`;
+			}
 		}
 	}
 }
@@ -376,6 +378,9 @@ export async function startRepl(session: ReplSession): Promise<number> {
 			}
 			if (outcome.cancelled) {
 				console.error('(^C: the reply was stopped and is not saved; your message is)');
+				if (session.initialContext) {
+					console.error(`(${session.initialContext.label} goes along with the next one as well)`);
+				}
 			}
 			// Another one than before, when that was deleted somewhere else meanwhile.
 			if (outcome.conversationId) session.conversationId = outcome.conversationId;

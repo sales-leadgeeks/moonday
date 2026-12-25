@@ -46,7 +46,7 @@ This is the stronger promise. It takes effect when MOONDAY starts, and then:
 | Downloading the model for semantic search | Memories are recalled by words, unless it was downloaded before |
 
 "This machine" includes your own network, so Ollama and Kokoro may run on another computer at home. If
-`HTTP_PROXY` is set, add the address of Ollama to `NO_PROXY`; MOONDAY refuses to send your words through a proxy.
+`HTTP_PROXY` is set, add the address of Ollama to `NO_PROXY`, or to `no_proxy` where that is set as well (Bun prefers it); MOONDAY refuses to send your words through a proxy.
 
 The switch covers MOONDAY only. Ollama can also run models in its own cloud. MOONDAY refuses those, and
 `OLLAMA_NO_CLOUD=1` turns them off in Ollama itself.

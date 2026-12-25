@@ -290,6 +290,21 @@ exit 0
 			expect(() => deploy(sha('b'))).toThrow(/previous release does not answer either/);
 		});
 
+		it('keeps the release that runs and the three before it, and no more', () => {
+			const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+			for (const [index, letter] of letters.entries()) {
+				upload(sha(letter));
+				deploy(sha(letter));
+				// In a test they are all put there within the same second or two.
+				utimesSync(at('opt/releases', sha(letter)), index + 1, index + 1);
+			}
+			upload(sha('0'));
+			deploy(sha('0'));
+			const kept = readdirSync(at('opt/releases')).map((name) => name[0]);
+			expect(kept.sort()).toEqual(['0', 'd', 'e', 'f']);
+			expect(inUse()).toBe('0');
+		});
+
 		it('takes no release that brings a link along', () => {
 			upload(sha('c'), { links: true });
 			expect(() => deploy(sha('c'))).toThrow(/contains a link or a special file/);

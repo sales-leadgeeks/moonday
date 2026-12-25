@@ -155,6 +155,8 @@ describe('a local model through Ollama', () => {
 
 	it('refuses to go through a proxy, which would see every word', async () => {
 		environment.HTTP_PROXY = 'http://127.0.0.1:9';
+		// Where these tests run it may be set as well, and it would win.
+		vi.stubEnv('no_proxy', undefined);
 		environment.NO_PROXY = 'localhost,127.0.0.0/8';
 		await expect(ask('moon-local')).rejects.toMatchObject({
 			message: expect.stringContaining('Add 127.0.0.1 to NO_PROXY')

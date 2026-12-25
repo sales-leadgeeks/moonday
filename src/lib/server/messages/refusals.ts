@@ -117,8 +117,8 @@ export const refusals = messages({
 		id: 'Layanan AI tidak menerima permintaan ini. Coba layanan atau model lain.'
 	},
 	tooLargeForModel: {
-		en: 'The input is too large for the model. Reduce the piped input or file size and try again.',
-		id: 'Isinya terlalu besar untuk model ini. Perkecil masukan atau berkasnya, lalu coba lagi.'
+		en: 'This is more than the model can take at once. Try again with less, or start a new conversation.',
+		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi dengan yang lebih singkat, atau mulai percakapan baru.'
 	},
 	modelUnavailable: {
 		en: 'The configured model is unavailable. Check DEFAULT_AI_MODEL, or override with --model.',
@@ -486,10 +486,10 @@ export const refusals = messages({
 	},
 	passwordTooLong: { en: 'This password is too long.', id: 'Kata sandi ini terlalu panjang.' },
 	proxyInBetween: {
-		en: (setting: string, address: string) =>
-			`${setting} is set, so this would not stay on your network. Add ${address} to NO_PROXY.`,
-		id: (setting, address) =>
-			`${setting} diatur, jadi ini tidak akan tetap di jaringanmu. Tambahkan ${address} ke NO_PROXY.`
+		en: (setting: string, address: string, exceptions: string) =>
+			`${setting} is set, so this would not stay on your network. Add ${address} to ${exceptions}.`,
+		id: (setting, address, exceptions) =>
+			`${setting} diatur, jadi ini tidak akan tetap di jaringanmu. Tambahkan ${address} ke ${exceptions}.`
 	},
 	searchFailed: {
 		en: 'The search did not work. Please try again.',

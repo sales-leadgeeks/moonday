@@ -48,8 +48,16 @@ describe.skipIf(!databaseAvailable)('Advanced Memory Engine Features', () => {
 	});
 
 	describe('Sensitivity Filter Rules (isSensitiveContent)', () => {
+		it('refuses what somebody is and has told nobody', () => {
+			expect(isSensitiveContent("I'm gay and nobody in my family knows")).toBe(true);
+			expect(isSensitiveContent('Aku trans, keluargaku belum tau')).toBe(true);
+			expect(isSensitiveContent('I am bilingual and my sister knows')).toBe(false);
+			expect(isSensitiveContent("I'm planning a party, nobody knows yet")).toBe(false);
+		});
+
 		it('should detect passwords and secrets', () => {
 			expect(isSensitiveContent('My password is super-secret-123')).toBe(true);
+			expect(isSensitiveContent('My phone passcode is still 482913')).toBe(true);
 			expect(isSensitiveContent('Here is the admin passwd: test')).toBe(true);
 			expect(isSensitiveContent('The oauth token is token123')).toBe(true);
 			expect(isSensitiveContent('Use API key: key-xyz')).toBe(true);

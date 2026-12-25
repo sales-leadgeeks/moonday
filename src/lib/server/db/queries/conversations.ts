@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { builtinCharacter, DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
 import { t } from '../../../i18n';
+import { detectCrisisSignals } from '../../../safety/crisis';
 import { characterKey } from '../../characters/resolve';
 import { say } from '../../messages';
 import { db } from '../client';
@@ -87,11 +88,16 @@ function beginningOf(text: string): string | null {
 	return Array.from(line).slice(0, PREVIEW_LENGTH).join('') || null;
 }
 
+const RAW_FOR_MS = 7 * 24 * 60 * 60_000;
+/** The list stands open next to whoever is in the room. It does not repeat what somebody wrote in danger. */
+const isStillRaw = (text: string, at: Date | null) =>
+	at !== null && Date.now() - at.getTime() < RAW_FOR_MS && detectCrisisSignals(text) !== null;
+
 /** The user's conversations, the one used last first, each with the beginning of its last message. */
 export async function listConversations(userId: string, id?: string) {
 	// One look into the index for each conversation, instead of reading all messages for their last ones.
 	const last = db
-		.select({ content: messages.content })
+		.select({ content: messages.content, createdAt: messages.createdAt })
 		.from(messages)
 		.where(
 			and(
@@ -110,17 +116,18 @@ export async function listConversations(userId: string, id?: string) {
 				userId: characterProfiles.userId,
 				tone: characterProfiles.tone
 			},
-			last: last.content
+			last: last.content,
+			lastAt: last.createdAt
 		})
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
 		.leftJoinLateral(last, sql`true`)
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, character, last }) => ({
+	return rows.map(({ conversation, character, last, lastAt }) => ({
 		...conversation,
 		characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
-		preview: last ? beginningOf(last) : null
+		preview: last && !isStillRaw(last, lastAt) ? beginningOf(last) : null
 	}));
 }
 

@@ -152,6 +152,8 @@ ${left > 0 ? `(${left} earlier ones left out)\n` : ''}${latest.map((message) => 
 	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
 	if (await anyIsAboutDanger([...notes, ...messages])) {
 		reflection.suggestedFocus = say.written.dangerFocus;
+		// Whatever the service made of it is no list of achievements.
+		reflection.importantEvents = say.written.neutralEvents;
 	}
 	return saveDailyReflection({ userId, date, ...reflection });
 }

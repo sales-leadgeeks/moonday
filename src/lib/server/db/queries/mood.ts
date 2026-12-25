@@ -18,19 +18,19 @@ export interface CreateMoodLogInput {
  * Stores a check-in. Repeating a request with the same ID returns the check-in that is already there,
  * and `null` when that ID belongs to someone else.
  */
+/** The same one again, because an answer got lost, stays one, with what was said last. `null` if the ID is somebody else's. */
 export async function createMoodLog(input: CreateMoodLogInput) {
-	const [result] = await db
+	const { moodLabel, moodScore, energyLevel = null, stressLevel = null, note = null } = input;
+	const [saved] = await db
 		.insert(moodLogs)
 		.values({ ...input, createdAt: input.createdAt ?? new Date() })
-		.onConflictDoNothing({ target: moodLogs.id })
+		.onConflictDoUpdate({
+			target: moodLogs.id,
+			set: { moodLabel, moodScore, energyLevel, stressLevel, note },
+			setWhere: eq(moodLogs.userId, input.userId)
+		})
 		.returning();
-	if (result || !input.id) return result ?? null;
-	const [existing] = await db
-		.select()
-		.from(moodLogs)
-		.where(and(eq(moodLogs.id, input.id), eq(moodLogs.userId, input.userId)))
-		.limit(1);
-	return existing ?? null;
+	return saved ?? null;
 }
 
 export async function getMoodLogsByUserId(userId: string, limitVal = 50) {

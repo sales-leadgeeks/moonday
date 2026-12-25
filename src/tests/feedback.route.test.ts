@@ -5,7 +5,8 @@ import { databaseAvailable } from './helpers/database';
 import { DELETE, POST } from '../routes/api/feedback/+server';
 import { GET as getConversations } from '../routes/api/conversations/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { conversations, messages, responseFeedback, users } from '../lib/server/db/schema';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { conversations, messages, responseFeedback } from '../lib/server/db/schema';
 
 function createEvent(request: Request): RequestEvent {
 	return {
@@ -50,14 +51,8 @@ describe.skipIf(!databaseAvailable)('response feedback routes', () => {
 	}
 
 	beforeAll(async () => {
-		// The route resolves the single local user as the first row, so the test must use it too.
-		let [user] = await db.select().from(users).limit(1);
-		if (!user) {
-			[user] = await db
-				.insert(users)
-				.values({ displayName: 'Feedback route test user' })
-				.returning();
-		}
+		// The one the routes work for.
+		const user = await getOrCreateLocalUser();
 		userId = user.id;
 
 		const [conversation] = await db

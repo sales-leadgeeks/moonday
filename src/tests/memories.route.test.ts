@@ -120,13 +120,20 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 		expect(answers.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409]);
 	});
 
-	it('does not call a goal done that takes the place of a finished one', async () => {
+	it('leaves a finished goal finished when its words change, unless something new takes its place', async () => {
 		const id = await save('Half marathon');
 		await call(PUT, 'PUT', { id, completed: true });
+		const { body: corrected } = await call(PUT, 'PUT', {
+			id,
+			content: 'Run the half marathon.',
+			insteadOf: 'Half marathon is what I want.'
+		});
+		expect(corrected.completedAt).not.toBeNull();
 		const { body } = await call(PUT, 'PUT', {
 			id,
 			content: 'Run a whole marathon.',
-			insteadOf: 'Half marathon is what I want.'
+			insteadOf: 'Run the half marathon.',
+			completed: false
 		});
 		expect(body.completedAt).toBeNull();
 		expect(await ongoing()).toContain('Half marathon');

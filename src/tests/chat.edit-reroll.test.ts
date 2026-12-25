@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { asc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 
@@ -390,6 +390,33 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 			'assistant'
 		]);
 		expect(after[2].id).toBe(before[2].id);
+	});
+
+	it('reads the tone and finds a name with another try, when nobody was there for the first one', async () => {
+		const failed = await send({ message: '[[fake:error=timeout]] I am so sad about the garden.' });
+		expect(failed.status).toBe(504);
+		const [conversation] = await db
+			.select()
+			.from(conversations)
+			.orderBy(desc(conversations.createdAt))
+			.limit(1);
+		const [, message] = await thread(conversation.id);
+		expect(message.emotionLabel).toBeNull();
+		const words = 'I am so sad about the garden.';
+		await db.update(messages).set({ content: words }).where(eq(messages.id, message.id));
+
+		const { body } = await send({ conversationId: conversation.id, message: words, reroll: true });
+		expect(body.conversationTitle).toBeTruthy();
+		const [, read] = await thread(conversation.id);
+		expect(read.emotionLabel).toBeTruthy();
+		const [now] = await db
+			.select()
+			.from(conversations)
+			.where(eq(conversations.id, conversation.id));
+		expect(now).toMatchObject({
+			title: body.conversationTitle,
+			lastEmotionLabel: read.emotionLabel
+		});
 	});
 
 	it('answers 404 for an edit of someone else’s or a missing message', async () => {

@@ -102,8 +102,14 @@ async function contextBudgetFor(options: Pick<CliOptions, 'provider' | 'model'>)
 
 async function showSupport(): Promise<number> {
 	const { askedFor, supportLines } = await import('./support');
-	const { ownEmergencyNumber } = await import('./session');
-	console.log(supportLines(askedFor(), await ownEmergencyNumber()));
+	let number: string | null = null;
+	try {
+		const { ownEmergencyNumber } = await import('./session');
+		number = await ownEmergencyNumber();
+	} catch {
+		// The web app may have the database open. What holds for everybody is all the more needed then.
+	}
+	console.log(supportLines(askedFor(), number));
 	return 0;
 }
 

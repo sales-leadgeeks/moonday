@@ -3,6 +3,7 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { notFound, userRoute } from '$lib/server/http';
+import { momentSchema } from '$lib/server/http/schemas';
 import { resolveCharacter } from '$lib/server/characters/resolve';
 import { hydrateAssistantEmotions } from '$lib/server/conversations/emotion';
 import {
@@ -59,7 +60,7 @@ const listSchema = z.object({
 	 * last message, and the newest page of the one that is open.
 	 */
 	conversationId: z.uuid().optional(),
-	before: z.coerce.date().optional(),
+	before: momentSchema.optional(),
 	beforeId: z.uuid().optional(),
 	/** A page that begins shortly before this message. */
 	fromId: z.uuid().optional(),

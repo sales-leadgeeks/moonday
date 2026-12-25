@@ -2,6 +2,7 @@ import '../../../cli/env-shim';
 import { existsSync } from 'node:fs';
 import { safeErrorMessage } from '../security/redaction';
 import { isPgliteUrl, pgliteTarget } from './db-guard';
+import { explainAndExit } from './explain';
 
 /**
  * `bun run db:encrypt`: encrypts everything personal under the current `ENCRYPTION_KEY`.
@@ -18,7 +19,9 @@ if (check && isPgliteUrl(target)) {
 	}
 }
 
-const { closeDatabase, databaseKind, db, forgetDeleted } = await import('./client');
+const { closeDatabase, databaseKind, db, forgetDeleted } = await import('./client').catch(
+	explainAndExit
+);
 const { assertKeyMatchesData } = await import('./key-check');
 const { reencryptAll } = await import('./reencrypt');
 

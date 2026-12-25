@@ -22,6 +22,16 @@ describe('what is typed or pasted at the prompt', () => {
 		expect(await message).toBe('Hari ini capek banget.\nTadi ribut di kantor.\nPengen cerita.');
 	});
 
+	it('does not wait for each line of a long paste', async () => {
+		const { input, lines } = open();
+		const message = lines.ask();
+		const pasted = Array.from({ length: 200 }, (_, index) => `line ${index}`).join('\n');
+		const begun = performance.now();
+		input.write(`${pasted}\n`);
+		expect(await message).toBe(pasted);
+		expect(performance.now() - begun).toBeLessThan(1_500);
+	});
+
 	it('loses nothing that arrives behind a command or while nobody asks', async () => {
 		const { input, lines } = open();
 		const command = lines.ask();

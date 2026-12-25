@@ -15,10 +15,26 @@ export function isTimeZone(value: string): boolean {
 	}
 }
 
+/** Making one takes much longer than using it, and some pages ask for thousands of days. Swedish dates are ISO dates. */
+function remembered(
+	options: Intl.DateTimeFormatOptions
+): (timeZone: string) => Intl.DateTimeFormat {
+	const formats = new Map<string, Intl.DateTimeFormat>();
+	return (timeZone) => {
+		let format = formats.get(timeZone);
+		if (!format) {
+			format = new Intl.DateTimeFormat('sv-SE', { timeZone, ...options });
+			formats.set(timeZone, format);
+		}
+		return format;
+	};
+}
+const dayFormat = remembered({ dateStyle: 'short' });
+const momentFormat = remembered({ dateStyle: 'short', timeStyle: 'medium' });
+
 /** The calendar day of a moment in a time zone, as `YYYY-MM-DD`. */
 export function dayIn(timeZone: string, moment: Date = new Date()): string {
-	// Swedish dates are ISO dates.
-	return new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' }).format(moment);
+	return dayFormat(timeZone).format(moment);
 }
 
 /** Another day, counted in calendar days. */
@@ -30,11 +46,7 @@ export function addDays(day: string, days: number): string {
 
 /** How far the clocks of a time zone are ahead of UTC at a moment, in milliseconds. */
 function offsetAt(moment: number, timeZone: string): number {
-	const local = new Intl.DateTimeFormat('sv-SE', {
-		timeZone,
-		dateStyle: 'short',
-		timeStyle: 'medium'
-	}).format(moment);
+	const local = momentFormat(timeZone).format(moment);
 	return Date.parse(`${local.replace(' ', 'T')}Z`) - Math.floor(moment / 1000) * 1000;
 }
 

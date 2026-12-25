@@ -3,7 +3,8 @@ import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { GET as trendsGET } from '../routes/api/journal/trends/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { users, moodLogs } from '../lib/server/db/schema';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { moodLogs } from '../lib/server/db/schema';
 
 function createMockTrendsEvent(): RequestEvent<Record<string, string>, '/api/journal/trends'> {
 	return {
@@ -24,20 +25,6 @@ function createMockTrendsEvent(): RequestEvent<Record<string, string>, '/api/jou
 	} as unknown as RequestEvent<Record<string, string>, '/api/journal/trends'>;
 }
 
-async function getOrCreateDefaultUser() {
-	let [user] = await db.select().from(users).limit(1);
-	if (!user) {
-		const [newUser] = await db
-			.insert(users)
-			.values({
-				displayName: 'Local User'
-			})
-			.returning();
-		user = newUser;
-	}
-	return user;
-}
-
 describe.skipIf(!databaseAvailable)('Journal Trends API Route Chronological Check', () => {
 	beforeAll(async () => {
 		// Clean up any test users
@@ -50,7 +37,7 @@ describe.skipIf(!databaseAvailable)('Journal Trends API Route Chronological Chec
 	});
 
 	it('should return mood logs sorted chronologically in ascending order', async () => {
-		const user = await getOrCreateDefaultUser();
+		const user = await getOrCreateLocalUser();
 
 		// Insert logs out of order
 		const now = Date.now();

@@ -13,7 +13,8 @@ import { GET } from '../routes/api/journal/weekly/+server';
 import { POST as postNarrative } from '../routes/api/journal/weekly/narrative/+server';
 import { getUserMessageEmotionsInRange } from '../lib/server/db/queries/messages';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { conversations, messages, moodLogs, users } from '../lib/server/db/schema';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { conversations, messages, moodLogs } from '../lib/server/db/schema';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 
 const generateChat = vi.mocked(aiRouter.generateChat);
@@ -77,11 +78,8 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 	let baseline: EmotionSummaryBody;
 
 	beforeAll(async () => {
-		// The routes resolve the single local user as the first row, so the test must use it too.
-		let [user] = await db.select().from(users).limit(1);
-		if (!user) {
-			[user] = await db.insert(users).values({ displayName: 'Weekly route test user' }).returning();
-		}
+		// The one the routes work for.
+		const user = await getOrCreateLocalUser();
 		userId = user.id;
 		baseline = (await getSummary()).emotionSummary;
 

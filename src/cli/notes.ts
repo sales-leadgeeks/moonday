@@ -176,6 +176,7 @@ const WHERE: Record<SearchHit['kind'], string> = {
 export async function search(words: string[], signal?: AbortSignal): Promise<string> {
 	const query = words.join(' ').trim();
 	if (!query) throw new CliUsageError('Usage: moonday search <words>');
+	await showSupportFor(query);
 	const { id: userId } = await whoIsHere();
 	const hits: SearchHit[] = [];
 	let after: string | undefined;

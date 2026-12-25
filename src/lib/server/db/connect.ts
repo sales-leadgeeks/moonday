@@ -61,18 +61,12 @@ export function createPostgresDatabase(
 	options: CreateDatabaseOptions = {}
 ): DatabaseHandle {
 	const { schema: schemaOption, quiet, max, keepServerTimeZone } = options;
-	let quickEnds = 0;
-	let lastEnd = 0;
 	const client = postgres(url, {
 		// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
 		connect_timeout: 10,
-		// A proxy in front of a database that is not up yet takes the connection and drops it at once. The driver does not
-		// count that as an attempt, and would try hundreds of times a second.
-		backoff: (attempts: number) => {
-			quickEnds = performance.now() - lastEnd < 3_000 ? quickEnds + 1 : 0;
-			lastEnd = performance.now();
-			return Math.min(3 ** Math.max(attempts, quickEnds) / 100, 2);
-		},
+		// The driver does not ask this when a proxy takes the connection and drops it because the database behind it is not
+		// up yet. It tries again at once then, until the database is there.
+		backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
 		...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
 		...(max ? { max } : {}),
 		...(quiet ? { onnotice: () => {} } : {})
@@ -193,7 +187,9 @@ function readLockState(lockPath: string): LockState {
 function alreadyOpenError(dataDir: string, pid: number | null): Error {
 	return new Error(
 		`PGlite data directory ${basename(dataDir)} is already open by process ${pid ?? 'unknown'} ` +
-			'(for example `bun run dev`). Stop it first, or point DATABASE_URL at another directory.'
+			'(for example `bun run dev`). Stop it first, or point DATABASE_URL at another directory. If that ' +
+			'process has nothing to do with MOONDAY, the lock was left behind when the machine lost its power: ' +
+			`delete ${basename(dataDir)}.lock next to the data directory and retry.`
 	);
 }
 

@@ -59,7 +59,9 @@ describe('help in the terminal', () => {
 				expect(status).not.toBe(0);
 			}
 			expect(runWith('aku mau bunuh diri\n', '-').stderr).toContain('findahelpline.com');
-			expect(run('support').stdout).toContain('There are people you can reach now');
+			const support = run('support');
+			expect(support.stdout).toContain('There are people you can reach now');
+			expect(support).toMatchObject({ status: 0, stderr: '' });
 			expect(run('mood', 'calm', 'soup').stderr).not.toContain('findahelpline.com');
 		});
 	});

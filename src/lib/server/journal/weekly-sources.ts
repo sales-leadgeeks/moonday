@@ -51,9 +51,9 @@ export async function loadWeeklySources(
 			.limit(3)
 	]);
 	/** The latest of the week. Each takes a few milliseconds. */
-	const said = (
-		await getUserMessagesInRange(userId, startOfDay(weekStart, timeZone), new Date())
-	).slice(-MESSAGES_LOOKED_AT);
+	const said = (await getUserMessagesInRange(userId, startOfDay(weekStart, timeZone), new Date()))
+		.filter(({ role }) => role === 'user')
+		.slice(-MESSAGES_LOOKED_AT);
 	const isDark =
 		// A reflection on a day that was about danger points to helplines, in either language (`daily.ts`).
 		reflections.some(({ suggestedFocus }) => suggestedFocus?.includes('findahelpline.com')) ||

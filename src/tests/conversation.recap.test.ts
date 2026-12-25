@@ -12,6 +12,7 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 
 import { POST as chat } from '../routes/api/chat/+server';
 import { POST as recap } from '../routes/api/conversations/[id]/artifacts/+server';
+import { createProviderError } from '../lib/server/ai/errors';
 import { aiRouter } from '../lib/server/ai/router';
 import { runInBackground, settleBackground } from '../lib/server/background';
 import { loadConfig } from '../lib/server/config';
@@ -254,6 +255,26 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		await condenseConversation(userId, id);
 		expect(await load(userId, id)).toMatchObject({ summary: null, summaryThroughMessageId: null });
 		expect(rows).toHaveLength(40);
+	});
+
+	it('grows as well when it was all too much for the model, or the next message would be, too', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { userId, id } = await conversationWith(40);
+		const generate = aiRouter.generateChat.bind(aiRouter);
+		requests().mockImplementation(async (task, options) => {
+			if (task !== 'daily_chat') return generate(task, options);
+			throw createProviderError({ provider: 'groq', status: 413, category: 'invalid_request' });
+		});
+		const refused = await chat(
+			apiEvent('POST', '/api/chat', {
+				stream: false,
+				conversationId: id,
+				message: 'Are you there?'
+			})
+		);
+		expect((await refused.json()).error.code).toBe('CONTEXT_TOO_LARGE');
+		await settleBackground();
+		expect((await load(userId, id)).summary).toContain('Thought 0');
 	});
 
 	it('goes along with a message, and is dropped when an edit reaches into it', async () => {

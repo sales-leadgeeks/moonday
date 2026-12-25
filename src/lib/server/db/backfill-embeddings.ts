@@ -1,6 +1,9 @@
 import '../../../cli/env-shim';
+import { explainAndExit } from './explain';
 
-const { backfillMissingMemoryEmbeddings } = await import('../memory/backfill');
+const { backfillMissingMemoryEmbeddings } = await import('../memory/backfill').catch(
+	explainAndExit
+);
 const { closeDatabase } = await import('./client');
 
 function parseLimit(argv: string[]): number {

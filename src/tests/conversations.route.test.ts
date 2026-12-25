@@ -8,7 +8,8 @@ import {
 	POST as createConversation
 } from '../routes/api/conversations/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { conversations, messages, users } from '../lib/server/db/schema';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
+import { conversations, messages } from '../lib/server/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 
 function createMockConversationEvent(
@@ -38,13 +39,8 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 	let conversationId: string;
 
 	beforeAll(async () => {
-		let [user] = await db.select().from(users).limit(1);
-		if (!user) {
-			[user] = await db
-				.insert(users)
-				.values({ displayName: 'Conversation route test user' })
-				.returning();
-		}
+		// The one the routes work for.
+		const user = await getOrCreateLocalUser();
 		userId = user.id;
 
 		const [conversation] = await db
@@ -130,6 +126,16 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 			expect(previews[empty]).toBeNull();
 			expect(Object.keys(body.messages)).toEqual([quiet]);
 			expect(body.messages[quiet]).toHaveLength(2);
+
+			// The list stands open next to whoever is in the room.
+			await db.insert(messages).values({
+				conversationId: empty,
+				role: 'user',
+				content: 'I want to kill myself'
+			});
+			const later = await (await listConversations(apiEvent('GET', '/api/conversations'))).json();
+			const shown = later.conversations.find(({ id }: { id: string }) => id === empty);
+			expect(shown).toMatchObject({ title: 'Empty', preview: null });
 
 			// One that is gone, or somebody else's: the newest one is open instead.
 			const other = await listConversations(

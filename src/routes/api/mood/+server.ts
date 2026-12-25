@@ -2,6 +2,7 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, notFound, userRoute } from '$lib/server/http';
+import { momentSchema } from '$lib/server/http/schemas';
 import { createMoodLog, deleteMoodLog, getMoodLogsByUserId } from '$lib/server/db/queries/mood';
 
 const level = z.number().int().min(1).max(5).nullish();
@@ -11,7 +12,8 @@ const moodLogSchema = z.object({
 		.string()
 		.trim()
 		.min(1, { error: () => say.refusals.moodEmpty })
-		.max(50),
+		.max(50)
+		.regex(/^\P{Cc}*$/u),
 	moodScore: z.number().int().min(-5).max(5),
 	energyLevel: level,
 	stressLevel: level,
@@ -20,7 +22,7 @@ const moodLogSchema = z.object({
 		.trim()
 		.max(1000, { error: () => say.refusals.noteTooLong })
 		.nullish(),
-	createdAt: z.iso.datetime({ offset: true }).nullish()
+	createdAt: momentSchema.nullish()
 });
 
 export const GET = userRoute(
@@ -43,7 +45,7 @@ export const POST = userRoute(
 			...body,
 			userId: user.id,
 			note: note || null,
-			createdAt: createdAt ? new Date(createdAt) : undefined
+			createdAt: createdAt ?? undefined
 		});
 		if (!log) throw new ApiError(409, 'DUPLICATE_ID', say.refusals.checkInNotSaved);
 		return json(log, { status: 201 });

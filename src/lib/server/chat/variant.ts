@@ -144,7 +144,7 @@ async function dangerIn(
 	return danger;
 }
 
-/** The stored message a reroll answers again, with the tone it was given the first time. */
+/** The stored message a reroll answers again, with the tone it was given the first time, or gets now if nobody was there. */
 async function findRerollTarget(
 	conversationId: string,
 	messageId: string,
@@ -160,10 +160,11 @@ async function findRerollTarget(
 	if (!message) throw notFound(say.refusals.nothingToReroll);
 	// Somebody went on elsewhere, and would get an answer to words that nobody here has asked about.
 	if (message.id !== messageId) throw movedOn();
+	if (!message.emotionLabel) return { message, emotion: await readTone(message, signal, chosen) };
 	return {
 		message,
 		emotion: {
-			primaryEmotion: message.emotionLabel || 'neutral',
+			primaryEmotion: message.emotionLabel,
 			moodScore: message.moodScore ?? 0,
 			// Rows from before confidence was stored have none; the client then uses its own default.
 			confidence: message.emotionConfidence ?? undefined,
@@ -287,7 +288,7 @@ export async function prepareVariantTurn(
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
 		replaceReplies: Boolean(rerollId),
 		shouldGenerateConversationTitle:
-			!editId && !rerollId && !inDanger && isAutomaticConversationTitle(conversation.title),
+			!editId && !inDanger && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:
 			features.memoryExtraction &&
 			request.enableMemoryExtraction !== false &&

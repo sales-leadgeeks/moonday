@@ -380,6 +380,29 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(added(await restoreBackup(other, backup, { mode: 'merge' }))).toEqual(NONE);
 	});
 
+	it('does not believe a recap that says it reaches to a message of another conversation', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const [first] = backup.conversations;
+		const elsewhere = {
+			...structuredClone(first),
+			id: randomUUID(),
+			messages: [{ ...first.messages[0], id: randomUUID() }]
+		};
+		first.summary = 'About the tomatoes';
+		first.summaryThroughMessageId = elsewhere.messages[0].id;
+		const other = await createUser('Other');
+		await restoreBackup(
+			other,
+			{ ...backup, conversations: [first, elsewhere] },
+			{ mode: 'replace' }
+		);
+		const restored = (await collectUserExport(other)).conversations;
+		expect(restored.map(({ summaryThroughMessageId }) => summaryThroughMessageId)).toEqual([
+			null,
+			null
+		]);
+	});
+
 	it('leaves a conversation as it went on, also when its IDs belong to somebody else', async () => {
 		const backup = await collectUserExport(await createFullUser());
 		const other = await createUser('Other');

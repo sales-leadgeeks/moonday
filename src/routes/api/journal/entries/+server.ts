@@ -2,7 +2,7 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, notFound, userRoute } from '$lib/server/http';
-import { dayIsPlausible } from '$lib/server/http/schemas';
+import { dayIsPlausible, momentSchema } from '$lib/server/http/schemas';
 import {
 	createEntry,
 	deleteEntry,
@@ -75,7 +75,7 @@ export const PUT = userRoute(
 			.extend({
 				id: z.uuid(),
 				/** When the version was saved that the writer had before them. Without it, theirs simply wins. */
-				basedOn: z.coerce.date().optional()
+				basedOn: momentSchema.optional()
 			})
 			.refine(hasText, { path: ['content'], error: () => say.refusals.writeFirst }),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.entryNotSaved }

@@ -69,8 +69,20 @@ describe('a proxy in the environment', () => {
 				'from here'
 			);
 		}
+		// Set both ways, Bun goes by the small letters. Being told to add it to the other would let everything out.
+		for (const [exceptions, answer] of [
+			[{ NO_PROXY, no_proxy: '.corp.test' }, 'refused: LocalOnlyError'],
+			[{ NO_PROXY, no_proxy: '' }, 'refused: LocalOnlyError'],
+			[{ NO_PROXY: '.corp.test', no_proxy: NO_PROXY }, 'from here'],
+			[{ NO_PROXY }, 'from here']
+		] as const) {
+			expect(
+				await ask({ MOONDAY_LOCAL_ONLY: 'true', ...exceptions }),
+				JSON.stringify(exceptions)
+			).toBe(answer);
+		}
 		expect(seen).toEqual([]);
-	}, 90_000);
+	}, 120_000);
 
 	it('is not told to keep out by the program itself, which would only silence the refusal', async () => {
 		const { readFileSync } = await import('node:fs');

@@ -64,6 +64,15 @@ describe.skipIf(!databaseAvailable)('looking back', () => {
 		expect(reflection.importantEvents).toBeTruthy();
 	});
 
+	it('lists nothing that a dark day held as an event', async () => {
+		await say(1, () => 'I took all the pills I had, I want to die.');
+		model.answer =
+			'{"moodSummary": "A hard day.", "importantEvents": ["took all the pills"], "suggestedFocus": "Rest."}';
+		const reflection = await reflectOnDay(userId, DAY, 'UTC');
+		expect(reflection.importantEvents).toBe('Conversations and check-ins.');
+		expect(JSON.stringify(reflection)).not.toContain('pills');
+	});
+
 	it('sends no more of a long day than a model can read, and says so', async () => {
 		await say(30, (index) => `Message ${index}. ${'And so on, and so on. '.repeat(5)}`);
 		model.answer = '{"moodSummary": "A long day."}';

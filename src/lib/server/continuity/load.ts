@@ -2,7 +2,7 @@ import { and, desc, eq, gte } from 'drizzle-orm';
 import { detectCrisisSignals } from '../../safety/crisis';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import type { DailyContinuity } from '../../types/continuity';
-import { isAboutDanger } from '../chat/safety';
+import { anyIsAboutDanger, isAboutDanger } from '../chat/safety';
 import { isAutomaticConversationTitle } from '../conversations/title';
 import { db } from '../db';
 import { listOngoing } from '../db/queries/memories';
@@ -43,13 +43,13 @@ export async function loadDailyContinuity(
 	if (messageToday) return null;
 
 	const recently = startOfDay(addDays(today, -RECENT_MOOD_DAYS), timeZone);
-	const [[latestMood], ongoing, [latestConversation]] = await Promise.all([
+	const [moods, ongoing, [latestConversation]] = await Promise.all([
 		db
-			.select({ stressLevel: moodLogs.stressLevel })
+			.select({ stressLevel: moodLogs.stressLevel, note: moodLogs.note })
 			.from(moodLogs)
 			.where(and(eq(moodLogs.userId, userId), gte(moodLogs.createdAt, recently)))
 			.orderBy(desc(moodLogs.createdAt))
-			.limit(1),
+			.limit(20),
 		listOngoing(userId, MAX_ONGOING),
 		db
 			.select({ id: conversations.id, title: conversations.title })
@@ -58,6 +58,10 @@ export async function loadDailyContinuity(
 			.orderBy(desc(conversations.updatedAt))
 			.limit(1)
 	]);
+	// After words like that nobody is asked about a goal, only how it is.
+	if (await anyIsAboutDanger(moods.map(({ note }) => ({ role: 'user', content: note ?? '' })))) {
+		return { source: 'stress' };
+	}
 	const title = latestConversation?.title;
 	const isAnOpening =
 		latestConversation &&
@@ -65,7 +69,7 @@ export async function loadDailyContinuity(
 		!(await wasAboutDanger(latestConversation.id, title));
 	return chooseDailyContinuity(
 		{
-			stressLevel: latestMood?.stressLevel,
+			stressLevel: moods[0]?.stressLevel,
 			// "One small next step" towards something like that would be the worst thing to say.
 			ongoing: ongoing.filter(({ title, content }) => !detectCrisisSignals(`${title}\n${content}`)),
 			conversationTitle: isAnOpening ? title : null

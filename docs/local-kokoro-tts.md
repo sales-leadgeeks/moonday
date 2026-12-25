@@ -41,7 +41,7 @@ The endpoint accepts `text`, optional `voice`, `speed` (`0.5`–`1.5`), and `lan
 - The port binds to `127.0.0.1` only.
 - The container runs as an unprivileged user with all Linux capabilities dropped.
 - Its filesystem is read-only except for an in-memory `/tmp`. Kokoro's phonemizer needs to load its own temporary `libespeak-ng` copy there, so this mount explicitly uses `exec` rather than Docker's default `noexec`.
-- It has PID, CPU, and memory limits and runs a single worker because ONNX model loading is memory-heavy.
+- It has PID and memory limits and runs a single worker because ONNX model loading is memory-heavy.
 - The health endpoint and speech endpoint are the only exposed routes; interactive API docs are disabled.
 
 Use these commands for routine operations:

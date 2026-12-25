@@ -110,7 +110,11 @@ export async function runTurnToStdout(
 ): Promise<TurnOutcome> {
 	const signal = io.signal || options.signal;
 	// Before anything that can fail.
-	const isShown = await showSupportFor(options.message, options.userId);
+	const isShown = await showSupportFor(
+		// What came through a pipe or from a file may be their own words, too.
+		[options.message, options.transientContext].filter(Boolean).join('\n'),
+		options.userId
+	);
 	const turn = runChatTurn({
 		...options,
 		userId: options.userId ?? chosenPerson()?.id,

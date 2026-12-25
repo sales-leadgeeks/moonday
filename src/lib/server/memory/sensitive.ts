@@ -13,6 +13,7 @@ const SECRETS = [
 	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?\b(?:\s+(?:for|to|of|on|di|buat|untuk|the|my)\b(?:\s+\w+){1,3})?\s*(?:is|are|was|=|:|adalah|itu)\s*\S+`,
 	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?\s+(?:\w+\s+){0,3}(?=\S*\d)(?=\S*[a-z])[\w!@#$%^&*.-]{5,}`,
 	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?(?:\s+\w+){1,4}\s*[:=]\s*\S+`,
+	String.raw`\b(?:pass ?(?:word|code|phrase|wd)|pwd|kata sandi|sandi)(?:ku|nya)?(?:\s+[a-z]+){1,4}\s+\d{4,}\b`,
 	String.raw`\b(?:pin|otp|cvv|cvc|puk|passcode|(?:door|gate|entry|alarm|access|security|backup|recovery|safe|verification|login) codes?|kode (?:pintu|akses|otp|verifikasi|alarm|brankas)|combination)\b\D{0,25}\d{3,}`,
 	String.raw`\bcode\b[^.\d]{0,30}\b(?:door|gate|safe|alarm|locker|building)\b\D{0,20}\d{3,}|\b(?:door|gate|safe|alarm|locker|pintu|brankas|loker)\b\D{0,25}\b(?:code|kode)\b\D{0,12}\d{3,}`,
 	// Where the key to the house is
@@ -45,6 +46,11 @@ const OWN =
 const MEDICINES =
 	'sertraline|fluoxetine|escitalopram|citalopram|paroxetine|venlafaxine|duloxetine|bupropion|mirtazapine|amitriptyline|prozac|zoloft|lexapro|cipralex|cymbalta|wellbutrin|xanax|alprazolam|diazepam|valium|lorazepam|clonazepam|lithium|litium|quetiapine|seroquel|olanzapine|risperidone|risperidon|aripiprazole|abilify|clozapine|lamotrigine|valproate|ritalin|adderall|methylphenidate|concerta|metformin|insulin|warfarin|levothyroxine|prednisone|methadone|suboxone|naltrexone|antiretroviral|arv|chemo\\w*|kemo\\w*|antidepress\\w+|antidepresan|antipsychotic\\w*|antipsikotik|sleeping pills|obat (?:penenang|tidur|depresi|jantung|jiwa|epilepsi|hiv)|birth control|contracepti\\w+|pil kb';
 
+/** What somebody is and has told nobody. It must not come up in passing, on whatever screen. */
+const UNTOLD = [
+	String.raw`\b(?:i'?m|i am|aku|saya|gue|gw)\b.{0,20}\b(?:trans(?:gender)?|gay|lesbian|bi(?:sexual)?|queer|hiv)\b.{0,60}\b(?:nobody|no ?one|secret\w*|closeted|not out|(?:doesn'?t|don'?t) know|(?:gak|ga|nggak|tidak) ada yang (?:tau|tahu)|rahasia\w*|(?:belum|gak|ga|nggak|tidak) (?:tau|tahu))\b`
+];
+
 const HEALTH = [
 	String.raw`\bdiagnos\w*|\bdidiagnosa?\w*`,
 	`\\b(?:${OWN})\\b.{0,60}\\b(?:${CONDITIONS})\\b`,
@@ -63,7 +69,7 @@ const HEALTH = [
 ];
 
 const compile = (sources: string[]) => sources.map((source) => new RegExp(source, 'i'));
-const PATTERNS = [...compile(SECRETS), ...compile(PLACES), ...compile(HEALTH)];
+const PATTERNS = compile([...SECRETS, ...UNTOLD, ...PLACES, ...HEALTH]);
 
 export function isSensitiveContent(text: string): boolean {
 	const plain = text.normalize('NFKC').replace(/[‘’ʼ]/g, "'").replace(/\s+/g, ' ');

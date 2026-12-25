@@ -266,6 +266,12 @@ export async function* runPreparedTurn(
 			operation: 'generate_reply',
 			code: failure.code
 		});
+		if (failure.code === 'CONTEXT_TOO_LARGE') {
+			// Otherwise the next message would come with just as much, and be refused as well.
+			runInBackground('condense_conversation', () =>
+				condenseConversation(turn.userId, turn.conversationId, sideTaskProvider(turn.provider))
+			);
+		}
 		yield emit({ type: 'error', error: failure });
 	}
 }
