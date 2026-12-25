@@ -141,3 +141,18 @@ export function assertSafeDatabase(
 			`Point DATABASE_URL at a dedicated database, or set MOONDAY_ALLOW_NON_TEST_DB=1 to override.`
 	);
 }
+
+/** Whether the test suite may have this database: one made for tests, in memory, or any in CI. */
+export function isTestDatabase(databaseUrl: string | undefined): boolean {
+	try {
+		assertSafeDatabase(databaseUrl, {
+			allow: TEST_DB_NAME,
+			env: process.env,
+			exemptInCi: true,
+			purpose: 'the test suite'
+		});
+		return Boolean(databaseUrl);
+	} catch {
+		return false;
+	}
+}

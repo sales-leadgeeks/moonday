@@ -1,13 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { isTestDatabase } from './src/lib/server/db/db-guard.ts';
 
 if (process.env.VITEST) {
-	// Suites share one Postgres database, so they must share one key, and never a developer's own.
-	// Set before SvelteKit reads `.env`, whose values would otherwise win.
+	// Tests must not depend on what somebody has in `.env`: not on a setting, not on an AI key, and least of all
+	// on their own data. Bun puts the file into the environment, and SvelteKit would read it again.
+	for (const name of Object.keys(parseEnv(readFileSync('.env.example', 'utf8')))) {
+		if (name !== 'DATABASE_URL') delete process.env[name];
+	}
+	// Suites share one database, so they must share one key.
 	process.env.ENCRYPTION_KEY = 'abcdefghijklmnopqrstuvwxyz123456';
-	delete process.env.ENCRYPTION_KEY_PREVIOUS;
+	// A database that is not made for tests is left alone.
+	if (!isTestDatabase(process.env.DATABASE_URL)) process.env.DATABASE_URL = 'pglite:memory';
 }
 
 export default defineConfig({
@@ -23,6 +31,9 @@ export default defineConfig({
 			// The private MVP has one explicit Node deployment target. The runtime
 			// binds to loopback by default; hooks.server.ts enforces the same boundary.
 			adapter: adapter(),
+
+			// A folder without an `.env`, see above.
+			...(process.env.VITEST ? { env: { dir: 'src/tests' } } : {}),
 
 			// AppServices.svelte registers src/service-worker.ts itself, in production
 			// builds only, so `vite dev` (and e2e) never runs a worker.

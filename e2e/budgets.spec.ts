@@ -64,6 +64,15 @@ test('what belongs on the server is not sent to the browser', () => {
 	expect(found).toEqual([]);
 });
 
+test('it is built for use, not for development', () => {
+	// `NODE_ENV=development` in `.env` once turned every build into a development build.
+	const inDevelopmentOnly = 'will conflict with SvelteKit';
+	const found = filesIn(CLIENT).filter(
+		(file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes(inDevelopmentOnly)
+	);
+	expect(found).toEqual([]);
+});
+
 test('five thousand memories are shown in steps', async ({ page }) => {
 	await seedSettings(page);
 	await mockSettingsApi(page);

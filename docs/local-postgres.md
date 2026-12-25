@@ -136,7 +136,6 @@ DATABASE_URL=postgres://moonday:moonday@localhost:5433/moonday_dev
 
 Safety rails:
 
-- Unit tests read `DATABASE_URL` from `.env.test.local` (gitignored) and abort before connecting when the database name does not match `(^|_)test($|_)`. The check is skipped when `CI` is set, because CI runs against a fresh database named `moonday`.
+- Unit tests read nothing from `.env`. They run on a database in memory unless `DATABASE_URL` names one whose name matches `(^|_)test($|_)`, such as `moonday_test`; `CI=true` lifts that check, because CI runs against a fresh database named `moonday`.
 - `db:seed` and `db:reset` refuse database names that do not match `(^|_)(test|dev)($|_)`, in CI as well.
 - Set `MOONDAY_ALLOW_NON_TEST_DB=1` to override either check deliberately.
-- The three formerly `.env`-bound suites (`chat.turn`, `cli.session`, `streaming`) now follow the same rule, so `.plans/emotional-moon/run-envbound.sh` is no longer needed.

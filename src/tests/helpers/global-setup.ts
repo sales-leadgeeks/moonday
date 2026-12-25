@@ -8,7 +8,8 @@ import { probeDatabase } from './probe-database';
  * and console.* is intercepted at module scope, hence the direct stderr write.
  */
 export default async function setup() {
-	// Abort before any connection when DATABASE_URL points at a non-test database (CI exempt).
+	// `vite.config.ts` has already put a database in memory in the place of any other than a test database.
+	// This is the second lock on the same door.
 	assertSafeDatabase(env.DATABASE_URL || process.env.DATABASE_URL, {
 		allow: TEST_DB_NAME,
 		env: process.env,

@@ -12,7 +12,7 @@ first and resumes at **Next**.
 
 ## Next
 
-6.6 README and documents, then a fresh clone.
+7.1 First full audit.
 
 ## Environment notes
 
@@ -374,7 +374,14 @@ first and resumes at **Next**.
     step here: 3 and 5½ minutes, with a limit of ten.
   - The deployment script demands a backup when the schema differs from the release that is running. Before, only
     the newest commit counted.
-- [ ] 6.6 README and documents rewritten, fresh-clone run
+- [x] 6.6 README and documents rewritten, fresh-clone run
+  - Followed the new README word for word in an empty folder, with only Bun and Git: clone, install, set up, build,
+    start, use on a phone and a desktop, terminal, drill, update by `git pull`. It found four faults that no test had
+    seen, because no test had a real `.env`:
+    - the built server refused to start with `ORIGIN=""`, which the template contains (`e2e/start.spec.ts`);
+    - `NODE_ENV="development"` in the template made every build a development build (`e2e/budgets.spec.ts`);
+    - the unit tests read `.env` and failed with it; they are independent of it now and need no database;
+    - after signing out, a tab that was still loading could write the emergency number back (`e2e/sign-in.spec.ts`).
 
 ### Phase 7: Final audits
 

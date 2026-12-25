@@ -1,7 +1,6 @@
 /**
  * Builds the module shape returned by a `$env/dynamic/private` mock: the real
- * (Vitest-provided) environment, which in test mode includes `.env.test.local`,
- * plus per-suite overrides. Tests must never read `.env` themselves.
+ * (Vitest-provided) environment plus per-suite overrides. Nothing in it comes from `.env`; see `vite.config.ts`.
  */
 export function mockPrivateEnv(
 	actual: { env: Record<string, string | undefined> },

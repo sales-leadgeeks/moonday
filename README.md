@@ -105,7 +105,7 @@ SvelteKit and Svelte 5, Tailwind CSS 4, Drizzle, PostgreSQL or PGlite with pgvec
 ```sh
 bun run check       # types
 bun run lint        # formatting and rules
-bun run test        # unit tests, on PGlite with DATABASE_URL=pglite:memory
+bun run test        # unit tests, on a database in memory
 bun run test:e2e    # builds it and uses it in a browser; `bun run test:e2e:install` gets the browser
 ```
 

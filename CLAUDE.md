@@ -222,9 +222,9 @@ Vitest is configured inside `vite.config.ts` as a single project named `server`,
 including `src/**/*.{test,spec}.{js,ts}` and excluding `*.svelte.{test,spec}.*`.
 
 - `expect: { requireAssertions: true }` — a test that asserts nothing fails.
-- Many suites need a reachable Postgres. With the database down, roughly a third of the test files
-  fail with `ECONNREFUSED`; this is environmental, not a code regression. Check against a running
-  database before concluding anything is broken.
+- Tests read nothing from `.env` (see the top of `vite.config.ts`). They use a database in memory unless
+  `DATABASE_URL` names a test database; run them against Postgres as well before pushing database changes:
+  `DATABASE_URL=postgres://…/moonday_test bun run test`.
 
 Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs that erase shared data, with snapshots in
 `e2e/visual.spec.ts-snapshots/`. Two things to know:

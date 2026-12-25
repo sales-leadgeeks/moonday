@@ -1,10 +1,12 @@
 import { dirname, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { env } from '$env/dynamic/private';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	assertSafeDatabase,
 	databaseNameFromUrl,
 	DEV_OR_TEST_DB_NAME,
 	isPgliteUrl,
+	isTestDatabase,
 	pgliteTarget,
 	TEST_DB_NAME,
 	UnsafePgliteDirectoryError
@@ -245,5 +247,23 @@ describe('unsafe pglite data directories', () => {
 			dataDir: `${cwd}-pglite/dev`
 		});
 		expect(pgliteTarget('pglite:memory')).toEqual({ memory: true });
+	});
+
+	it('never lets the tests have the database somebody uses', () => {
+		vi.stubEnv('CI', '');
+		vi.stubEnv('MOONDAY_ALLOW_NON_TEST_DB', '');
+		expect(isTestDatabase('pglite:./.pglite/dev')).toBe(false);
+		expect(isTestDatabase('postgres://moonday@localhost/moonday')).toBe(false);
+		expect(isTestDatabase(undefined)).toBe(false);
+		expect(isTestDatabase('pglite:memory')).toBe(true);
+		expect(isTestDatabase('postgres://moonday@localhost/moonday_test')).toBe(true);
+		vi.unstubAllEnvs();
+	});
+
+	it('hides the settings of `.env` from the tests', () => {
+		// They are in the template with a value, so `bun run setup` puts them into every `.env`.
+		for (const name of ['DEFAULT_AI_PROVIDER', 'MOONDAY_REQUIRE_LOGIN', 'KOKORO_TTS_URL']) {
+			expect([name, process.env[name], env[name]]).toEqual([name, undefined, undefined]);
+		}
 	});
 });
