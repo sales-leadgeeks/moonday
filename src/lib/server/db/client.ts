@@ -12,7 +12,7 @@ import {
 } from './connect';
 import { assertLocalDatabase } from '../net/outbound';
 import { isPgliteUrl } from './db-guard';
-import { DatabaseUnreachableError, isConnectionFailure } from './errors';
+import { DatabaseUnreachableError, isConnectionFailure, orUnreachable } from './errors';
 
 const env = getRuntimeEnvironment();
 const connectionString = env.DATABASE_URL;
@@ -49,6 +49,18 @@ if (handle.kind === 'postgres') {
 		});
 }
 export const databaseKind: DatabaseKind = handle.kind;
+
+const ANSWERS_WITHIN_MS = 15_000;
+
+/**
+ * For the first question of a request: past the limit there is no database, instead of a page that waits for ever. The
+ * embedded one is always there, and may have a long restore to finish first.
+ */
+export const withinReach = <T>(question: Promise<T>): Promise<T> =>
+	databaseKind === 'postgres' ? orUnreachable(question, ANSWERS_WITHIN_MS) : question;
+
+/** Where the files are ours: whether the disk has so little left that writing more would harm them. */
+export const isDiskFull = (): boolean => handle.isDiskFull?.() ?? false;
 
 /** Where the files are ours, nothing that was deleted stays in them. */
 export const forgetDeleted = async (): Promise<void> => handle.forgetDeleted?.();

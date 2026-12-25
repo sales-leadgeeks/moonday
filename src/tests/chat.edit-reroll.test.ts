@@ -591,6 +591,31 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		expect([await tones(), await words()]).toEqual(before);
 	});
 
+	it('knows in a branch, too, which message a reply answers', async () => {
+		const user = await getOrCreateLocalUser();
+		const { body } = await send({ message: 'One' });
+		const before = await thread(body.conversationId);
+		const answer = before.at(-1)!;
+		expect(answer.replyToId).toBe(before.at(-2)!.id);
+		// Sent a moment before that answer was there, and never answered.
+		const waiting = await createMessage({
+			conversationId: body.conversationId,
+			role: 'user',
+			content: 'Two'
+		});
+		await db
+			.update(messages)
+			.set({ createdAt: new Date(answer.createdAt.getTime() - 1) })
+			.where(eq(messages.id, waiting.id));
+
+		const branch = await branchConversation(user.id, body.conversationId, answer.id);
+		const [one, two, reply] = branch!.messages.slice(-3);
+		expect([one.content, two.content, reply.replyToId]).toEqual(['One', 'Two', one.id]);
+		await send({ conversationId: branch!.conversation.id, message: 'Two', rerollId: two.id });
+		const now = await thread(branch!.conversation.id);
+		expect(now.filter(({ role }) => role === 'assistant').map(({ id }) => id)).toContain(reply.id);
+	});
+
 	it('counts what was said differently in a branch on the day it was said', async () => {
 		const user = await getOrCreateLocalUser();
 		const { body } = await send({ message: 'As it was' });

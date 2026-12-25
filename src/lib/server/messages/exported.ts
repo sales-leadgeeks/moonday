@@ -15,6 +15,7 @@ export const exported = messages({
 		id: 'Berkas ini berisi data pribadimu dalam teks biasa. Simpan di tempat yang aman.'
 	},
 	none: { en: '_None._', id: '_Tidak ada._' },
+	withoutTitle: { en: 'Without a title', id: 'Tanpa judul' },
 	noneSet: { en: '_None set._', id: '_Belum diatur._' },
 	yes: { en: 'yes', id: 'ya' },
 	no: { en: 'no', id: 'tidak' },

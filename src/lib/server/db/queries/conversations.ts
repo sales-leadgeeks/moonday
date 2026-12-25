@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { builtinCharacter, DEFAULT_CHARACTER_KEY } from '../../../characters/builtin';
 import { t } from '../../../i18n';
@@ -124,11 +125,15 @@ export async function listConversations(userId: string, id?: string) {
 		.leftJoinLateral(last, sql`true`)
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, character, last, lastAt }) => ({
-		...conversation,
-		characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
-		preview: last && !isStillRaw(last, lastAt) ? beginningOf(last) : null
-	}));
+	return rows.map(({ conversation, character, last, lastAt }) => {
+		const preview = beginningOf(last ?? '');
+		return {
+			...conversation,
+			characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
+			// Only what would be shown is read: the rules take their time, and the list is asked for often.
+			preview: preview && !isStillRaw(preview, lastAt) ? preview : null
+		};
+	});
 }
 
 /** Gives it a name, or changes how it is remembered. Nothing was said, so it stays where it is in the list. */
@@ -197,6 +202,7 @@ export async function branchConversation(
 			})
 			.returning();
 		const branched: Message[] = [];
+		const ids = new Map(copied.map(({ id }) => [id, randomUUID() as string]));
 		// In parts, because a statement takes only so many values.
 		for (let start = 0; start < copied.length; start += COPIED_AT_ONCE) {
 			const part = copied.slice(start, start + COPIED_AT_ONCE);
@@ -204,7 +210,9 @@ export async function branchConversation(
 				.insert(messages)
 				.values(
 					part.map((message) => ({
+						id: ids.get(message.id),
 						conversationId: conversation.id,
+						replyToId: (message.replyToId && ids.get(message.replyToId)) || null,
 						role: message.role,
 						content: message.content,
 						provider: message.provider,

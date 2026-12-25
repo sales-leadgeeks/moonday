@@ -260,7 +260,8 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 		if (!(isComplete || reason) || reason === BROKEN_OFF) {
 			throw this.brokenOff(model, 'The answer ended too early.');
 		}
-		if (reason === 'length' && content) {
+		// Too long, or stopped by the service's own filter: whoever reads it sees that there was more to come.
+		if ((reason === 'length' || reason === 'content_filter') && content) {
 			content += CUT_SHORT;
 			yield CUT_SHORT;
 		}

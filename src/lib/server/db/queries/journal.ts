@@ -59,14 +59,20 @@ const withLinks = () =>
 /** Entries of a range of days, newest first. */
 export async function listEntries(
 	userId: string,
-	{ from, to, limit = 100 }: { from?: string; to?: string; limit?: number } = {}
+	{
+		from,
+		to,
+		drafts,
+		limit = 100
+	}: { from?: string; to?: string; drafts?: boolean; limit?: number } = {}
 ) {
 	const rows = await withLinks()
 		.where(
 			and(
 				eq(journalEntries.userId, userId),
 				from ? gte(journalEntries.day, from) : undefined,
-				to ? lte(journalEntries.day, to) : undefined
+				to ? lte(journalEntries.day, to) : undefined,
+				drafts === undefined ? undefined : eq(journalEntries.isDraft, drafts)
 			)
 		)
 		.orderBy(desc(journalEntries.day), desc(journalEntries.createdAt), desc(journalEntries.id))

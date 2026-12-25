@@ -100,6 +100,19 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 
 	const requests = () => vi.spyOn(aiRouter, 'generateChat');
 
+	it('keeps only the last exchange once a service has refused it as too long', async () => {
+		requests();
+		const { userId, id, rows } = await conversationWith(6);
+		await condenseConversation(userId, id, undefined, { wasTooMuch: true });
+		expect((await open(userId, id)).map((message) => message.id)).toEqual(
+			rows.slice(-3).map((message) => message.id)
+		);
+		// There is nothing left to take away from it.
+		const before = await load(userId, id);
+		await condenseConversation(userId, id, undefined, { wasTooMuch: true });
+		expect((await load(userId, id)).summaryThroughMessageId).toBe(before.summaryThroughMessageId);
+	});
+
 	it('leaves a short conversation alone', async () => {
 		const generate = requests();
 		const { userId, id } = await conversationWith(10);

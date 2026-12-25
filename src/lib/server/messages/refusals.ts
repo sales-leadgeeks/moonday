@@ -116,6 +116,10 @@ export const refusals = messages({
 		en: 'The AI service did not accept this request. Try another service or model.',
 		id: 'Layanan AI tidak menerima permintaan ini. Coba layanan atau model lain.'
 	},
+	diskFull: {
+		en: 'The disk of this computer is almost full, so nothing new is stored. Everything you wrote is still there. Free some space and try again.',
+		id: 'Penyimpanan komputer ini hampir penuh, jadi tidak ada yang baru disimpan. Semua yang kamu tulis masih ada. Kosongkan sedikit ruang, lalu coba lagi.'
+	},
 	tooLargeForModel: {
 		en: 'This is more than the model can take at once. Try again with less, or start a new conversation.',
 		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi dengan yang lebih singkat, atau mulai percakapan baru.'

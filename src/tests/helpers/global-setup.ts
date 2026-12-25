@@ -15,7 +15,13 @@ export default async function setup() {
 		purpose: 'the test suite'
 	});
 
-	if (await probeDatabase()) return;
+	const found = await probeDatabase();
+	if (found === 'empty') {
+		throw new Error(
+			'The database in DATABASE_URL has no tables yet. Run `MIGRATION_DATABASE_URL= bun run db:migrate` with the same DATABASE_URL first.'
+		);
+	}
+	if (found) return;
 
 	// The default is a database in memory, which is always there. Whoever named another one wants it tested, and suites
 	// that are skipped would look like suites that passed.

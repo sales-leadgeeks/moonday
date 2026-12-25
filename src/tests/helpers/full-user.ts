@@ -80,6 +80,7 @@ export async function insertFullUser({
 				emotionLabel: index % 2 ? null : 'calm',
 				moodScore: index % 2 ? null : 1,
 				emotionConfidence: index % 2 ? null : 0.73,
+				replyToId: index % 2 ? idPrefix + String(index - 1).padStart(12, '0') : null,
 				createdAt: at(2)
 			}))
 		)

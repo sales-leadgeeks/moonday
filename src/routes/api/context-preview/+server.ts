@@ -8,6 +8,7 @@ import { previewLink } from '$lib/server/context/url-preview';
 export const POST = apiRoute(
 	{
 		operation: 'context.preview',
+		onlyReads: true,
 		rateLimit: 'linkPreview',
 		// `confirmed` stands for the user's explicit yes; nothing is fetched while they type.
 		body: z.object({ url: z.string().trim().min(1).max(2048), confirmed: z.literal(true) })

@@ -7,7 +7,7 @@ import { probeDatabase } from './probe-database';
  * Without one, `global-setup.ts` has already ended the run. This is for a database that goes away in the middle: its
  * suites are skipped instead of printing a wall of ECONNREFUSED.
  */
-export const databaseAvailable = await probeDatabase();
+export const databaseAvailable = (await probeDatabase()) === true;
 
 /** Removes users by display name. Names are encrypted, so the database cannot look them up itself. */
 export async function deleteUsersNamed(name: string): Promise<void> {

@@ -271,8 +271,13 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 				cwd: root,
 				stdio: ['ignore', 'pipe', 'inherit']
 			});
-			await new Promise<void>((written) => child.stdout!.once('data', () => written()));
 			const gone = new Promise((exited) => child.once('exit', exited));
+			await Promise.race([
+				new Promise<void>((written) => child.stdout!.once('data', () => written())),
+				gone.then(() => {
+					throw new Error('The program that writes ended before it had written.');
+				})
+			]);
 			child.kill('SIGKILL');
 			await gone;
 

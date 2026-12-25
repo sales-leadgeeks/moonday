@@ -78,6 +78,7 @@ export const GET = apiRoute(
 export const POST = apiRoute(
 	{
 		operation: 'export.encrypted',
+		onlyReads: true,
 		rateLimit: 'export',
 		body: z.object({
 			passphrase: z

@@ -1,8 +1,10 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { z } from 'zod';
+import { say } from '$lib/server/messages';
 import { currentUser, type CurrentUser } from '../auth/current-user';
+import { isDiskFull } from '../db/client';
 import { DEFAULT_MAX_BODY_BYTES, readJsonBody } from './body';
-import { failureResponse, type UnexpectedFailure } from './errors';
+import { ApiError, failureResponse, type UnexpectedFailure } from './errors';
 import { enforceRateLimit, type RateLimitName } from './rate-limit';
 
 /**
@@ -22,6 +24,8 @@ export interface ApiRouteOptions<Body, Query, Params> {
 	params?: z.ZodType<Params>;
 	/** What the client is told when the handler fails unexpectedly. */
 	failure?: UnexpectedFailure;
+	/** Whether a request that changes nothing is a POST, because of what it carries. */
+	onlyReads?: boolean;
 }
 
 export interface ApiContext<Body, Query, Params> {
@@ -111,7 +115,14 @@ export function userRoute<Body = undefined, Query = undefined, Params = undefine
 	return build(
 		options,
 		true,
-		async (context) => ({ ...context, user: await currentUser(context.event) }),
+		async (context) => {
+			const { method } = context.event.request;
+			// Deleting makes room.
+			if (!options.onlyReads && method !== 'GET' && method !== 'DELETE' && isDiskFull()) {
+				throw new ApiError(507, 'DISK_FULL', say.refusals.diskFull);
+			}
+			return { ...context, user: await currentUser(context.event) };
+		},
 		handler
 	);
 }

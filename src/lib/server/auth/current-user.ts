@@ -1,6 +1,7 @@
 import { say } from '$lib/server/messages';
 import type { RequestEvent } from '@sveltejs/kit';
 import { getConfig } from '../config';
+import { withinReach } from '../db/client';
 import { ensureKeyMatchesData } from '../db/key-check';
 import { getLocalUser, getOrCreateLocalUser, type User } from '../db/queries/users';
 import { ApiError } from '../http/errors';
@@ -22,14 +23,14 @@ function signedInUser(event: RequestEvent): CurrentUser {
  * Every route and page load resolves it here.
  */
 export async function currentUser(event: RequestEvent): Promise<CurrentUser> {
-	await ensureKeyMatchesData();
-	return isLoginRequired() ? signedInUser(event) : getOrCreateLocalUser();
+	await withinReach(ensureKeyMatchesData());
+	return isLoginRequired() ? signedInUser(event) : withinReach(getOrCreateLocalUser());
 }
 
 /** The same user, but `null` before first use: for reads that must not write anything. */
 export async function existingUser(event: RequestEvent): Promise<CurrentUser | null> {
-	await ensureKeyMatchesData();
-	return isLoginRequired() ? signedInUser(event) : getLocalUser();
+	await withinReach(ensureKeyMatchesData());
+	return isLoginRequired() ? signedInUser(event) : withinReach(getLocalUser());
 }
 
 /** Who the terminal client acts for. It opens the database itself, so there is nobody to ask. */

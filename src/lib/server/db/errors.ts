@@ -32,6 +32,18 @@ export class DatabaseUnreachableError extends Error {
 	}
 }
 
+/** Something in front of the database, such as a tunnel, can take a connection and never answer. */
+export async function orUnreachable<T>(question: Promise<T>, limitMs: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const limit = new Promise<never>((_, reject) => {
+		timer = setTimeout(
+			() => reject(new DatabaseUnreachableError(new Error('No answer in time.'))),
+			limitMs
+		);
+	});
+	return Promise.race([question, limit]).finally(() => clearTimeout(timer));
+}
+
 type ErrorLike = { name?: unknown; code?: unknown; cause?: unknown; errors?: unknown };
 
 /** By class: Drizzle's error does not set its name. */

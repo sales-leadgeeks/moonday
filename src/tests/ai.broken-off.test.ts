@@ -124,6 +124,14 @@ describe('a reply that breaks off', () => {
 		expect((await read(await new GroqProvider(config).generateChat(request))).content).toBe(
 			'And then …'
 		);
+		fetched.mockResolvedValueOnce(
+			answerWith(groq.text('And then'), {
+				choices: [{ delta: {}, finish_reason: 'content_filter' }]
+			})
+		);
+		expect((await read(await new GroqProvider(config).generateChat(request))).content).toBe(
+			'And then …'
+		);
 		const full = { type: 'message_delta', delta: { stop_reason: 'max_tokens' } };
 		fetched.mockResolvedValueOnce(
 			answerWith(claude.start, claude.text('And then'), full, claude.stop)

@@ -129,6 +129,24 @@ describe('backup file', () => {
 		expect(() => readBackup(copy(file))).toThrow(expect.objectContaining({ problem }));
 	});
 
+	it('refuses what the database could not store, and says where it is', () => {
+		const id = randomUUID();
+		const damaged: Array<[string, (file: Record<string, unknown[]>) => void]> = [
+			['moodLogs.0.moodLabel', (file) => (file.moodLogs = [{ id, moodLabel: 'cal\0m' }])],
+			['dailyReflections.0.date', (file) => (file.dailyReflections = [{ id, date: '0000-01-01' }])],
+			[
+				'profile.communicationStyle',
+				(file) => Object.assign(file.profile, { communicationStyle: { tone: 'half \ud83c' } })
+			],
+			['memories.0.title', (file) => Object.assign(file.memories[0]!, { title: 'Te\0a' })]
+		];
+		for (const [place, damage] of damaged) {
+			const file = copy(VERSION_1) as unknown as Record<string, unknown[]>;
+			damage(file);
+			expect(() => readBackup(file), place).toThrow(new RegExp(place.replaceAll('.', '\\.')));
+		}
+	});
+
 	it('names the damaged place but never its content', () => {
 		const file = copy(VERSION_1) as unknown as UserBackup;
 		file.conversations[0].messages[1].createdAt = 'my private words';
@@ -240,8 +258,7 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const exported: Array<[string, Parameters<typeof getTableColumns>[0], object, string[]]> = [
 			['profile', userProfiles, backup.profile, ['id']],
 			['conversations', conversations, backup.conversations[0], ['userId']],
-			// Which message a reply answers only matters while somebody goes on in two places at once.
-			['messages', messages, message, ['conversationId', 'replyToId']],
+			['messages', messages, message, ['conversationId']],
 			['memories', memories, backup.memories[0], ['userId']],
 			['moodLogs', moodLogs, backup.moodLogs[0], ['userId']],
 			['dailyReflections', dailyReflections, backup.dailyReflections[0], ['userId']],
@@ -378,6 +395,25 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 
 		// The same backup once more finds what it brought the first time.
 		expect(added(await restoreBackup(other, backup, { mode: 'merge' }))).toEqual(NONE);
+	});
+
+	it('knows which message a reply answers, also under new IDs', async () => {
+		const backup = await collectUserExport(await createFullUser());
+		const [{ messages: said }] = backup.conversations;
+		// Not an earlier message of this conversation, and not a reply.
+		said[3].replyToId = said[8].id;
+		said[4].replyToId = said[2].id;
+		const other = await createFullUser();
+		await restoreBackup(other, backup, { mode: 'replace' });
+		const [{ messages: now }] = (await collectUserExport(other)).conversations;
+		expect(now.slice(0, 6).map(({ replyToId }) => replyToId)).toEqual([
+			null,
+			now[0].id,
+			null,
+			null,
+			null,
+			now[4].id
+		]);
 	});
 
 	it('does not believe a recap that says it reaches to a message of another conversation', async () => {

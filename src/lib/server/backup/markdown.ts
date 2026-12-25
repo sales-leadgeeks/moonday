@@ -1,3 +1,5 @@
+import { memoryTypeLabel } from '$lib/memory/labels';
+import { guideFor } from '$lib/reflections/guides';
 import { say } from '$lib/server/messages';
 import type { BackupMessage, UserBackup } from './format';
 import { SYNCED_PREFERENCE_KEYS, sanitizePreferences } from '$lib/settings/preferences';
@@ -120,7 +122,7 @@ export function renderExportMarkdown(data: UserBackup): string {
 	for (const memory of sortBy(data.memories, (m) => m.createdAt)) {
 		lines.push(`### ${text(memory.title)}`, '');
 		lines.push(
-			`- ${say.exported.type}: ${text(memory.type)}`,
+			`- ${say.exported.type}: ${text(memoryTypeLabel(memory.type))}`,
 			`- ${say.exported.importance}: ${memory.importance}`,
 			`- ${say.exported.confidence}: ${memory.confidence}`,
 			`- ${say.exported.sensitive}: ${memory.isSensitive ? say.exported.yes : say.exported.no}`,
@@ -181,7 +183,10 @@ export function renderExportMarkdown(data: UserBackup): string {
 
 	section(say.exported.journalEntries, data.journalEntries.length);
 	for (const entry of sortBy(data.journalEntries, (e) => `${e.day} ${e.createdAt}`)) {
-		lines.push(`### ${text(entry.title ?? entry.kind)} (${text(entry.day)})`, '');
+		lines.push(
+			`### ${text(entry.title || guideFor(entry.kind)?.title || say.exported.withoutTitle)} (${text(entry.day)})`,
+			''
+		);
 		if (entry.isDraft) lines.push(say.exported.draft, '');
 		lines.push(...quoted(entry.content), '');
 	}

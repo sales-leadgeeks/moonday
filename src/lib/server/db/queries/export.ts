@@ -225,6 +225,7 @@ async function collectInSnapshot(tx: Transaction, userId: string, now: Date): Pr
 			emotionLabel: messages.emotionLabel,
 			moodScore: messages.moodScore,
 			emotionConfidence: messages.emotionConfidence,
+			replyToId: messages.replyToId,
 			ratingType: responseFeedback.feedbackType,
 			ratedAt: responseFeedback.createdAt,
 			ratingUpdatedAt: responseFeedback.updatedAt,

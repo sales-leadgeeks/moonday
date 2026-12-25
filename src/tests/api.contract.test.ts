@@ -19,7 +19,9 @@ vi.mock('$lib/server/db/client', async () => {
 	return {
 		db: new Proxy({}, { get: () => fail }),
 		databaseKind: 'postgres',
-		closeDatabase: async () => {}
+		closeDatabase: async () => {},
+		withinReach: (question: unknown) => question,
+		isDiskFull: () => false
 	};
 });
 

@@ -109,16 +109,21 @@ async function storeRecap(before: Conversation, summary: string, through: Messag
 }
 
 const inProgress = new Set<string>();
+/** The message that was refused, the answer before it, and what that answered. */
+const LAST_EXCHANGE = 3;
 
 /**
  * Moves the recap forward when the messages after it have become too many. It reads from the oldest on, as much
  * at once as a reply takes in, and reaches exactly as far as it has read. So nothing is ever left out in
  * between, however long the way is.
+ *
+ * `wasTooMuch`: a service has just refused the conversation as too long, whatever the settings say.
  */
 export async function condenseConversation(
 	userId: string,
 	conversationId: string,
-	provider?: AIProviderName
+	provider?: AIProviderName,
+	{ wasTooMuch = false } = {}
 ): Promise<void> {
 	if (inProgress.has(conversationId)) return;
 	inProgress.add(conversationId);
@@ -129,13 +134,18 @@ export async function condenseConversation(
 			if (!conversation) return;
 			const { summaryThroughMessageId: covered } = conversation;
 			const open = await getMessagesSince(conversationId, covered, MAX_OPEN_MESSAGES);
-			const budget = historyBudget();
 			const size = tokensOf(open);
+			// The service takes less than the settings say. Only the last question and its answer go along then.
+			const isTight = wasTooMuch && step === 0 && open.length > LAST_EXCHANGE;
+			const budget = isTight ? Math.min(historyBudget(), size / 2) : historyBudget();
 			const isTooMany = open.length === MAX_OPEN_MESSAGES;
 			if (size <= budget && !isTooMany) return;
 
 			// What goes on along word for word. The rest is read from its beginning, which may be further back.
-			const [firstKept] = fitWindow(open.slice(-MAX_OPEN_MESSAGES / 2), budget / 2);
+			const [firstKept] = fitWindow(
+				open.slice(isTight ? -LAST_EXCHANGE : -MAX_OPEN_MESSAGES / 2),
+				budget / 2
+			);
 			const oldest = await getMessagesSince(conversationId, covered, MAX_OPEN_MESSAGES, {
 				from: 'oldest'
 			});

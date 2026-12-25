@@ -8,6 +8,7 @@ import {
 	insertSession,
 	type ActiveSession
 } from '../db/queries/sessions';
+import { withinReach } from '../db/client';
 import { ApiError } from '../http/errors';
 import { isHttps } from './cookies';
 
@@ -61,7 +62,7 @@ export async function startSession(
 export async function resolveSession(event: RequestEvent): Promise<ActiveSession | null> {
 	const token = event.cookies.get(cookieName());
 	if (!token) return null;
-	const active = await findSession(hashToken(token));
+	const active = await withinReach(findSession(hashToken(token)));
 	const now = Date.now();
 	if (!active || active.session.expiresAt.getTime() <= now) return null;
 

@@ -7,6 +7,8 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statfsSync,
+	statSync,
 	unlinkSync,
 	writeFileSync,
 	writeSync
@@ -40,6 +42,8 @@ export interface DatabaseHandle {
 	 * needed. Only where the files are ours: a PostgreSQL server looks after its own (`docs/encryption.md`).
 	 */
 	forgetDeleted?(): Promise<void>;
+	/** Whether the disk has less left than the database needs to go on (see `NEEDED_ON_DISK`). */
+	isDiskFull?(): boolean;
 	/** Whether `forgetDeleted` was asked for and has not been finished, also by a process before this one. */
 	rewriteIsDue?(mark?: true): boolean;
 }
@@ -355,6 +359,27 @@ function keepToOwner(dataDir: string): void {
 	}
 }
 
+/**
+ * The log of the database grows by 16 MB at a time. Without room for that, PGlite stops for good: some requests fail
+ * from then on, or the whole program stands still. So nothing is written any more a little before that.
+ */
+const NEEDED_ON_DISK = 64 * 1024 * 1024;
+
+function leftOnDisk(dataDir: string): number {
+	try {
+		const { bavail, bsize } = statfsSync(dataDir);
+		return bavail * bsize;
+	} catch {
+		// Not every file system says. Nobody is kept from writing for that.
+		return Infinity;
+	}
+}
+
+const sizeOf = (directory: string): number =>
+	readdirSync(directory, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.reduce((sum, { parentPath, name }) => sum + statSync(join(parentPath, name)).size, 0);
+
 /** A note next to the directory says that it is due, until it is done. */
 function rewriting(pg: PGliteInstance, dataDir: string) {
 	const note = `${dataDir}.rewrite-due`;
@@ -364,10 +389,17 @@ function rewriting(pg: PGliteInstance, dataDir: string) {
 	};
 	const forgetDeleted = async () => {
 		rewriteIsDue(true);
+		// The new files stand next to the old ones for a while. Without the room for it the note stays, for the next start.
+		if (leftOnDisk(dataDir) < sizeOf(dataDir) + NEEDED_ON_DISK) {
+			console.warn(
+				'PGlite: the disk is too full to clear away what was deleted. It is done at a start with more room.'
+			);
+			return;
+		}
 		await rewritePgliteFiles(pg, dataDir);
 		rmSync(note, { force: true });
 	};
-	return { forgetDeleted, rewriteIsDue };
+	return { forgetDeleted, rewriteIsDue, isDiskFull: () => leftOnDisk(dataDir) < NEEDED_ON_DISK };
 }
 
 async function rewritePgliteFiles(pg: PGliteInstance, dataDir: string): Promise<void> {

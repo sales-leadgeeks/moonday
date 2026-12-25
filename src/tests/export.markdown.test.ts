@@ -149,6 +149,7 @@ function fixture(): UserBackup {
 						moodScore: null,
 						emotionConfidence: null,
 						rating: null,
+						replyToId: null,
 						createdAt: '2026-10-03T20:01:00.000Z'
 					},
 					{
@@ -161,6 +162,7 @@ function fixture(): UserBackup {
 						moodScore: 2,
 						emotionConfidence: 0.82,
 						rating: null,
+						replyToId: null,
 						createdAt: '2026-10-03T20:00:00.000Z'
 					}
 				]

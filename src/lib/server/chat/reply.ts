@@ -269,7 +269,9 @@ export async function* runPreparedTurn(
 		if (failure.code === 'CONTEXT_TOO_LARGE') {
 			// Otherwise the next message would come with just as much, and be refused as well.
 			runInBackground('condense_conversation', () =>
-				condenseConversation(turn.userId, turn.conversationId, sideTaskProvider(turn.provider))
+				condenseConversation(turn.userId, turn.conversationId, sideTaskProvider(turn.provider), {
+					wasTooMuch: true
+				})
 			);
 		}
 		yield emit({ type: 'error', error: failure });

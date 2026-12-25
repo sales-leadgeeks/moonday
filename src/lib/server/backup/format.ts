@@ -16,18 +16,31 @@ import { userPreferencesSchema } from '../settings/schema';
  * - 2: complete enough to restore from: communication style, message ratings, memory sources, and which
  *   character and memory setting a conversation has.
  * - 3: how often a memory did not belong, when a goal was done, dismissed patterns, journal entries,
- *   and the user's own characters.
+ *   and the user's own characters. Later also which message a reply answers: a file without it is complete, and an
+ *   older MOONDAY reads one that has it, so the number stayed.
  */
 export const BACKUP_VERSION = 3;
 
 /** In the form the database gives them back, or a comparison would take one ID for two. */
 const id = z.uuid().toLowerCase();
 const time = z.iso.datetime();
-const text = z.string().max(200_000);
+/** What PostgreSQL cannot store: a character with the code zero, and half an emoji. */
+const isStorable = (value: string) => !value.includes('\0') && value.isWellFormed();
+function isStorableThroughout(value: unknown): boolean {
+	let isFine = true;
+	JSON.stringify(value, (key, inner) => {
+		if (!isStorable(key) || (typeof inner === 'string' && !isStorable(inner))) isFine = false;
+		return inner;
+	});
+	return isFine;
+}
+const text = z.string().max(200_000).refine(isStorable, 'Unreadable characters');
 const optionalText = text.nullable();
 const score = z.number().int().min(-5).max(5);
 const level = z.number().int().min(1).max(5).nullable();
-const label = z.string().max(50);
+const label = z.string().max(50).refine(isStorable, 'Unreadable characters');
+/** The calendar of the database begins with the year 1. */
+const day = z.iso.date().refine((value) => !value.startsWith('0000'), 'No such day');
 
 const unique = <T extends { id: string }>(schema: z.ZodType<T>) =>
 	z
@@ -46,6 +59,8 @@ const messageSchema = z.object({
 	rating: z
 		.object({ type: z.enum(RESPONSE_FEEDBACK_TYPES), createdAt: time, updatedAt: time })
 		.nullable(),
+	/** The message a reply answers; an earlier one of the same conversation. */
+	replyToId: id.nullable().default(null),
 	createdAt: time
 });
 
@@ -90,7 +105,9 @@ export const backupSchema = z.object({
 		name: text,
 		bio: optionalText,
 		occupation: optionalText,
-		communicationStyle: z.record(z.string().max(100), z.unknown()),
+		communicationStyle: z
+			.record(z.string().max(100), z.unknown())
+			.refine(isStorableThroughout, 'Unreadable characters'),
 		preferences: userPreferencesSchema
 	}),
 	memories: unique(memorySchema),
@@ -108,7 +125,7 @@ export const backupSchema = z.object({
 	dailyReflections: unique(
 		z.object({
 			id,
-			date: z.iso.date(),
+			date: day,
 			moodSummary: optionalText,
 			emotionalSummary: optionalText,
 			importantEvents: optionalText,
@@ -120,7 +137,7 @@ export const backupSchema = z.object({
 	weeklyReflections: unique(
 		z.object({
 			id,
-			weekStart: z.iso.date(),
+			weekStart: day,
 			summary: text,
 			whatHelped: text,
 			whatFeltHeavy: text,
@@ -136,7 +153,7 @@ export const backupSchema = z.object({
 		z.object({
 			id,
 			kind: z.enum(ENTRY_KINDS),
-			day: z.iso.date(),
+			day,
 			title: optionalText,
 			content: text,
 			isDraft: z.boolean(),

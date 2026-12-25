@@ -38,6 +38,8 @@ export const GET = userRoute(
 		query: z.object({
 			from: z.iso.date().optional(),
 			to: z.iso.date().optional(),
+			/** Only what is not finished, however long ago it was begun. */
+			drafts: z.stringbool().optional(),
 			limit: z.coerce.number().int().min(1).max(500).default(100)
 		}),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.entriesNotLoaded }

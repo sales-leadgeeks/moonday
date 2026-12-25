@@ -12,6 +12,7 @@ import { getMessagesByConversationId } from '$lib/server/db/queries/messages';
 export const POST = userRoute(
 	{
 		operation: 'conversations.recap',
+		onlyReads: true,
 		rateLimit: 'recap',
 		params: z.object({ id: z.uuid() }),
 		query: z.object({ provider: z.enum(PROVIDER_NAMES).optional() }),

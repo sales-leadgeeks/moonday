@@ -270,10 +270,20 @@ class Restore {
 		const all = this.backup.conversations.flatMap((conversation) => {
 			const conversationId = conversationIds.of(conversation.id)!;
 			const times = orderedTimes(conversation.messages.map(({ createdAt }) => date(createdAt)));
-			return conversation.messages.map(({ rating, ...message }, index) => ({
-				rating,
-				message: { ...message, conversationId, createdAt: times[index] }
-			}));
+			const before = new Set<string>();
+			return conversation.messages.map(({ rating, replyToId, ...message }, index) => {
+				const answers = message.role === 'assistant' && replyToId && before.has(replyToId);
+				before.add(message.id);
+				return {
+					rating,
+					message: {
+						...message,
+						replyToId: answers ? replyToId : null,
+						conversationId,
+						createdAt: times[index]
+					}
+				};
+			});
 		});
 		const ids = await IdPlan.make(
 			this.userId,
@@ -290,9 +300,15 @@ class Restore {
 			({ message }) => !ids.has(message.id) && !movedOn.has(message.conversationId)
 		);
 		for (const chunk of chunks(missing)) {
-			await this.tx
-				.insert(messages)
-				.values(chunk.map(({ message }) => ({ ...message, id: ids.of(message.id)! })));
+			await this.tx.insert(messages).values(
+				chunk.map(({ message }) => ({
+					...message,
+					id: ids.of(message.id)!,
+					replyToId: message.replyToId && (ids.of(message.replyToId) ?? null)
+				}))
+			);
+			// The embedded database works in this very process. Others get their turn in between.
+			await new Promise((resolve) => setImmediate(resolve));
 		}
 		this.added.messages = missing.length;
 		this.stored = new Set([
