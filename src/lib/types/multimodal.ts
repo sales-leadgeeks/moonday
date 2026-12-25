@@ -1,3 +1,6 @@
+/** As many as `/api/chat` takes. */
+export const MAX_CONTEXT_IMAGES = 2;
+
 export type ImageAttachment = {
 	id: string;
 	name: string;

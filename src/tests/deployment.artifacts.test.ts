@@ -38,6 +38,11 @@ describe('private staging deployment artifacts', () => {
 
 		expect(deploy).toContain('=~ ^[0-9a-f]{40}$');
 		expect(deploy).toContain('sha256sum --check');
+		// After it was copied, nothing reads what lies where anybody can upload.
+		const [, afterwards] = deploy.split('"$verified_archive.sha256"');
+		expect(afterwards.split('\n').filter((line) => /\$archive_real_path/.test(line))).toEqual([
+			expect.stringMatching(/^\s*rm -f/)
+		]);
 		expect(deploy).toContain('backup reference is required when migrations changed');
 		expect(deploy).toContain("readonly LOCK_FILE='/run/lock/moonday-staging.lock'");
 		expect(deploy).toContain('backup reference contains unsupported characters');
@@ -64,7 +69,7 @@ describe('private staging deployment artifacts', () => {
 	it('installs, migrates, hands over and switches in that order, and keeps the cache usable', () => {
 		const deploy = repositoryFile('deploy/moonday-staging-deploy');
 		const steps = [
-			'validate_archive_members "$archive_real_path"',
+			'validate_archive_members "$verified_archive"',
 			'install --frozen-lockfile --production --ignore-scripts',
 			'run config:validate:staging',
 			'run db:migrate:runtime',

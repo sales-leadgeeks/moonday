@@ -50,6 +50,10 @@ export const sharing = messages({
 		id: (name) => `Konteks terpilih: ${name}`
 	},
 	linkPreview: { en: 'Link preview', id: 'Pratinjau tautan' },
+	linkWaits: {
+		en: 'The link is not part of it yet. Fetch its preview, or clear the field.',
+		id: 'Tautannya belum ikut. Ambil pratinjaunya, atau kosongkan kolomnya.'
+	},
 	fetchPreview: { en: 'Fetch preview', id: 'Ambil pratinjau' },
 	removePreview: { en: 'Remove link preview', id: 'Hapus pratinjau tautan' },
 	useForNext: { en: 'Add to my message', id: 'Tambahkan ke pesanku' },

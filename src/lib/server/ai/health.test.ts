@@ -127,6 +127,17 @@ describe('provider model health probes', () => {
 		expect(result.status).toBe('timeout');
 	});
 
+	it('asks a local model on this machine only, and says so when it is set up somewhere else', async () => {
+		const fetched = vi.spyOn(globalThis, 'fetch');
+		const result = await checkProviderHealth({
+			provider: 'ollama',
+			config: loadConfig({ OLLAMA_MODEL: 'moon', OLLAMA_BASE_URL: 'http://203.0.113.9:11434' })
+		});
+		expect(fetched).not.toHaveBeenCalled();
+		expect(result.status).toBe('provider_unavailable');
+		expect(result.message).toContain('203.0.113.9');
+	});
+
 	it('checks all providers independently without faking Kiwi availability', async () => {
 		const fetchMock = vi
 			.fn<typeof globalThis.fetch>()

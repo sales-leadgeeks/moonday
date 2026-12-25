@@ -5,6 +5,7 @@ import { aiRouter } from './ai/router';
 import type { AIProviderName } from './ai/types';
 import { getConfig, PROVIDER_FALLBACK_ORDER } from './config';
 import { PROVIDER_CATALOG } from './config/catalog';
+import { DEFAULT_PROVIDER_BASE_URLS } from './config/constants';
 import { getRuntimeEnvironment } from './config/runtime';
 
 /** What the browser needs to know to offer only what works here. */
@@ -33,10 +34,17 @@ export function describeExternalServices(): ExternalServices {
 		// Scripted replies answer for every provider without contacting any.
 		.filter((name) => !ai.fake && aiRouter.isProviderAvailable(name))
 		.sort((a, b) => Number(b === ai.defaultProvider) - Number(a === ai.defaultProvider));
+	/** With its address, where that is not the usual one: a gateway in between reads along. */
+	const labelOf = (name: AIProviderName) => {
+		const { displayName } = PROVIDER_CATALOG[name];
+		const { host, hostname } = new URL(ai.providers[name].baseUrl);
+		const isHere = /^(?:localhost|127\..*|\[::1\])$/.test(hostname);
+		return isHere || host === new URL(DEFAULT_PROVIDER_BASE_URLS[name]).host
+			? displayName
+			: `${displayName} (${host})`;
+	};
 	const labels = (names: AIProviderName[]) =>
-		configured
-			.filter((name) => names.includes(name))
-			.map((name) => PROVIDER_CATALOG[name].displayName);
+		configured.filter((name) => names.includes(name)).map(labelOf);
 	return {
 		localOnly,
 		staysWith:

@@ -12,7 +12,8 @@ import {
 	providerErrorFromResponse,
 	providerLabel
 } from './errors';
-import { outboundFetch } from '../net/outbound';
+import { LOCAL_PROVIDER } from '../../config/provider-defaults';
+import { LocalOnlyError, outboundFetch } from '../net/outbound';
 import { isRemoteModel } from './providers/ollama';
 import type { AIProviderName } from './types';
 
@@ -219,7 +220,10 @@ async function listModels(
 
 	const checkedUrl = joinUrl(config.ai.providers[provider].baseUrl, catalog.modelListPath);
 	const request = withTimeout(options.signal, options.timeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS);
-	const fetchImpl = options.fetch ?? outboundFetch;
+	// The local model answers from this machine or not at all, here as in a conversation.
+	const where = { mustBeLocal: provider === LOCAL_PROVIDER };
+	const fetchImpl =
+		options.fetch ?? ((input: string, init: RequestInit) => outboundFetch(input, init, where));
 
 	try {
 		const headers: Record<string, string> = { Accept: 'application/json' };
@@ -298,6 +302,8 @@ async function listModels(
 						model,
 						status: 503,
 						category: 'provider_unavailable',
+						// What to do about it, instead of "temporarily unavailable".
+						...(error instanceof LocalOnlyError ? { message: error.message } : {}),
 						cause: error
 					});
 		return {

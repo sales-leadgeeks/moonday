@@ -11,7 +11,8 @@ vi.mock('$app/environment', () => ({
 	}
 }));
 vi.mock('$lib/server/config/runtime', () => ({
-	getRuntimeEnvironment: () => ({ ORIGIN: origin.value })
+	getRuntimeEnvironment: () => ({ ORIGIN: origin.value }),
+	overruledByEnvFile: () => []
 }));
 
 import { handle } from '../../../hooks.server';

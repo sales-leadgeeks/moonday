@@ -6,9 +6,9 @@
 	import { coViewerMaxContentLength, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import {
 		CONTEXT_IMAGE_TYPES,
-		MAX_CONTEXT_IMAGES,
 		createContextAttachments
 	} from '$lib/chat/context-attachments.svelte';
+	import { MAX_CONTEXT_IMAGES } from '$lib/types/multimodal';
 	import { linkHost, linkLabel } from '$lib/chat/shared-context';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { Image as ImageIcon, Link as LinkIcon, X } from 'lucide-svelte';

@@ -6,7 +6,8 @@ const sessions = vi.hoisted(() => ({ resolveSession: vi.fn() }));
 vi.mock('$lib/server/auth/sessions', () => sessions);
 vi.mock('$lib/server/config/runtime', () => ({
 	getRuntimeEnvironment: () => environment,
-	getRuntimeVariable: (name: string) => environment[name as 'ORIGIN']
+	getRuntimeVariable: (name: string) => environment[name as 'ORIGIN'],
+	overruledByEnvFile: () => []
 }));
 
 import { handle, handleError } from '../hooks.server';

@@ -16,6 +16,8 @@ test('starts with nothing but the settings of .env.example and a key', async ({
 			...parseEnv(readFileSync('.env.example', 'utf8')),
 			ENCRYPTION_KEY: 'abcdefghijklmnopqrstuvwxyz123456',
 			DATABASE_URL: 'pglite:memory',
+			// Not what is in the `.env` of whoever runs this.
+			MOONDAY_ENV_WINS: 'true',
 			PORT: port
 		}
 	});

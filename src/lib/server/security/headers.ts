@@ -8,6 +8,8 @@ const HEADERS: Record<string, string> = {
 	'X-Frame-Options': 'DENY',
 	// A link in a reply must not tell its destination where it was opened from.
 	'Referrer-Policy': 'no-referrer',
+	// And a browser must not look up where links lead before anybody has followed one.
+	'X-DNS-Prefetch-Control': 'off',
 	'Cross-Origin-Opener-Policy': 'same-origin',
 	'Cross-Origin-Resource-Policy': 'same-origin',
 	// Dictation is the only device access MOONDAY ever asks for.

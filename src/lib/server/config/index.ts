@@ -11,7 +11,7 @@ import {
 } from './constants';
 import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import type { ConfigSource, MoondayConfig } from './types';
-import { getRuntimeEnvironment } from './runtime';
+import { getRuntimeEnvironment, overruledByEnvFile } from './runtime';
 import { redactSensitiveText } from '../security/redaction';
 
 export { getRuntimeEnvironment } from './runtime';
@@ -302,5 +302,9 @@ export function loadConfig(source: ConfigSource = processEnvironment()): Moonday
 
 /** Alias for callers that prefer an explicit getter name. */
 export function getConfig(): MoondayConfig {
-	return loadConfig(getRuntimeEnvironment());
+	const config = loadConfig(getRuntimeEnvironment());
+	const overruled = overruledByEnvFile();
+	if (overruled.length === 0) return config;
+	const warning = `${overruled.join(', ')} in your shell ${overruled.length > 1 ? 'are' : 'is'} not used, because .env says something else. Change it there, or set MOONDAY_ENV_WINS=true.`;
+	return { ...config, warnings: [...config.warnings, warning] };
 }

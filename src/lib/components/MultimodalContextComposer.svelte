@@ -18,7 +18,17 @@
 
 	const attachments = createContextAttachments();
 	let url = $state('');
+	/** Nothing leaves this machine for a link before somebody has asked for that. */
+	let linkWaits = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
+
+	/** The link that is in the preview. */
+	let fetched = $state('');
+	async function fetchPreview() {
+		linkWaits = false;
+		const asked = url.trim();
+		if (await attachments.fetchPreview(asked)) fetched = asked;
+	}
 
 	const context = $derived({
 		images: attachments.images,
@@ -126,7 +136,7 @@
 			/>
 			<button
 				type="button"
-				onclick={() => attachments.fetchPreview(url)}
+				onclick={fetchPreview}
 				disabled={!url.trim() || attachments.isPreviewing}
 				class="rounded-xl border border-cyan-glow/35 px-3 py-2 text-xs text-cyan-ink disabled:opacity-45"
 			>
@@ -155,15 +165,20 @@
 			</div>
 		{/if}
 	</div>
-	{#if attachments.error}
-		<p role="alert" class="mt-2 text-xs text-soft-red">{attachments.error}</p>
+	{#if attachments.error || linkWaits}
+		<p role="alert" class="mt-2 text-xs text-soft-red">
+			{attachments.error ?? sharingTexts.sharing.linkWaits}
+		</p>
 	{/if}
 	<div class="mt-4 flex justify-end gap-2">
 		<button type="button" onclick={onClose} class="rounded-lg px-3 py-2 text-xs text-slate-gray">
 			{t.common.cancel}
 		</button><button
 			type="button"
-			onclick={() => onReady(context)}
+			onclick={() => {
+				linkWaits = Boolean(url.trim()) && url.trim() !== fetched;
+				if (!linkWaits) onReady(context);
+			}}
 			disabled={!attachments.hasAny}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
 		>

@@ -66,7 +66,8 @@ bun run start
 Open <http://127.0.0.1:3000>. It can be [installed as an app](docs/installable-app.md) from Chrome or Edge. To work on
 the code, use `bun run dev` and <http://localhost:5180> instead.
 
-`bun run moonday doctor` tells whether the AI service answers and has the model. If a memory is worded quite
+`bun run moonday doctor` tells whether the AI service answers and has the model (Kiwi has no
+list of its models to ask). If a memory is worded quite
 differently from what you say, a small model that runs here still finds it; it is downloaded once in the background
 (about 90 MB), and until then memories are found by their words. What was saved meanwhile is added once it is there.
 
@@ -82,7 +83,8 @@ differently from what you say, a small model that runs here still finds it; it i
 - **Use PostgreSQL** instead of the embedded database: [Local database](docs/local-postgres.md).
 - **Run it on a private server** for your own devices: [VPS runbook](docs/deployment/vps-staging.md).
 
-`.env.example` explains every setting.
+`.env.example` explains every setting. Keys and addresses of services count only as they are in `.env`: those of other
+programs, exported in your shell, are not used.
 
 ## In the terminal
 

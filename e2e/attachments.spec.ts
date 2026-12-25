@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { composer, openNewConversation, savedMessages } from './helpers/live-chat';
 
-/** One transparent pixel, followed by bytes that are easy to find again. */
+/** One transparent pixel, followed by what a camera writes into a photo: where it was taken. */
 const MARK = 'PINEAPPLELIGHTHOUSE';
 const PHOTO = Buffer.concat([
 	Buffer.from(
@@ -40,6 +40,10 @@ test('a photo is gone from the browser and the server after the reply', async ({
 	const sent = (await reply).postData()!;
 	expect(sent).toContain('beach.png');
 	expect(sent).toContain('Where might this be?');
+	const [{ dataUrl }] = (JSON.parse(sent) as { images: Array<{ dataUrl: string }> }).images;
+	const picture = Buffer.from(dataUrl.split(',')[1], 'base64');
+	expect(picture.subarray(1, 4).toString()).toBe('PNG');
+	expect(picture.includes(MARK)).toBe(false);
 	await expect(page.getByText('An image goes with your next message.')).toBeHidden();
 	await expect.poll(async () => (await savedMessages(page, conversationId)).length).toBe(3);
 
@@ -49,7 +53,7 @@ test('a photo is gone from the browser and the server after the reply', async ({
 		return JSON.stringify([{ ...localStorage }, { ...sessionStorage }, databases, caches]);
 	});
 	const exported = await (await page.request.get('/api/export')).text();
-	const encoded = PHOTO.toString('base64').slice(-24);
+	const encoded = dataUrl.slice(-40);
 	for (const place of [kept, exported]) {
 		expect(place).not.toContain('beach.png');
 		expect(place).not.toContain(encoded);
@@ -73,4 +77,29 @@ test('a photo that was only chosen goes along, and again when the reply is asked
 	const again = sent();
 	await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click();
 	expect(await again).toContain('beach.png');
+});
+
+test('what is added later comes on top of what is there, and a typed link is not left behind', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	await choose(page);
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	await choose(page);
+	const link = page.getByLabel('Link preview');
+	await link.fill('https://example.com/post');
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	await expect(page.getByRole('alert')).toContainText('The link is not part of it yet');
+	await link.fill('');
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	await expect(page.getByText('2 images go with your next message.')).toBeVisible();
+
+	// A file that only calls itself a picture.
+	await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+	await page.getByRole('menuitem', { name: 'Add image or link' }).click();
+	await page
+		.locator('input[type="file"]')
+		.first()
+		.setInputFiles({ name: 'not.png', mimeType: 'image/png', buffer: Buffer.from('words') });
+	await expect(page.getByRole('alert')).toContainText('Choose a PNG');
 });

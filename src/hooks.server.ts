@@ -32,7 +32,7 @@ import {
  */
 export const init: ServerInit = async () => {
 	if (building) return;
-	getConfig();
+	for (const warning of getConfig().warnings) console.warn(warning);
 	assertEncryptionKeys();
 	await import('$lib/server/db/client');
 	const { assertKeyMatchesData } = await import('$lib/server/db/key-check');
@@ -77,7 +77,8 @@ const GRACE_MS = 10_000;
 function stopWhenAsked() {
 	const stop = async () => {
 		const { closeDatabase } = await import('$lib/server/db/client');
-		await closeDatabase().catch(() => {});
+		// A database that no longer answers would keep the program from ending.
+		await closeDatabase({ timeout: 5 }).catch(() => {});
 		process.exit(0);
 	};
 	process.once('sveltekit:shutdown', () => void stop());

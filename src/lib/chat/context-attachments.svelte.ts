@@ -1,5 +1,7 @@
 import { sharingTexts } from '$lib/i18n/sharing-page';
 import { apiJson, describeError } from '$lib/api/client';
+import { pictureOf, readFile } from './photo';
+import { MAX_CONTEXT_IMAGES } from '$lib/types/multimodal';
 import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
 // Limits mirror the `/api/chat` request schema (images ≤ 2, video ≤ 1) with
@@ -15,7 +17,6 @@ export const CONTEXT_VIDEO_TYPES: readonly VideoAttachment['mediaType'][] = [
 	'video/webm',
 	'video/quicktime'
 ];
-export const MAX_CONTEXT_IMAGES = 2;
 export const MAX_CONTEXT_IMAGE_BYTES = 3 * 1024 * 1024;
 export const MAX_CONTEXT_VIDEO_BYTES = 6 * 1024 * 1024;
 
@@ -44,7 +45,7 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 	let error = $state<string | null>(null);
 	let isPreviewing = $state(false);
 
-	function addFile(file: File) {
+	async function addFile(file: File) {
 		const image = isImageType(file.type);
 		const video = allowVideo && isVideoType(file.type);
 		if (!image && !video) {
@@ -59,42 +60,37 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 			error = sharingTexts.sharing.videoTooLarge;
 			return;
 		}
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (image) {
-				videos = [];
-				if (images.length === MAX_CONTEXT_IMAGES)
-					error = sharingTexts.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
-				images = [
-					...images,
-					{
-						id: crypto.randomUUID(),
-						name: file.name,
-						mediaType: file.type as ImageAttachment['mediaType'],
-						dataUrl: String(reader.result)
-					}
-				].slice(0, MAX_CONTEXT_IMAGES);
-			} else {
-				images = [];
-				videos = [
-					{
-						id: crypto.randomUUID(),
-						name: file.name,
-						mediaType: file.type as VideoAttachment['mediaType'],
-						dataUrl: String(reader.result)
-					}
-				];
-			}
-		};
-		reader.readAsDataURL(file);
+		const named = { id: crypto.randomUUID(), name: file.name };
+		if (video) {
+			images = [];
+			videos = [
+				{
+					...named,
+					mediaType: file.type as VideoAttachment['mediaType'],
+					dataUrl: await readFile(file)
+				}
+			];
+			return;
+		}
+		try {
+			const picture = { ...named, ...(await pictureOf(file)) };
+			videos = [];
+			if (images.length === MAX_CONTEXT_IMAGES)
+				error = sharingTexts.sharing.tooManyImages(MAX_CONTEXT_IMAGES);
+			images = [...images, picture].slice(0, MAX_CONTEXT_IMAGES);
+		} catch {
+			// It calls itself a picture, and the browser cannot read it.
+			error = sharingTexts.sharing.wrongImage;
+		}
 	}
 
 	/** `onchange` handler for a file input; resets the input so the same file can be re-picked. */
-	function handleFileInput(event: Event) {
+	async function handleFileInput(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
 		error = null;
-		for (const file of Array.from(input.files || [])) addFile(file);
+		const files = Array.from(input.files || []);
 		input.value = '';
+		for (const file of files) await addFile(file);
 	}
 
 	async function fetchPreview(url: string): Promise<boolean> {

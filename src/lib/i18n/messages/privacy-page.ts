@@ -48,13 +48,13 @@ export const privacyPage = messages({
 	},
 	whenPhoto: { en: 'When you attach a photo', id: 'Saat kamu melampirkan foto' },
 	whenPhotoDetail: {
-		en: 'The photo, and everything that goes with any message.',
-		id: 'Fotonya, dan semua yang menyertai setiap pesan.'
+		en: 'The photo, and everything that goes with any message. Where and when a photo was taken is taken out of it first.',
+		id: 'Fotonya, dan semua yang menyertai setiap pesan. Tempat dan waktu pengambilan foto dibuang lebih dulu.'
 	},
 	whenVideo: { en: 'When you attach a video', id: 'Saat kamu melampirkan video' },
 	whenVideoDetail: {
-		en: 'The video, and everything that goes with any message.',
-		id: 'Videonya, dan semua yang menyertai setiap pesan.'
+		en: 'The video, and everything that goes with any message. It goes as it is: a phone may have written the place and time into the file.',
+		id: 'Videonya, dan semua yang menyertai setiap pesan. Video dikirim apa adanya: ponsel mungkin menuliskan tempat dan waktu di dalam berkasnya.'
 	},
 	whenDictate: { en: 'When you dictate', id: 'Saat kamu mendikte' },
 	nobodyDictation: {

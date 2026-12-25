@@ -163,11 +163,6 @@ archive_real_path="$(realpath -e -- "$archive_path")"
 checksum_path="$archive_real_path.sha256"
 [[ -f "$checksum_path" && ! -L "$checksum_path" ]] || die 'release checksum is missing or is a symlink'
 
-(
-	cd "$(dirname "$archive_real_path")"
-	sha256sum --check "$(basename "$checksum_path")" >/dev/null
-) || die 'release checksum verification failed'
-
 [[ -x "$BUN" ]] || die 'pinned Bun binary is missing'
 [[ "$($BUN --version)" == '1.3.5' ]] || die 'host Bun version is not 1.3.5'
 [[ -r "$RUNTIME_ENV" ]] || die 'runtime environment file is missing'
@@ -176,7 +171,18 @@ checksum_path="$archive_real_path.sha256"
 chown root:moonday "$RELEASE_ROOT"
 chmod 0750 "$RELEASE_ROOT"
 
-validate_archive_members "$archive_real_path"
+# Whoever uploads may write to the incoming directory at any time. So what is checked is a copy that only root can touch, and
+# the same copy is unpacked afterwards.
+verify_root="$(mktemp -d "$RELEASE_ROOT/.verify-XXXXXXXX")"
+trap 'rm -rf -- "$verify_root"' EXIT
+verified_archive="$verify_root/$(basename "$archive_real_path")"
+install -m 0600 "$archive_real_path" "$verified_archive"
+install -m 0600 "$checksum_path" "$verified_archive.sha256"
+(
+	cd "$verify_root"
+	sha256sum --check "$(basename "$verified_archive").sha256" >/dev/null
+) || die 'release checksum verification failed'
+validate_archive_members "$verified_archive"
 
 temporary_root="$RELEASE_ROOT/.incoming-$release_sha"
 release_root="$RELEASE_ROOT/$release_sha"
@@ -194,7 +200,7 @@ install -d -o moonday -g moonday -m 0750 "$temporary_root"
 # checksum and member names as root, but an uploaded archive must never be
 # allowed to make tar write arbitrary paths with root authority.
 archive_copy="$temporary_root/.release.tar.gz"
-install -o moonday -g moonday -m 0600 "$archive_real_path" "$archive_copy"
+install -o moonday -g moonday -m 0600 "$verified_archive" "$archive_copy"
 runuser -u moonday -- tar --extract --gzip --file "$archive_copy" --directory "$temporary_root" \
 	--no-same-owner --no-same-permissions
 rm -f -- "$archive_copy"

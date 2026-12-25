@@ -29,7 +29,11 @@ const UNSET = Object.fromEntries(
 		.filter((name) => !['ENCRYPTION_KEY', 'HOST'].includes(name))
 		.map((name) => [name, ''])
 		// No test fetches the model that finds memories by meaning: it is large, and somebody else's machine.
-		.concat([['ENABLE_VECTOR_SEARCH', 'false']])
+		.concat([
+			['ENABLE_VECTOR_SEARCH', 'false'],
+			// Not even what `.env` says about keys and addresses, which counts more otherwise.
+			['MOONDAY_ENV_WINS', 'true']
+		])
 );
 
 /**

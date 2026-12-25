@@ -204,7 +204,7 @@ sudo chmod 0600 /etc/moonday/migration.env
 ```
 
 The deploy account writes only the incoming archive and its adjacent SHA-256
-file. The root wrapper verifies that checksum before extracting an archive and
+file. The root wrapper copies both to where only root can write, verifies that copy before extracting it, and
 removes both files after a successful deployment.
 
 The staging environment must set these values:
