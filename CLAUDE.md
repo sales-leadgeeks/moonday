@@ -196,6 +196,10 @@ Routes: `/`, `/chat`, `/journal`, `/journal/write/[[id]]`,
 Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for the `(app)` layout (who is
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
+The crisis rules (`src/lib/safety/`) are as large as a page, so the browser loads them once a page is at rest: components ask
+`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. What lasts between visits goes through
+`src/lib/device-storage.ts`, because storage may be switched off.
+
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never
 `fetch` directly. None has a time limit; while one waits, `watchServer` asks for a sign of life. Conversations, messages, memories and check-ins are never cached in the browser. Only words
 that have not reached the server are kept there, through `src/lib/kept.ts` alone (ADR 0016). `connection` knows
@@ -228,7 +232,8 @@ including `src/**/*.{test,spec}.{js,ts}` and excluding `*.svelte.{test,spec}.*`.
 - `expect: { requireAssertions: true }` — a test that asserts nothing fails.
 - Tests read nothing from `.env` (see the top of `vite.config.ts`). They use a database in memory unless
   `DATABASE_URL` names a test database; run them against Postgres as well before pushing database changes:
-  `DATABASE_URL=postgres://…/moonday_test bun run test`.
+  `DATABASE_URL=postgres://…/moonday_test bun run test`, after `db:migrate` with the same URL (and
+  `MIGRATION_DATABASE_URL=`) when the database is new.
 
 Playwright runs `chromium` and `mobile-chrome`, then `deletion` for the specs that erase shared data, with snapshots in
 `e2e/visual.spec.ts-snapshots/`. What to know:

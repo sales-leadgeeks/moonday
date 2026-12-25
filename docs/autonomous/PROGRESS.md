@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to five is fixed. Audit six from scratch with fresh reviewers at the newest
-commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to six is fixed. Audit seven from scratch with fresh reviewers at the newest
+commit, with a separate review of `c32230e..HEAD`; then audit eight. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -25,6 +25,8 @@ commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a ro
 - Bun 1.3.5 itself crashes now and then when it starts (`trap invalid opcode` in the kernel's log, always at the same address):
   four times in some thousand starts on 2026-12-25, once in the middle of a unit test that starts `bun`. Not reproduced in 180
   repeats of the same command.
+- Bun 1.3.5 also drops a kept connection after about one in forty static files (measured: 101 of 3,000; none of 2,475 answers of
+  the API and pages). Browsers repeat such a request by themselves.
 - Unit tests run on both engines; Postgres test databases are named `moonday_test*`.
 
 ## Slices
@@ -300,7 +302,6 @@ commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a ro
     service sees journal entries. Deletion: every part of a day can be deleted where it is shown.
   - Days and weeks end at the user's midnight, also when the clocks change. The weekly summary had used UTC.
   - Check-in notes are found by the search, and what is found opens on its day.
-  - Known gap: nothing in the interface asks for a daily reflection; `POST /api/reflections` is unused.
 - [x] 5.4 WCAG 2.2 AA
   - axe on every page and main dialog, in both themes and both sizes, plus checks of the keyboard, focus marks,
     320 pixels, 200%, reduced motion and announcements (`e2e/accessibility.spec.ts`, `docs/accessibility.md`).
@@ -546,10 +547,30 @@ commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a ro
     included.
   - Tried and rejected: taking out 35 danger rules that none of 3,820 known sentences needs. Sentences made at random from
     their own patterns showed that 30 of them catch what nothing else does.
-  - Small things left as they are: the form for a memory does not survive the end of a session; signing out drops a draft
-    without asking; a memory that is being changed goes away when the list is filtered; 25 requests at the same moment can
-    make more than 20 characters on PostgreSQL.
-- [ ] 7.2 Audit six, then seven: two in a row have to find nothing critical or major.
+  - Small things left as they are then; audit six settled the first and third: the form for a memory does not survive the end
+    of a session; signing out drops a draft without asking; a memory that is being changed goes away when the list is
+    filtered; 25 requests at the same moment can make more than 20 characters on PostgreSQL.
+- [x] 7.2 Audit six (2026-12-25, six fresh reviewers at `c32230e`, one of them for the changes alone): nothing critical, twelve
+      major, all fixed. The server and the documents, operations and tests were again without one.
+  - Safety, major: [x] the plainest words for being hurt ("my dad keeps hurting me", "nyakitin aku"), an abusive relationship,
+    death threats, children asked for secrets or left without food; [x] a journal entry about danger, which nothing but the
+    editor had read; [x] "diancam mau dibunuh" took the threatened for the suicidal.
+  - Changes, major: [x] an excuse for "I haven't cut in six months" hid every relapse; [x] five more excuses that hid danger;
+    [x] whoever defends themselves was taken for the one who hurts; [x] new rules that reacted to ordinary days; [x] "proud of
+    myself" read as "off myself"; [x] a number typed with a second tab open lost digits.
+  - Security, major: [x] a key or address exported in the shell won over `.env`, so words could go to a service nobody had
+    chosen here. `.env` alone decides now, and the start says when the shell disagrees.
+  - Browser, major: [x] another page began where the last one had been scrolled to.
+  - Worth naming among some forty small ones: [x] photos go without the place and time a phone writes into them; [x] a full disk
+    stopped the embedded database for good, now nothing new is written a little before that; [x] the rules blocked the server
+    for a second or two in the list of conversations; [x] twelve harmful one-line changes that no test noticed
+    (`src/tests/unnoticed.test.ts`), the first of them would have mixed two people's words into one reflection.
+  - The danger rules had grown past the limits of four pages. They are loaded once a page is at rest, so four pages need 100 KB
+    less before they can be used, and the limits went down.
+  - Small things left as they are: the versions of SearXNG, of the Kokoro models and of the embedding model cannot be
+    pinned from here; times in the Markdown file are in UTC; a video keeps what a phone wrote into it, and the privacy page
+    says so.
+- [ ] 7.2 Audit seven, then eight: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -663,6 +684,17 @@ commit, with a separate review of `3b9e09f..HEAD`; then audit seven. Two in a ro
   calm can be a sign of its own.
 - 2026-12-25: Pages load only their own texts, and rarely opened parts when they are opened, so that the danger rules fit
   without raising a limit.
+- 2026-12-25: `.env` alone names keys, addresses and models. What the shell exports for other programs does not count, unless
+  `MOONDAY_ENV_WINS=true` is set there as well.
+- 2026-12-25: The journal is read for danger by the rules on this machine only. No AI service sees an entry for that either.
+- 2026-12-25: Words that are harmless on most days ("she showed up at my door") raise a danger card only next to a sign that
+  something is wrong. A few plain sentences are missed for it; they raise the card as soon as the fear is said too.
+- 2026-12-25: The danger rules have a size limit of their own (105 KB) and come once a page is at rest. The limits of the
+  pages went down by what that took off them.
+- 2026-12-25: A backup says which message a reply answers without a new version number: older files are complete without it,
+  and an older MOONDAY can still read the new ones.
+- 2026-12-25: With less than 64 MB left on the disk the embedded database takes nothing new. Reading, exporting and deleting
+  go on.
 
 ## Blocked
 
