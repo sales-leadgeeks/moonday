@@ -10,6 +10,7 @@
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import MoodIcon from '$lib/components/MoodIcon.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate, t } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
@@ -40,6 +41,13 @@
 	/** Without either there is nothing to reflect on. */
 	const canReflect = $derived(
 		about !== null && about.checkIns.length + about.conversations.length > 0
+	);
+
+	/** The server has looked; the rules are large, and this page needs them for nothing else. */
+	const support = $derived(
+		about?.support && settingsStore.responseLanguage !== 'auto'
+			? { ...about.support, language: settingsStore.responseLanguage }
+			: (about?.support ?? null)
 	);
 
 	onMount(load);
@@ -160,6 +168,9 @@
 			{journalTexts.journal.writeAboutDay}
 		</a>
 	</div>
+
+	<!-- After "Done" the writer comes here. -->
+	<SupportNotice {support} />
 
 	{#if failed}
 		<Trouble text={journalTexts.journal.dayNotLoaded} onRetry={load} class="mt-3" />

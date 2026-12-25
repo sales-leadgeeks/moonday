@@ -11,6 +11,8 @@ import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getUserMessagesInRange } from '../db/queries/messages';
 import { saveDailyReflection } from '../db/queries/reflections';
 import { ApiError } from '../http/errors';
+import { listEntries } from '../db/queries/journal';
+import { wroteAboutDanger } from './written';
 import { logError, logWarn } from '../logging';
 
 type ReflectionText = {
@@ -24,6 +26,14 @@ const quietDay = (): ReflectionText => ({
 	moodSummary: say.written.quietDayMood,
 	emotionalSummary: say.written.quietDaySummary,
 	importantEvents: say.written.quietDayEvents,
+	suggestedFocus: say.written.quietDayFocus
+});
+
+/** The journal is the user's own. It is not sent anywhere, so there is nothing to say about it but that it is there. */
+const writtenDay = (): ReflectionText => ({
+	moodSummary: say.written.writtenDayMood,
+	emotionalSummary: say.written.writtenDaySummary,
+	importantEvents: say.written.writtenDayEvents,
 	suggestedFocus: say.written.quietDayFocus
 });
 
@@ -110,12 +120,19 @@ export async function reflectOnDay(
 ) {
 	const start = startOfDay(date, timeZone);
 	const end = new Date(startOfDay(addDays(date, 1), timeZone).getTime() - 1);
-	const [moods, messages] = await Promise.all([
+	const thatDay = { from: date, to: date };
+	const [moods, messages, [entry]] = await Promise.all([
 		getMoodLogsInDateRange(userId, start, end),
-		getUserMessagesInRange(userId, start, end)
+		getUserMessagesInRange(userId, start, end),
+		listEntries(userId, { ...thatDay, limit: 1 })
 	]);
+	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
+	const isDark =
+		(await anyIsAboutDanger([...notes, ...messages])) || (await wroteAboutDanger(userId, thatDay));
 	if (moods.length === 0 && messages.length === 0) {
-		return saveDailyReflection({ userId, date, ...quietDay() });
+		const day = entry ? writtenDay() : quietDay();
+		if (isDark) day.suggestedFocus = say.written.dangerFocus;
+		return saveDailyReflection({ userId, date, ...day });
 	}
 
 	// What does not fit would be cut off by the service, the instructions first.
@@ -149,8 +166,7 @@ ${left > 0 ? `(${left} earlier ones left out)\n` : ''}${latest.map((message) => 
 		});
 		throw new ApiError(502, 'AI_INVALID_RESPONSE', say.refusals.reflectionUnreadable);
 	}
-	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
-	if (await anyIsAboutDanger([...notes, ...messages])) {
+	if (isDark) {
 		reflection.suggestedFocus = say.written.dangerFocus;
 		// Whatever the service made of it is no list of achievements.
 		reflection.importantEvents = say.written.neutralEvents;

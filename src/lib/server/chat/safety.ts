@@ -81,7 +81,7 @@ export const wasInDanger = (history: readonly Said[]): boolean =>
 		.slice(-REMEMBERED_MESSAGES - 1)
 		.some(isAboutDanger);
 
-/** The same for a whole day or week. Each text takes a few milliseconds, so others get their turn in between. */
+/** The same for a whole day or week. The rules take a moment for each text, so others get their turn in between. */
 export async function anyIsAboutDanger(said: readonly Said[]): Promise<boolean> {
 	for (const words of said) {
 		if (words.content && isAboutDanger(words)) return true;

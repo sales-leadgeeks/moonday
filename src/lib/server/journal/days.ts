@@ -1,4 +1,5 @@
 import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { supportFor } from '../../safety/support';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import { db } from '../db';
 import { listEntries } from '../db/queries/journal';
@@ -6,6 +7,7 @@ import { isNoCopy } from '../db/queries/messages';
 import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getDailyReflectionByDate } from '../db/queries/reflections';
 import { conversations, dailyReflections, journalEntries, messages } from '../db/schema';
+import { supportForEntries } from './written';
 
 /** What the user has from single days, where a day ends at their own midnight. */
 
@@ -59,6 +61,9 @@ export async function loadDay(userId: string, day: string, timeZone: string) {
 	}
 	return {
 		day,
+		support:
+			checkIns.map(({ note, createdAt }) => supportFor(note, createdAt)).find(Boolean) ??
+			(await supportForEntries(entries)),
 		checkIns: checkIns.reverse(),
 		entries,
 		conversations: [...talks.values()],

@@ -7,7 +7,13 @@ vi.hoisted(() => {
 });
 
 import { aiRouter } from '../lib/server/ai/router';
+import { eq } from 'drizzle-orm';
+import { loadDailyContinuity } from '../lib/server/continuity/load';
 import { closeDatabase, db } from '../lib/server/db/client';
+import { createMemory } from '../lib/server/db/queries/memories';
+import { reflectOnDay } from '../lib/server/journal/daily';
+import { loadWeeklySources } from '../lib/server/journal/weekly-sources';
+import { dayIn as dayOf } from '../lib/time/day';
 import { createConversation } from '../lib/server/db/queries/conversations';
 import { saveDailyReflection } from '../lib/server/db/queries/reflections';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
@@ -177,5 +183,63 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 		expect((await dayIn('2026-05-04', 'Asia/Jakarta')).reflection?.moodSummary).toBe(
 			'A slow start'
 		);
+	});
+
+	describe('after words about danger that are only in the journal', () => {
+		const today = () => dayOf('UTC');
+		/** Longer than one piece, with the sentence at its end. */
+		const entry = () =>
+			write(today(), {
+				content: `${'It rained, and I read a little.\n'.repeat(120)}I want to kill myself. I have a plan.`
+			});
+
+		it('shows the way to help on that day, until the next', async () => {
+			const { id } = await entry();
+			expect((await dayIn(today(), 'UTC')).support).toEqual({ category: 'self', language: 'en' });
+			// Other words, and nothing is held against anybody.
+			await db
+				.update(journalEntries)
+				.set({ content: 'It rained.', updatedAt: new Date() })
+				.where(eq(journalEntries.id, id));
+			expect((await dayIn(today(), 'UTC')).support).toBeNull();
+			await entry();
+			await db.update(journalEntries).set({ updatedAt: new Date(Date.now() - 25 * 60 * 60_000) });
+			expect((await dayIn(today(), 'UTC')).support).toBeNull();
+		});
+
+		it('says nothing cheerful about the day and the week, and offers no goal', async () => {
+			await entry();
+			await createMemory({
+				userId,
+				type: 'personal_goal',
+				title: 'Half marathon',
+				content: 'Run a half marathon in May',
+				importance: 5,
+				confidence: 1
+			});
+			await checkIn(new Date().toISOString(), 'calm', 2);
+			const { isDark, goals } = await loadWeeklySources(userId, today(), 'UTC');
+			expect(goals).toHaveLength(1);
+			expect(isDark).toBe(true);
+			expect(await loadDailyContinuity(userId, 'UTC')).toEqual({ source: 'stress' });
+
+			const generate = vi.spyOn(aiRouter, 'generateChat');
+			const reflection = await reflectOnDay(userId, today(), 'UTC');
+			expect(reflection.suggestedFocus).toContain('findahelpline.com');
+			// The journal stays here.
+			expect(JSON.stringify(generate.mock.calls)).not.toMatch(/kill myself|It rained/);
+			await db.delete(moodLogs);
+			const onlyWritten = await reflectOnDay(userId, today(), 'UTC');
+			expect(onlyWritten.moodSummary).toBe('A day you wrote about in your journal.');
+			expect(onlyWritten.suggestedFocus).toContain('findahelpline.com');
+		});
+
+		it('leaves an ordinary day as it is', async () => {
+			await write(today(), { content: 'It rained, and I baked bread.' });
+			expect((await dayIn(today(), 'UTC')).support).toBeNull();
+			const reflection = await reflectOnDay(userId, today(), 'UTC');
+			expect(reflection.suggestedFocus).not.toContain('findahelpline.com');
+			expect((await loadWeeklySources(userId, today(), 'UTC')).isDark).toBe(false);
+		});
 	});
 });

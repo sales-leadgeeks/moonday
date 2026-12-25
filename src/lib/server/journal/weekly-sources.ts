@@ -5,6 +5,7 @@ import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
 import { getUserMessagesInRange } from '../db/queries/messages';
 import type { WeeklySource } from './weekly';
+import { wroteAboutDanger } from './written';
 
 const MESSAGES_LOOKED_AT = 100;
 
@@ -50,13 +51,14 @@ export async function loadWeeklySources(
 			.orderBy(desc(memories.updatedAt))
 			.limit(3)
 	]);
-	/** The latest of the week. Each takes a few milliseconds. */
+	/** The latest of the week. The rules read each of them. */
 	const said = (await getUserMessagesInRange(userId, startOfDay(weekStart, timeZone), new Date()))
 		.filter(({ role }) => role === 'user')
 		.slice(-MESSAGES_LOOKED_AT);
 	const isDark =
 		// A reflection on a day that was about danger points to helplines, in either language (`daily.ts`).
 		reflections.some(({ suggestedFocus }) => suggestedFocus?.includes('findahelpline.com')) ||
+		(await wroteAboutDanger(userId, { from: weekStart })) ||
 		(await anyIsAboutDanger([
 			...checkIns.map(({ note }) => ({ role: 'user', content: note ?? '' })),
 			...said

@@ -8,6 +8,7 @@ import { db } from '../db';
 import { listOngoing } from '../db/queries/memories';
 import { getMessagesSince } from '../db/queries/messages';
 import { conversations, messages, moodLogs } from '../db/schema';
+import { wroteAboutDanger } from '../journal/written';
 import { chooseDailyContinuity } from './daily';
 
 const RECENT_MOOD_DAYS = 7;
@@ -42,7 +43,8 @@ export async function loadDailyContinuity(
 		.limit(1);
 	if (messageToday) return null;
 
-	const recently = startOfDay(addDays(today, -RECENT_MOOD_DAYS), timeZone);
+	const since = addDays(today, -RECENT_MOOD_DAYS);
+	const recently = startOfDay(since, timeZone);
 	const [moods, ongoing, [latestConversation]] = await Promise.all([
 		db
 			.select({ stressLevel: moodLogs.stressLevel, note: moodLogs.note })
@@ -59,7 +61,8 @@ export async function loadDailyContinuity(
 			.limit(1)
 	]);
 	// After words like that nobody is asked about a goal, only how it is.
-	if (await anyIsAboutDanger(moods.map(({ note }) => ({ role: 'user', content: note ?? '' })))) {
+	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
+	if ((await anyIsAboutDanger(notes)) || (await wroteAboutDanger(userId, { from: since }))) {
 		return { source: 'stress' };
 	}
 	const title = latestConversation?.title;

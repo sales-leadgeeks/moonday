@@ -18,6 +18,18 @@ export const written = messages({
 		en: 'Nothing in particular. The next day may simply begin.',
 		id: 'Tidak ada yang khusus. Hari berikutnya boleh dimulai begitu saja.'
 	},
+	writtenDayMood: {
+		en: 'A day you wrote about in your journal.',
+		id: 'Hari yang kamu tulis di jurnalmu.'
+	},
+	writtenDaySummary: {
+		en: 'What you wrote stays in your journal. It is not sent to an AI service, so it is not summed up here.',
+		id: 'Tulisanmu tetap di jurnalmu dan tidak dikirim ke layanan AI, jadi tidak dirangkum di sini.'
+	},
+	writtenDayEvents: {
+		en: 'Your own words are with this day.',
+		id: 'Kata-katamu sendiri ada di hari itu.'
+	},
 	neutralMood: { en: 'A day for reflecting.', id: 'Hari untuk merenung.' },
 	neutralSummary: {
 		en: 'MOONDAY read what was noted today.',

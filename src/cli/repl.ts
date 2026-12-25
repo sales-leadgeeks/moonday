@@ -1,6 +1,7 @@
 import * as readline from 'node:readline';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
+import { classifyDatabaseError } from '$lib/server/db/errors';
 import { messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
 import { getConfig } from '$lib/server/config';
@@ -18,7 +19,8 @@ import {
 	listRecentConversations,
 	ownEmergencyNumber,
 	resolveConversation,
-	runTurnToStdout
+	runTurnToStdout,
+	showSupportFor
 } from './session';
 
 /**
@@ -280,6 +282,7 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 			return false;
 		default:
 			console.error(`Unknown command: /${redactSensitiveText(command)}. Type /help for commands.`);
+			await showSupportFor(input.slice(1));
 			return true;
 	}
 }
@@ -329,8 +332,9 @@ export async function startRepl(session: ReplSession): Promise<number> {
 				try {
 					keepGoing = await handleCommand(trimmed, session);
 				} catch (error) {
-					if (!(error instanceof CliError)) throw error;
-					console.error(`Error: ${error.message}`);
+					// The database may be back for the next one.
+					if (!(error instanceof CliError) && !classifyDatabaseError(error)) throw error;
+					console.error(`Error: ${toCliError(error).message}`);
 					continue;
 				}
 				if (!keepGoing) break;

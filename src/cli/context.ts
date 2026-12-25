@@ -42,6 +42,9 @@ type DetailedContextChunk = ContextChunk & {
 	suppliedBytes?: number;
 };
 
+/** How long an open pipe may say nothing before somebody is told what the program waits for. */
+const SILENT_FOR_MS = 3_000;
+
 /**
  * Reads piped stdin when stdin is not a TTY. Returns null for an interactive
  * terminal (nothing piped in). Stops consuming once the cap is reached and
@@ -61,7 +64,13 @@ async function readPipedStdinDetailed(
 	let observed = 0;
 	let truncated = false;
 
+	// Some programs start others with an open pipe and never write to it.
+	const waiting = setTimeout(
+		() => console.error('Waiting for text from the pipe. (Ctrl+C to stop, or add `</dev/null`.)'),
+		SILENT_FOR_MS
+	);
 	for await (const chunk of stream) {
+		clearTimeout(waiting);
 		observed += chunk.byteLength;
 		const remaining = limit - received;
 		if (remaining <= 0) {
@@ -76,6 +85,7 @@ async function readPipedStdinDetailed(
 		parts.push(chunk);
 		received += chunk.byteLength;
 	}
+	clearTimeout(waiting);
 	stream.pause?.();
 
 	const decoded = truncateUtf8(decoder.decode(Buffer.concat(parts)), limit);

@@ -1,3 +1,5 @@
+import type { Support } from '$lib/safety/support';
+
 /** What a journal entry came from: free writing, or one of the guided reflections. */
 export const ENTRY_KINDS = [
 	'free',
@@ -56,6 +58,8 @@ export type JournalDay = {
 	/** Conversations the user wrote in on that day, and the first message they wrote. */
 	conversations: Array<{ id: string; title: string | null; messageId: string; count: number }>;
 	reflection: DailyReflection | null;
+	/** The card for what was written there within the last day, if that was about danger. */
+	support: Support | null;
 };
 
 /** One day of the calendar. Days without anything are left out. */

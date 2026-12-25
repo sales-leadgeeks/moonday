@@ -1,6 +1,11 @@
+import { formatNumber } from '$lib/i18n';
 import { detectCrisisSignals } from '$lib/safety/crisis';
 import { say } from '$lib/server/messages';
 import { addDays, dayIn } from '../../time/day';
+
+/** The way the language writes it: 3.5 in English, 3,5 in Indonesian. */
+const oneDecimal = (value: number) =>
+	formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Of the scale from 1 to 5. What is no higher has not "felt heavy". */
 const MIDDLE = 3;
@@ -49,7 +54,7 @@ export function buildWeeklyDraft(source: WeeklySource) {
 		summary:
 			averageMood === null
 				? say.written.weeklyNotEnough
-				: say.written.weeklyAverage(averageMood.toFixed(1), source.moods.length),
+				: say.written.weeklyAverage(oneDecimal(averageMood), source.moods.length),
 		whatHelped:
 			bright?.moodSummary ||
 			(goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper),
@@ -58,8 +63,8 @@ export function buildWeeklyDraft(source: WeeklySource) {
 			: averageStress === null
 				? say.written.weeklyNoStress
 				: averageStress > MIDDLE
-					? say.written.weeklyStress(averageStress.toFixed(1))
-					: say.written.weeklyLittleStress(averageStress.toFixed(1)),
+					? say.written.weeklyStress(oneDecimal(averageStress))
+					: say.written.weeklyLittleStress(oneDecimal(averageStress)),
 		suggestedFocus: focus || say.written.weeklyFocus
 	};
 }
