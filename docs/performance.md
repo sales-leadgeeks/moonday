@@ -44,7 +44,10 @@ What helped:
 
 ## What has not been measured
 
-- The embedding model itself: neither its loading time nor its speed, because it could not be downloaded here.
+- The embedding model itself, because it could not be downloaded here. An invented one of the same size and
+  architecture (90 MB, six layers) was ready 0.33 s after the server asked for it, read a message in 18 ms and
+  took about 200 MB of memory. The first word of a reply then came after 210 ms instead of 180. The first start
+  ever also downloads the real one.
 - Real phones, and real AI services.
 - Both languages of the interface are in the same files (36 KB compressed). Splitting them would save half of
   that on every page, at the price of a build step; it did not seem worth it for an app that is served from the
