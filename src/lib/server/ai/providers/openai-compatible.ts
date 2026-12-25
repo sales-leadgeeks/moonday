@@ -11,6 +11,7 @@ import {
 	createProviderError,
 	fetchProvider,
 	providerErrorFromResponse,
+	readProviderJson,
 	providerLabel
 } from '../errors';
 import type {
@@ -51,6 +52,9 @@ function addUsage(total: Usage, usage: CompletionChunk['usage']) {
 const ROOM_TO_THINK = 1_000;
 
 /** Reads a stream line by line, whatever pieces it arrives in, and lets go of it when nobody reads on. */
+/** A model may still ask for something it was not offered. */
+const OFFERED_TOOLS = new Set(searchToolsSpecification.map(({ function: { name } }) => name));
+
 export async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
 	const reader = body.getReader();
 	const decoder = new TextDecoder();
@@ -135,7 +139,7 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			const first = await this.request(options, model, options.messages, {
 				tools: searchToolsSpecification
 			});
-			const data = (await first.json()) as CompletionChunk;
+			const data = await readProviderJson<CompletionChunk>(this.name, model, first);
 			addUsage(usage, data.usage);
 			const { message, finish_reason } = data.choices?.[0] ?? {};
 			const calls = finish_reason === 'tool_calls' ? (message?.tool_calls ?? []) : [];
@@ -209,7 +213,7 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 		usage: Usage,
 		{ executionContext = DEFAULT_CHAT_EXECUTION_CONTEXT }: GenerateChatOptions
 	): Promise<string> {
-		const data = (await response.json()) as CompletionChunk;
+		const data = await readProviderJson<CompletionChunk>(this.name, model, response);
 		if (data.error) throw this.brokenOff(model, data.error);
 		addUsage(usage, data.usage);
 		const message = data.choices?.[0]?.message;
@@ -296,22 +300,20 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			{ role: 'assistant', content, tool_calls: calls }
 		];
 		for (const { id, function: tool } of calls) {
-			assertToolRequestAllowed(context, {
-				requiredCapabilities: ['web_search', 'deep_read'].includes(tool.name) ? ['browser'] : []
-			});
-			let args: unknown;
-			try {
-				args = JSON.parse(tool.arguments);
-			} catch {
-				throw new Error('Invalid tool arguments returned by the provider.');
-			}
-			const result = await executeTool(
-				tool.name,
-				args,
-				context,
-				addressesFromUser(options.messages)
-			);
-			messages.push({ role: 'tool', tool_call_id: id, name: tool.name, content: result });
+			assertToolRequestAllowed(context, { requiredCapabilities: ['browser'] });
+			const run = async () => {
+				let args: unknown;
+				try {
+					args = JSON.parse(tool.arguments);
+				} catch {
+					return '[System: The arguments were not readable. Answer without this.]';
+				}
+				return executeTool(tool.name, args, context, addressesFromUser(options.messages));
+			};
+			const content = OFFERED_TOOLS.has(tool.name)
+				? await run()
+				: '[System: There is no such tool. Answer without it.]';
+			messages.push({ role: 'tool', tool_call_id: id, name: tool.name, content });
 		}
 		return messages;
 	}

@@ -1,5 +1,14 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { databaseAvailable, deleteUsersNamed } from './helpers/database';
+
+// With vectors, made by a stand-in for the model.
+vi.mock('$env/dynamic/private', async (importOriginal) =>
+	(await import('./helpers/env-mock')).mockPrivateEnv(
+		(await importOriginal()) as { env: Record<string, string | undefined> },
+		{ ENABLE_VECTOR_SEARCH: 'true' }
+	)
+);
+
 import { isSensitiveContent } from '../lib/server/memory/sensitive';
 import { saveMemory } from '../lib/server/memory/save';
 import { embeddingService } from '../lib/server/ai/embeddings';

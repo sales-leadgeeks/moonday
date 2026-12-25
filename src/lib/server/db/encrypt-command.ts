@@ -1,15 +1,27 @@
 import '../../../cli/env-shim';
+import { existsSync } from 'node:fs';
 import { safeErrorMessage } from '../security/redaction';
+import { isPgliteUrl, pgliteTarget } from './db-guard';
 
 /**
  * `bun run db:encrypt`: encrypts everything personal under the current `ENCRYPTION_KEY`.
  * `bun run db:encrypt -- --check` only reports. Exits with 1 when something cannot be read.
  */
+const check = process.argv.includes('--check');
+// A mistyped name of a backup would otherwise make an empty database, in which everything is in order.
+const target = process.env.DATABASE_URL ?? '';
+if (check && isPgliteUrl(target)) {
+	const place = pgliteTarget(target);
+	if (!place.memory && !existsSync(place.dataDir)) {
+		console.error(`There is no database at ${place.dataDir}.`);
+		process.exit(1);
+	}
+}
+
 const { closeDatabase, databaseKind, db, forgetDeleted } = await import('./client');
 const { assertKeyMatchesData } = await import('./key-check');
 const { reencryptAll } = await import('./reencrypt');
 
-const check = process.argv.includes('--check');
 try {
 	// Encrypting the readable rest under a key that opens none of the data would only add to the damage.
 	if (!check) await assertKeyMatchesData();

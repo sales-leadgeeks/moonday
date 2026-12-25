@@ -5,7 +5,8 @@ import {
 	createProviderError,
 	fetchProvider,
 	isAIProviderError,
-	providerErrorFromResponse
+	providerErrorFromResponse,
+	readProviderJson
 } from '../errors';
 import type {
 	AIProvider,
@@ -87,7 +88,7 @@ export class OllamaProvider implements AIProvider {
 			latencyMs: Date.now() - startedAt
 		});
 		if (options.stream && response.body) return this.readStream(response.body, model, finish);
-		const data = (await response.json()) as OllamaChunk;
+		const data = await readProviderJson<OllamaChunk>(this.name, model, response);
 		return finish(data.message?.content ?? '', data);
 	}
 
@@ -99,7 +100,8 @@ export class OllamaProvider implements AIProvider {
 		let content = '';
 		let last: OllamaChunk = {};
 		for await (const line of readLines(body)) {
-			const chunk = JSON.parse(line) as OllamaChunk;
+			const chunk = parseLine(line);
+			if (!chunk) throw this.unavailable(model, 'The answer broke off in the middle.');
 			// The status was already 200 when something went wrong in the middle.
 			if (chunk.error) throw this.unavailable(model, chunk.error);
 			const token = chunk.message?.content;
@@ -118,7 +120,7 @@ export class OllamaProvider implements AIProvider {
 		const known = this.checked.get(model);
 		if (known && known.until > Date.now()) return known;
 		const response = await this.post('show', model, signal, { model });
-		const about = (await response.json()) as OllamaChunk;
+		const about = await readProviderJson<OllamaChunk>(this.name, model, response);
 		if (isRemoteModel(about)) {
 			throw this.refusal(model, say.refusals.modelInCloud(model));
 		}
@@ -203,4 +205,12 @@ export class OllamaProvider implements AIProvider {
 
 function toRequestMessage({ role, content, images }: ChatMessage) {
 	return { role, content, ...(images?.length ? { images: images.map(({ data }) => data) } : {}) };
+}
+
+function parseLine(line: string): OllamaChunk | null {
+	try {
+		return JSON.parse(line) as OllamaChunk;
+	} catch {
+		return null;
+	}
 }

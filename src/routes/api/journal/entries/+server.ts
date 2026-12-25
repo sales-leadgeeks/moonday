@@ -2,6 +2,7 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { ApiError, notFound, userRoute } from '$lib/server/http';
+import { dayIsPlausible } from '$lib/server/http/schemas';
 import {
 	createEntry,
 	deleteEntry,
@@ -13,7 +14,7 @@ import { ENTRY_CHANGED_CODE, ENTRY_KINDS, MAX_ENTRY_LENGTH } from '$lib/types/jo
 
 const entryFields = z.object({
 	kind: z.enum(ENTRY_KINDS),
-	day: z.iso.date(),
+	day: z.iso.date().refine(dayIsPlausible, { error: () => say.refusals.wrongDate }),
 	title: z
 		.string()
 		.trim()

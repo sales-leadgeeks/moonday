@@ -71,10 +71,13 @@ test('another website cannot read or change anything', async ({ page, baseURL })
 					method: 'POST',
 					mode: 'no-cors',
 					body: '{}'
-				}).then((response) => response.type)
+				}).then(
+					(response) => response.type,
+					() => 'blocked'
+				)
 			};
 		}, baseURL!);
-		expect(outcome).toEqual({ read: 'blocked', change: 'blocked', simplePost: 'opaque' });
+		expect(outcome).toEqual({ read: 'blocked', change: 'blocked', simplePost: 'blocked' });
 	} finally {
 		site.close();
 	}
@@ -88,4 +91,23 @@ test('the profile form can be saved', async ({ page }) => {
 	await expect(page.getByText('Your profile is saved.')).toBeVisible();
 	await page.reload();
 	await expect(page.getByLabel('Your name')).toHaveValue('Rowan');
+});
+
+test('another website cannot tell from a picture that MOONDAY runs here', async ({ request }) => {
+	for (const path of ['/icons/icon-192.png', '/offline.html', '/']) {
+		expect((await request.get(path)).headers()).toMatchObject({
+			'cross-origin-resource-policy': 'same-origin',
+			'x-frame-options': 'DENY'
+		});
+	}
+});
+
+test('a backup may be much larger than the server allows for ordinary requests', async ({
+	request
+}) => {
+	const response = await request.post('/api/import?preview=true', {
+		data: { format: 'not a backup', padding: 'x'.repeat(2_000_000) }
+	});
+	// Refused for what is in it, and not for its size.
+	expect(response.status()).toBe(400);
 });

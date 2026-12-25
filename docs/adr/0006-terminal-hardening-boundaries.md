@@ -81,7 +81,8 @@ by the explicit embedding-backfill maintenance command.
 
 - Ordinary conversation semantics have one application owner while web-only
   variants remain deliberately scoped.
-- Ctrl+C and HTTP disconnects stop provider reads and avoid duplicate terminal
+- Ctrl+C and the "Stop" of a browser (`POST /api/chat/stop`; since 2026-12-25 not a lost connection, which the runtime
+  does not report) stop provider reads and avoid duplicate terminal
   events or partial persistence.
 - Future tools have a mandatory enforcement point independent of the current
   import graph.

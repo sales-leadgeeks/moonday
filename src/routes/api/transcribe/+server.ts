@@ -1,3 +1,4 @@
+import { logWarn } from '$lib/server/logging';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { getConfig } from '$lib/server/config';
@@ -9,6 +10,8 @@ import { outboundFetch } from '$lib/server/net/outbound';
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 /** Sends a recording to the transcription provider and returns its text; the audio is not kept. */
+const TIME_LIMIT_MS = 60_000;
+
 export const POST = apiRoute(
 	{
 		operation: 'speech.transcribe',
@@ -53,7 +56,12 @@ export const POST = apiRoute(
 			method: 'POST',
 			headers: { Authorization: `Bearer ${apiKey}` },
 			body: upstream,
-			signal: request.signal
+			// A minute of speech takes a few seconds.
+			signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIME_LIMIT_MS)])
+		}).catch((error: unknown) => {
+			if (request.signal.aborted) throw error;
+			logWarn('transcribe.no_answer', { operation: 'transcribe' });
+			throw new ApiError(502, 'TRANSCRIPTION_FAILED', say.refusals.transcriptionFailed);
 		});
 		if (!response.ok) {
 			throw new ApiError(502, 'TRANSCRIPTION_FAILED', say.refusals.transcriptionFailed);

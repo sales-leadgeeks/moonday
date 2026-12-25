@@ -12,7 +12,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { sql } from 'drizzle-orm';
 import * as schema from '../lib/server/db/schema';
 import { acquirePgliteLock, createDatabase, isPgliteDirLocked } from '../lib/server/db/connect';
@@ -246,6 +246,46 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 				{ model: 'somebody-else' }
 			]);
 			await again.close();
+		},
+		OPEN_TIMEOUT
+	);
+
+	it(
+		'also after a crash, and when an earlier release has used log files again',
+		async () => {
+			const dataDir = join(root, 'moonday_test_crash');
+			const module = resolve('node_modules/@electric-sql/pglite/dist/index.js');
+			// As releases before this one opened it, and then killed in the middle.
+			const script = `
+				const { PGlite } = await import(${JSON.stringify(module)});
+				const pg = new PGlite(${JSON.stringify(dataDir)});
+				await pg.exec('create table diary (words text)');
+				for (let round = 0; round < 3; round++) {
+					await pg.exec("insert into diary select repeat('lighthousekeeper ', 60) from generate_series(1, 20000)");
+					await pg.exec('checkpoint');
+				}
+				console.log('written');
+				setInterval(() => {}, 1000);
+			`;
+			const child = spawn('bun', ['-e', script], {
+				cwd: root,
+				stdio: ['ignore', 'pipe', 'inherit']
+			});
+			await new Promise<void>((written) => child.stdout!.once('data', () => written()));
+			const gone = new Promise((exited) => child.once('exit', exited));
+			child.kill('SIGKILL');
+			await gone;
+
+			const handle = await createDatabase(`pglite:${dataDir}`, { schema, quiet: true });
+			await handle.db.execute(sql`delete from diary`);
+			await handle.forgetDeleted!();
+			await handle.close();
+			const left = readdirSync(dataDir, { recursive: true, withFileTypes: true })
+				.filter((entry) => entry.isFile())
+				.filter((entry) =>
+					readFileSync(join(entry.parentPath, entry.name)).includes('lighthousekeeper')
+				);
+			expect(left.map(({ name }) => name)).toEqual([]);
 		},
 		OPEN_TIMEOUT
 	);

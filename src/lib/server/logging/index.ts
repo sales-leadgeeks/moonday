@@ -20,7 +20,7 @@ export type ServerLogContext = Partial<{
 
 type LogLevel = 'info' | 'warn' | 'error';
 
-const SAFE_OPERATIONAL_VALUE = /^[A-Za-z0-9_.:/-]+$/;
+const SAFE_OPERATIONAL_VALUE = /^[A-Za-z0-9_.:/[\]-]+$/;
 
 function safeOperationalValue(value: string): string {
 	const redacted = redactSensitiveText(value).trim().slice(0, 160);
@@ -30,7 +30,8 @@ function safeOperationalValue(value: string): string {
 const logMethods: Record<LogLevel, (...args: unknown[]) => void> = {
 	info: (...args) => console.info(...args),
 	warn: (...args) => console.warn(...args),
-	error: (...args) => console.error(...args)
+	// In the terminal client the readable message is what counts; there `warn` is only shown with --debug.
+	error: (...args) => (process.env.MOONDAY_CLI ? console.warn(...args) : console.error(...args))
 };
 
 function safeContext(context: ServerLogContext | undefined) {

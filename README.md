@@ -25,7 +25,7 @@ not diagnose, and when somebody may be in danger it points to people who can hel
 
 ## What stays with you
 
-Everything is in a database on your machine, and everything personal in it is encrypted. To answer, MOONDAY sends
+Everything is in a database on your machine, and everything you write in words is encrypted there. To answer, MOONDAY sends
 your message, what came before it and the memories that fit to the AI service **you** choose. With a
 [model on your own machine](docs/local-ai.md) and `MOONDAY_LOCAL_ONLY="true"`, nothing leaves your network. The
 **Privacy** page in the app lists what is kept, for how long and who else sees it, and has buttons to download,
@@ -67,7 +67,7 @@ the code, use `bun run dev` and <http://localhost:5180> instead.
 
 `bun run moonday doctor` tells whether the AI service answers and has the model. If a memory is worded quite
 differently from what you say, a small model that runs here still finds it; it is downloaded once in the background
-(about 90 MB), and until then memories are found by their words.
+(about 90 MB), and until then memories are found by their words. What was saved meanwhile is added once it is there.
 
 ## Look after it
 
@@ -94,11 +94,13 @@ bun run moonday history                # conversations; `continue 82f1` goes on 
 bun run moonday mood calm "slept well" # check in; without a feeling, today's check-ins
 bun run moonday goals                  # what is still open; goals add | done | reopen
 bun run moonday search garden          # words in conversations, memories and notes
+bun run moonday support                # people and numbers to turn to, also while the web app has the database
 bun run moonday help                   # everything else
 ```
 
 It reads what you pipe in or name with `--file`, and nothing else: no shell, no other files, no tools
-([ADR 0006](docs/adr/0006-terminal-hardening-boundaries.md)). `bun link` puts `moonday` on your PATH. With the
+([ADR 0006](docs/adr/0006-terminal-hardening-boundaries.md)). `bun link` puts `moonday` on your PATH; it always
+uses MOONDAY's own settings, wherever you type it. (Linked before 2026-12-25? Run `bun link` once more.) With the
 embedded database, stop the web app first; only one program can have it open.
 
 ## Work on it

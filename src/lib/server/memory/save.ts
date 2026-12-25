@@ -63,11 +63,28 @@ export async function indexMemory(memoryId: string, embedding: number[] | undefi
 	}
 }
 
+/** What is being saved for whom, so that the same thing twice at the same moment is still noticed. */
+const saving = new Map<string, Promise<unknown>>();
+
+async function oneAtATime<T>(userId: string, work: () => Promise<T>): Promise<T> {
+	const before = saving.get(userId);
+	const mine = (before ?? Promise.resolve()).catch(() => {}).then(work);
+	saving.set(userId, mine);
+	try {
+		return await mine;
+	} finally {
+		if (saving.get(userId) === mine) saving.delete(userId);
+	}
+}
+
 /**
  * The one way a memory is stored. It refuses guesses, sensitive details and anything already known,
  * and says which rule applied so the caller can explain it.
  */
-export async function saveMemory(input: CreateMemoryInput): Promise<SaveMemoryResult> {
+export const saveMemory = (input: CreateMemoryInput): Promise<SaveMemoryResult> =>
+	oneAtATime(input.userId, () => saveOne(input));
+
+async function saveOne(input: CreateMemoryInput): Promise<SaveMemoryResult> {
 	if (input.confidence < MIN_MEMORY_CONFIDENCE) return rejected('confidence_threshold');
 	if (isSensitiveContent(input.content) || isSensitiveContent(input.title)) {
 		return rejected('sensitive_content');

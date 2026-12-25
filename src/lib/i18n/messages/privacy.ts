@@ -26,14 +26,28 @@ export const privacy = messages({
 	whenMessage: { en: 'When you send a message', id: 'Saat kamu mengirim pesan' },
 	whenMessageDetail: {
 		en: (sharing: string) =>
-			`Your message, the recent part of that conversation with a recap of what came before, your profile, the approved memories that fit, and, if you made it yourself, the description of your companion. Memories marked as sensitive are left out. ${sharing} To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.`,
+			`Your message, the recent part of that conversation with a recap of what came before, your profile, the approved memories that fit, and, if you made it yourself, the description of your companion. Memories marked as sensitive are left out. The time zone of your device and the time there go along, so that “tonight” means something. ${sharing} To suggest a change to something it already knows, MOONDAY also sends up to eight memories close to your message.`,
 		id: (sharing) =>
-			`Pesanmu, bagian terbaru percakapan itu dengan rangkuman dari yang sebelumnya, profilmu, ingatan yang kamu setujui yang cocok, dan deskripsi pendampingmu kalau kamu membuatnya sendiri. Ingatan yang ditandai sensitif tidak disertakan. ${sharing} Untuk menyarankan perubahan pada sesuatu yang sudah diketahuinya, MOONDAY juga mengirim paling banyak delapan ingatan yang dekat dengan pesanmu.`
+			`Pesanmu, bagian terbaru percakapan itu dengan rangkuman dari yang sebelumnya, profilmu, ingatan yang kamu setujui yang cocok, dan deskripsi pendampingmu kalau kamu membuatnya sendiri. Ingatan yang ditandai sensitif tidak disertakan. Zona waktu perangkatmu dan jam di sana ikut dikirim, supaya “malam ini” ada artinya. ${sharing} Untuk menyarankan perubahan pada sesuatu yang sudah diketahuinya, MOONDAY juga mengirim paling banyak delapan ingatan yang dekat dengan pesanmu.`
 	},
 	whenReflection: { en: 'When a reflection is written', id: 'Saat renungan ditulis' },
 	whenReflectionDetail: {
 		en: 'For a day: its check-ins with your notes, and its messages. For a week: only numbers, such as your average mood per day and the feelings that came up most.',
 		id: 'Untuk satu hari: catatan suasana hatimu dan pesan-pesan hari itu. Untuk satu minggu: hanya angka, seperti rata-rata suasana hati per hari dan perasaan yang paling sering muncul.'
+	},
+	whenPreview: { en: 'When you try out a character', id: 'Saat kamu mencoba karakter' },
+	whenPreviewDetail: {
+		en: 'The words you try, and the description of the character. Nothing else about you.',
+		id: 'Kata-kata yang kamu coba, dan deskripsi karakternya. Tidak ada yang lain tentangmu.'
+	},
+	whenFirstStarted: { en: 'When MOONDAY first starts', id: 'Saat MOONDAY pertama kali dijalankan' },
+	modelLibrary: {
+		en: 'Hugging Face, a library of models',
+		id: 'Hugging Face, perpustakaan model'
+	},
+	whenFirstStartedDetail: {
+		en: 'Nothing about you. The small model that finds memories by meaning is downloaded once, and then works on this machine.',
+		id: 'Tidak ada tentangmu. Model kecil yang mencari ingatan menurut maknanya diunduh sekali, lalu bekerja di mesin ini.'
 	},
 	whenPhoto: { en: 'When you attach a photo', id: 'Saat kamu melampirkan foto' },
 	whenPhotoDetail: {

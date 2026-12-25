@@ -1,3 +1,4 @@
+import { getConfig } from '../config';
 import { isNull, eq } from 'drizzle-orm';
 import { embeddingService } from '../ai/embeddings';
 import { db } from '../db';
@@ -54,6 +55,8 @@ export async function backfillMissingMemoryEmbeddings(
  * local inference works at all; without it, recall is lexical and nothing else is lost.
  */
 export async function indexRestoredMemories(): Promise<void> {
+	// Without that search nobody needs the vectors, nor the model that would be fetched for them.
+	if (!getConfig().features.vectorSearch) return;
 	try {
 		let { embedded } = await backfillMissingMemoryEmbeddings(1);
 		while (embedded > 0) ({ embedded } = await backfillMissingMemoryEmbeddings(100));

@@ -64,8 +64,8 @@ To restore, create an empty database, load the dump, bring it up to the installe
 `DATABASE_URL` at it:
 
 ```sh
-createdb moonday_restored
-pg_restore --exit-on-error --no-owner --no-privileges --dbname=moonday_restored moonday.dump
+createdb --maintenance-db="$DATABASE_URL" moonday_restored
+pg_restore --exit-on-error --no-owner --no-privileges --dbname=postgres://…/moonday_restored moonday.dump
 MIGRATION_DATABASE_URL= DATABASE_URL=postgres://…/moonday_restored bun run db:migrate
 ```
 

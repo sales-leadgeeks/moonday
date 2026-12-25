@@ -33,7 +33,7 @@ export function redactSensitiveText(value: string): string {
 	);
 
 	return redacted.replace(
-		/\b(?:sk-[A-Za-z0-9][A-Za-z0-9._-]{9,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g,
+		/\b(?:(?:sk|gsk|tvly|hf)[-_][A-Za-z0-9][A-Za-z0-9._-]{9,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g,
 		REDACTED
 	);
 }

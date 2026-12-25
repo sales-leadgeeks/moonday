@@ -16,7 +16,7 @@ URL forms:
 - `pglite:memory` is a throwaway in-memory database, handy for one-off runs such as `DATABASE_URL=pglite:memory bun run test`.
 - The path must name a dedicated subdirectory. An empty path (`pglite:`), `.`, the working directory, one of its parent directories, or `/` is refused before anything is written.
 
-Data lives in `.pglite/` (git-ignored). PGlite applies pending migrations automatically when it opens, so a fresh clone needs only `bun install` and `bun run dev`. Set `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out and run `bun run db:migrate` yourself; the opt-out applies to the app runtime (`bun run dev`, the terminal client) and to the `db:seed`, `db:reset` and `db:report` scripts. `bun run db:seed` is optional and makes the rows of the built-in characters ahead of time.
+Data lives in `.pglite/` (git-ignored). PGlite applies pending migrations automatically when it opens, so a fresh clone needs only `bun install`, `bun run setup` and `bun run dev`. Set `MOONDAY_PGLITE_AUTO_MIGRATE=0` to opt out and run `bun run db:migrate` yourself; the opt-out applies to the app runtime (`bun run dev`, the terminal client) and to the `db:seed`, `db:reset` and `db:report` scripts. `bun run db:seed` is optional and makes the rows of the built-in characters ahead of time.
 
 To wipe the local database, stop anything using it and delete the data directory and its lock file:
 
@@ -24,7 +24,7 @@ To wipe the local database, stop anything using it and delete the data directory
 rm -rf .pglite/dev .pglite/dev.lock
 ```
 
-The Playwright end-to-end tests use `.pglite/e2e` and empty it. They take another database only when its name contains `test` or `e2e`, whatever `.env` says, and always start a server of their own, on port 5181.
+The Playwright end-to-end tests use `.pglite/e2e` and other directories that begin like it, and empty them. They take another database only when its name contains `test` or `e2e`, whatever `.env` says, and always start a server of their own, on port 5181.
 
 ### One process per data directory
 
@@ -35,6 +35,8 @@ PGlite data directory dev is already open by process <pid> (for example `bun run
 ```
 
 Stop that process and retry. A lock left behind by a crashed process is detected and taken over automatically; the takeover itself is serialised through a second file, `.pglite/dev.lock.takeover`, so two processes cannot both claim the same stale lock. If a process was killed in the middle of a takeover, the error tells you to delete that `.lock.takeover` file. If a recycled process id makes a stale lock look live, delete the `.lock` file by hand.
+
+PGlite never asks the system to write its files through to the disk. When the program crashes or is killed, nothing that was saved is lost. When the power fails, the last moments may be, and the files may be damaged: that has not been tested. Make backups ([backup.md](backup.md)), or use PostgreSQL, which writes every change through.
 
 ### Limits and caveats
 
@@ -83,11 +85,8 @@ The Compose credentials are intentionally development-only. Change them before e
 
 ```sh
 MIGRATION_DATABASE_URL= bun run db:migrate
-bun run db:seed
 bun run dev
 ```
-
-`db:seed` is optional: the rows of the built-in characters are also made when somebody first talks to them.
 
 ### Stop or inspect the database
 
@@ -107,7 +106,6 @@ This deletes the Docker volume and all local MOONDAY conversations, memories, an
 docker compose -f docker-compose.postgres.yml down -v
 docker compose -f docker-compose.postgres.yml up -d
 MIGRATION_DATABASE_URL= bun run db:migrate
-bun run db:seed
 ```
 
 ### Connect with psql

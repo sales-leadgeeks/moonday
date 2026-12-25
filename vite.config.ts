@@ -19,6 +19,8 @@ if (process.env.VITEST) {
 	process.env.ENCRYPTION_KEY = 'abcdefghijklmnopqrstuvwxyz123456';
 	// A database that is not made for tests is left alone.
 	if (!isTestDatabase(process.env.DATABASE_URL)) process.env.DATABASE_URL = 'pglite:memory';
+	// Nor does a test fetch the model for vectors. Those about vectors bring one of their own.
+	process.env.ENABLE_VECTOR_SEARCH = 'false';
 }
 
 export default defineConfig({
@@ -39,7 +41,7 @@ export default defineConfig({
 			...(process.env.VITEST ? { env: { dir: 'src/tests' } } : {}),
 
 			// AppServices.svelte registers src/service-worker.ts itself, in production
-			// builds only, so `vite dev` (and e2e) never runs a worker.
+			// builds only, so `vite dev` never runs a worker.
 			serviceWorker: { register: false },
 
 			// Only our own files, with a nonce for the few inline scripts. No `eval`, no other hosts: text

@@ -8,23 +8,19 @@
  * imported. Web, tests, and scripts keep their existing behavior.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
 
-/** Where MOONDAY is, which is not where somebody typed `moonday` once `bun link` has put it on their PATH. */
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+/** Where MOONDAY is. `bin/moonday` starts it there, wherever it was typed. */
+const ROOT = fileURLToPath(new URL('../../', import.meta.url)).replace(/[\\/]$/, '');
 
-// The configuration, the database and its migrations are found from there. What was set by hand counts more.
-// `--file` still means a file next to whoever typed it (`invokedFrom`).
-if (process.cwd() !== ROOT.replace(/\/$/, '')) {
-	process.env.MOONDAY_INVOKED_FROM = process.cwd();
-	process.chdir(ROOT);
-	if (existsSync('.env')) {
-		for (const [name, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
-			process.env[name] ??= value;
-		}
-	}
+if (realpathSync(process.cwd()) !== realpathSync(ROOT)) {
+	// Bun has read the `.env` of another directory by now: maybe other keys, another database, another address for the
+	// words. Nobody can tell afterwards which settings those are, so nothing goes anywhere.
+	console.error(
+		`Error: this was started outside of MOONDAY's own directory, with the settings that apply there.\nRun \`bun link\` once in ${ROOT}, and then \`moonday\` works everywhere.`
+	);
+	process.exit(1);
 }
 
 // Lets shared modules soften startup noise when running as the terminal client.

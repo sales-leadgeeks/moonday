@@ -70,7 +70,7 @@ files. Texts are encrypted there, but not everything is: labels, scores, times a
 readable for whoever has the files.
 
 - **PGlite** (`pglite:<path>`): after "delete everything", after kinds of data were deleted on the privacy page, after a
-  person was removed, after a backup replaced everything, and after `db:encrypt`, MOONDAY writes all files again without them and removes the old log. A single deleted memory, entry or conversation
+  person was removed, after a backup replaced everything, and after `db:encrypt`, MOONDAY writes all files again without them and removes the old log, also what earlier releases or a crash left of it. A single deleted memory, entry or conversation
   waits for that, or for its place to be needed. The directory is open to its owner only.
 - **PostgreSQL** looks after its own files. `VACUUM FULL` by the owner of the tables does the same at once; the
   write-ahead log and the backups of the server keep the rows for as long as they are kept.

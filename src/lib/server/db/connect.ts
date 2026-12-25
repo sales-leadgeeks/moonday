@@ -4,13 +4,14 @@ import {
 	existsSync,
 	mkdirSync,
 	openSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	unlinkSync,
 	writeFileSync,
 	writeSync
 } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import type * as PgliteModule from '@electric-sql/pglite';
 import type * as PgvectorModule from '@electric-sql/pglite-pgvector';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
@@ -359,17 +360,23 @@ function rewriting(pg: PGliteInstance, dataDir: string) {
 	};
 	const forgetDeleted = async () => {
 		rewriteIsDue(true);
-		await rewritePgliteFiles(pg);
+		await rewritePgliteFiles(pg, dataDir);
 		rmSync(note, { force: true });
 	};
 	return { forgetDeleted, rewriteIsDue };
 }
 
-async function rewritePgliteFiles(pg: PGliteInstance): Promise<void> {
+async function rewritePgliteFiles(pg: PGliteInstance, dataDir: string): Promise<void> {
 	await pg.exec('VACUUM FULL');
-	// What was deleted is still in the log. A new one begins, and the checkpoint removes the old.
-	await pg.exec('SELECT pg_switch_wal()');
-	await pg.exec('CHECKPOINT');
+	// What was deleted is still in the log. A new one begins, and the checkpoint removes the old. Earlier
+	// releases used old files again, so some may be waiting for their turn, full of old content: once for each.
+	const waiting = readdirSync(join(dataDir, 'pg_wal')).filter((name) =>
+		/^[0-9A-F]{24}$/.test(name)
+	);
+	for (let round = 0; round <= waiting.length; round++) {
+		await pg.exec('SELECT pg_switch_wal()');
+		await pg.exec('CHECKPOINT');
+	}
 }
 
 async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanceRecord> {
@@ -390,14 +397,15 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		const modules = await loadPgliteModules();
 		pg = new modules.PGlite({
 			dataDir: dataDir ?? 'memory://',
-			extensions: { vector: modules.vector }
+			extensions: { vector: modules.vector },
+			// Old log files are deleted instead of being used again with their old content. From the very start: opening after
+			// a crash already goes through the log.
+			startParams: [...modules.PGlite.defaultStartParams, '-c', 'wal_recycle=off']
 		});
 		await pg.waitReady;
 		await pg.exec('CREATE EXTENSION IF NOT EXISTS vector');
 		// PGlite starts in the machine's zone; that stays available as the setting's `reset_val`.
 		await pg.exec("SET TIME ZONE 'UTC'");
-		// Old log files are deleted instead of being used again with their old content.
-		await pg.exec('SET wal_recycle = off');
 		return { pg, modules, lockPath, releaseOnExit, migration: null, closing: null };
 	} catch (error) {
 		if (pg && !pg.closed) await pg.close().catch(() => {});

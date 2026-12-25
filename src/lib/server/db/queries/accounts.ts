@@ -74,16 +74,29 @@ export async function createAccount(input: {
 export async function setPassword(
 	userId: string,
 	passwordHash: string,
-	{ mustChange = false }: { mustChange?: boolean } = {}
+	{
+		mustChange = false,
+		insteadOf
+	}: {
+		mustChange?: boolean;
+		/** The hash that was checked. If it is another one by now, the owner has just set a new password, and that one stays. */
+		insteadOf?: string;
+	} = {}
 ): Promise<boolean> {
 	return db.transaction(async (tx) => {
 		const updated = await tx
 			.update(accounts)
 			.set({ passwordHash, mustChangePassword: mustChange, updatedAt: new Date() })
-			.where(eq(accounts.userId, userId))
+			.where(
+				and(
+					eq(accounts.userId, userId),
+					insteadOf === undefined ? undefined : eq(accounts.passwordHash, insteadOf)
+				)
+			)
 			.returning({ userId: accounts.userId });
+		if (updated.length === 0) return false;
 		await tx.delete(sessions).where(eq(sessions.userId, userId));
-		return updated.length > 0;
+		return true;
 	});
 }
 

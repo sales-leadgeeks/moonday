@@ -53,7 +53,11 @@ export async function assertKeyMatchesData(): Promise<void> {
 	// A table that cannot be read, for want of a right or a migration, says nothing about the key.
 	verified = unknown === 0;
 	if (!verified) {
-		logWarn('database.key_check_incomplete', { operation: 'key_check', count: unknown });
+		// Most often because the tables are not up to date.
+		logWarn('database.key_check_incomplete', {
+			operation: 'bun_run_db:migrate',
+			count: unknown
+		});
 	}
 	if (unreadable > 0) {
 		logWarn('database.unreadable_values', { operation: 'key_check', count: unreadable });

@@ -42,7 +42,11 @@ export const init: ServerInit = async () => {
 	if (getConfig().features.vectorSearch) {
 		// In the background: the first reply must not wait for a model that takes seconds to load.
 		const { embeddingService } = await import('$lib/server/ai/embeddings');
-		void embeddingService.prepare();
+		void embeddingService.prepare().then(async () => {
+			// What was saved while the model was not there yet, for example during the first download.
+			const { indexRestoredMemories } = await import('$lib/server/memory/backfill');
+			runInBackground('index_memories', indexRestoredMemories);
+		});
 	}
 	if (getConfig().auth.required) {
 		const { prepareDecoy } = await import('$lib/server/auth/password');

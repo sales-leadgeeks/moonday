@@ -165,6 +165,20 @@ export function providerNetworkError(
 	});
 }
 
+/** The body of an answer. One that is no JSON, or ends too early, is a service that does not work, whatever it calls itself. */
+export async function readProviderJson<T>(
+	provider: AIProviderName,
+	model: string,
+	response: Response
+): Promise<T> {
+	try {
+		return (await response.json()) as T;
+	} catch (error) {
+		if (error instanceof Error && error.name === 'AbortError') throw error;
+		throw providerNetworkError(provider, model, error);
+	}
+}
+
 export async function providerErrorFromResponse(
 	provider: AIProviderName,
 	model: string | undefined,

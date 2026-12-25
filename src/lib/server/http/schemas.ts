@@ -7,3 +7,6 @@ export const timeZoneSchema = z
 	.max(64)
 	.refine(isTimeZone, 'Unknown time zone')
 	.default(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+
+/** A day somebody can have lived. Other years are slips of the keyboard, and not every calendar function copes with them. */
+export const dayIsPlausible = (day: string) => day >= '1900-01-01' && day <= '2199-12-31';

@@ -12,6 +12,7 @@ import {
 } from './connect';
 import { assertLocalDatabase } from '../net/outbound';
 import { isPgliteUrl } from './db-guard';
+import { DatabaseUnreachableError, isConnectionFailure } from './errors';
 
 const env = getRuntimeEnvironment();
 const connectionString = env.DATABASE_URL;
@@ -40,6 +41,13 @@ const handle: DatabaseHandle = isPgliteUrl(connectionString)
 if (!building && handle.hosts) await assertLocalDatabase(handle.hosts);
 
 export const db: MoondayDatabase = handle.db;
+if (handle.kind === 'postgres') {
+	const transaction = db.transaction.bind(db);
+	db.transaction = (work, config) =>
+		transaction(work, config).catch((error: unknown) => {
+			throw isConnectionFailure(error) ? new DatabaseUnreachableError(error) : error;
+		});
+}
 export const databaseKind: DatabaseKind = handle.kind;
 
 /** Where the files are ours, nothing that was deleted stays in them. */

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { userRoute } from '$lib/server/http';
-import { timeZoneSchema } from '$lib/server/http/schemas';
+import { dayIsPlausible, timeZoneSchema } from '$lib/server/http/schemas';
 import { loadDay } from '$lib/server/journal/days';
 import { say } from '$lib/server/messages';
 
@@ -9,7 +9,7 @@ import { say } from '$lib/server/messages';
 export const GET = userRoute(
 	{
 		operation: 'journal.day',
-		params: z.object({ day: z.iso.date() }),
+		params: z.object({ day: z.iso.date().refine(dayIsPlausible) }),
 		query: z.object({ timeZone: timeZoneSchema }),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.dayNotLoaded }
 	},

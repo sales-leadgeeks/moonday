@@ -24,6 +24,14 @@ const UNREACHABLE_CODES = new Set([
 const UNREACHABLE_SQLSTATE = /^(08\w{3}|57P0[1-3]|53300)$/;
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 
+/** A transaction that could not even begin. The driver's own error does not say that it was about the database. */
+export class DatabaseUnreachableError extends Error {
+	constructor(cause: unknown) {
+		super('The database cannot be reached.', { cause });
+		this.name = 'DatabaseUnreachableError';
+	}
+}
+
 type ErrorLike = { name?: unknown; code?: unknown; cause?: unknown; errors?: unknown };
 
 /** By class: Drizzle's error does not set its name. */
@@ -40,6 +48,7 @@ function* errorChain(error: unknown): Generator<ErrorLike> {
 }
 
 export function classifyDatabaseError(error: unknown): DatabaseErrorKind | null {
+	if (error instanceof DatabaseUnreachableError) return 'unreachable';
 	let sawQuery = false;
 	let unreachable = false;
 	for (const link of errorChain(error)) {
@@ -70,4 +79,11 @@ export function describeQueryError(error: unknown): string | null {
 		return `The database cannot be reached${suffix}.`;
 	}
 	return `A database query failed${suffix}: ${failed.query.trim().slice(0, 200)}`;
+}
+
+/** Whether a driver says that there is no server, as opposed to an answer it did not like. */
+export function isConnectionFailure(error: unknown): boolean {
+	return [...errorChain(error)].some(
+		({ code }) => typeof code === 'string' && UNREACHABLE_CODES.has(code)
+	);
 }

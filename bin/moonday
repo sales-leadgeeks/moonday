@@ -1,0 +1,16 @@
+#!/bin/sh
+# `bun link` puts this on the PATH. Bun reads `.env` and `bunfig.toml` from the directory it is started in, and somebody
+# types `moonday` in all kinds of directories: with settings of another program, or code of somebody else. So it is
+# started in its own directory. `--file` still means a file next to whoever typed it.
+self=$0
+while [ -L "$self" ]; do
+	link=$(readlink "$self")
+	case $link in
+		/*) self=$link ;;
+		*) self=$(dirname "$self")/$link ;;
+	esac
+done
+home=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P) || exit 1
+MOONDAY_INVOKED_FROM=$(pwd -P)
+export MOONDAY_INVOKED_FROM
+cd "$home" && exec bun src/cli/moonday.ts "$@"

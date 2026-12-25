@@ -52,6 +52,6 @@ export async function lookAfterReadableRest(): Promise<void> {
 	if (!isKeyVerified()) return;
 	if (databaseKind === 'pglite') await encryptReadableRest();
 	else if ((await columnsWithARest(db)).length > 0) {
-		logWarn('database.readable_values_found', { operation: 'run `bun run db:encrypt`' });
+		logWarn('database.readable_values_found', { operation: 'bun_run_db:encrypt' });
 	}
 }

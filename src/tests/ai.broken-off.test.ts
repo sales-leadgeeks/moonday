@@ -6,6 +6,7 @@ import { ClaudeProvider } from '../lib/server/ai/providers/claude';
 import { GroqProvider } from '../lib/server/ai/providers/groq';
 import { AIRouter } from '../lib/server/ai/router';
 import type { GenerateChatOptions } from '../lib/server/ai/types';
+import { createExecutionContext } from '../lib/server/capabilities';
 
 const base = getConfig();
 const provider = (name: 'claude' | 'groq') => ({
@@ -87,6 +88,49 @@ describe('a reply that breaks off', () => {
 			expect((await read(await new GroqProvider(config).generateChat(request))).content).toBe(
 				'All of it'
 			);
+		}
+	});
+
+	it('counts as broken when it is no JSON, whatever its status says', async () => {
+		const page = () => new Response('<html>Down for maintenance</html>');
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async () => page());
+		for (const service of [new GroqProvider(config), new ClaudeProvider(config)]) {
+			await expect(service.generateChat({ ...request, stream: false })).rejects.toMatchObject({
+				category: 'provider_unavailable',
+				retryable: true
+			});
+		}
+	});
+
+	it('is still written when the model asks for a tool in a way nobody understands', async () => {
+		const asks = (name: string, args: string) =>
+			Response.json({
+				choices: [
+					{
+						finish_reason: 'tool_calls',
+						message: {
+							content: '',
+							tool_calls: [{ id: '1', type: 'function', function: { name, arguments: args } }]
+						}
+					}
+				]
+			});
+		const executionContext = createExecutionContext({
+			capabilities: { tools: true, browser: true }
+		});
+		for (const first of [asks('web_search', '{"query": "tea'), asks('open_door', '{}')]) {
+			const fetched = vi
+				.spyOn(globalThis, 'fetch')
+				.mockReset()
+				.mockResolvedValueOnce(first)
+				.mockResolvedValueOnce(answerWith(groq.text('Without it'), groq.stop));
+			const reply = await new GroqProvider(config).generateChat({
+				...request,
+				enableWebSearch: true,
+				executionContext
+			});
+			expect((await read(reply)).content).toBe('Without it');
+			expect(String(fetched.mock.calls[1][1]?.body)).toContain('Answer without');
 		}
 	});
 

@@ -29,6 +29,11 @@
 			detail: t.privacy.whenReflectionDetail
 		},
 		{
+			what: t.privacy.whenPreview,
+			to: services.staysWith ?? named(services.ai, NO_AI),
+			detail: t.privacy.whenPreviewDetail
+		},
+		{
 			what: t.privacy.whenPhoto,
 			to: services.staysWith ?? named(services.images, NO_VISION),
 			detail: t.privacy.whenPhotoDetail
@@ -61,7 +66,16 @@
 			what: t.privacy.whenSpoken,
 			to: t.privacy.nobodySpoken,
 			detail: services.localOnly ? t.privacy.whenSpokenLocal : t.privacy.whenSpokenDetail
-		}
+		},
+		...(services.localOnly
+			? []
+			: [
+					{
+						what: t.privacy.whenFirstStarted,
+						to: t.privacy.modelLibrary,
+						detail: t.privacy.whenFirstStartedDetail
+					}
+				])
 	]);
 </script>
 

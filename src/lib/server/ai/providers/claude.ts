@@ -5,7 +5,8 @@ import {
 	createProviderConfigError,
 	createProviderError,
 	fetchProvider,
-	providerErrorFromResponse
+	providerErrorFromResponse,
+	readProviderJson
 } from '../errors';
 
 type StreamEvent = {
@@ -128,11 +129,11 @@ export class ClaudeProvider implements AIProvider {
 			return this.readStream(response.body, model, startTime);
 		}
 
-		const data = (await response.json()) as {
+		const data = await readProviderJson<{
 			content?: Array<{ type: string; text?: string }>;
 			stop_reason?: string;
 			usage?: { input_tokens?: number; output_tokens?: number };
-		};
+		}>('claude', model, response);
 		if (data.stop_reason === 'refusal') throw declined(model);
 		return {
 			// What it thought comes first, in blocks of its own.

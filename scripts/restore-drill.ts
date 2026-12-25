@@ -88,7 +88,9 @@ const STEPS: Record<string, (folder: string) => Promise<unknown>> = {
 		const reports = await reencryptAll(db, { check: true });
 		const total = (key: 'current' | 'unreadable') =>
 			reports.reduce((sum, report) => sum + report[key], 0);
-		return { opened: total('current'), unreadable: total('unreadable') };
+		// An old dump has values in the older formats, which can be read just as well.
+		const opened = total('current') + total('previous_key') + total('legacy_format');
+		return { opened, unreadable: total('unreadable') };
 	},
 	/** The file from the Privacy page, on a new installation. */
 	async restore(folder) {

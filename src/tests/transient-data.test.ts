@@ -251,7 +251,7 @@ describe.skipIf(!databaseAvailable)('content that was only shown, not told', () 
 			vi.stubGlobal('fetch', async () => {
 				throw new Error(`Connection lost while sending ${MARK}`);
 			});
-			expect((await record()).status).toBe(500);
+			expect((await record()).status).toBe(502);
 
 			expect(logged.length).toBeGreaterThan(0);
 			expectNoTrace(await storedText());

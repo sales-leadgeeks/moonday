@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
 import { sideTaskProvider } from '$lib/server/ai/side-tasks';
 import { notFound, userRoute } from '$lib/server/http';
-import { timeZoneSchema } from '$lib/server/http/schemas';
+import { dayIsPlausible, timeZoneSchema } from '$lib/server/http/schemas';
 import {
 	deleteDailyReflection,
 	getDailyReflectionsByUserId
@@ -24,7 +24,9 @@ export const POST = userRoute(
 		operation: 'reflections.create',
 		rateLimit: 'reflection',
 		body: z.object({
-			date: z.iso.date({ error: () => say.refusals.wrongDate }),
+			date: z.iso
+				.date({ error: () => say.refusals.wrongDate })
+				.refine(dayIsPlausible, { error: () => say.refusals.wrongDate }),
 			timeZone: timeZoneSchema,
 			provider: z.enum(PROVIDER_NAMES).optional()
 		}),

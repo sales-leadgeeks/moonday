@@ -18,12 +18,15 @@ export const PUT = userRoute(
 	},
 	async ({ event, user, body }) => {
 		const { username } = requireAccount(event);
-		await checkCredentials(event, username, body.current);
+		const { passwordHash } = await checkCredentials(event, username, body.current);
 		// Otherwise the owner would still know the password they gave out.
 		if (body.next === body.current) {
 			throw new ApiError(400, 'PASSWORD_UNCHANGED', say.refusals.passwordUnchanged);
 		}
-		await setPassword(user.id, await hashPassword(body.next));
+		const isChanged = await setPassword(user.id, await hashPassword(body.next), {
+			insteadOf: passwordHash
+		});
+		if (!isChanged) throw new ApiError(401, 'WRONG_CREDENTIALS', say.refusals.wrongCredentials);
 		await startSession(event, user.id);
 		return new Response(null, { status: 204 });
 	}
