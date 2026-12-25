@@ -13,8 +13,8 @@ export const readFile = (file: Blob) =>
 
 /**
  * What can be seen in a picture, and nothing else. A photo also says where and when it was taken and with which phone, and
- * none of that belongs in a message to an AI service. So it is drawn once more. A GIF has nothing like it, and would stand
- * still.
+ * none of that belongs in a message to an AI service. So it is drawn once more. A GIF would stand still, and phones write
+ * nothing like it into one; the privacy page says that it goes as it is.
  */
 export async function pictureOf(
 	file: File
@@ -25,11 +25,19 @@ export async function pictureOf(
 	const canvas = document.createElement('canvas');
 	canvas.width = Math.max(1, Math.round(bitmap.width * scale));
 	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-	canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	const context = canvas.getContext('2d')!;
+	context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 	bitmap.close();
 	const drawn = canvas.toDataURL(file.type, 0.9);
 	// A screenshot stays sharp as a PNG, but a photo can become many times as large.
-	const dataUrl = drawn.length > MAX_LETTERS ? canvas.toDataURL('image/jpeg', 0.9) : drawn;
+	const dataUrl = drawn.length > MAX_LETTERS ? asPhoto() : drawn;
+	function asPhoto() {
+		// Nothing shines through a JPEG, and what would becomes black.
+		context.globalCompositeOperation = 'destination-over';
+		context.fillStyle = '#fff';
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		return canvas.toDataURL('image/jpeg', 0.9);
+	}
 	// Not every browser can write every type.
 	const mediaType = dataUrl.slice('data:'.length, dataUrl.indexOf(';'));
 	return { dataUrl, mediaType: mediaType as ImageAttachment['mediaType'] };

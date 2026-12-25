@@ -107,9 +107,15 @@ describe.skipIf(!databaseAvailable)('looking back', () => {
 			status: 'corrected',
 			correction: 'It was the move, not work.'
 		});
-		// One that was only put away comes back when it is asked for.
+		// One that was only put away comes back when it is asked for, with those words.
 		await reviewWeeklyReflection(userId, id, null);
 		expect(await saveWeeklyReflection(userId, '2026-09-28', draft)).toMatchObject({
+			status: 'corrected',
+			correction: 'It was the move, not work.'
+		});
+		const other = await saveWeeklyReflection(userId, '2026-10-05', draft);
+		await reviewWeeklyReflection(userId, other.id, null);
+		expect(await saveWeeklyReflection(userId, '2026-10-05', draft)).toMatchObject({
 			status: 'active',
 			correction: null
 		});

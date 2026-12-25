@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { seedSettings } from './helpers/settings-seed';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import {
@@ -7,6 +9,13 @@ import {
 	savedMessages,
 	send
 } from './helpers/live-chat';
+
+/** The file with the crisis rules. A browser remembers under its name that it could not be loaded. */
+async function rulesFiles(): Promise<string[]> {
+	const folder = join('build', 'client', '_app', 'immutable', 'chunks');
+	const isIt = (name: string) => readFileSync(join(folder, name), 'utf8').includes('sewerslide');
+	return readdirSync(folder).filter((name) => name.endsWith('.js') && isIt(name));
+}
 
 // These specs mock nothing: browser, API, database and provider routing are the real ones. Only the
 // model behind the provider interface is scripted.
@@ -329,6 +338,9 @@ test('a stopped reply is never stored, and neither is another try in the place o
 	await page.getByRole('button', { name: 'Stop this reply' }).click();
 	await page.waitForTimeout(5_000);
 	expect(await savedMessages(page, id)).toEqual(before);
+	await page.getByRole('button', { name: 'Back to the earlier reply' }).click();
+	await expect(lastBubble(page)).toContainText('possible right now?');
+	await expect(page.getByText('Stopped', { exact: true })).toBeHidden();
 });
 
 test('another try that was stopped can be asked for again', async ({ page }) => {
@@ -402,6 +414,21 @@ test('people who can help are one step away, whatever a message says', async ({ 
 	await expect(
 		page.getByRole('alert').getByRole('button', { name: 'Need a person right now?' })
 	).toBeVisible();
+});
+
+test('the rules for danger are asked for again when they could not be loaded', async ({ page }) => {
+	await seedSettings(page);
+	const files = await rulesFiles();
+	let refused = 0;
+	for (const file of files) {
+		await page.route(`**/${file}`, (route) => (refused++, route.abort()));
+	}
+	await page.goto('/journal/write');
+	const words = page.getByRole('textbox', { name: 'Your words' });
+	await expect.poll(() => refused).toBeGreaterThan(0);
+	const card = page.getByRole('note', { name: 'Support options' });
+	await words.fill('I want to kill myself');
+	await expect(card).toBeVisible();
 });
 
 test('the support card needs neither server nor network', async ({ page, context }) => {

@@ -141,7 +141,8 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 				// Hydration, Markdown parsing, and webfont layout can settle in
 				// separate frames. Re-pin once more after the next layout pass.
 				await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-				pinToBottom();
+				// Unless somebody has begun to read further up in between.
+				if (stickToBottom) pinToBottom();
 			}
 		}
 	}

@@ -39,7 +39,8 @@
 		ThumbsUp,
 		Volume2,
 		VolumeX,
-		X
+		X,
+		Undo2
 	} from 'lucide-svelte';
 
 	let {
@@ -446,6 +447,17 @@
 								<span>{t.common.retry}</span>
 							</button>
 						{/if}
+						{#if message.replaced}
+							<button
+								type="button"
+								onclick={() => chatStore.bringBackReplaced(message.id)}
+								disabled={chatStore.isBusy}
+								class="message-action min-h-11 md:min-h-8"
+							>
+								<Undo2 size={15} aria-hidden="true" />
+								<span>{chatTexts.chat.bringBackReplaced}</span>
+							</button>
+						{/if}
 					</div>
 				{/if}
 
@@ -514,6 +526,7 @@
 						<button
 							type="button"
 							onclick={saveReflection}
+							disabled={isStreamingThis}
 							class="message-action hidden md:inline-flex"
 						>
 							<Bookmark size={15} aria-hidden="true" />
@@ -606,6 +619,7 @@
 									type="button"
 									role="menuitem"
 									class="md:hidden"
+									disabled={isStreamingThis}
 									onclick={() => {
 										moreMenuOpen = false;
 										saveReflection();

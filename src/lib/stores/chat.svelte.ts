@@ -28,6 +28,7 @@ import {
 } from '$lib/chat/reply-stream';
 import { sharedContextFor } from '$lib/chat/shared-context';
 import type { ChatMessage, PendingMemory, SendMessageOptions } from '$lib/chat/types';
+import { isAboutDanger } from './support.svelte';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { localTimeZone } from '$lib/time/day';
 import { characterStore } from './character.svelte';
@@ -508,6 +509,14 @@ export class ChatStore extends ConversationStore {
 		await this.retryLastMessage();
 	}
 
+	/** Another try was cut off. What it was to replace is still the reply. */
+	bringBackReplaced(id: string) {
+		if (this.isBusy || !this.activeId) return;
+		this.messages[this.activeId] = this.activeMessages.map((message) =>
+			message.id === id && message.replaced ? message.replaced : message
+		);
+	}
+
 	/** Sends one that never arrived again. What was said since stays; it comes after that. */
 	async sendUnsent(messageId: string) {
 		if (this.isBusy) return;
@@ -797,7 +806,8 @@ export class ChatStore extends ConversationStore {
 				moodScore: undefined,
 				emotionConfidence: undefined,
 				interrupted: undefined,
-				stopped: undefined
+				stopped: undefined,
+				replaced: undefined
 			});
 		}
 
@@ -837,6 +847,7 @@ export class ChatStore extends ConversationStore {
 					const message = getMessage();
 					updateMessage({
 						interrupted: undefined,
+						replaced: undefined,
 						...(data.assistantMessageId ? { id: data.assistantMessageId, persisted: true } : {})
 					});
 					const doneConversationId = flow.followServerConversationId
@@ -873,7 +884,11 @@ export class ChatStore extends ConversationStore {
 				// no reply. Done before streaming goes idle, so the announcement never reads an
 				// interrupted reply as complete.
 				if (getMessage()?.content) {
-					updateMessage({ interrupted: true, ...(stopped ? { stopped: true } : {}) });
+					updateMessage({
+						interrupted: true,
+						...(stopped ? { stopped: true } : {}),
+						...(replaced?.persisted && replaced.content ? { replaced } : {})
+					});
 				} else if (replaced) {
 					updateMessage(replaced);
 				} else {
@@ -888,10 +903,9 @@ export class ChatStore extends ConversationStore {
 	}
 }
 
-/** No sparkles after a message about danger. The rules may still be on their way (`support.svelte.ts`), so they are waited for. */
+/** No sparkles after a message about danger. */
 async function calmDownFor(message: string) {
-	const { detectCrisisSignals } = await import('$lib/safety/crisis');
-	if (detectCrisisSignals(message)) uiStore.setGentle(SAFETY_GENTLE_MS);
+	if (await isAboutDanger(message)) uiStore.setGentle(SAFETY_GENTLE_MS);
 }
 
 /** For the server to say that a stopped reply has ended. */

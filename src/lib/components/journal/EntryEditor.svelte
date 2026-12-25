@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { apiJson, apiSend, ApiRequestError, describeError } from '$lib/api/client';
+	import { beforeSigningOut, isLeavingForGood } from '$lib/auth/leaving';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
@@ -60,7 +61,10 @@
 	/** A conversation from another day stays selectable. */
 	let linked = $state.raw<JournalEntry['conversation']>(null);
 	let leaving: (() => void) | null = null;
+	let staying: (() => void) | null = null;
 	let leaveOpen = $state(false);
+	/** Then nothing stays in this browser either. */
+	let isSigningOut = $state(false);
 	let deleteOpen = $state(false);
 	let isFinishing = $state(false);
 
@@ -125,8 +129,10 @@
 	 */
 	const keptName = () => `entry/${isStored ? entryId : 'new'}`;
 	type Kept = { id: string; basedOn?: string; fields: Fields };
+	/** Whether it could be: storage may be full or switched off. */
+	let isKept = $state(true);
 	function keepNewest() {
-		if (newest) keep(keptName(), { id: entryId, basedOn, fields: newest } satisfies Kept);
+		if (newest) isKept = keep(keptName(), { id: entryId, basedOn, fields: newest } satisfies Kept);
 	}
 	function changed() {
 		newest = $state.snapshot(fields);
@@ -189,7 +195,9 @@
 		changed();
 	}
 
-	onMount(async () => {
+	onMount(open);
+	/** Also for another try: the words this browser kept belong to the entry whenever it can be loaded. */
+	async function open() {
 		if (isStored) await load();
 		if (phase === 'gone') {
 			const kept = recall<Kept>(keptName());
@@ -206,7 +214,7 @@
 			if (!newest && !isStored && (fields.title || fields.content)) changed();
 		}
 		await loadDay();
-	});
+	}
 
 	async function load() {
 		phase = 'loading';
@@ -296,11 +304,13 @@
 		new Promise<false>((resolve) => setTimeout(() => resolve(false), LEAVING_MS));
 	beforeNavigate(({ cancel, to, willUnload, type, delta }) => {
 		if (isTypingDay && dayField) takeDay(dayField);
-		if (autosave.state === 'saved') return;
+		if (autosave.state === 'saved' || isLeavingForGood()) return;
 		// When the whole page goes, the browser asks; there is no time for more.
 		cancel();
 		if (willUnload || !to) return;
 		const { url } = to;
+		isSigningOut = false;
+		staying = null;
 		// Going back has to be a step back, or the next one would lead here again.
 		leaving = type === 'popstate' && delta ? () => history.go(delta) : () => void leave(url);
 		void Promise.race([autosave.flush(), waitAWhile()]).then((isSafe) => {
@@ -308,6 +318,18 @@
 			else leaveOpen = true;
 		});
 	});
+	onMount(() =>
+		beforeSigningOut(async () => {
+			if (isTypingDay && dayField) takeDay(dayField);
+			if (!other && (await Promise.race([autosave.flush(), waitAWhile()]))) return true;
+			isSigningOut = true;
+			leaveOpen = true;
+			return new Promise((resolve) => {
+				leaving = () => resolve(true);
+				staying = () => resolve(false);
+			});
+		})
+	);
 	// The address comes from a navigation that was already under way.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve
 	const leave = (url: URL) => goto(url);
@@ -347,7 +369,7 @@
 	{:else if phase === 'gone'}
 		<p role="alert" class="text-sm text-pale-silver">{journalTexts.journal.entryGone}</p>
 	{:else if phase === 'failed'}
-		<Trouble text={journalTexts.journal.entryNotLoaded} onRetry={load} class="mt-3" />
+		<Trouble text={journalTexts.journal.entryNotLoaded} onRetry={open} class="mt-3" />
 	{:else}
 		{#if other}
 			<section
@@ -516,12 +538,13 @@
 <Dialog
 	bind:open={leaveOpen}
 	title={journalTexts.journal.leaveTitle}
-	description={journalTexts.journal.leaveNote}
+	description={isSigningOut || !isKept ? t.common.unsavedNote : journalTexts.journal.leaveNote}
 	confirmLabel={journalTexts.journal.leaveAnyway}
 	cancelLabel={journalTexts.journal.stayHere}
 	onconfirm={() => {
-		// The words stay where they are kept.
-		autosave.discard();
+		// The words stay where they are kept. Signing out may still fail, and then they are saved after all.
+		if (!isSigningOut) autosave.discard();
 		leaving?.();
 	}}
+	oncancel={() => staying?.()}
 />

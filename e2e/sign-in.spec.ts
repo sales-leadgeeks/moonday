@@ -76,7 +76,9 @@ test('signing in never leads to another site', async ({ page }) => {
 test('two people share an installation without seeing each other', async ({
 	browser
 }, testInfo) => {
-	const member = `budi-${testInfo.project.name}`;
+	// Another try finds what the first one left behind.
+	const attempt = `${testInfo.project.name}${testInfo.retry || ''}`;
+	const member = `budi-${attempt}`;
 	const password = 'nine quiet harbours';
 	const ownerPage = await openBrowser(browser);
 	await ownerPage.goto('/settings');
@@ -93,8 +95,8 @@ test('two people share an installation without seeing each other', async ({
 	const saved = await ownerPage.request.post('/api/memories', {
 		data: {
 			type: 'preference',
-			title: `Lighthouse walks of the owner ${testInfo.project.name}`,
-			content: `The owner likes walking alone at night, says ${testInfo.project.name}.`,
+			title: `Lighthouse walks of the owner ${attempt}`,
+			content: `The owner likes walking alone at night, says ${attempt}.`,
 			importance: 5,
 			confidence: 0.9
 		}
@@ -138,6 +140,40 @@ test('two people share an installation without seeing each other', async ({
 	await memberPage.context().close();
 });
 
+test('signing out waits for what is not saved yet, or asks', async ({ browser, isMobile }) => {
+	test.skip(isMobile, 'on a phone it is in the settings, and leads away from the words first');
+	const page = await openBrowser(browser);
+	await page.goto('/journal/write');
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	const words = page.getByRole('textbox', { name: 'Your words' });
+	await expect(page.getByText('Saves by itself while you write.')).toBeVisible();
+	const signOut = page.getByRole('button', { name: 'Sign out', exact: true }).first();
+	const text = `One more thing ${Date.now()}`;
+	await words.fill(text);
+	await signOut.click();
+	await expect(page).toHaveURL(/\/login/);
+	await page.goto('/login?next=/memories');
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	await expect(page).toHaveURL(`${SIGN_IN_BASE_URL}/memories`);
+	await page.goto('/journal');
+	await expect(page.getByText(text).first()).toBeVisible();
+
+	// Nothing saves this one by itself.
+	await page.goto('/settings/characters/new');
+	const name = page.getByRole('textbox', { name: 'Name', exact: true });
+	await name.fill('Juniper');
+	await signOut.click();
+	const question = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+	await question.getByRole('button', { name: 'Stay here' }).click();
+	expect((await page.request.get('/api/memories')).status()).toBe(200);
+	await expect(name).toHaveValue('Juniper');
+	await signOut.click();
+	await question.getByRole('button', { name: 'Leave' }).click();
+	await expect(page).toHaveURL(/\/login/);
+	expect((await page.request.get('/api/memories')).status()).toBe(401);
+	await page.context().close();
+});
+
 test('signing out ends it in every tab and forgets the person', async ({ browser, isMobile }) => {
 	const page = await openBrowser(browser);
 	await page.goto('/privacy');
@@ -161,7 +197,7 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	const kept = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
 	// Two tabs forget at the same time, and one may look while the other is in the middle of it.
 	await expect.poll(kept).toContain('theme');
-	expect(await kept()).not.toContain('118');
+	await expect.poll(kept).not.toContain('118');
 
 	// A tab that was still loading may not know yet, and write down what it had.
 	const writeLate = () =>
@@ -176,7 +212,7 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	await expect(other).toHaveURL(/\/login/);
 	// Two tabs forget at the same time, and one may look while the other is in the middle of it.
 	await expect.poll(kept).toContain('theme');
-	expect(await kept()).not.toContain('118');
+	await expect.poll(kept).not.toContain('118');
 
 	// When a session merely ran out, the same person comes back to what they had.
 	await signIn(page, 'owner', OWNER_PASSWORD);

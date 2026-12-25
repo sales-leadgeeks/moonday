@@ -1,4 +1,4 @@
-import type { Support } from '$lib/safety/support';
+import type { Support } from '$lib/safety/card';
 import type { CoViewerMode } from '$lib/types/co-viewer';
 import { RESPONSE_FEEDBACK_TYPES, type ResponseFeedbackType } from '$lib/types/feedback';
 import type { MemorySuggestion } from '$lib/types/memory';
@@ -39,6 +39,8 @@ export interface ChatMessage {
 	interrupted?: boolean;
 	/** Set together with `interrupted` when the user stopped the reply themselves. */
 	stopped?: boolean;
+	/** The whole reply this was to replace. The server still has it. */
+	replaced?: ChatMessage;
 	/**
 	 * Set on a local user message sent with "do not remember", so a retry of an
 	 * interrupted reply keeps the choice. Session-only: never persisted.
@@ -80,6 +82,8 @@ export interface Conversation {
 	lastMoodScore?: number;
 	/** The beginning of its last message, for the list. */
 	preview?: string | null;
+	/** There is one, and it is not for whoever looks over somebody's shoulder. */
+	isPreviewHidden?: boolean;
 	createdAt: string;
 	updatedAt: string;
 }

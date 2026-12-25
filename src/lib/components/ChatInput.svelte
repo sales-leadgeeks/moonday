@@ -10,6 +10,7 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { charactersLeft, shouldSubmitOnEnter } from '$lib/chat/composer';
 	import { composerDraft, forget, keep, recall } from '$lib/kept';
+	import { isReloadingForOthers } from '$lib/tabs';
 	import { dictation } from '$lib/voice/dictation.svelte';
 	import { BrainCircuit, Check, Globe2, Square, Paperclip, Send } from 'lucide-svelte';
 
@@ -43,7 +44,9 @@
 	const join = (...parts: Array<string | null>) => parts.filter(Boolean).join('\n\n');
 	/** The conversation this text is meant for; none until the first one is open. */
 	let writtenFor: string | null = null;
-	let textValue = $state(recall<string>(composerDraft(null)) ?? '');
+	/** What came back from an earlier visit, as it was. */
+	let foundHere = recall<string>(composerDraft(null)) ?? '';
+	let textValue = $state(foundHere);
 
 	// What was being written comes back with its conversation. What was written before any was open, or while
 	// MOONDAY was not there, goes to the first one.
@@ -54,7 +57,8 @@
 			const isHomeless = !writtenFor || writtenFor === chatStore.deletedElsewhere;
 			const typed = isHomeless ? textValue : '';
 			writtenFor = id;
-			textValue = join(id && recall<string>(composerDraft(id)), typed);
+			foundHere = (id && recall<string>(composerDraft(id))) || '';
+			textValue = join(foundHere, typed);
 			if (!id) return;
 			forget(composerDraft(null));
 			if (textValue.trim()) keep(composerDraft(id), textValue);
@@ -83,7 +87,11 @@
 	});
 	// There is one place for each conversation, and the other tab may have used it since.
 	$effect(() => {
-		const keepOnceMore = () => textValue.trim() && keep(composerDraft(writtenFor), textValue);
+		const keepOnceMore = () => {
+			// Nor what only came with the page: somebody may have gone on with it in the other tab.
+			if (textValue.trim() && textValue !== foundHere && !isReloadingForOthers())
+				keep(composerDraft(writtenFor), textValue);
+		};
 		addEventListener('pagehide', keepOnceMore);
 		return () => removeEventListener('pagehide', keepOnceMore);
 	});
@@ -167,11 +175,25 @@
 		}
 	}
 
+	/** The conversation that was open when somebody began to speak. */
+	let spokenFor: string | null = null;
+	$effect(() => {
+		if (dictation.state === 'starting') spokenFor = writtenFor;
+	});
+
 	/** What stood here before the last dictation, and what it became. */
 	let dictated: { before: string; after: string } | null = null;
 
 	/** What was said goes after what was written, never in its place. */
 	function handleTranscript(transcript: string) {
+		const isElsewhere = spokenFor && spokenFor !== writtenFor;
+		if (isElsewhere && chatStore.conversations.some(({ id }) => id === spokenFor)) {
+			const name = composerDraft(spokenFor);
+			if (keep(name, join(recall<string>(name), transcript))) {
+				dictation.transcript = '';
+				return uiStore.setNotice(chatTexts.chat.saidElsewhere, 'info');
+			}
+		}
 		const before = textValue;
 		textValue = [before.trimEnd(), transcript].filter(Boolean).join(' ');
 		dictated = { before, after: textValue };
@@ -208,7 +230,8 @@
 		</div>
 	{/if}
 
-	<div class="flex items-end gap-1.5">
+	<!-- With very large letters the words get a line of their own. -->
+	<div class="flex items-end gap-1.5 max-[19rem]:flex-wrap max-[19rem]:justify-between">
 		<div class="flex shrink-0 items-center gap-1">
 			<VoiceButton onTranscript={handleTranscript} />
 			<Popover bind:open={contextMenuOpen} placement="bottom-start">
@@ -305,7 +328,7 @@
 					? chatTexts.chat.askAboutIt
 					: chatTexts.chat.shareAThought}
 			rows="1"
-			class="max-h-36 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
+			class="max-h-36 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray max-[19rem]:order-first max-[19rem]:basis-full short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
 		></textarea>
 
 		<div class="flex shrink-0 items-center gap-1">

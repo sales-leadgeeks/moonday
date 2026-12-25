@@ -138,23 +138,29 @@
 				.then((isShown) => {
 					if (isShown) return;
 					uiStore.setNotice(chatTexts.chat.messageGone, 'error');
+					showOpenAddress();
 					void scrollToBottom('auto');
 				});
 		} else {
-			chatStore.openById(conversationId);
-			void scrollToBottom('auto');
+			void chatStore.openById(conversationId).then((isThere) => {
+				if (!isThere) showOpenAddress();
+				void scrollToBottom('auto');
+			});
 		}
 	});
 	$effect(() => {
 		const id = chatStore.activeConversation?.id;
 		if (!id || !hasArrived) return;
 		// Only when another conversation is opened. A new address is an order to open one, not a mistake.
-		untrack(() => {
-			// `page` does not know the addresses that were put there without a navigation.
-			if (new URLSearchParams(window.location.search).get('conversation') === id) return;
-			replaceState(resolve(`/chat?conversation=${id}`), page.state);
-		});
+		untrack(showOpenAddress);
 	});
+	/** The address names the conversation that is on screen. */
+	function showOpenAddress() {
+		const id = chatStore.activeConversation?.id;
+		// `page` does not know the addresses that were put there without a navigation.
+		if (!id || new URLSearchParams(window.location.search).get('conversation') === id) return;
+		replaceState(resolve(`/chat?conversation=${id}`), page.state);
+	}
 
 	onMount(() => {
 		if (settingsStore.proactiveCheckInsEnabled && isPreferredContinuityTime()) {
@@ -178,6 +184,7 @@
 
 	async function handleSend(text: string, onTaken?: (conversationId: string) => void) {
 		// What was chosen and not yet confirmed is meant to go along as well.
+		if (multimodal?.isWaiting()) return false;
 		const chosen = multimodal?.chosen();
 		if (chosen) attach(chosen);
 		// Something that is only shown still needs words to be about.
@@ -241,9 +248,13 @@
 	function attach({ images, videos, urlContext }: Attached) {
 		const before = attached;
 		const all = images.length ? [] : videos.length ? videos : (before?.videos ?? []);
+		const pictures = [...(before?.images ?? []), ...images];
+		if (!all.length && pictures.length > MAX_CONTEXT_IMAGES) {
+			uiStore.setNotice(chatTexts.chat.tooManyPictures(MAX_CONTEXT_IMAGES), 'info');
+		}
 		attached = {
 			videos: all,
-			images: all.length ? [] : [...(before?.images ?? []), ...images].slice(-MAX_CONTEXT_IMAGES),
+			images: all.length ? [] : pictures.slice(0, MAX_CONTEXT_IMAGES),
 			urlContext: urlContext ?? before?.urlContext
 		};
 		closePanel();

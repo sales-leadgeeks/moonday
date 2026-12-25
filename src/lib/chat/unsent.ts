@@ -36,6 +36,11 @@ export function keepUnsent(
 	keep(nameOf(conversationId, id), message);
 }
 
+/** The conversations that have some. */
+export const conversationsWithUnsent = (): string[] => [
+	...new Set(recallAll<Unsent>(PREFIX).map(({ conversationId }) => conversationId))
+];
+
 /** One message, or all of a conversation. */
 export const forgetUnsent = (conversationId: string, id?: string) =>
 	forget(nameOf(conversationId, id));

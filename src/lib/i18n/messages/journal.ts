@@ -269,8 +269,8 @@ export const journal = messages({
 	},
 	onlyHere: { en: 'only in this browser so far', id: 'baru ada di browser ini' },
 	savedAsNew: {
-		en: 'This entry was deleted somewhere else. Your words are saved as a new one.',
-		id: 'Entri ini sudah dihapus di tempat lain. Kata-katamu disimpan sebagai entri baru.'
+		en: 'This entry is not on the server. Your words are saved as a new one.',
+		id: 'Entri ini tidak ada di server. Kata-katamu disimpan sebagai entri baru.'
 	},
 	leaveAnyway: { en: 'Leave', id: 'Pergi' },
 	stayHere: { en: 'Stay here', id: 'Tetap di sini' }

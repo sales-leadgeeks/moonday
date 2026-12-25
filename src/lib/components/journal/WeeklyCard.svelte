@@ -82,8 +82,8 @@
 				method: 'POST'
 			});
 			weekly = data.reflection;
-			showCorrection = false;
-			correction = '';
+			// What is being written about it stays.
+			if (!correction.trim()) showCorrection = false;
 		} catch (error) {
 			// Without this the button just reverts from "Generating…" and nothing
 			// appears, which is indistinguishable from the click not registering.

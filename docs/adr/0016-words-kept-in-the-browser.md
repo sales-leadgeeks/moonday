@@ -25,6 +25,8 @@ Losing such words hurts more than most data loss, because nobody writes them the
   page. What is shown without a server comes from the open page or from the words above.
 - **A message is never sent by itself.** When the server is back, MOONDAY says so, and the person decides. Before
   sending again it asks the server whether the message had arrived after all.
+- **Words that never arrived outlive their conversation.** When it was deleted on another device meanwhile, they go into the message
+  field of the next one, and MOONDAY says that the conversation is gone. Whoever deletes it here deletes them as well.
 - **What was written meanwhile elsewhere is not replaced.** A kept journal entry remembers which saved version it
   goes on from. When the server has a newer one, the page shows both and the person decides; the server refuses
   (409) to overwrite a version the writer has not seen.

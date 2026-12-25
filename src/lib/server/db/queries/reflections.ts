@@ -98,7 +98,7 @@ export async function saveWeeklyReflection(userId: string, weekStart: string, dr
 	return result;
 }
 
-/** Records the user's verdict on a weekly reflection: a correction, or a dismissal. */
+/** Records the user's verdict on a weekly reflection: a correction, or a dismissal, which keeps an earlier correction. */
 export async function reviewWeeklyReflection(
 	userId: string,
 	id: string,
@@ -107,8 +107,9 @@ export async function reviewWeeklyReflection(
 	const [result] = await db
 		.update(weeklyReflections)
 		.set({
-			status: correction === null ? 'dismissed' : 'corrected',
-			correction,
+			...(correction === null
+				? { status: 'dismissed' as const }
+				: { status: 'corrected' as const, correction }),
 			updatedAt: new Date()
 		})
 		.where(and(eq(weeklyReflections.id, id), eq(weeklyReflections.userId, userId)))

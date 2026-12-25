@@ -63,8 +63,10 @@ describe('words that have not been sent', () => {
 		const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
 			throw new DOMException('Full', 'QuotaExceededError');
 		});
-		expect(() => keep('draft/a', 'x')).not.toThrow();
+		// Whoever promises somebody that their words are kept has to know.
+		expect(keep('draft/a', 'x')).toBe(false);
 		full.mockRestore();
+		expect(keep('draft/a', 'x')).toBe(true);
 	});
 });
 

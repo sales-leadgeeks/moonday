@@ -26,21 +26,25 @@ function read(): Kept {
 	}
 }
 
-function write(kept: Kept): void {
-	if (!browser || !isStillTheSamePerson()) return;
+/** Whether it is there now. */
+function write(kept: Kept): boolean {
+	if (!browser || !isStillTheSamePerson()) return false;
 	try {
 		if (Object.keys(kept).length === 0) localStorage.removeItem(KEPT_KEY);
 		else localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+		return true;
 	} catch {
 		// No room, or storage is switched off: the words are still on the page.
+		return false;
 	}
 }
 
 /** What is being written to a conversation; without one, to whichever is open next. */
 export const composerDraft = (conversationId: string | null) => `draft/${conversationId ?? 'next'}`;
 
-export function keep(name: string, value: unknown): void {
-	write({ ...read(), [name]: { value, at: Date.now() } });
+/** Says whether it could be kept. */
+export function keep(name: string, value: unknown): boolean {
+	return write({ ...read(), [name]: { value, at: Date.now() } });
 }
 
 export const recall = <T>(name: string): T | null => (read()[name]?.value as T | undefined) ?? null;
@@ -69,4 +73,4 @@ export function forget(name: string): void {
 }
 
 /** Drops what is too old. Reading does it too, but nobody may ever read it. */
-export const tidyKept = (): void => write(read());
+export const tidyKept = (): void => void write(read());

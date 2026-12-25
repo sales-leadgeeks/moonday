@@ -265,6 +265,9 @@
 				// It never got there, or something broke. The error page would take what was typed with it.
 				if (result.type === 'error')
 					uiStore.setNotice(settingsTexts.settings.profileNotSaved, 'error');
+				// The session has ended. Leaving now would take what was typed with it.
+				else if (result.type === 'redirect')
+					uiStore.setNotice(settingsTexts.settings.signInToSave, 'error');
 				else await update({ reset: false });
 				await tick();
 				// To what has to be put right, or back to where it was: a field that is switched off for a moment loses it.

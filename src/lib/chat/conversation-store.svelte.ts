@@ -20,7 +20,7 @@ import {
 	type ConversationArtifacts,
 	type ServerMessage
 } from './types';
-import { arrived, forgetUnsent, withUnsent } from './unsent';
+import { arrived, forgetUnsent, withUnsent, conversationsWithUnsent } from './unsent';
 import { composerDraft, forget } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
@@ -122,6 +122,7 @@ export class ConversationStore {
 			deleted: (id) => {
 				// What is being typed into it here goes on in the next one: nobody who deleted it there has seen that.
 				this.deletedElsewhere = id;
+				this.takeUnsentAlong([id]);
 				this.forgetConversation(id);
 			}
 		});
@@ -129,9 +130,9 @@ export class ConversationStore {
 		// Somebody who comes back to this window may have written on their phone in between.
 		document.addEventListener('visibilitychange', () => {
 			const { activeId } = this;
-			if (!document.hidden && activeId && this.messages[activeId]) {
-				void this.refreshConversation(activeId);
-			}
+			if (document.hidden || this.isLoading) return;
+			if (activeId && this.messages[activeId]) void this.refreshConversation(activeId);
+			void this.refreshList();
 		});
 		connection.onReturn(() => {
 			if (this.loadFailed) void this.reload();
@@ -213,6 +214,7 @@ export class ConversationStore {
 				return;
 			}
 			this.conversations = data.conversations;
+			this.takeUnsentAlong(conversationsWithUnsent().filter((id) => !this.isKnown(id)));
 			this.hasOlderMessages = data.hasOlderMessages || {};
 			this.hasNewerMessages = {};
 			// What is being answered right now is ahead of what was asked for before.
@@ -236,6 +238,22 @@ export class ConversationStore {
 			this.fail('connection', describeError(error, t.errors.conversationsNotShown));
 		} finally {
 			this.isLoading = false;
+		}
+	}
+
+	/** Which conversations there are, and nothing about the open one. */
+	private async refreshList() {
+		try {
+			const { conversations } = await apiJson<{ conversations: Conversation[] }>(
+				'/api/conversations'
+			);
+			// One that is open here and gone there says so itself.
+			const open = this.conversations.filter(
+				({ id }) => id === this.activeId && !conversations.some((known) => known.id === id)
+			);
+			if (!this.isLoading) this.conversations = [...open, ...conversations];
+		} catch {
+			// The list from before will do until the next time.
 		}
 	}
 
@@ -322,7 +340,8 @@ export class ConversationStore {
 				characterStore.followConversation(page.conversation?.characterKey);
 			}
 			return true;
-		} catch {
+		} catch (error) {
+			this.noticeDeletion(id, error);
 			return false;
 		}
 	}
@@ -426,16 +445,32 @@ export class ConversationStore {
 			this.hasNewerMessages = { ...this.hasNewerMessages, [id]: false };
 			return true;
 		} catch (error) {
-			// Deleted somewhere else, for example on a phone. What stands in the message field goes on in the next one.
-			if (error instanceof ApiRequestError && error.status === 404) {
-				this.deletedElsewhere = id;
-				this.forgetConversation(id);
-				uiStore.setNotice(t.errors.conversationGone, 'error');
-			} else if (this.activeId === id) {
+			if (!this.noticeDeletion(id, error) && this.activeId === id) {
 				this.fail('connection', describeError(error, t.errors.conversationNotShown), id);
 			}
 			return false;
 		}
+	}
+
+	/** Deleted somewhere else, for example on a phone. What was never sent to it goes on in the next one. */
+	private noticeDeletion(id: string, error: unknown): boolean {
+		if (!(error instanceof ApiRequestError) || error.status !== 404) return false;
+		this.deletedElsewhere = id;
+		this.takeUnsentAlong([id]);
+		this.forgetConversation(id);
+		uiStore.setNotice(t.errors.conversationGone, 'error');
+		return true;
+	}
+
+	/** Puts words that never arrived into the message field, because their conversation is gone. */
+	private takeUnsentAlong(conversationIds: readonly string[]) {
+		const words = conversationIds.flatMap((id) => {
+			const unsent = withUnsent(id, []).map(({ content }) => content);
+			forgetUnsent(id);
+			return unsent;
+		});
+		if (words.length === 0) return;
+		this.composerDraft = [this.composerDraft, ...words].filter(Boolean).join('\n\n');
 	}
 
 	private openConversation(
@@ -517,13 +552,28 @@ export class ConversationStore {
 		}
 	}
 
-	/** Opens a conversation by ID, now or as soon as the conversations have loaded. */
-	openById(id: string) {
-		if (this.conversations.some((conversation) => conversation.id === id)) {
-			this.selectConversation(id);
-		} else if (this.isLoading) {
-			this.activeId = id;
+	private isKnown(id: string) {
+		return this.conversations.some((conversation) => conversation.id === id);
+	}
+
+	/**
+	 * Opens a conversation by ID, now or as soon as the conversations have loaded. Resolves whether it is there; it may
+	 * have begun on another device since they were.
+	 */
+	async openById(id: string): Promise<boolean> {
+		if (!this.isKnown(id)) {
+			if (this.isLoading) {
+				this.activeId = id;
+				return true;
+			}
+			const { activeId } = this;
+			await this.refreshConversation(id);
+			if (!this.isKnown(id)) return false;
+			// Somebody may have opened another one while it was looked for.
+			if (this.activeId !== activeId) return true;
 		}
+		this.selectConversation(id);
+		return true;
 	}
 
 	/**
@@ -532,8 +582,7 @@ export class ConversationStore {
 	 */
 	async openAtMessage(conversationId: string, messageId: string): Promise<boolean> {
 		await this.firstLoad;
-		if (!this.conversations.some(({ id }) => id === conversationId)) return false;
-		this.selectConversation(conversationId);
+		if (!(await this.openById(conversationId))) return false;
 		const isLoaded = () => (this.messages[conversationId] ?? []).some(({ id }) => id === messageId);
 		if (isLoaded() || this.isReplying(conversationId)) return isLoaded();
 		try {

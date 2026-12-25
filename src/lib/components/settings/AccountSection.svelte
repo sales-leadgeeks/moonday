@@ -44,6 +44,8 @@
 		status = null;
 		try {
 			await signOut({ everywhere });
+			// Or the person stays after all, because something is not saved yet.
+			busy = null;
 		} catch (error) {
 			status = { text: describeError(error, t.common.stillSignedIn), failed: true };
 			busy = null;

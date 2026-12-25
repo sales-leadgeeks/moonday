@@ -90,6 +90,13 @@ test('what is added later comes on top of what is there, and a typed link is not
 	await link.fill('https://example.com/post');
 	await page.getByRole('button', { name: 'Add to my message' }).click();
 	await expect(page.getByRole('alert')).toContainText('The link is not part of it yet');
+	// Nor when the message is sent at once.
+	const field = page.locator('textarea').first();
+	await field.fill('What do you see?');
+	await page.getByRole('button', { name: 'Send message' }).click();
+	await expect(page.getByRole('alert')).toContainText('The link is not part of it yet');
+	await expect(field).toHaveValue('What do you see?');
+	await field.fill('');
 	await link.fill('');
 	await page.getByRole('button', { name: 'Add to my message' }).click();
 	await expect(page.getByText('2 images go with your next message.')).toBeVisible();

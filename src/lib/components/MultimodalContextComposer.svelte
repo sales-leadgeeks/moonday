@@ -37,6 +37,11 @@
 	});
 	/** What would go along if the message were sent now. */
 	export const chosen = () => (attachments.hasAny ? $state.snapshot(context) : null);
+	/** Whether there is a link that would be left behind. Says so if there is one. */
+	export function isWaiting() {
+		linkWaits = Boolean(url.trim()) && url.trim() !== fetched;
+		return linkWaits;
+	}
 </script>
 
 <div class="mb-3 rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-4">
@@ -167,7 +172,7 @@
 	</div>
 	{#if attachments.error || linkWaits}
 		<p role="alert" class="mt-2 text-xs text-soft-red">
-			{attachments.error ?? sharingTexts.sharing.linkWaits}
+			{linkWaits ? sharingTexts.sharing.linkWaits : attachments.error}
 		</p>
 	{/if}
 	<div class="mt-4 flex justify-end gap-2">
@@ -176,8 +181,7 @@
 		</button><button
 			type="button"
 			onclick={() => {
-				linkWaits = Boolean(url.trim()) && url.trim() !== fetched;
-				if (!linkWaits) onReady(context);
+				if (!isWaiting()) onReady(context);
 			}}
 			disabled={!attachments.hasAny}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"

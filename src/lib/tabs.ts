@@ -14,12 +14,18 @@ export function reloadOtherTabs(): void {
 	channel.close();
 }
 
+let reloadsForOthers = false;
+/** Whether this page is on its way out because another tab asked for it. That tab may just have deleted what is on it. */
+export const isReloadingForOthers = (): boolean => reloadsForOthers;
+
 /** Lets this tab follow the others. Returns a function that stops it. */
 export function followOtherTabs(): () => void {
 	if (typeof BroadcastChannel === 'undefined') return () => {};
 	const channel = new BroadcastChannel(CHANNEL);
 	channel.onmessage = ({ data }: MessageEvent<unknown>) => {
-		if (data !== THIS_TAB) window.location.reload();
+		if (data === THIS_TAB) return;
+		reloadsForOthers = true;
+		window.location.reload();
 	};
 	return () => channel.close();
 }

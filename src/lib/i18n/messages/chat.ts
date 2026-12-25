@@ -344,6 +344,15 @@ export const chat = messages({
 		en: 'because it is close to what you wrote',
 		id: 'karena dekat dengan yang kamu tulis'
 	},
+	tooManyPictures: {
+		en: (most: number) => `Up to ${most} pictures go with one message. The others were left out.`,
+		id: (most: number) => `Paling banyak ${most} gambar untuk satu pesan. Yang lain tidak ikut.`
+	},
+	bringBackReplaced: { en: 'Back to the earlier reply', id: 'Kembali ke jawaban sebelumnya' },
+	saidElsewhere: {
+		en: 'What you said waits in the conversation you said it in.',
+		id: 'Kata-katamu menunggu di percakapan tempat kamu mengucapkannya.'
+	},
 	messageGone: { en: 'That message is not there any more.', id: 'Pesan itu sudah tidak ada.' },
 	lookingForLast: { en: 'Looking for where we left off…', id: 'Mencari obrolan terakhir kita…' },
 	nobodyAnswers: { en: 'Nobody can answer here yet', id: 'Belum ada yang bisa menjawab di sini' },

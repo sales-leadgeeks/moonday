@@ -168,7 +168,7 @@
 
 	<!-- Left Sidebar (Desktop) -->
 	<aside
-		class="relative z-10 hidden w-[220px] flex-shrink-0 flex-col overflow-y-auto border-r border-cyan-glow/10 bg-surface-sunken/80 p-5 backdrop-blur-xl select-none md:flex short:hidden"
+		class="relative z-10 hidden w-55 flex-shrink-0 flex-col overflow-y-auto border-r border-cyan-glow/10 bg-surface-sunken/80 p-5 backdrop-blur-xl select-none md:flex short:hidden"
 	>
 		<!-- App Brand Header -->
 		<div class="mb-6 flex items-center gap-2">

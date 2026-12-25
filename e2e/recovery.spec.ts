@@ -115,6 +115,46 @@ test('words that are being typed survive what another tab does with the conversa
 	await expect(composer(page)).toHaveValue('Not finished yet');
 });
 
+test('a conversation that began on another device since is found, and shown', async ({
+	page,
+	browser
+}) => {
+	const word = `zq${`${Date.now()}`.replace(/\d/g, (digit) => 'bcdfghjklm'[Number(digit)])}`;
+	await openNewConversation(page);
+	const phone = await (await browser.newContext()).newPage();
+	const begunThere = await openNewConversation(phone);
+	await send(phone, `The ${word} is on the balcony.`);
+	await expect(lastBubble(phone)).toContainText('What is one small next step');
+	await phone.context().close();
+
+	await page.keyboard.press('Control+k');
+	await page.getByRole('combobox', { name: /find your words/ }).fill(word);
+	await page.getByRole('option', { name: new RegExp(`^You · .*The ${word} is`) }).click();
+	await expect(page).toHaveURL(new RegExp(`conversation=${begunThere}`));
+	await expect(
+		page.locator('.chat-message-row', { hasText: `The ${word} is` }).first()
+	).toBeVisible();
+	await expect(page.getByText('not there any more')).toBeHidden();
+});
+
+test('words that never arrived outlive the conversation they were for', async ({
+	page,
+	context
+}) => {
+	const conversationId = await openNewConversation(page);
+	const text = `Written in the lift, for ${conversationId.slice(0, 8)}.`;
+	await page.route('**/api/chat', (route) => route.abort());
+	await send(page, text);
+	await expect(page.getByText('Not sent', { exact: true })).toBeVisible();
+	// On another device: no other tab hears of it.
+	expect((await context.request.delete(`/api/conversations/${conversationId}`)).ok()).toBe(true);
+	await page.unroute('**/api/chat');
+	await page.getByRole('button', { name: 'Send this message again' }).click();
+	await expect(page.getByText('That conversation is not there any more.')).toBeVisible();
+	await expect(composer(page)).toHaveValue(text);
+	await expect(page).not.toHaveURL(new RegExp(conversationId));
+});
+
 test('a link to a conversation that is gone opens another one and says so', async ({ page }) => {
 	await openNewConversation(page);
 	await page.goto('/chat?conversation=00000000-0000-4000-8000-000000000000');

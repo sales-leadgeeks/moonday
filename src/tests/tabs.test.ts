@@ -20,9 +20,11 @@ describe('other tabs', () => {
 		expect(reload).not.toHaveBeenCalled();
 
 		const stopThere = there.followOtherTabs();
+		expect(there.isReloadingForOthers()).toBe(false);
 		here.reloadOtherTabs();
 		await settle();
 		expect(reload).toHaveBeenCalledTimes(1);
+		expect([here, there].map((tab) => tab.isReloadingForOthers())).toEqual([false, true]);
 
 		stopThere();
 		here.reloadOtherTabs();

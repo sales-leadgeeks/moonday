@@ -89,6 +89,37 @@ test('words that could not be saved wait in the journal of this browser', async 
 	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
 });
 
+test('words written without a connection are there again as soon as the entry can be loaded', async ({
+	page
+}, info) => {
+	const begun = `Before the tunnel ${unique(info)}`;
+	await page.goto('/journal/write');
+	await words(page).fill(begun);
+	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+	const address = page.url();
+	await page.route('**/api/journal/entries**', (route) => route.abort());
+	await page.route('**/api/journal/entries/**', (route) => route.abort());
+	await words(page).fill(`${begun}, and in the middle of it.`);
+	await expect(page.getByRole('alert')).toContainText('only in this browser');
+	await page.getByRole('main').getByRole('link', { name: 'Journal' }).click();
+	const question = page.getByRole('alertdialog', { name: 'Leave before it is saved?' });
+	await question.getByRole('button', { name: 'Leave' }).click();
+
+	// Exactly where the question said they are, while there is still no connection.
+	await page.getByRole('region', { name: 'Not finished yet' }).getByText(begun).click();
+	await expect(page.getByText('Your entry could not be loaded.')).toBeVisible();
+	await page.unroute('**/api/journal/entries**');
+	await page.unroute('**/api/journal/entries/**');
+	// It tries by itself, or somebody asks for it.
+	await expect(words(page)).toHaveValue(`${begun}, and in the middle of it.`, { timeout: 20_000 });
+	await expect
+		.poll(async () => {
+			const id = address.split('/').at(-1);
+			return (await (await page.request.get(`/api/journal/entries/${id}`)).json()).content;
+		})
+		.toBe(`${begun}, and in the middle of it.`);
+});
+
 test('an entry that was deleted on another device is not the end of what is being written', async ({
 	page
 }, info) => {
