@@ -42,7 +42,7 @@ What helped:
 - At most 200 messages are on screen. Reading further back or on leaves the other end behind, and what one looks
   at does not move.
 - Memories, conversations and journal entries appear in steps.
-- The rules that notice danger are 100 KB, compressed: as much as everything else on most pages. They have to work without a
+- The rules that notice danger are 105 KB, compressed: as much as everything else on most pages. They have to work without a
   server and without an AI service, but no page has to wait for them: they are loaded once it is at rest
   (`stores/support.svelte.ts`). That took them out of what four pages need before they can be used. Rules that no known sentence needs were tried without:
   sentences made at random from their own patterns showed that most of them would be missed, so they stay.

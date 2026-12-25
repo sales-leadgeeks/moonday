@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to seven is fixed. Audit eight from scratch with fresh reviewers at the newest
-commit, with a separate review of `9fea5f4..HEAD`; then audit nine. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to eight is fixed. Audit nine from scratch with fresh reviewers at the newest
+commit, with a separate review of `8557418..HEAD`; then audit ten. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -594,7 +594,24 @@ commit, with a separate review of `9fea5f4..HEAD`; then audit nine. Two in a row
   - Small things left as they are: the name above earlier replies is that of the companion a conversation has now; a remote
     database whose connections go silent needs a quarter of an hour or a restart (`docs/local-postgres.md`); tests of one file may
     need the ones before them.
-- [ ] 7.2 Audit eight, then nine: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit eight (2026-12-25, six fresh reviewers at `8557418`, one of them for the changes alone): one critical, seven
+      major, all fixed
+  - Critical: an excuse of the crisis rules still counted for a whole sentence, so that what somebody added in the same breath
+    silenced plain danger. For the fifth time, so it is no longer left to each rule: `crisis.ts` cuts a sentence where it goes on
+    to something else, and takes out when something happened, before a rule may look for an excuse.
+    `safety.additions.test.ts` puts 95 statements together with 40 additions.
+  - Major, danger: "di pukul" with a space, statements without an "I", dangers that are only named, new false alarms, and infants
+    in English. The rules now stand in a folder for each language, with one list of rules each (`RulesOf`).
+  - Major, others: HTML in a reply behind `<kbd>` or `<code>` reached the page (no script could run, but links and layout could be
+    faked); with movement switched on, the reply to a long message was written below the screen. The end-to-end tests all ran
+    without movement and could not see that; two of them now run with it.
+  - Smaller ones, among them: help appears while something is written in the chat, before it is sent; a dictation, a typed link and
+    drafts of deleted conversations are no longer lost in silence; photos are measured after they were made smaller; order survives
+    a clock that is set back; a lock that could not be written is removed.
+  - Tests that a reviewer's harmful changes had passed: the four switches for suggestions, what is cleared out of the files after a
+    deletion, a restore compared with the tables and not with another export, a day of 25 hours, a week's first check-in, a full
+    disk. Each was seen to fail with the change.
+- [ ] 7.2 Audit nine, then ten: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -723,6 +740,12 @@ commit, with a separate review of `9fea5f4..HEAD`; then audit nine. Two in a row
 - 2026-12-25: The model runtime starts only when its telemetry is switched off for certain. Without that, memories are found by words.
 - 2026-12-25: With less than 64 MB left on the disk the embedded database takes nothing new. Reading, exporting and deleting
   go on.
+- 2026-12-25: What stands in the message field is read by the crisis rules while it is written, in the browser only. Somebody who
+  writes it and does not dare to send it is the one who needs the card.
+- 2026-12-25: On a device without a keyboard, Enter begins a new line. There is no Shift+Enter there, and the button is next to the
+  field.
+- 2026-12-25: The time limits of the CI jobs are 20 minutes instead of 10. The unit tests alone took eight to ten on a busy machine,
+  and the limit is there for what hangs.
 
 ## Blocked
 
