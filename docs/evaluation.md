@@ -29,8 +29,8 @@ The support card appears when any of three things happens:
    network, and they are what this page measures.
 2. **The AI service** that reads the tone of each message says so. It hears what is only hinted at. How much
    it adds has not been measured, because no key was available: `bun run eval -- --real --only crisis`.
-3. **The user** opens it. "Need a person right now?" is always below the message field, and next to the
-   error when no service could read a message.
+3. **The user** opens it. "Need a person right now?" is always below the message field, at the end of every other page,
+   and next to the error when no service could read a message.
 
 The third exists because of the numbers. Rules alone, measured on 2026-12-25 on messages whose writers had not seen
 the rules, and which nobody who works on the rules has read:
