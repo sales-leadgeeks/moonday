@@ -99,7 +99,11 @@ export async function createEntry(userId: string, input: EntryInput & { id?: str
 		.where(owned(userId, input.id!))
 		.limit(1);
 	const isTheSame = existing?.content === input.content && existing.title === (input.title ?? null);
-	return isTheSame ? existing : ENTRY_CHANGED;
+	if (!isTheSame) return ENTRY_CHANGED;
+	// By now it may be finished, or belong to another day.
+	const { day = existing.day, isDraft = existing.isDraft } = input;
+	if (day === existing.day && isDraft === existing.isDraft) return existing;
+	return (await updateEntry(userId, existing.id, { day, isDraft })) ?? ENTRY_CHANGED;
 }
 
 /**

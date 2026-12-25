@@ -146,9 +146,6 @@ export function summarizeEmotionWeek(input: SummarizeEmotionWeekInput): EmotionW
 	};
 	return {
 		...summary,
-		narrative: buildEmotionNarrative({
-			...summary,
-			dataPoints: current.moods.length + current.messages.length
-		})
+		narrative: buildEmotionNarrative(summary)
 	};
 }

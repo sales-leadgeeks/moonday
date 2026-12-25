@@ -62,15 +62,16 @@ export async function ensureKeyMatchesData(): Promise<void> {
 
 /** By ID, which is random, so the sample is spread out and does not depend on what was written last. */
 async function sampleStoredValues(): Promise<string[]> {
-	const samples = await Promise.all(
-		encryptedColumns().map(({ table, id, column }) =>
-			db
-				.select({ raw: sql<string>`${column}` })
-				.from(table)
-				.where(isNotNull(column))
-				.orderBy(asc(id))
-				.limit(SAMPLES_PER_COLUMN)
-		)
-	);
-	return samples.flat().map(({ raw }) => raw);
+	const samples: string[] = [];
+	// One after the other: when the database is not there, the first says so, and not twenty that all try again.
+	for (const { table, id, column } of encryptedColumns()) {
+		const rows = await db
+			.select({ raw: sql<string>`${column}` })
+			.from(table)
+			.where(isNotNull(column))
+			.orderBy(asc(id))
+			.limit(SAMPLES_PER_COLUMN);
+		samples.push(...rows.map(({ raw }) => raw));
+	}
+	return samples;
 }

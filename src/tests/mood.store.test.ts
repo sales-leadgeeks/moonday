@@ -30,6 +30,26 @@ describe('MoodStore check-in drives the moon', () => {
 		expect(uiStore.affect.moodScore).toBe(4);
 	});
 
+	it('stores energy and stress only when they were given, and forgets them after saving', async () => {
+		vi.mocked(fetch).mockImplementation(async () => new Response('{}'));
+		const store = new MoodStore();
+		const sent = () => {
+			const [, init] = vi.mocked(fetch).mock.lastCall!;
+			const { energyLevel, stressLevel, note } = JSON.parse(String(init!.body));
+			return { energyLevel, stressLevel, note };
+		};
+		store.selectMood('happy');
+		await store.submitCheckIn();
+		expect(sent()).toEqual({ energyLevel: null, stressLevel: null, note: '' });
+
+		Object.assign(store.currentCheckIn, { energyLevel: 1, stressLevel: 5, note: 'A long day' });
+		await store.submitCheckIn();
+		expect(sent()).toEqual({ energyLevel: 1, stressLevel: 5, note: 'A long day' });
+
+		await store.submitCheckIn();
+		expect(sent()).toEqual({ energyLevel: null, stressLevel: null, note: '' });
+	});
+
 	it('ignores labels outside the emotion palette', async () => {
 		const store = new MoodStore();
 		store.currentCheckIn.moodLabel = 'ecstatic';

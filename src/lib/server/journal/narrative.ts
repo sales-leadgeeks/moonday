@@ -1,4 +1,5 @@
 import { currentLocale } from '$lib/i18n';
+import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { aiRouter } from '../ai/router';
 import { promiseWithTimeout } from '../ai/timeout';
@@ -7,6 +8,8 @@ import type { EmotionWeekSummary } from '../emotion/summarize';
 import { logError, logWarn } from '../logging';
 
 const NARRATIVE_TIMEOUT_MS = 20_000;
+/** A model on this machine may have to be loaded first. */
+const LOCAL_TIMEOUT_MS = 120_000;
 /** The prompt asks for at most 90 words; anything far past that is discarded. */
 const MAX_NARRATIVE_WORDS = 140;
 
@@ -75,7 +78,9 @@ export async function writeWeeklyNarrative(summary: EmotionWeekSummary): Promise
 				],
 				signal: controller.signal
 			}),
-			NARRATIVE_TIMEOUT_MS,
+			aiRouter.route('reflection_deep').provider === LOCAL_PROVIDER
+				? LOCAL_TIMEOUT_MS
+				: NARRATIVE_TIMEOUT_MS,
 			'Weekly narrative timed out.'
 		);
 		const narrative = cleanNarrative(result.content);

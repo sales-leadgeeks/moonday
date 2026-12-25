@@ -237,8 +237,10 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		const { body } = await send({ message: 'First' });
 		const { conversationId } = body;
 		const [, first] = await thread(conversationId);
-		const store = (answeredMessageId: string, content: string, replaceReplies = false) =>
-			persistCompletedAssistantTurn({
+		const store = async (answeredMessageId: string, content: string, replaceReplies = false) => {
+			// No service answers within the same millisecond, which is as fine as PGlite counts.
+			await new Promise((resolve) => setTimeout(resolve, 5));
+			return persistCompletedAssistantTurn({
 				conversationId,
 				content,
 				provider: 'groq',
@@ -248,6 +250,7 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 				answeredMessageId,
 				replaceReplies
 			});
+		};
 
 		// A slow second reply to the first message arrives after somebody went on.
 		const second = await createMessage({ conversationId, role: 'user', content: 'Second' });
@@ -510,6 +513,31 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		expect(branch?.messages).toHaveLength(1_503);
 		expect(texts(branch!.messages)).toEqual(texts(await thread(body.conversationId)));
 		expect([await tones(), await words()]).toEqual(before);
+	});
+
+	it('counts what was said differently in a branch on the day it was said', async () => {
+		const user = await getOrCreateLocalUser();
+		const { body } = await send({ message: 'As it was' });
+		const [greeting, original] = await thread(body.conversationId);
+		const long = new Date('2026-01-05T09:00:00.000Z');
+		await db.update(messages).set({ createdAt: long }).where(eq(messages.id, original.id));
+		await db
+			.update(messages)
+			.set({ createdAt: new Date(long.getTime() - 1_000) })
+			.where(eq(messages.id, greeting.id));
+		const branch = await branchConversation(user.id, body.conversationId, original.id);
+		const copy = branch!.messages.at(-1)!;
+
+		await send({
+			conversationId: branch!.conversation.id,
+			message: 'Differently',
+			editId: copy.id
+		});
+		const today = [new Date(Date.now() - 60_000), new Date(Date.now() + 60_000)] as const;
+		const said = (await getUserMessagesInRange(user.id, ...today)).map(({ content }) => content);
+		expect(said).toContain('Differently');
+		expect(said).not.toContain('As it was');
+		expect(texts(await thread(branch!.conversation.id)).slice(1, 2)).toEqual(['user: Differently']);
 	});
 
 	it('branches with the original order and pages through equal timestamps without gaps', async () => {

@@ -74,10 +74,15 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 			content: 'Violin is what I want.'
 		});
 		expect(twice.status).toBe(409);
-		expect(twice.body.error?.message).toContain('“Violin”');
+		expect(twice.body.error?.message).toBe(
+			'MOONDAY already remembers exactly this. It is called “Violin”.'
+		);
 
 		const secret = { ...fields, title: 'Bank', content: 'My PIN is 4821.' };
-		expect((await call(POST, 'POST', secret)).body.error?.code).toBe('SENSITIVE_CONTENT');
+		expect((await call(POST, 'POST', secret)).body.error).toEqual({
+			code: 'SENSITIVE_CONTENT',
+			message: expect.stringMatching(/^This looks like a secret/)
+		});
 	});
 
 	it('does not replace what the user was not shown', async () => {
@@ -89,6 +94,18 @@ describe.skipIf(!databaseAvailable)('memories over the API', () => {
 		expect(late.body.error?.code).toBe('MEMORY_CHANGED');
 		const now = { ...update, insteadOf: 'Chess, but only with Sari.' };
 		expect((await call(PUT, 'PUT', now)).body.content).toBe('Chess on Fridays.');
+	});
+
+	it('does not call a goal done that takes the place of a finished one', async () => {
+		const id = await save('Half marathon');
+		await call(PUT, 'PUT', { id, completed: true });
+		const { body } = await call(PUT, 'PUT', {
+			id,
+			content: 'Run a whole marathon.',
+			insteadOf: 'Half marathon is what I want.'
+		});
+		expect(body.completedAt).toBeNull();
+		expect(await ongoing()).toContain('Half marathon');
 	});
 
 	it('refuses private details in a changed memory too, and leaves it as it was', async () => {

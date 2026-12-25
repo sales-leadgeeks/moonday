@@ -29,6 +29,8 @@ export const MOODS = (Object.keys(MOOD_SCORES) as EmotionLabel[]).map((label) =>
 /** Where earlier releases kept check-ins, notes included, in plaintext in the browser. */
 const LEGACY_CACHE_KEY = 'moonday_mood_logs';
 
+const NOT_GIVEN = { energyLevel: null, stressLevel: null, note: '' };
+
 /** Check-ins as the server has them. Nothing is cached in the browser. */
 export class MoodStore {
 	logs = $state<MoodLog[]>([]);
@@ -42,18 +44,13 @@ export class MoodStore {
 		return this.logs.some((log) => new SvelteDate(log.createdAt).toDateString() === todayStr);
 	});
 
-	currentCheckIn = $state<{
-		moodLabel: string;
-		moodScore: number;
-		energyLevel: number;
-		stressLevel: number;
-		note: string;
-	}>({
+	/** Energy, stress and the note are only what somebody gave; `null` is not a value in the middle. */
+	currentCheckIn = $state<
+		Pick<MoodLog, 'moodLabel' | 'moodScore' | 'energyLevel' | 'stressLevel'> & { note: string }
+	>({
 		moodLabel: 'calm',
 		moodScore: 2,
-		energyLevel: 3,
-		stressLevel: 3,
-		note: ''
+		...NOT_GIVEN
 	});
 
 	/** Loads the check-ins. Calls made while a load is running share it. */
@@ -136,7 +133,7 @@ export class MoodStore {
 			return false;
 		}
 		this.logs = [log, ...this.logs];
-		this.currentCheckIn.note = '';
+		Object.assign(this.currentCheckIn, NOT_GIVEN);
 		return true;
 	}
 }

@@ -79,7 +79,10 @@ export const journal = messages({
 		id: 'Belum ada renungan mingguan. Beberapa catatan atau percakapan memberi MOONDAY bahan untuk merenung.'
 	},
 	weatherThisWeek: { en: 'Emotional weather this week', id: 'Cuaca hati minggu ini' },
-	averageMood: { en: 'Average mood', id: 'Rata-rata suasana hati' },
+	averageMood: {
+		en: 'Average mood, with the tone of your messages',
+		id: 'Rata-rata suasana hati, termasuk nada pesanmu'
+	},
 	frequentFeelings: { en: 'Most frequent feelings', id: 'Perasaan yang paling sering' },
 	noticeableShifts: { en: 'Noticeable shifts', id: 'Perubahan yang terasa' },
 	shift: {

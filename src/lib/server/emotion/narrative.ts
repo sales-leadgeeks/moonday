@@ -12,7 +12,7 @@ import { say } from '$lib/server/messages';
 export const MIN_NARRATIVE_POINTS = 3;
 
 export type NarrativeInput = {
-	dataPoints: number;
+	sampleSize: { moods: number; messages: number };
 	averageMood: number | null;
 	delta: number | null;
 	topEmotions: { label: string; count: number; share: number }[];
@@ -29,14 +29,19 @@ const feelingOf = (label: string): string =>
 	(t.emotions as Record<string, string>)[label.toLowerCase()] ?? label;
 
 export function buildEmotionNarrative(input: NarrativeInput): string {
-	if (input.dataPoints < MIN_NARRATIVE_POINTS || input.averageMood === null) return say.week.sparse;
+	const { moods, messages } = input.sampleSize;
+	if (moods + messages < MIN_NARRATIVE_POINTS || input.averageMood === null) {
+		return say.week.sparse;
+	}
+	const { yourMessages, yourCheckIns, yourBoth } = say.week;
+	const what = moods === 0 ? yourMessages : messages === 0 ? yourCheckIns : yourBoth;
 
 	const sentences: string[] = [];
 	const feelings = input.topEmotions.map(({ label }) => feelingOf(label).toLowerCase());
 	sentences.push(
 		feelings.length
-			? say.week.leaned(formatList(feelings, 'and'), input.averageMood)
-			: say.week.sat(input.averageMood)
+			? say.week.leaned(what, formatList(feelings, 'and'), input.averageMood)
+			: say.week.sat(what, input.averageMood)
 	);
 	if (input.delta !== null) {
 		if (Math.abs(input.delta) < 0.5) sentences.push(say.week.same);

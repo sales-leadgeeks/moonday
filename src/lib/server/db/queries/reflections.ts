@@ -1,6 +1,6 @@
 import { db } from '../client';
 import { dailyReflections, weeklyReflections } from '../schema';
-import { eq, desc, and } from 'drizzle-orm';
+import { eq, desc, and, sql } from 'drizzle-orm';
 
 export interface CreateReflectionInput {
 	userId: string;
@@ -81,14 +81,18 @@ export async function getWeeklyReflection(userId: string, weekStart: string) {
 	return result ?? null;
 }
 
-/** Saves the week's reflection; a new draft replaces an earlier one and its correction. */
+/** Saves the week's reflection. A new draft replaces an earlier one, but never what the user said about it. */
 export async function saveWeeklyReflection(userId: string, weekStart: string, draft: WeeklyDraft) {
 	const [result] = await db
 		.insert(weeklyReflections)
 		.values({ userId, weekStart, ...draft })
 		.onConflictDoUpdate({
 			target: [weeklyReflections.userId, weeklyReflections.weekStart],
-			set: { ...draft, status: 'active', correction: null, updatedAt: new Date() }
+			set: {
+				...draft,
+				status: sql`case when ${weeklyReflections.correction} is null then 'active' else 'corrected' end`,
+				updatedAt: new Date()
+			}
 		})
 		.returning();
 	return result;

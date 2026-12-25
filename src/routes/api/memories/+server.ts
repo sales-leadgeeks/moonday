@@ -48,7 +48,11 @@ const updateSchema = memoryFields.partial().extend({
 
 const REJECTIONS: Record<
 	MemoryRejection,
-	[status: number, code: string, why: keyof typeof say.refusals]
+	[
+		status: number,
+		code: string,
+		why: 'confidenceTooLow' | 'sensitiveMemory' | 'memoryKnownExactly' | 'memoryKnownClosely'
+	]
 > = {
 	confidence_threshold: [400, 'INVALID_CONFIDENCE', 'confidenceTooLow'],
 	sensitive_content: [400, 'SENSITIVE_CONTENT', 'sensitiveMemory'],
@@ -57,7 +61,8 @@ const REJECTIONS: Record<
 };
 
 function refusal(reason: MemoryRejection, known?: { title: string }): ApiError {
-	const [status, code, message] = REJECTIONS[reason];
+	const [status, code, why] = REJECTIONS[reason];
+	const message = say.refusals[why];
 	return new ApiError(
 		status,
 		code,
@@ -113,8 +118,11 @@ export const PUT = userRoute(
 		}
 		const updated = await updateMemory(user.id, id, {
 			...changes,
+			// Something new that takes the place of a goal is not done because the old one was.
 			...(completed === undefined
-				? {}
+				? insteadOf !== undefined && isChanged
+					? { completedAt: null }
+					: {}
 				: { completedAt: completed ? (before.completedAt ?? new Date()) : null })
 		});
 		if (!updated) throw notFound('memory');

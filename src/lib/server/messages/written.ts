@@ -58,6 +58,12 @@ export const written = messages({
 		id: (average) =>
 			`Rata-rata stres yang kamu catat ${average} dari 5. Anggap ini tanda untuk menengok dirimu, bukan diagnosis.`
 	},
+	weeklyLittleStress: {
+		en: (average: string) =>
+			`The stress you logged averaged ${average} out of 5, so nothing stands out.`,
+		id: (average) =>
+			`Rata-rata stres yang kamu catat ${average} dari 5, jadi tidak ada yang menonjol.`
+	},
 	weeklyFocus: {
 		en: 'Choose one small, realistic thing that would make the next few days easier.',
 		id: 'Pilih satu hal kecil yang realistis, yang membuat beberapa hari ke depan lebih mudah.'

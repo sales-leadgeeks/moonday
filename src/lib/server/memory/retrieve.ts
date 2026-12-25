@@ -1,3 +1,4 @@
+import { dayIn } from '$lib/time/day';
 import type { UsedMemory } from '../../types/memory';
 import { embeddingService } from '../ai/embeddings';
 import { promiseWithTimeout } from '../ai/timeout';
@@ -87,7 +88,8 @@ export async function retrieveRelevantMemories(
 	userId: string,
 	text: string,
 	limit = 3,
-	threshold = 0.5
+	threshold = 0.5,
+	timeZone = 'UTC'
 ): Promise<RetrievedMemory[]> {
 	try {
 		const found = await findRelevantMemories(userId, text, { limit, threshold });
@@ -95,9 +97,7 @@ export async function retrieveRelevantMemories(
 		return found.map(({ id, title, content, type, words, completedAt }) => ({
 			id,
 			title,
-			content: completedAt
-				? `${content} (done since ${completedAt.toISOString().slice(0, 10)})`
-				: content,
+			content: completedAt ? `${content} (done since ${dayIn(timeZone, completedAt)})` : content,
 			type,
 			words
 		}));

@@ -30,5 +30,6 @@ export const home = messages({
 		en: 'You can revisit check-ins in the Journal, or talk these feelings through with your companion.',
 		id: 'Kamu bisa melihat kembali catatanmu di Jurnal, atau membicarakannya dengan pendampingmu.'
 	},
+	again: { en: 'Check in again', id: 'Catat lagi' },
 	viewJournal: { en: 'View Journal', id: 'Buka Jurnal' }
 });

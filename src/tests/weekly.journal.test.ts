@@ -10,7 +10,7 @@ describe('weekly journal reflection', () => {
 		const draft = buildWeeklyDraft({
 			moods: [
 				{ moodScore: 2, stressLevel: 2, createdAt: new Date() },
-				{ moodScore: 0, stressLevel: 4, createdAt: new Date() }
+				{ moodScore: 0, stressLevel: 5, createdAt: new Date() }
 			],
 			goals: [{ title: 'MOONDAY', content: 'Finish the journal timeline.' }],
 			reflections: []
@@ -18,5 +18,16 @@ describe('weekly journal reflection', () => {
 		expect(draft.summary).toContain('1.0 out of 5');
 		expect(draft.whatFeltHeavy).toContain('signal to check in, not a diagnosis');
 		expect(draft.suggestedFocus).toBe('Finish the journal timeline.');
+	});
+
+	it('calls nothing heavy that was in the middle, and says nothing about stress nobody gave', () => {
+		const heavy = (...levels: Array<number | null>) =>
+			buildWeeklyDraft({
+				moods: levels.map((stressLevel) => ({ moodScore: 3, stressLevel, createdAt: new Date() })),
+				goals: [],
+				reflections: []
+			}).whatFeltHeavy;
+		expect(heavy(3)).toContain('nothing stands out');
+		expect(heavy(null, null)).toBe('No stress pattern is recorded yet.');
 	});
 });

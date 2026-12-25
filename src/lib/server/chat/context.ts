@@ -209,7 +209,9 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
 	// never inserted into ordinary chat context.
 	const [usedMemories, history, persona] = await Promise.all([
-		recallMemories ? retrieveRelevantMemories(userId, message.content) : [],
+		recallMemories
+			? retrieveRelevantMemories(userId, message.content, undefined, undefined, timeZone)
+			: [],
 		loadHistory(conversation, message.id),
 		loadPersona(userId)
 	]);

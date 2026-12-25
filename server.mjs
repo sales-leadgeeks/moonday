@@ -7,7 +7,7 @@ process.env.PORT ||= '3000';
 if (!process.env.ORIGIN?.trim()) delete process.env.ORIGIN;
 // The adapter's default of 512 KB would reject attachments, recordings and backups. Every route enforces
 // its own limit; the largest is that of `/api/import`.
-process.env.BODY_SIZE_LIMIT ||= '65M';
+process.env.BODY_SIZE_LIMIT ||= '129M';
 
 if (
 	process.env.APP_ENV === 'staging' &&

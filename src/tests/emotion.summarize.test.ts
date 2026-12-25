@@ -88,7 +88,9 @@ describe('summarizeEmotionWeek', () => {
 
 	it('writes a tentative narrative naming the biggest shift by weekday', () => {
 		const { narrative } = summarizeEmotionWeek(fixture);
-		expect(narrative).toContain('Your check-ins leaned toward calm, tired, and anxious');
+		expect(narrative).toContain(
+			'Your check-ins and the tone of your messages leaned toward calm, tired, and anxious'
+		);
 		expect(narrative).toContain('Compared with last week, things seemed a little lighter.');
 		expect(narrative).toContain('A noticeable shift around Wednesday');
 		expect(narrative).toContain('not a diagnosis');
@@ -179,10 +181,26 @@ describe('summarizeEmotionWeek', () => {
 	});
 });
 
+describe('what the week is told from', () => {
+	it.each([
+		[{ moods: 0, messages: 6 }, /^The tone of your messages/],
+		[{ moods: 6, messages: 0 }, /^Your check-ins (?!and)/],
+		[{ moods: 1, messages: 5 }, /^Your check-ins and the tone of your messages/]
+	])('credits no check-in that was not made: %j', (sampleSize, beginning) => {
+		const week = { averageMood: -2, delta: null, topEmotions: [], notableShifts: [] };
+		expect(buildEmotionNarrative({ ...week, sampleSize })).toMatch(beginning);
+	});
+});
+
 describe('emotion narrative templates', () => {
-	const base = { dataPoints: 5, topEmotions: [], notableShifts: [] };
+	const base = { sampleSize: { moods: 3, messages: 2 }, topEmotions: [], notableShifts: [] };
 	const variants = [
-		buildEmotionNarrative({ ...base, dataPoints: 0, averageMood: null, delta: null }),
+		buildEmotionNarrative({
+			...base,
+			sampleSize: { moods: 0, messages: 0 },
+			averageMood: null,
+			delta: null
+		}),
 		buildEmotionNarrative({ ...base, averageMood: 3, delta: 0.2 }),
 		buildEmotionNarrative({ ...base, averageMood: -3, delta: -2 }),
 		buildEmotionNarrative({

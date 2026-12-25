@@ -6,6 +6,7 @@ import { detectCrisisSignals } from '$lib/safety/crisis';
 import { aiRouter } from '../ai/router';
 import type { AIProviderName } from '../ai/types';
 import { addDays, startOfDay } from '../../time/day';
+import { fitWindow, historyBudget } from '../conversations/window';
 import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getUserMessagesInRange } from '../db/queries/messages';
 import { saveDailyReflection } from '../db/queries/reflections';
@@ -34,11 +35,13 @@ const neutral = (): ReflectionText => ({
 	suggestedFocus: say.written.neutralFocus
 });
 
+/** A model may leave a field out, or put a `null` or a list there. The others are still good. */
+const sentence = z.string().optional().catch(undefined);
 const modelOutputSchema = z.object({
-	moodSummary: z.string().optional(),
-	emotionalSummary: z.string().optional(),
-	importantEvents: z.string().optional(),
-	suggestedFocus: z.string().optional()
+	moodSummary: sentence,
+	emotionalSummary: sentence,
+	importantEvents: sentence,
+	suggestedFocus: sentence
 });
 
 function systemPrompt(date: string): string {
@@ -66,10 +69,8 @@ Do not include any markdown wrappers, code blocks, or extra text. Return ONLY th
 }
 
 function parseReflection(content: string): ReflectionText {
-	const json = content
-		.trim()
-		.replace(/^```json\s*/i, '')
-		.replace(/```$/, '');
+	// Some models say something before or after it.
+	const json = content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1);
 	const fields = modelOutputSchema.parse(JSON.parse(json));
 	const usable = (key: keyof ReflectionText): string => {
 		const text = fields[key]?.trim();
@@ -87,6 +88,26 @@ function parseReflection(content: string): ReflectionText {
 		suggestedFocus: usable('suggestedFocus')
 	};
 }
+
+/** A long day has hundreds of messages, and each takes a few milliseconds. Others get their turn in between. */
+async function anyIsAboutDanger(words: ReadonlyArray<string | null>): Promise<boolean> {
+	for (const text of words) {
+		if (text && detectCrisisSignals(text)) return true;
+		await new Promise((resolve) => setImmediate(resolve));
+	}
+	return false;
+}
+
+/** Only what was given: a missing number is nothing to reflect on. */
+const describeMood = (mood: Awaited<ReturnType<typeof getMoodLogsInDateRange>>[number]) =>
+	[
+		`- Mood: ${mood.moodLabel} (score ${mood.moodScore}, from -5 to 5)`,
+		mood.energyLevel !== null && `energy ${mood.energyLevel} of 5`,
+		mood.stressLevel !== null && `stress ${mood.stressLevel} of 5`,
+		mood.note && `note: ${mood.note}`
+	]
+		.filter(Boolean)
+		.join(', ');
 
 /** Writes the reflection for one day from its check-ins and conversations. */
 export async function reflectOnDay(
@@ -106,6 +127,9 @@ export async function reflectOnDay(
 		return saveDailyReflection({ userId, date, ...quietDay() });
 	}
 
+	// What does not fit would be cut off by the service, the instructions first.
+	const latest = fitWindow(messages, historyBudget());
+	const left = messages.length - latest.length;
 	const result = await aiRouter.generateChat('reflection_deep', {
 		provider,
 		messages: [
@@ -115,10 +139,10 @@ export async function reflectOnDay(
 				content: `Here is the data for today:
 
 Mood Logs:
-${moods.map((mood) => `- Mood: ${mood.moodLabel} (Score: ${mood.moodScore}), Energy: ${mood.energyLevel}, Stress: ${mood.stressLevel}. Note: ${mood.note}`).join('\n')}
+${moods.map(describeMood).join('\n')}
 
 Conversations:
-${messages.map((message) => `[${message.role}] ${message.content}`).join('\n')}`
+${left > 0 ? `(${left} earlier ones left out)\n` : ''}${latest.map((message) => `[${message.role}] ${message.content}`).join('\n')}`
 			}
 		]
 	});
@@ -135,7 +159,7 @@ ${messages.map((message) => `[${message.role}] ${message.content}`).join('\n')}`
 		throw new ApiError(502, 'AI_INVALID_RESPONSE', say.refusals.reflectionUnreadable);
 	}
 	const words = [...moods.map(({ note }) => note), ...messages.map(({ content }) => content)];
-	if (words.some((text) => text && detectCrisisSignals(text))) {
+	if (await anyIsAboutDanger(words)) {
 		reflection.suggestedFocus = say.written.dangerFocus;
 	}
 	return saveDailyReflection({ userId, date, ...reflection });

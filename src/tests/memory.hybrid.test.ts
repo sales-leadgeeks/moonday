@@ -132,6 +132,21 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 		}
 	});
 
+	it('says on which day something was done where the user is', async () => {
+		const id = await saveId({
+			userId: testUserId,
+			type: 'personal_goal',
+			title: 'Canoe',
+			content: 'Build a canoe.',
+			importance: 5,
+			confidence: 0.9
+		});
+		// Half past six in the morning in Jakarta.
+		await updateMemory(testUserId, id!, { completedAt: new Date('2026-12-23T23:30:00Z') });
+		const [canoe] = await retrieveRelevantMemories(testUserId, 'My canoe', 1, 0.5, 'Asia/Jakarta');
+		expect(canoe.content).toBe('Build a canoe. (done since 2026-12-24)');
+	});
+
 	it('should return nothing when neither meaning nor words fit', async () => {
 		const originalGetEmbedding = embeddingService.getEmbedding;
 		embeddingService.getEmbedding = async () => {

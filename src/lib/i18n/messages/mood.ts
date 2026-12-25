@@ -16,6 +16,7 @@ export const mood = messages({
 	hideDetail: { en: 'Hide detail', id: 'Sembunyikan rincian' },
 	addDetail: { en: 'Add detail', id: 'Tambahkan rincian' },
 	chooseFirst: { en: 'Choose a mood to save.', id: 'Pilih suasana hati untuk menyimpan.' },
+	notGiven: { en: 'not given', id: 'tidak diisi' },
 	energy: { en: 'Energy', id: 'Energi' },
 	energyLow: { en: 'Drained', id: 'Terkuras' },
 	energyHigh: { en: 'Buzzing', id: 'Penuh semangat' },

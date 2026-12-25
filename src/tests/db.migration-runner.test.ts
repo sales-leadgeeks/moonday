@@ -143,7 +143,9 @@ describe('explicit database migration runner', () => {
 			expect(mocks.postgres).toHaveBeenCalledTimes(1);
 			expect(mocks.postgres).toHaveBeenCalledWith('postgres://migration@example.test/moonday', {
 				max: 1,
-				onnotice: expect.any(Function)
+				onnotice: expect.any(Function),
+				connect_timeout: 10,
+				backoff: expect.any(Function)
 			});
 		});
 
@@ -160,7 +162,9 @@ describe('explicit database migration runner', () => {
 			expect(mocks.postgres).toHaveBeenCalledTimes(1);
 			expect(mocks.postgres).toHaveBeenCalledWith('postgres://app@example.test/moonday', {
 				max: 1,
-				onnotice: expect.any(Function)
+				onnotice: expect.any(Function),
+				connect_timeout: 10,
+				backoff: expect.any(Function)
 			});
 		});
 

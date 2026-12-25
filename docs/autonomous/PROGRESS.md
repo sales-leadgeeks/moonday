@@ -12,7 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Audit two: from scratch, with fresh reviewers.
+7.2 Audit two: fix what is still open in the lists of the five reviewers (safety and server are done), then audits three
+and four from scratch.
 
 ## Environment notes
 
@@ -435,7 +436,7 @@ first and resumes at **Next**.
     `checkConfiguredProviderHealth`, `configureEmbeddingRuntime`, `readPipedStdin`, `readFileContext`,
     `readStoredThemePreference`, `assertInputSourceAllowed`, `isToolRequestAllowed`; CSS `--animate-float`,
     `--animate-pulse-glow`; texts `journal.notLoaded`, `journal.partNotLoaded`, `support.title`, `support.close`.
-- [ ] 7.2 Audit two: five fresh reviewers, each in a clone of their own, without the first list
+- [x] 7.2 Audit two: five fresh reviewers, each in a clone of their own, without the first list
   - Safety (critical): [x] "used to … glad" anywhere silences a plain statement elsewhere in the text; [x] one word in
     the sentence still does ("not a joke", "lagu", "film", "history teacher"); (major) [x] the card scrolls out of sight
     under the reply; [x] "papa, aku mau bunuh diri" is read as somebody else's danger; [x] a threat to kill gets the
@@ -448,45 +449,45 @@ first and resumes at **Next**.
     [x] weekly review quotes the darkest line as help; [x] terminal ignores the emergency number; [x] login and error
     pages lack the way to help; [x] diagnosis filter gaps; [x] other missing ideas (no reason to live, means at hand,
     voices, "gamau bangun lagi", self-harm urges, harm to a baby, sextortion, coercion, somebody else with means).
-  - Security (major): [ ] removing a member, or replacing with a backup, leaves the old rows in PGlite's files;
-    [ ] so does `db:encrypt`, for readable texts and the old key; (minor) [ ] a backup can put text into the system
-    prompt through the speaking style, and set the emergency number unseen; [ ] conversation titles reach the terminal
-    with control characters; [ ] staging TLS check accepts an IP address and `ssl=true&sslmode=prefer`; [ ] the deploy
-    script writes the mark through a link; [ ] sign-in names are readable and nobody says so; [ ] `marked` is quadratic
+  - Security (major): [x] removing a member, or replacing with a backup, leaves the old rows in PGlite's files;
+    [x] so does `db:encrypt`, for readable texts and the old key; (minor) [x] a backup can put text into the system
+    prompt through the speaking style, and set the emergency number unseen; [x] conversation titles reach the terminal
+    with control characters; [x] staging TLS check accepts an IP address and `ssl=true&sslmode=prefer`; [x] the deploy
+    script writes the mark through a link; [x] sign-in names are readable and nobody says so; [x] `marked` is quadratic
     on long rules.
-  - Documents and operations (major): [ ] README's scripted replies cannot be built (`MOONDAY_FAKE_AI` refused while
-    building); [ ] the terminal client needs `@sveltejs/kit`, which a release lacks; [ ] the runbook asks for a rollback
-    after the wrapper has done it, and a failed SHA can never be deployed again; [ ] no grants for the runtime role, and
-    readiness says ready without them; [ ] README's update leaves old texts unencrypted; [ ] `bun link` changes a file
-    mode and the next `git pull` aborts; (minor) [ ] `StartLimit*` in the wrong section of the unit; [ ] backup.md: curl
-    without `--fail`, `DATABASE_URL` not in the shell, drill needs PostgreSQL; [ ] no hint when the build is missing;
-    [ ] runbook: liveness body, `authorized_keys` of an account without a home; [ ] `SEARXNG_SECRET` not passed on;
-    [ ] tests skip silently without a database, leave rows behind, depend on order, read `KIWILLM_API_KEY`; browser tests
-    inherit settings from `.env`; `eval --json` writes held-out texts; [ ] AGENTS.md, DESIGN.md, CLAUDE.md, README,
-    co-viewer and ADR 0006 state superseded things; [ ] unused texts and `GET /api/feedback`; [ ] no licence, changelog
+  - Documents and operations (major): [x] README's scripted replies cannot be built (`MOONDAY_FAKE_AI` refused while
+    building); [x] the terminal client needs `@sveltejs/kit`, which a release lacks; [x] the runbook asks for a rollback
+    after the wrapper has done it, and a failed SHA can never be deployed again; [x] no grants for the runtime role, and
+    readiness says ready without them; [x] README's update leaves old texts unencrypted; [x] `bun link` changes a file
+    mode and the next `git pull` aborts; (minor) [x] `StartLimit*` in the wrong section of the unit; [x] backup.md: curl
+    without `--fail`, `DATABASE_URL` not in the shell, drill needs PostgreSQL; [x] no hint when the build is missing;
+    [x] runbook: liveness body, `authorized_keys` of an account without a home; [x] `SEARXNG_SECRET` not passed on;
+    [x] tests skip silently without a database, leave rows behind, depend on order, read `KIWILLM_API_KEY`; browser tests
+    inherit settings from `.env`; `eval --json` writes held-out texts; [x] AGENTS.md, DESIGN.md, CLAUDE.md, README,
+    co-viewer and ADR 0006 state superseded things; [x] unused texts and `GET /api/feedback`; [x] no licence, changelog
     or version (for the owner).
   - Server (critical): [x] an edit from a device with an old view deletes what another device wrote since; [x] Claude
     requests carry a `temperature` its current models refuse, thinking comes as the first block, and the conversation
     begins with the assistant; tone and reflection do not fall back on a 4xx; (major) [x] a reroll does not say which
     message it means and can replace the wrong reply; an edit with the same words during a reply leaves two; [x] Ctrl+C
     does not cancel in the terminal; [x] the field stays locked until title and suggestions are there; (minor)
-    [ ] slow, broken-off, empty and too long answers all say "unexpected error"; [ ] a day's reflection has no size
-    limit; [ ] one `null` from the model fails the whole reflection; [ ] a goal that replaces a finished one stays
-    done; [ ] "done since" uses the UTC day; [ ] an entry marked finished can stay a draft when an answer got lost;
-    [ ] words rewritten in a branch count on no day; [ ] "Refresh" deletes the user's correction of a week; [x] the
+    [x] slow, broken-off, empty and too long answers all say "unexpected error"; [x] a day's reflection has no size
+    limit; [x] one `null` from the model fails the whole reflection; [x] a goal that replaces a finished one stays
+    done; [x] "done since" uses the UTC day; [x] an entry marked finished can stay a draft when an answer got lost;
+    [x] words rewritten in a branch count on no day; [x] "Refresh" deletes the user's correction of a week; [x] the
     terminal says "nothing saved" although the message is; [x] and sends people to the web for suggestions that are gone;
-    [ ] "Reflect deeper" gives a local model 20 s; [ ] encrypted backups over 64 MB cannot be restored; [ ] requests
+    [x] "Reflect deeper" gives a local model 20 s; [x] encrypted backups over 64 MB cannot be restored; [x] requests
     hang 50 s when the server starts before PostgreSQL.
-  - Browser (major): [ ] a quick check-in stores energy and stress nobody gave, or the last ones, and the journal draws
-    conclusions from them; [x] a conversation opened in another browser gets that browser's character; [ ] a refused
+  - Browser (major): [x] a quick check-in stores energy and stress nobody gave, or the last ones, and the journal draws
+    conclusions from them; [x] a conversation opened in another browser gets that browser's character; [x] a refused
     memory shows an internal key; (minor) [ ] focus falls to the page after many actions; [ ] "Undo" on Memories can
     fail; [ ] contrast of violet and cyan text on gradients, and in the light theme; [ ] an entry deleted elsewhere is a
-    dead end; [ ] words typed before the page started are not kept; [ ] the week credits check-ins that were none;
+    dead end; [ ] words typed before the page started are not kept; [x] the week credits check-ins that were none;
     [ ] a long memory cannot be read; [ ] renaming makes a conversation the newest, and a second rename closes the first;
     [ ] sideways scrolling at 200 % text; [ ] the newest message slides away when the chat area shrinks or a reply is
     very fast; [ ] a reload during an answer says "not answered"; [ ] the journal's words while the server is away;
-    [ ] other forms lose words without asking; [ ] attachment panels: errors and focus; [ ] home shows "/ 5" without a
-    number; [ ] one check-in a day; [ ] character ratings in the light theme, cut names, English badges, wrong label;
+    [ ] other forms lose words without asking; [ ] attachment panels: errors and focus; [x] home shows "/ 5" without a
+    number; [x] one check-in a day; [ ] character ratings in the light theme, cut names, English badges, wrong label;
     [ ] messages never show a date; [ ] small things (Enter in the passphrase, header at 320 px, "Retry" size, tour).
 - [ ] 7.3 Report
 
@@ -563,6 +564,8 @@ first and resumes at **Next**.
 - 2026-12-25: The support card names phone numbers when nobody has set one. The country comes from the device's time
   zone, only looked-up numbers are used (`safety/numbers.ts`), and the card says which country they are for. Before,
   nobody was guessed at, and the first person to need a number was the one who had none.
+- 2026-12-25: "Refresh" writes a new text for a week and keeps what the user said about the old one.
+- 2026-12-25: A message that is changed in a branch counts on the day it is changed; its original keeps its own.
 - 2026-12-25: Every reply knows which message it answers (`messages.reply_to_id`). Copies in a branch and restored
   replies do not: it only matters while somebody goes on in two places at once.
 - 2026-12-25: Claude gets no temperature, because its current models refuse one; a character's manner there comes from

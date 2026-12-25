@@ -2,6 +2,9 @@ import { detectCrisisSignals } from '$lib/safety/crisis';
 import { say } from '$lib/server/messages';
 import { addDays, dayIn } from '../../time/day';
 
+/** Of the scale from 1 to 5. What is no higher has not "felt heavy". */
+const MIDDLE = 3;
+
 export type WeeklyMood = { moodScore: number; stressLevel: number | null; createdAt: Date };
 export type WeeklySource = {
 	moods: WeeklyMood[];
@@ -51,7 +54,9 @@ export function buildWeeklyDraft(source: WeeklySource) {
 		whatFeltHeavy:
 			averageStress === null
 				? say.written.weeklyNoStress
-				: say.written.weeklyStress(averageStress.toFixed(1)),
+				: averageStress > MIDDLE
+					? say.written.weeklyStress(averageStress.toFixed(1))
+					: say.written.weeklyLittleStress(averageStress.toFixed(1)),
 		suggestedFocus: focus || say.written.weeklyFocus
 	};
 }

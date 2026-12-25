@@ -3,7 +3,9 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 
-vi.mock('$lib/server/ai/router', () => ({ aiRouter: { generateChat: vi.fn() } }));
+vi.mock('$lib/server/ai/router', () => ({
+	aiRouter: { generateChat: vi.fn(), route: () => ({ provider: 'claude', model: 'test' }) }
+}));
 
 import { databaseAvailable } from './helpers/database';
 import { aiRouter } from '$lib/server/ai/router';

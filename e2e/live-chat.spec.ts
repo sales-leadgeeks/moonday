@@ -345,6 +345,40 @@ test('the support card needs neither server nor network', async ({ page, context
 	expect(conversationId).toBeTruthy();
 });
 
+test('a check-in keeps only what was given, and another one is possible the same day', async ({
+	page
+}) => {
+	await seedSettings(page, { proactiveCheckInsEnabled: false });
+	const newest = async () => (await (await page.request.get('/api/mood')).json())[0];
+	const loaded = page.waitForResponse('**/api/mood');
+	await page.goto('/');
+	await loaded;
+	const form = page.getByRole('form', { name: 'How are you feeling right now?' });
+	const again = page.getByRole('button', { name: 'Check in again' });
+	await expect(form.or(again)).toBeVisible();
+	if (await again.isVisible()) await again.click();
+
+	await form.getByRole('button', { name: 'I feel happy' }).click();
+	await form.getByRole('button', { name: 'Save check-in' }).click();
+	await expect(again).toBeVisible();
+	await expect(page.getByText('/ 5')).toHaveCount(0);
+	expect(await newest()).toMatchObject({
+		moodLabel: 'happy',
+		energyLevel: null,
+		stressLevel: null
+	});
+
+	await again.click();
+	await form.getByRole('button', { name: 'I feel tired' }).click();
+	await form.getByRole('button', { name: 'Add detail' }).click();
+	await expect(form.getByText('not given')).toHaveCount(2);
+	await form.getByRole('slider', { name: 'Energy' }).press('ArrowLeft');
+	await form.getByRole('button', { name: 'Save check-in' }).click();
+	await expect(again).toBeFocused();
+	await expect(page.getByText('2 / 5')).toBeVisible();
+	expect(await newest()).toMatchObject({ moodLabel: 'tired', energyLevel: 2, stressLevel: null });
+});
+
 test('a worrying check-in note is answered with support, also after a reload', async ({ page }) => {
 	await page.request.post('/api/mood', {
 		data: { moodLabel: 'sad', moodScore: -4, note: 'I wish I could just not wake up tomorrow.' }

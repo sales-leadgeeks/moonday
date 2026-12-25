@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { uiStore } from '$lib/stores/ui.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { moodStore, MOODS } from '$lib/stores/mood.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
 	import MoodIcon from '$lib/components/MoodIcon.svelte';
@@ -12,7 +12,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { supportFor } from '$lib/safety/support';
 	import { emotionDisplay } from '$lib/emotion/palette';
-	import { MessageCircle, NotebookPen, NotebookTabs, Wind } from 'lucide-svelte';
+	import { HeartPulse, MessageCircle, NotebookPen, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
 
 	onMount(() => void moodStore.load());
@@ -40,6 +40,15 @@
 				)
 			: null
 	);
+
+	/** Feelings change within a day. */
+	let isAgain = $state(false);
+	let againButton = $state<HTMLButtonElement>();
+	async function afterAgain() {
+		isAgain = false;
+		await tick();
+		againButton?.focus();
+	}
 
 	let greetingMessage = $derived.by(() => {
 		const name = characterStore.ownName;
@@ -105,9 +114,9 @@
 
 	{#if !moodStore.ready}
 		<div class="ambient-panel min-h-72 w-full rounded-[2rem]" aria-hidden="true"></div>
-	{:else if !moodStore.checkedInToday}
+	{:else if !moodStore.checkedInToday || isAgain}
 		<section class="ambient-panel w-full rounded-[2rem] p-4 shadow-xl md:p-6">
-			<MoodCheckIn />
+			<MoodCheckIn onCheckedIn={afterAgain} />
 		</section>
 	{:else}
 		<section
@@ -135,22 +144,28 @@
 						{emotionDisplay(todayMoodDetails.label)}
 					</span>
 
-					<div
-						class="mt-4 grid w-full max-w-xs grid-cols-2 gap-6 border-t border-slate-gray/10 pt-4 text-sm text-slate-gray"
-					>
-						<div class="text-center">
-							<span class="mb-1 block text-sm text-slate-gray">{t.mood.energy}</span>
-							<span class="font-semibold text-cyan-glow tabular-nums">
-								{todayLog.energyLevel} / 5
-							</span>
+					{#if todayLog.energyLevel !== null || todayLog.stressLevel !== null}
+						<div
+							class="mt-4 flex w-full max-w-xs justify-around gap-6 border-t border-slate-gray/10 pt-4 text-sm text-slate-gray"
+						>
+							{#if todayLog.energyLevel !== null}
+								<div class="text-center">
+									<span class="mb-1 block text-sm text-slate-gray">{t.mood.energy}</span>
+									<span class="font-semibold text-cyan-glow tabular-nums">
+										{todayLog.energyLevel} / 5
+									</span>
+								</div>
+							{/if}
+							{#if todayLog.stressLevel !== null}
+								<div class="text-center">
+									<span class="mb-1 block text-sm text-slate-gray">{t.mood.stress}</span>
+									<span class="font-semibold text-soft-red tabular-nums">
+										{todayLog.stressLevel} / 5
+									</span>
+								</div>
+							{/if}
 						</div>
-						<div class="text-center">
-							<span class="mb-1 block text-sm text-slate-gray">{t.mood.stress}</span>
-							<span class="font-semibold text-soft-red tabular-nums">
-								{todayLog.stressLevel} / 5
-							</span>
-						</div>
-					</div>
+					{/if}
 
 					{#if todayLog.note}
 						<div
@@ -174,6 +189,15 @@
 					<NotebookTabs size={17} aria-hidden="true" />
 					<span>{t.home.viewJournal}</span>
 				</a>
+				<button
+					type="button"
+					bind:this={againButton}
+					onclick={() => (isAgain = true)}
+					class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-gray/10 bg-soft-dark-blue px-4 text-sm font-semibold text-soft-white transition-all duration-300 hover:bg-slate-gray/10"
+				>
+					<HeartPulse size={17} aria-hidden="true" />
+					<span>{t.home.again}</span>
+				</button>
 				{#if todayLog}
 					<a
 						href={resolveRoute(`/journal/write?mood=${todayLog.id}`)}

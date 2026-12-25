@@ -57,6 +57,9 @@ export function createPostgresDatabase(
 ): DatabaseHandle {
 	const { schema: schemaOption, quiet, max, keepServerTimeZone } = options;
 	const client = postgres(url, {
+		// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
+		connect_timeout: 10,
+		backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
 		...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
 		...(max ? { max } : {}),
 		...(quiet ? { onnotice: () => {} } : {})

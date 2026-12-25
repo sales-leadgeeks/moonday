@@ -35,4 +35,5 @@ export type RestoreReport = {
 
 /** The file can be guessed at offline and forever, so this is longer than for a login. */
 export const MIN_PASSPHRASE_LENGTH = 12;
-export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
+/** About 100,000 messages in an encrypted file. `BODY_SIZE_LIMIT` in `server.mjs` has to let it through. */
+export const MAX_BACKUP_BYTES = 128 * 1024 * 1024;

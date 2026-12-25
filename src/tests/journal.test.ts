@@ -88,6 +88,13 @@ describe.skipIf(!databaseAvailable)('journal entries over the API', () => {
 		expect((await call(POST, 'POST', { ...entry, id })).status).toBe(409);
 	});
 
+	it('finishes a draft although the answer to its first save got lost', async () => {
+		const id = crypto.randomUUID();
+		await call(POST, 'POST', { ...entry, id, isDraft: true });
+		const done = await call(POST, 'POST', { ...entry, id, isDraft: false, day: '2026-10-02' });
+		expect(done).toMatchObject({ status: 201, body: { id, isDraft: false, day: '2026-10-02' } });
+	});
+
 	it('never lets one device silently replace what another one wrote', async () => {
 		const { body: opened } = await call(POST, 'POST', entry);
 		const onLaptop = await call(PUT, 'PUT', {

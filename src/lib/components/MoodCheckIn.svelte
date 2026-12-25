@@ -42,7 +42,38 @@
 			saving = false;
 		}
 	}
+	type Level = 'energyLevel' | 'stressLevel';
+	/** A click on the middle counts too, although the slider already stands there. */
+	const setLevel = (level: Level) => (event: Event & { currentTarget: HTMLInputElement }) =>
+		(moodStore.currentCheckIn[level] = event.currentTarget.valueAsNumber);
 </script>
+
+{#snippet level(name: Level, label: string, low: string, high: string, color: string)}
+	{@const value = checkInState[name]}
+	<div class="space-y-2">
+		<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
+			<label for="{uid}-{name}">{label}</label>
+			<span class="font-bold tabular-nums {value === null ? '' : color}">
+				{value === null ? t.mood.notGiven : `${value} / 5`}
+			</span>
+		</div>
+		<input
+			id="{uid}-{name}"
+			type="range"
+			min="1"
+			max="5"
+			value={value ?? 3}
+			oninput={setLevel(name)}
+			onclick={setLevel(name)}
+			aria-valuetext={value === null ? t.mood.notGiven : undefined}
+			class="range-dark {value === null ? 'opacity-50' : ''}"
+		/>
+		<div class="flex justify-between text-xs text-slate-gray select-none">
+			<span>{low}</span>
+			<span>{high}</span>
+		</div>
+	</div>
+{/snippet}
 
 <form onsubmit={handleSubmit} class="space-y-4" aria-labelledby="{uid}-mood-check-in-heading">
 	<div class="space-y-1">
@@ -106,45 +137,20 @@
 	{#if showDetails}
 		<div id="{uid}-mood-check-in-details" class="dark-section space-y-5 rounded-2xl p-4">
 			<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-				<div class="space-y-2">
-					<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
-						<label for="{uid}-mood-energy">{t.mood.energy}</label>
-						<span class="font-bold text-cyan-glow tabular-nums">
-							{checkInState.energyLevel} / 5
-						</span>
-					</div>
-					<input
-						id="{uid}-mood-energy"
-						type="range"
-						min="1"
-						max="5"
-						bind:value={moodStore.currentCheckIn.energyLevel}
-						class="range-dark"
-					/>
-					<div class="flex justify-between text-xs text-slate-gray select-none">
-						<span>{t.mood.energyLow}</span>
-						<span>{t.mood.energyHigh}</span>
-					</div>
-				</div>
-
-				<div class="space-y-2">
-					<div class="flex items-center justify-between text-sm font-semibold text-slate-gray">
-						<label for="{uid}-mood-stress">{t.mood.stress}</label>
-						<span class="font-bold text-soft-red tabular-nums">{checkInState.stressLevel} / 5</span>
-					</div>
-					<input
-						id="{uid}-mood-stress"
-						type="range"
-						min="1"
-						max="5"
-						bind:value={moodStore.currentCheckIn.stressLevel}
-						class="range-dark"
-					/>
-					<div class="flex justify-between text-xs text-slate-gray select-none">
-						<span>{t.mood.stressLow}</span>
-						<span>{t.mood.stressHigh}</span>
-					</div>
-				</div>
+				{@render level(
+					'energyLevel',
+					t.mood.energy,
+					t.mood.energyLow,
+					t.mood.energyHigh,
+					'text-cyan-glow'
+				)}
+				{@render level(
+					'stressLevel',
+					t.mood.stress,
+					t.mood.stressLow,
+					t.mood.stressHigh,
+					'text-soft-red'
+				)}
 			</div>
 
 			<div class="space-y-2">

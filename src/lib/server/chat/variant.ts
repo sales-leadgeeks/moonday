@@ -1,5 +1,5 @@
 import { say } from '$lib/server/messages';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AIProviderName, ChatMessage } from '../ai/types';
 import { createExecutionContext, DEFAULT_CHAT_EXECUTION_CONTEXT } from '../capabilities';
 import { getConfig } from '../config';
@@ -68,7 +68,7 @@ async function editMessage(
 	chosen?: AIProviderName
 ): Promise<Answered> {
 	const [original] = await db
-		.select({ id: messages.id })
+		.select({ createdAt: messages.createdAt })
 		.from(messages)
 		.where(
 			and(
@@ -93,15 +93,6 @@ async function editMessage(
 		if (!current) throw notFound(say.refusals.messageToEditGone);
 		// Asked again, now that nobody can add anything: reading the tone took a while.
 		await refuseIfMovedOn(tx, conversation.id, lastSeenId);
-		const [edited] = await tx
-			.update(messages)
-			.set({
-				content,
-				...storedTone(emotion)
-			})
-			.where(eq(messages.id, messageId))
-			.returning();
-
 		const later = await tx
 			.select({ id: messages.id })
 			.from(messages)
@@ -110,6 +101,16 @@ async function editMessage(
 		if (laterIds.length > 0) {
 			await tx.delete(messages).where(inArray(messages.id, laterIds));
 		}
+		const [edited] = await tx
+			.update(messages)
+			.set({
+				content,
+				...storedTone(emotion),
+				// A copy from another conversation counts on no day. New words are said now, and only here.
+				...(original.createdAt < conversation.createdAt ? { createdAt: sql`now()` } : {})
+			})
+			.where(eq(messages.id, messageId))
+			.returning();
 
 		// A recap that reaches this far (or nobody knows how far) may quote what was just removed.
 		const { covered } = current;
