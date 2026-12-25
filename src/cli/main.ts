@@ -100,6 +100,20 @@ async function showHistory(): Promise<number> {
 	return 0;
 }
 
+/** What the user keeps and looks up themselves, without MOONDAY answering. */
+async function note(options: CliOptions): Promise<number> {
+	const { goals, mood, search } = await import('./notes');
+	const words = options.words ?? [];
+	const text =
+		options.command === 'mood'
+			? await mood(words, options)
+			: options.command === 'goals'
+				? await goals(words)
+				: await search(words);
+	console.log(text);
+	return 0;
+}
+
 async function oneshot(options: CliOptions): Promise<number> {
 	const context = await gatherExplicitContext({
 		stdin: process.stdin,
@@ -180,6 +194,10 @@ export async function main(argv: string[]): Promise<number> {
 	}
 
 	try {
+		if (options.as) {
+			const { actAs } = await import('./person');
+			await actAs(options.as);
+		}
 		switch (options.command) {
 			case 'help':
 				console.log(USAGE);
@@ -196,6 +214,10 @@ export async function main(argv: string[]): Promise<number> {
 				const { runAccountCommand } = await import('./account');
 				return await runAccountCommand(options.accountAction!, options.accountName);
 			}
+			case 'mood':
+			case 'goals':
+			case 'search':
+				return await note(options);
 			case 'oneshot':
 				return await oneshot(options);
 			case 'repl':

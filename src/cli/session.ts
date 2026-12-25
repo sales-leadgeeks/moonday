@@ -4,9 +4,10 @@ import { closeDatabase } from '$lib/server/db/client';
 import { conversations } from '$lib/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import { runChatTurn, type ChatTurnEvent, type ChatTurnOptions } from '$lib/server/chat/turn';
-import { localOwner } from '$lib/server/auth/current-user';
 import { CliError, redactSensitiveText, safeErrorMessage, toCliError } from './errors';
 import { registerCleanup } from './lifecycle';
+import { chosenPerson, whoIsHere } from './person';
+import { findByRef, shortIds } from './refs';
 
 // Closing the database lets the process exit after the command finishes.
 registerCleanup(() => closeDatabase());
@@ -88,10 +89,7 @@ export async function runTurnToStdout(
 	// Before anything that can fail. One plain line on stderr, so stdout stays the reply alone.
 	const isWorrying = Boolean(detectCrisisSignals(options.message));
 	if (isWorrying) console.error(CLI_SAFETY_RESOURCE_LINE);
-	const turn = runChatTurn({
-		...options,
-		signal
-	});
+	const turn = runChatTurn({ ...options, userId: options.userId ?? chosenPerson()?.id, signal });
 	let conversationId: string | undefined;
 	let wroteTokens = false;
 	let failed = false;
@@ -186,7 +184,7 @@ export async function runTurnToStdout(
 export type ConversationSummary = typeof conversations.$inferSelect;
 
 async function listConversations(limit?: number): Promise<ConversationSummary[]> {
-	const user = await localOwner();
+	const user = await whoIsHere();
 	const query = db
 		.select()
 		.from(conversations)
@@ -203,8 +201,6 @@ async function listAllConversations(): Promise<ConversationSummary[]> {
 	return listConversations();
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Resolves a conversation from a user-scoped set of rows. Prefix matching is
  * deliberately done against every conversation, not only the history display
@@ -214,37 +210,11 @@ export function resolveConversationFromRows(
 	rows: ConversationSummary[],
 	ref?: string
 ): ConversationSummary {
-	const normalizedRef = ref?.trim().toLowerCase() || undefined;
-
-	if (!normalizedRef) {
-		const latest = rows[0];
-		if (!latest) {
-			throw new CliError('No conversations yet. Start one with: moonday');
-		}
-		return latest;
+	if (ref?.trim()) {
+		return findByRef(rows, ref, { thing: 'Conversation', listedBy: 'moonday history' });
 	}
-
-	let matches: ConversationSummary[];
-	if (UUID_PATTERN.test(normalizedRef)) {
-		matches = rows.filter((row) => row.id.toLowerCase() === normalizedRef);
-	} else {
-		if (normalizedRef.length < 4) {
-			throw new CliError('Conversation id prefixes need at least 4 characters.');
-		}
-		matches = rows.filter((row) => row.id.toLowerCase().startsWith(normalizedRef));
-	}
-
-	if (matches.length === 0) {
-		throw new CliError(
-			`Conversation not found: ${redactSensitiveText(ref?.trim() || normalizedRef)}\nRun 'moonday history' to list conversations.`
-		);
-	}
-	if (matches.length > 1) {
-		throw new CliError(
-			`Conversation id "${redactSensitiveText(ref?.trim() || normalizedRef)}" is ambiguous (${matches.length} matches). Use more characters or the full id.`
-		);
-	}
-	return matches[0];
+	if (!rows[0]) throw new CliError('No conversations yet. Start one with: moonday');
+	return rows[0];
 }
 
 export async function resolveConversation(ref?: string): Promise<ConversationSummary> {
@@ -274,20 +244,7 @@ export function formatConversationHistory(rows: ConversationSummary[]): string {
 	if (rows.length === 0) {
 		return 'No conversations yet.';
 	}
-	const ids = rows.map((row, index) => {
-		const normalized = row.id.toLowerCase();
-		let length = Math.min(8, normalized.length);
-		while (
-			length < normalized.length &&
-			rows.some(
-				(other, otherIndex) =>
-					otherIndex !== index && other.id.toLowerCase().startsWith(normalized.slice(0, length))
-			)
-		) {
-			length += 1;
-		}
-		return row.id.slice(0, length);
-	});
+	const ids = shortIds(rows.map(({ id }) => id));
 	const idWidth = Math.max(8, ...ids.map((id) => id.length));
 	const lines = rows.map((row, index) => {
 		const id = ids[index];

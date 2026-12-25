@@ -8,6 +8,7 @@ import type { AIProviderName } from '$lib/server/ai/types';
 import type { ExecutionContext } from '$lib/server/capabilities';
 import { formatConfiguredChatDefault, inspectConfiguredChatDefaults, PROVIDER_NAMES } from './args';
 import { CliError, redactSensitiveText, toCliError } from './errors';
+import { goals, mood, search } from './notes';
 import { parseDoctorCommandArgs, renderDoctorReport, runDoctor } from './doctor';
 import {
 	formatConversationHistory,
@@ -39,6 +40,9 @@ const INTERACTIVE_HELP = `Commands:
   /new                  Start a new conversation
   /history              List recent conversations
   /continue [id]        Continue a conversation (latest if omitted)
+  /mood [feeling] [..]  Check in, or see today's check-ins
+  /goals [add|done ..]  What is still open
+  /search <words>       Find words in everything you wrote or kept
   /model [name]         Show or override the model for this session
   /provider [name]      Show or override the provider for this session
   /doctor [options]     Verify provider/model health without generating
@@ -164,7 +168,8 @@ export async function continueConversation(session: ReplSession, ref?: string) {
 
 async function handleCommand(input: string, session: ReplSession): Promise<boolean> {
 	const [command, ...rest] = input.slice(1).split(/\s+/);
-	const arg = rest.join(' ').trim() || undefined;
+	const words = rest.filter(Boolean);
+	const arg = words.join(' ') || undefined;
 
 	switch (command) {
 		case 'help':
@@ -181,6 +186,15 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 			return true;
 		case 'continue':
 			await continueConversation(session, arg);
+			return true;
+		case 'mood':
+			console.log(`\n${await mood(words)}\n`);
+			return true;
+		case 'goals':
+			console.log(`\n${await goals(words)}\n`);
+			return true;
+		case 'search':
+			console.log(`\n${await search(words)}\n`);
 			return true;
 		case 'model':
 			if (arg) {

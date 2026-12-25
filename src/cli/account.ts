@@ -1,5 +1,4 @@
 import { t } from '../lib/i18n';
-import { createInterface } from 'node:readline';
 import {
 	MAX_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,
@@ -8,6 +7,7 @@ import {
 } from '$lib/types/account';
 import { CliError, CliUsageError } from './errors';
 import { registerCleanup } from './lifecycle';
+import { readLine } from './prompt';
 
 /**
  * `moonday account`: who can sign in. Whoever can run this can already open the database, so it asks
@@ -17,42 +17,6 @@ export const ACCOUNT_ACTIONS = ['list', 'add', 'password', 'remove'] as const;
 export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
 
 const DEFAULT_OWNER_NAME = 'owner';
-
-/** Reads one line. On a terminal the characters are not shown; a pipe is read as it is. */
-async function readLine(prompt: string, { secret = false } = {}): Promise<string> {
-	const { stdin, stderr } = process;
-	if (!stdin.isTTY) {
-		let piped = '';
-		for await (const chunk of stdin) piped += String(chunk);
-		return piped.split(/\r?\n/, 1)[0];
-	}
-	stderr.write(prompt);
-	if (!secret) {
-		const lines = createInterface({ input: stdin, output: stderr });
-		return new Promise((resolve) => lines.question('', (line) => (lines.close(), resolve(line))));
-	}
-	return new Promise((resolve, reject) => {
-		let typed = '';
-		const finish = (settle: () => void) => {
-			stdin.off('data', onData);
-			stdin.setRawMode(false);
-			stdin.pause();
-			stderr.write('\n');
-			settle();
-		};
-		const onData = (data: Buffer) => {
-			for (const character of data.toString('utf8')) {
-				if (character === '\r' || character === '\n') return finish(() => resolve(typed));
-				if (character === '\u0003') return finish(() => reject(new CliError('Cancelled.', 130)));
-				if (character === '\u007f' || character === '\b') typed = [...typed].slice(0, -1).join('');
-				else if (character >= ' ') typed += character;
-			}
-		};
-		stdin.setRawMode(true);
-		stdin.resume();
-		stdin.on('data', onData);
-	});
-}
 
 async function choosePassword(name: string): Promise<string> {
 	const password = await readLine(`New password for ${name}: `, { secret: true });

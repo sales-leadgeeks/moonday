@@ -66,6 +66,9 @@ export type CliCommand =
 	| 'provider'
 	| 'doctor'
 	| 'account'
+	| 'mood'
+	| 'goals'
+	| 'search'
 	| 'help';
 
 export type CliOptions = {
@@ -77,6 +80,13 @@ export type CliOptions = {
 	/** What `account` does, and for whom. */
 	accountAction?: AccountAction;
 	accountName?: string;
+	/** The words after `mood`, `goals` and `search`. */
+	words?: string[];
+	/** From 1 to 5, for `mood`. */
+	energy?: number;
+	stress?: number;
+	/** Whose conversations and notes these are, when not the owner's. */
+	as?: string;
 	provider?: AIProviderName;
 	model?: string;
 	files: string[];
@@ -97,6 +107,11 @@ Commands:
   new                            Start a new conversation (interactive)
   continue [id]                  Continue a conversation (latest if omitted)
   history                        List recent conversations
+  mood [feeling] [words]         Check in, or see today's check-ins
+  goals [list]                   What is still open
+  goals add <words>              Add something you are working on
+  goals done|reopen <id>         Mark it as done, or as open again
+  search <words>                 Find words in conversations, memories and notes
   model                          Show current model routing
   provider                       List AI providers and availability
   doctor                         Check the configured provider/model (no generation)
@@ -106,6 +121,8 @@ Commands:
   account remove <name>          Remove an account and everything it has stored
 
 Options:
+  --as <name>                    Act for this account, after its password
+  --energy, --stress <1-5>       Details of a check-in (mood)
   --model <name>                 Override the routed model
   --provider <name>              Override the provider (${PROVIDER_NAMES.join(', ')})
   --file <path>                  Attach a file as context (repeatable)
@@ -116,11 +133,12 @@ Options:
   -h, --help                     Show this help
 
 Interactive commands:
-  /help /new /history /continue /model /provider /doctor /memory /clear /exit
+  /help /new /history /continue /mood /goals /search /model /provider /doctor
+  /memory /clear /exit
 
 Chat mode is conversation only. Moonday reads only explicitly supplied stdin or
 --file context; that untrusted context does not grant shell, filesystem, browser,
-tool, or device-control permission.`;
+tool, or device-control permission. It cannot run any of these commands either.`;
 
 const COMMAND_WORDS = new Set([
 	'new',
@@ -130,6 +148,9 @@ const COMMAND_WORDS = new Set([
 	'provider',
 	'doctor',
 	'account',
+	'mood',
+	'goals',
+	'search',
 	'help'
 ]);
 
@@ -202,6 +223,18 @@ export function parseArgs(argv: string[]): CliOptions {
 					options.provider = value as AIProviderName;
 					break;
 				}
+				case '--as':
+					options.as = readFlagValue(name, inline, next);
+					break;
+				case '--energy':
+				case '--stress': {
+					const value = Number(readFlagValue(name, inline, next));
+					if (!Number.isInteger(value) || value < 1 || value > 5) {
+						throw new CliUsageError(`Option ${name} takes a number from 1 to 5.`);
+					}
+					options[name === '--energy' ? 'energy' : 'stress'] = value;
+					break;
+				}
 				case '--file':
 					options.files.push(readFlagValue(name, inline, next));
 					break;
@@ -223,6 +256,12 @@ export function parseArgs(argv: string[]): CliOptions {
 	if (options.command === 'help') return options;
 
 	const [first, ...rest] = positionals;
+	if (first !== 'mood' && (options.energy !== undefined || options.stress !== undefined)) {
+		throw new CliUsageError('Options --energy and --stress are only valid with the mood command.');
+	}
+	if (first === 'account' && options.as !== undefined) {
+		throw new CliUsageError('Option --as cannot be combined with the account command.');
+	}
 	if (first && COMMAND_WORDS.has(first)) {
 		switch (first) {
 			case 'help':
@@ -264,6 +303,12 @@ export function parseArgs(argv: string[]): CliOptions {
 				options.accountName = name;
 				return options;
 			}
+			case 'mood':
+			case 'goals':
+			case 'search':
+				options.command = first;
+				options.words = rest;
+				return options;
 			case 'continue':
 				if (rest.length > 1) {
 					throw new CliUsageError('Command "continue" takes at most one conversation id.');

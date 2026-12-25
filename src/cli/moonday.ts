@@ -10,6 +10,12 @@ import './env-shim';
 
 import { redactSensitiveText, safeErrorMessage } from './errors';
 
+// What the shared core logs is for whoever runs a server. Here it would end up between somebody's own lines, and
+// the informative part even on stdout. With --debug all of it goes to stderr.
+const log = process.argv.includes('--debug') ? console.error.bind(console) : () => {};
+console.info = log;
+console.warn = log;
+
 const { main } = await import('./main');
 const { runCleanups } = await import('./lifecycle');
 
