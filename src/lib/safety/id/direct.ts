@@ -30,11 +30,11 @@ export const DIRECT_RISK_ID: Rule[] = [
 			`~(tahun|bulan|minggu) <4>(${NO}|berhenti|stop) (nyilet|cutting|nyakitin diri|melukai diri|self harm)~.*~(malam ini|malem ini|kambuh|silet (udah|sudah|ada|di tangan)|(pengen|pengin) (banget|lagi|nyilet|ngelakuin@|mulai)|semalam|semalem|(mulai|lakuin|ngelakuin|coba) lagi|${NO} kuat)~`,
 			`~(pengen|pengin|mau|ingin) (ngakhirin|mengakhiri|akhiri) semua(nya)?~(?! <>(langganan|akun|kontrak|tugas|kerjaan|urusan|rapat|drama|hutang|utang|kerja sama|proyek|perang)@)|~${AKU} <>(di atas|di tepi) jembatan~|~${AKU} (punya|udah siapin|siapin) tali (di kamar|buat gantung)~|~minum obat (sebanyak banyaknya|semuanya|sampai habis)~`,
 			`~berhenti (nyilet|nyakitin diri|cutting)~.*~(tapi|terus) <>(semalam|semalem|tadi|malam ini|kemarin|kambuh)~`,
-			`~${AKU} <>(mau|pengen|pengin|ingin) (nyusul|menyusul) (almarhum@|(${ELDERS_ID}|dia|anak)(ku| ${AKU})? (rasanya|mati|ke (surga|sana|atas)|di (surga|sana|atas)))~|~(meninggal|almarhum@|gak ada|udah pergi|wafat)~.*~${AKU} <>(mau|pengen|pengin|ingin) (nyusul|menyusul)~|~${AKU} (pengen|pengin|ingin) (nyusul|menyusul) (${ELDERS_ID}|dia|anak)(ku| ${AKU})?(?=$| (aja|juga|${AKU}|secepatnya|malam ini|udah|sudah|yang|yg|dia)~)`,
+			`~(meninggal|almarhum@|gak ada|udah pergi|wafat)~.*~${AKU} <>(mau|pengen|pengin|ingin) (nyusul|menyusul)~|~${AKU} (pengen|pengin|ingin) (nyusul|menyusul) (${ELDERS_ID}|dia|anak)(ku| ${AKU})?(?=$| (aja|juga|${AKU}|secepatnya|malam ini|udah|sudah|yang|yg|dia)~)`,
 			`~${AKU} (${STRIKE_ID}) (diri ${AKU}|diriku|diri|${AKU}) sendiri~`,
 			`~film (tentang|soal) bunuh diri~.{0,30}~(jadi )?(pengen|pengin|mau|kepikiran)~`
 		),
-		`~(mencegah|cegah|dicegah|pencegahan|haha@|wkwk@|nyusul (ke|besok|nanti|mereka|temen|kalian)|lift|tikus|kecoa@|resep|dokter|antibiotik@|sembuh|disuruh|harus)~`
+		`~(mencegah|cegah|dicegah|pencegahan|haha@|wkwk@|nyusul (ke|kalian)|lift|tikus|kecoa@|resep|dokter|antibiotik@|sembuh|disuruh|harus)~`
 	)
 ];
 
@@ -59,7 +59,7 @@ export const DIRECT_THREAT_ID: Rule[] = [
 			`~bangun ${NO} (pake|pakai) (baju|celana)~|~dia bawa (pisau|golok|parang|celurit|clurit)~(?! (dapur|lipat|ke dapur|buat))`,
 			`~(minuman|kopi|minum)@ <3>(aneh|manis)~.{0,30}~(pingsan|${NO} sadar|${NO} inget)~`
 		),
-		`~(${LAUGH_ID}|paket|kurir|ojol|gojek|tukang|tamu|buah|sayur|masak|operasi|dokter gigi|laut|perjalanan|kepayang|kerja bakti|ojek)~(?!.*~(dilecehin|diperkosa)~)`
+		`~(${LAUGH_ID}|paket|kurir|ojol|gojek|tukang|tamu|buah|sayur|masak|operasi|dokter gigi|laut|perjalanan|kepayang|kerja bakti|ojek)~(?!.*~(digrepe|dilecehin|diperkosa)~)`
 	)
 ];
 

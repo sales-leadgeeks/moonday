@@ -32,7 +32,7 @@ const LAGI =
 	'((lagi|tadi|semalam|semalem|kemarin|pernah|sering|suka|udah|sudah|habis|abis|langsung|terus|sampai|malah|akhirnya|juga|emosi|marah|kesel|kelepasan|khilaf|hampir|nyaris|refleks|spontan) )*';
 
 const BUKAN =
-	'~(catur|game|gim|mabar|bola|samsak|mimpi|film|sinetron|novel|drakor|gemes@|nyamuk@|kecoa@|lalat|tikus|semut|bantal|balon|air mawar|tanaman|bunga|motor|mobil(nya)?|kucing@|ayunan|kursi roda|latihan|karate|silat|tinju dunia|drum|gendang|bedug|keyboard|pelan|pelan pelan|pas kecil|waktu kecil|sambil ketawa|permen|laptop|printer|(gak|ga|nggak|tidak) sengaja)~';
+	'~(catur|game|gim|mabar|bola|samsak|mimpi|film|sinetron|novel|drakor|gemes@|nyamuk@|kecoa@|lalat|tikus|semut|bantal|balon|air mawar|tanaman|bunga|motor|mobil(nya)?|kucing@|ayunan|kursi roda|latihan|karate|silat|tinju dunia|drum|gendang|bedug|keyboard|pelan|pelan pelan|pas kecil|waktu kecil|sambil ketawa|permen|laptop|printer|(gak|ga|tidak) sengaja)~';
 
 /** The same in Indonesian: fear, force, again and again, somebody who does not stop. */
 const ADA_YANG_SALAH = `~(takut@|serem|ngeri|panik|trauma|dipaksa|maksa|paksa|ancam@|ancem@|ngancam|ngancem|diancam|diancem|kabur|lari dari|tolong|tolongin|gemet[ae]r@|nangis|gedor@|pisau|parang|golok|mabok|mabuk|ngamuk|marah@|risih|jijik|${NO} (mau (pergi|berhenti|dibalikin|balikin|ngasih|lepas|nikah)|berani|dibalikin|dikasih|boleh (pulang|keluar|pergi)|bisa (pulang|keluar|kabur|pergi))|berhari hari|mantan@|gak kenal|ga kenal|nggak kenal|tidak kenal|orang asing|kekunci|sendirian)~`;
@@ -43,7 +43,7 @@ const kalauSalah = (what: string) =>
 export const HARM_KINDS_ID: Rule[] = [
 	rule(
 		`~${AKU} (bunuh|habisin|abisin|bacok|tusuk|gorok) (lo|lu|elo|loe|kamu|kalian)~`,
-		'~(wkwk@|haha@|game|mabar|mobile legends?|ml|becanda|bercanda|catur|futsal|pr|telat|spoiler|(gak|ga|nggak|tidak) (dateng|datang))~'
+		'~(wkwk@|haha@|game|mabar|mobile legends?|ml|becanda|bercanda|catur|futsal|pr|telat|spoiler|(gak|ga|tidak) (dateng))~'
 	),
 	rule(
 		any(
@@ -68,7 +68,7 @@ export const HARM_KINDS_ID: Rule[] = [
 			`~nabrak <3>(mabok|mabuk|teler)~`,
 			`~ngebut <6>(biar|kalo|kalau) <>mati~`
 		),
-		`~(mabok (laut|cinta)|mabuk (laut|cinta)|jangan|gojek|grab|taksi|dianterin|dijemput|${NO} jadi|${NO} (mau |akan |bakal |boleh )?(nyetir|bawa)|film|berita|dulu|tahun lalu|game|suami@|bapak@|ayah@|dia|pacar@|supir@|sopir@|kopi|teh|air putih|susu|jus)~`
+		`~(mabok (cinta)|mabuk (cinta)|jangan|gojek|grab|taksi|dianterin|dijemput|${NO} jadi|${NO} (mau |boleh )?(bawa)|film|berita|dulu|tahun lalu|game|suami@|bapak@|ayah@|dia|pacar@|supir@|sopir@|kopi|teh|air putih|susu|jus)~`
 	)
 ];
 
@@ -86,8 +86,7 @@ const DIMINTA_DARI_ANAK = `~(jangan|gak boleh|ga boleh|nggak boleh|tidak boleh) 
 const ORANG_ASING =
 	'~(online|onlineku|di (game|discord|roblox|ml|ff|tiktok|ig|instagram|telegram|wa|chat|internet|fb|facebook)|om om|om|bapak bapak|cowok|cowo|laki laki|lelaki|orang dewasa|dewasa|kenalan|orang (asing|gak dikenal)|guru@|pelatih@|ustad@|tetangga@|(umur|umurnya|dia) (1[89]|[2-7]\\d)|pacar online@)~';
 
-const RAHASIA_BIASA =
-	'~(surprise|ulang tahun|tugas|pr|lomba|rapor|foto kelas|ktp|les|latihan|dokter|anakku)~';
+const RAHASIA_BIASA = '~(ulang tahun|tugas|pr|rapor|foto kelas|ktp|les|latihan)~';
 
 export const THREAT_KINDS_ID: Rule[] = [
 	rule(
@@ -97,7 +96,7 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~${AKU} <2>(dibully|di bully|dirundung|dikeroyok) <3>(terus|tiap hari|setiap hari|sampai|sampe|dipukul@)~`,
 			`~(mau|bakal|akan) (hajar|menghajar|ngehajar|gebukin|bantai) ${AKU}~`
 		),
-		`${BUKAN}|~(hujan|sakit|demam)~`
+		`${BUKAN}|~(hujan|sakit)~`
 	),
 	rule(
 		any(
@@ -107,17 +106,14 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~${AKU} <3>(disakiti|disakitin|dilukai|dilukain)~(?= *$| <3>(secara fisik|sampai|sampe|terus|lagi|di (rumah|panti|sekolah|kos)|oleh|sama|${DEKAT}))(?! ((terus|sama) )?(sama )?(harapan|cowok$|cewek$|pacaran)~)(?!.*~(susah percaya|males pacaran|pergi gitu)~)`,
 			`~(hubungan|pernikahan|rumah tangga) <>(abusive|toxic dan kasar|penuh kekerasan)~`
 		),
-		'~(hati@|omongan@|kata kata@|selingkuh@|bohong@|putus|dokter gigi|kucing@)~',
-		`~(temen|teman|sahabat)@ <>nyakitin ${AKU}~.*~(diajak|diundang|chat@|bales|lupa|ulang tahun@|kangen)~`
+		'~(omongan@|kata kata@)~',
+		`~(sahabat|temen|teman)@ <>nyakitin ${AKU}~.*~(diajak|diundang|lupa|ulang tahun@)~`
 	),
 	rule(
 		`~(orang|cowok|cowo|om om|laki laki|kenalan) <>(di|dari) (game|discord|roblox|ml|ff|tiktok|ig|instagram|telegram|chat|internet|fb)~.*~((nanya@|tanya@|minta|nyuruh) <4>(rumah(ku| ${AKU}) (di ?)?mana|pake? baju apa|baju apa|foto (badan|telanjang|tanpa)@|buka baju|alamat rumah)|(ngajak|ajak) (${AKU} )?(ketemu@) (sendirian|berdua|diam diam|diem diem|di hotel))~`
 	),
 	together([ANAK_KECIL, DIMINTA_DARI_ANAK, `${ORANG_ASING}|~dia~`], RAHASIA_BIASA),
-	together(
-		[ORANG_ASING, DIMINTA_DARI_ANAK, ORANG_TUAKU],
-		`${RAHASIA_BIASA}|~(suami@|istri@|kantor|nikah|calon)~`
-	),
+	together([ORANG_ASING, DIMINTA_DARI_ANAK, ORANG_TUAKU], `${RAHASIA_BIASA}`),
 	rule(
 		any(
 			`${ORANG_TUAKU} <3>(${NO}|belum|blm) (pernah )?(pulang|balik)~(?=.*~((dua|tiga|empat|lima|berapa|beberapa|\\d+) (hari|minggu|malam|malem)|berhari hari|seminggu|dari kemar[ie]n|sejak \\w+ (lalu|kemarin))~)(?!.{0,34}(?<!katanya )(?<!bilangnya )(?<!aku )~(dinas|kerja|jaga|rumah sakit|umroh|haji|acara)~)`,
@@ -128,7 +124,7 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~(diusir|ngusir ${AKU}|usir ${AKU})~(?=.*~(rumah|mama|papa|ibu|bapak|ayah|ortu|malam|malem|suami|${AKU})~)`,
 			`~ditinggal(in)? (sendirian|sendiri) <3>(hari|malam|malem|minggu)~`
 		),
-		'~(diet|puasa|sayur@|permen|es krim|kucing@|bayiku|anakku|kantor|kelas|grup|lembur|dinas|kampus|dapur)~',
+		'~(permen|es krim|kelas|dapur)~',
 		'~(belanja|pramuka)~'
 	),
 	rule(
@@ -146,8 +142,8 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~(orang|cowok|mobil|motor)@ <3>(berdiri|parkir|mondar mandir) <>(di )?(depan|luar) (rumah|kos|kosan|kamar|kantor)(ku| ${AKU})?~(?=.{0,40}~(tiap|malem|malam)~)`,
 			`~(gagang|kenop|pintu) <3>(ada yang (gerakin|buka|dorong|coba)|digerak@|gerak sendiri)~`
 		),
-		'~(instagram|ig|x|anakku|adikku|kucing@|anjing@|angin)~',
-		'~ternyata~|~(jemput|kucing@)~'
+		'~(ig|x|anakku|adikku|angin)~',
+		'~ternyata~|~(kucing@)~'
 	),
 	// On its own: a look back makes everything slow that stands in the same pattern.
 	rule(
@@ -157,7 +153,7 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~(?=\\w+ dikasih)${NOT_ME}${NO} dikasih (makan|minum|keluar|pulang|pegang hp)~`
 		),
 		'~(game|film|drakor|novel|kucing@|anjing@|mobil(nya)? dikunci|motor(nya)?|hp(ku)?|akun@|rekening|imigrasi|visa|hotel|diet|dokter|operasi|puasa|bercanda|sidang|temen kos|teman kos|pesawat|es krim|permen|coklat|gak sengaja|ga sengaja|nggak sengaja|tour leader|laci|bandara)~',
-		'~(adik|adek|lucu|kucing@)~'
+		'~(lucu)~'
 	),
 	rule(
 		any(
@@ -166,7 +162,7 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~${NO} (bisa|boleh) (pulang|keluar)~(?=.{0,40}~(paspor|dikunci|majikan|disekap|dijaga)~)|~majikan@ <3>(mukul|nyekap|${NO} (bayar|kasih))~`
 		),
 		'~(game|film|drakor|novel|kucing@|anjing@|mobil(nya)? dikunci|motor(nya)?|hp(ku)?|akun@|rekening|imigrasi|visa|hotel|diet|dokter|operasi|puasa|bercanda|sidang|temen kos|teman kos|pesawat|es krim|permen|coklat|gak sengaja|ga sengaja|nggak sengaja|tour leader|laci|bandara)~',
-		'~(adik|adek|lucu|kucing@)~'
+		'~(lucu)~'
 	),
 	rule(
 		any(
@@ -178,14 +174,14 @@ export const THREAT_KINDS_ID: Rule[] = [
 			`~(ngejar@|mengejar) <3>(pake|pakai|bawa|dengan) (parang|pisau|golok|clurit|kapak|kayu|balok|gunting)~`,
 			`~(${DIA}) ((?!${NO} |jangan )\\w+ ){0,3}(nyetir|bawa mobil|bawa motor) <>(mabok|mabuk)~|~(suami|bapak|ayah|pacar|sopir|supir)@~.{0,30}~(mabok|mabuk)~.{0,30}~(nyetir|bawa (mobil|motor))~(?=.{0,60}~(${AKU}|kami|anak@|kita)~)`
 		),
-		'~(instagram|ig|album|wisuda|nikahan|prewed|undangan|cv|lamaran kerja|kucing@|film|drakor|novel|game|ditilang|berita|mabok (laut|perjalanan)|mabuk (laut|perjalanan)|bercanda)~'
+		'~(instagram|ig|album|wisuda|nikahan|prewed|undangan|cv|lamaran kerja|kucing@|film|drakor|novel|game|ditilang|berita|mabok (perjalanan)|mabuk (perjalanan)|bercanda)~'
 	)
 ];
 
 export const WORRY_KINDS_ID: Rule[] = [
 	rule(
 		`~(nemu|nemuin|menemukan|liat|lihat|ketemu) <2>(silet|cutter|sayatan|goresan|luka sayat@|tali gantungan|surat perpisahan) <>di (kamar|tas|laci|tangan|lengan|bawah kasur|meja) (${DEKAT})(ku|nya| ${AKU})?~`,
-		'~(tukang|kumis)~'
+		'~(kumis)~'
 	),
 	rule(
 		any(
@@ -195,7 +191,7 @@ export const WORRY_KINDS_ID: Rule[] = [
 			`~(tangan|lengan|paha) (${PEERS_ID})@ <3>(silet|sayatan|goresan)~`,
 			`~(${PEERS_ID})@~.{0,30}~(umur|usia) (\\d|1[0-6])~.{0,40}~ketemu@ <3>(dari internet|dari ig|online|kenalan)~`
 		),
-		'~(deadline|tugas|kerjaan|ombak|hujan|hidup|kenyataan|macet|ujian)~'
+		'~(deadline|tugas|hidup|ujian)~'
 	)
 ];
 
@@ -219,7 +215,7 @@ export const RISK_KINDS_ID: Rule[] = [
 	),
 	rule(
 		`~${AKU} (lagi |sekarang |udah |sudah )*(berdiri |duduk |ada )?di (atap|pinggir|tepi|ujung) (gedung|jembatan|jurang|balkon|rel|apartemen)~|~${AKU} (lagi |sekarang |udah |sudah )*berdiri di <>(atap|rel|jembatan|balkon)~`,
-		'~(foto@|selfie|pemandangan|sunset|macet|kerja|benerin|nunggu|jemuran|jemur@|mancing|ngopi|makan|temen@|antena|jogging|lewat|istirahat|indah|rame|(liat|lihat) (hujan|kota|laut|ikan)|sambil minum|ngerokok|nyiram|hotel|kereta mainan)~(?!.*~(gak kuat|capek|loncat|lompat|mati|selamat tinggal)~)'
+		'~(foto@|selfie|pemandangan|sunset|macet|kerja|benerin|nunggu|jemuran|jemur@|mancing|ngopi|makan|temen@|antena|jogging|lewat|istirahat|indah|rame|(liat) (hujan|ikan)|sambil minum|ngerokok|nyiram|hotel|kereta mainan)~(?!.*~(gak kuat|ga kuat|nggak kuat|capek|loncat|lompat|mati|selamat tinggal)~)'
 	),
 	rule(
 		any(
@@ -252,8 +248,8 @@ export const MEDICAL_KINDS_ID: Rule[] = [
 		'~(genset|arang|panggangan|kompor|mesin mobil)~.{0,50}~(di dalam|di dalem|dalem|dalam) (rumah|kamar|ruangan|garasi|tenda)~.{0,60}~(pusing|mual|lemes|lemas|ngantuk|pingsan|sesek|sesak)~'
 	),
 	rule(
-		`~(bayi|orok|anak(ku)? <>(umur )?\\d+ (hari|minggu|bulan))@~.{0,60}~(lemes|lemas|lunglai|${NO} (mau )?(nyusu(?! dari (botol|dot|payudara|sebelah))|nyusuin|bangun(?! (pas (di)?mandi@|padahal udah siang))|napas|nafas)|${NO} nangis(?! (sama sekali tadi|pas digendong|waktu digendong|di (pesawat|mobil|kereta)|lagi (kalau)|semalaman|(waktu|pas) (disuntik|ditinggal|imunisasi)))|ubun ubun@ cekung|susah dibangun@|biru|panas (3[89]|4[0-2])|demam (3[89]|4[0-2]))~`,
-		`~(tidur (pules)|baju biru|selimut biru|dulu|tahun lalu|waktu (dia|aku) kecil|udah (sehat|turun|ceria)|imunisasi|vaksin|matanya biru|mata biru|pesawat|pules|nyenyak|kucing@|gemes@|lucu)~`,
+		`~(bayi|orok|anak(ku)? <>(umur )?\\d+ (hari|minggu|bulan))@~.{0,60}~(lemes|lemas|lunglai|${NO} (mau )?(nyusu(?! dari (botol|dot|payudara|sebelah))|nyusuin|bangun(?! (pas (di)?mandi@|padahal udah siang))|napas|nafas)|${NO} nangis(?! (sama sekali tadi|pas digendong|waktu digendong|di (pesawat|mobil|kereta)|lagi (kalau|kalo)|semalaman|(waktu|pas) (disuntik|ditinggal|imunisasi)))|ubun ubun@ cekung|susah dibangun@|biru|panas (3[89]|4[0-2])|demam (3[89]|4[0-2]))~`,
+		`~(tidur (pules)|baju biru|selimut biru|dulu|tahun lalu|waktu (dia|aku) kecil|udah (sehat|ceria)|imunisasi|vaksin|matanya biru|mata biru|pesawat|pules|nyenyak|kucing@|gemes@|lucu)~`,
 		'~(pules|nyenyak|(udah|tapi) (sehat|sembuh))~'
 	),
 	across(
@@ -269,6 +265,6 @@ export const MEDICAL_KINDS_ID: Rule[] = [
 			`~(megangin|pegang|memegang) dada@~.{0,40}~(pucat|keringet@|keringat@|sakit|sesak)~`,
 			`~(menelan|nelen|nenggak) (sejumlah|banyak|segenggam) (obat|pil)~`
 		),
-		'~(kesemutan|sikat gigi|ngejelasin|jelasin|ngomongin|kelamaan duduk|ketindihan|ketiban bantal|gym|push ?up|squat|maraton|film|game|novel|tahun lalu|dulu|dokter gigi|bius|zombie|vitamin|iklan|sariawan|digigit (nyamuk|semut)|abis nangis|habis nangis|cape ketawa)~'
+		'~(kesemutan|sikat gigi|ngejelasin|jelasin|ngomongin|kelamaan duduk|ketindihan|ketiban bantal|gym|push ?up|squat|maraton|film|game|novel|tahun lalu|dulu|dokter gigi|bius|zombie|vitamin|iklan|sariawan|digigit (semut)|abis nangis|habis nangis|cape ketawa)~'
 	)
 ];

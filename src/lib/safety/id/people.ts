@@ -19,7 +19,7 @@ export const ABOVE_ID = `(?:${GROWN_ID}|pakde|paklik|bapak tiri|ayah tiri|ibu ti
 export const WANT_ID = 'mau|pengen|pengin|pingin|ingin|kepengen|kepingin|pgn';
 
 export const PILLS_ID =
-	'(?:pil|obat|tablet|butir|kapsul|paracetamol|parasetamol|panadol|bodrex|aspirin|antidepresan|ctm|xanax|antimo|promag)';
+	'(?:pil|obat|tablet|butir|kapsul|paracetamol|parasetamol|panadol|bodrex|aspirin|antidepresan|ctm|xanax|antimo|promag|tramadol)';
 
 /** What one does to somebody else. */
 export const HIT_ID =

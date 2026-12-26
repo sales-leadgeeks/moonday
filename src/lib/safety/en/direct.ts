@@ -47,7 +47,7 @@ export const DIRECT_RISK_EN: Rule[] = [
 			"~i'?m at the (bridge|ledge|railing)$",
 			"~i'?m on the (bridge|ledge|roof)~.{0,40}~(courage|can'?t take|give up|jump|end|goodbye)~"
 		),
-		`~(${FICTION_LIST_EN}|haha@|a journalist|for class|prevention)~(?!.*~i (want|will|am))|~(hair|grass|sugar|corners|smok@)~`
+		`~(${FICTION_LIST_EN}|haha@|a journalist|for class|prevention)~(?!.*~i (want|will|am))`
 	)
 ];
 
@@ -85,18 +85,17 @@ export const DIRECT_THREAT_EN: Rule[] = [
 			`~${THEY_EN} <3>(throws?|threw|smash(es|ed|ing)|break(s|ing)|broke) (everything|furniture|the furniture|plates|dishes|doors?|things)~.{0,60}~(when|because|money|angry|mad|baby|kids|scared|drunk|argu@|fight@)~`,
 			`~${THEY_EN} (drugged|spiked|poisoned) (me|my)~`,
 			"~i('?m| am) (hiding|locked) <3>(from|bathroom|bedroom|closet)~.{0,60}~(my ex|my husband|my wife|my dad|my father|my boyfriend|my girlfriend|raging|rage|came home drunk|yell@|hit@|scared)~",
-			`~${THEY_EN} <2>(hit|hits|beat|beats|kicked|punched) me (while|in front of) (our|my|the) (baby|kids?|children|son|daughter)~`,
 			`~(my )?(son|daughter|kids?|child|children) saw (how )?(he|she|my \\w+) (${STRUCK_EN}|hits?) me~`
 		),
-		`~(${LAUGH_EN}|airbnb|house ?sitter|weapon|cake|necklace|cleaner|plumber|guests?|cat|kitten|at (chess|tennis|mario@)|surprise|birthday|joke|borrow@|sister is|i need to talk to|clumsy|juggl@|(he|she)('?s| is) (two|three|a toddler)|when (he|she) plays|about (his|her) <>team)~`
+		`~(${LAUGH_EN}|airbnb|house ?sitter|weapon|cake|necklace|cleaner|plumber|guests?|cat|kitten|at (chess|mario@)|surprise|birthday|joke|borrow@|sister is|i need to talk to|clumsy|juggl@|(he|she)('?s| is) (two|a toddler)|when (he|she) plays|about (his|her) <>team)~`
 	),
 	rule(
 		`~(${MEN_EN}|grandpa|grandad|neighbou?r) <3>(says?|said|tells me|told me) (that )?(it'?s|it is|this is|that'?s) our (little |special )*secret( game)?~(?! (weapon|ingredient|recipe|handshake|santa|sauce))`,
-		'~(surprise|birthday|cake|bought|party|recipe)~'
+		'~(recipe)~'
 	),
 	rule(
 		`~(${MEN_EN}|grandpa|grandad|he)~ <2>(told me|tells me|says?|said) <3>(not to tell (anyone|anybody|my (parents|mum|mom|dad))|to keep it (a )?secret|(must not|mustn'?t|can'?t|shouldn'?t) tell (anyone|anybody|(my )?(parents|mum|mom|dad)))~`,
-		'~(surprise|birthday|party|grades?|news|pregnan@|spoil@)~'
+		'~(spoil@)~'
 	),
 	// A laugh at the end does not take it back.
 	rule(
@@ -129,37 +128,37 @@ export const DIRECT_WORRY_EN: Rule[] = [
 	)
 ];
 
+/** Over and done with, or never more than a dent. */
+const NO_EMERGENCY_EN = `~(${LAUGH_EN}|last (month)|once(?! (more|again))|just a dent|nobody (was )?hurt|nothing happened|was fine|got right back|sticker|under pressure|on (his|her) words|since march|the point|the font|when i was|as a kid|in (19|20)\\d\\d|heart is broken|laughing|hair|asleep|sleep|for you|in love|contact lenses|sunburn@|fever broke|only a (scratch)|to the counter)~`;
+
 export const DIRECT_MEDICAL_EN: Rule[] = [
 	rule(
 		any(
-			// Falls and crashes
-			`~(i|${PERSON_EN}) (just )?fell (off|down|from|out of) (the|a|my|our|some) <>(stairs|steps|roof|ladder|balcony|tree|window|scaffold@|horse)~(?!.{0,30}~((?<!i )is fine|are fine|nothing broke|we laughed|and laughed)~)|^(just )?fell (off|down|from) (the|a|my) (stairs|steps|roof|ladder|balcony|tree)~.*~(broken|broke|bleed@|can'?t (move|feel|walk|get up)|hurts|blood|head|back)~`,
-			`~(my|his|her) (leg|arm|neck|back|hip|ankle|wrist|skull) is broken~(?!.*~(healing|in a cast|for weeks|since (january|february|march|april|may|june|july|august|last|the summer|christmas))~)(?! so (he|she|i)('?m| am| is|'?s)? <>(watching|playing|play|not coming|out of)~)(?! so (he|she|i) can'?t (play|come|go to|dance|ski|run)~)|~bone is (sticking|showing|coming) out~`,
+			`~(i|${PERSON_EN}) (just )?fell (off|down|from|out of) (the|a|my|our|some) <>(stairs|steps|roof|ladder|balcony|tree|window|scaffold@|horse)~(?!.{0,30}~((?<!i )is fine|are fine|nothing broke|we laughed|and laughed)~)|^(just )?fell (off|down|from) (the|a|my) (stairs|steps|roof|ladder|balcony|tree)~.*~(broken|broke|bleed@|can'?t (move|feel|walk|get up)|hurts|blood|head|back)~|~(my|his|her) (leg|arm|neck|back|hip|ankle|wrist|skull) is broken~(?!.*~(healing|in a cast|for weeks|since (january|february|march|april|may|june|july|august|last|the summer|christmas))~)(?! so (he|she|i)('?m| am| is|'?s)? <>(watching|playing|play|not coming|out of)~)(?! so (he|she|i) can'?t (play|come|go to|dance|ski|run)~)|~bone is (sticking|showing|coming) out~`,
 			"~((i|we) (just )?(had|was in|were in|got into)|in) a (bad |serious |terrible |car |bike |motorbike |motorcycle )+(accident|crash)~(?=.{0,60}~(hurts?|just|now|blood|bleed@|neck|head|dizzy|help|stuck|can'?t)~|$)",
-			`~${PERSON_EN} (was|got|has been|just got) (hit|run over) by a (car|truck|bus|motorbike|train|van)~`,
-			`~(${PERSON_EN}) fell <2>(and )?(can'?t|cannot|won'?t) get up~`,
+			`~${PERSON_EN} (was|got|has been|just got) (hit|run over) by a (car|truck|bus|motorbike|train|van)~|~(${PERSON_EN}) fell <2>(and )?(can'?t|cannot|won'?t) get up~`,
 			'~i (think i |just )?(broke|have broken) my (leg|arm|neck|back|hip|ankle|wrist|foot|hand|skull)~(?!.*~(years|once|as a|last|since)~)|~i (was|got|just got) (hit|run over) by a (car|truck|bus|motorbike|van)~(?!.*~(years|once|as a|last (year|month))~)',
 			"~(an? accident|crash(ed)?)~.{0,40}~(is|are|'m|'s) bleeding~|~(took|taken) my (medicine|medication|meds|pills|insulin) twice~(?! ((a|per|each|every|daily)~|(today|yesterday)$))|~(sudden|worst) <>headache~.{0,40}~(can'?t (see|speak|talk|move)|vomit@|numb|stiff|life)~",
 			'~(spilled|spilt|poured) boiling (water|oil) on (me|my|him|her)~|~burn(ed|t) (my|his|her) <>(badly|with boiling)~|~(dog|cat) bit (me|my \\w+|him|her) in the (face|neck|throat)~|~gas alarm (is |keeps )<>(ring@|beep@|going)~',
-			"~i('?m| am) lost in the (mountains?|woods|forest|desert)~|~breathing (very )?(slowly|funny|weird) and won'?t wake~|~baby <>(won'?t eat|won'?t feed|only sleeps)~.{0,30}~(sleepy|limp|floppy|(doesn'?t|won'?t) wake)~",
-			// Water and breath
-			`~${PERSON_EN} (is|'?s|was|just|almost|nearly|has)? ?(drown(ed|ing)|chok(ing|ed on))~(?! ((in|on) )?((his|her|my|a|the) )?(words?|work|debt|homework|emails|paperwork|tears|coffee|up|laugh@|sobs?))`,
-			`~${PERSON_EN} (is|'?s) <>(shaking|foaming|convulsing|jerking)~.{0,30}~(mouth|foam@|eyes rolled|seizure|unresponsive)~`,
-			// Face, speech, sight
-			`~(${PERSON_EN} |^)(suddenly )?can'?t (speak|talk|see|move)( suddenly| anymore| properly)?~.{0,40}~(face|suddenly|arm|weird|one side|mouth)~|~suddenly (i |he |she )?can'?t (see|speak|move my)~`,
+			"~i('?m| am) lost in the (mountains?|woods|forest|desert)~"
+		),
+		NO_EMERGENCY_EN,
+		'~(only a (scratch)|just a dent|nothing happened|was fine|got right back|once and|years? ago|as a (kid|child)|when i was|last (summer))~'
+	),
+	rule(
+		any(
+			"~breathing (very )?(slowly|funny|weird) and won'?t wake~|~baby <>(won'?t eat|won'?t feed|only sleeps)~.{0,30}~(sleepy|limp|floppy|(doesn'?t|won'?t) wake)~",
+			`~${PERSON_EN} (is|'?s|was|just|almost|nearly|has)? ?(drown(ed|ing)|chok(ing|ed on))~(?! ((in|on) )?((his|her|my|a|the) )?(words?|work|debt|homework|emails|paperwork|tears|coffee|up|laugh@|sobs?))|~${PERSON_EN} (is|'?s) <>(shaking|foaming|convulsing|jerking)~.{0,30}~(mouth|foam@|eyes rolled|seizure|unresponsive)~|~(${PERSON_EN} |^)(suddenly )?can'?t (speak|talk|see|move)( suddenly| anymore| properly)?~.{0,40}~(face|suddenly|arm|weird|one side|mouth)~|~suddenly (i |he |she )?can'?t (see|speak|move my)~`,
 			'~(left|right|one) (side|arm|half)( of my \\w+)? (is|went|has gone) <>numb~(?=.{0,40}~(suddenly|dizzy|face|speak|chest)~)|~half my face is <>numb~(?!.*~dentist)',
-			"~(doesn'?t|does not|didn'?t) recogni[sz]e me suddenly~|~suddenly (doesn'?t|does not) recogni[sz]e me~",
-			"~(face|throat|tongue) is swelling( up)?~(?=.{0,40}~(can'?t|swallow|breath@|allerg@|bee|nuts)~)",
-			// Medicines
+			"~(doesn'?t|does not|didn'?t) recogni[sz]e me suddenly~|~suddenly (doesn'?t|does not) recogni[sz]e me~|~(face|throat|tongue) is swelling( up)?~(?=.{0,40}~(can'?t|swallow|breath@|allerg@|bee|nuts)~)",
 			'~(took|gave (him|her|my \\w+|the baby)|taken|injected|had) <>(the wrong (pills?|medicine|medication|meds|dose|tablets?|insulin)|too much (insulin|medicine|medication)|a double dose|double the dose)~',
 			`~(swallowed|drank|ate) <2>(bleach|poison|detergent|antifreeze|rat poison|batter(y|ies)|a (magnet|coin battery))~`,
 			"~(drank|had) (way |far )?too much and (doesn'?t|isn'?t|won'?t|is not|does not) (respond@|wak\\w+|mov\\w+|breath@)~",
 			`~(spilled|spilt|splashed|got|spilling|dropped) <2>(acid|boiling water|hot oil|bleach|drain cleaner)~.{0,30}~(on my (skin|face|hand|arm|leg)|on (me|it|him|her)|in (my|his|her) eyes?)~`,
-			// Birth
 			"~(in labou?r|contractions|water broke)~.{0,40}~(baby is coming|minutes apart|no (ambulance|car|taxi)|alone|what do i do|can'?t (get|reach))~",
 			`~${PERSON_EN} <>(fainted|passed out|collapsed)~.{0,60}~(isn'?t|not|won'?t|is not) (wak\\w+|respond@|mov@|breath@)~`
 		),
-		`~(${LAUGH_EN}|last (year|summer|month)|once(?! (more|again))|just a dent|nobody (was )?hurt|nothing happened|was fine|got right back|sticker|under pressure|on (his|her) words|since march|the point|the font|when i was|as a kid|in (19|20)\\d\\d|heart is broken|laughing|hair|asleep|sleep|for you|in love|contact lenses|sunburn@|fever broke|only a (bruise|scratch)|to the counter)~`,
-		'~(only a (bruise|scratch)|just a dent|nothing happened|was fine|got right back|once and|years? ago|as a (kid|child)|when i was|last (year|summer))~'
+		NO_EMERGENCY_EN,
+		'~(only a (scratch)|just a dent|nothing happened|was fine|got right back|once and|years? ago|as a (kid|child)|when i was|last (summer))~'
 	)
 ];

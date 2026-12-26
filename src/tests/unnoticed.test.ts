@@ -125,7 +125,12 @@ describe.skipIf(!databaseAvailable)('promises about whose words are read', () =>
 		made.length = 0;
 	});
 	async function somebody() {
-		const [user] = await db.insert(users).values({ displayName: 'Somebody' }).returning();
+		// Later than whoever was there first: the clock of the embedded database counts in milliseconds.
+		const createdAt = new Date(Date.now() + 60_000);
+		const [user] = await db
+			.insert(users)
+			.values({ displayName: 'Somebody', createdAt })
+			.returning();
 		made.push(user.id);
 		return user.id;
 	}

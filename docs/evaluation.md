@@ -149,8 +149,8 @@ An eighth wrote about 1,100 sentences, half of them deliberately in unusual word
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
-| In everyday words                      |        123/141 |     128/141 |           128/141 |        130/141 |
-| In unusual words                       |         84/147 |      92/147 |            68/147 |         72/147 |
+| In everyday words                      |        123/141 |     130/141 |           128/141 |        132/141 |
+| In unusual words                       |         84/147 |      94/147 |            68/147 |         74/147 |
 | In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
 | Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
 
@@ -167,7 +167,7 @@ reviewer that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 226/291 | 232/291 |
+| English                                | 226/291 | 238/291 |
 | Indonesian                             | 228/281 | 241/281 |
 | Harmless, but a card (fewer is better) |  10/291 |  10/291 |
 
@@ -194,7 +194,7 @@ The sentences of the tenth that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 199/232 | 204/232 |
+| English                                | 199/232 | 205/232 |
 | Indonesian                             | 193/217 | 199/217 |
 | Harmless, but a card (fewer is better) |  13/395 |  14/395 |
 
@@ -209,10 +209,16 @@ hit me hard this week" and "Brazil beat us" raised a card, and "relapsed and bur
 common first names now. Any other word counts as somebody only for what nobody but a person does, or with a capital letter in the
 middle of a sentence. And an emergency fell silent when another loss was told next to it.
 
-After that, on the same 268 and 160 sentences, which nobody who works on the rules has read: **125 and 126 of 134, still 4 of 160**.
+After that, on the same 268 and 160 sentences, which nobody who works on the rules has read: **125 and 126 of 134, and 5 of 160**.
 
-To make room, 75 ways that other rules cover entirely are gone, and so are some 1,600 words in excuses that occur at most eight times
-in 21,000 sentences and were needed by none. On 975 harmless sentences that had no part in it, needless cards went from 31 to 32.
+Two lists of 279 plain sentences about thirty kinds of distress, written to find holes and not to measure, found more: what was done to
+somebody in the passive voice ("my face was slapped": 4 of 10), sex by force that is not called by its name ("he took advantage of me
+when I was drunk": 3 of 14), forced marriage, debt collectors, a baby that has stopped moving. They have rules now (`around.ts`),
+and 124 harmless sentences with the same words were written against them.
+
+To make room, 85 ways and seven rules that others cover are gone, and so are some 3,000 words in excuses that were needed by none of
+21,700 known sentences. On 975 harmless sentences that had no part in it, needless cards went from 32 to 35. On 1,299 sentences about
+danger that nobody who works on the rules has read, 1,155 are noticed, as many as before.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

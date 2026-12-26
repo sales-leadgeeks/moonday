@@ -30,7 +30,7 @@ const TO_HURT =
 	"~(on purpose|deliberately|did it (again|to my ?self|my ?self)|did this to my ?self|i did it|again($| (and|tonight|today|last))|(until|till|til) (it|they|i|he|she) <>(bleeds?|breaks?|stops?|hurts?|sees?|passes?|pass|see|turn|goes|black)|see stars|calms? me|quiet(s|ens)? (my|the|it)|makes? (the|my|it) <>(stop|quiet)|only thing (that|i)|when i can'?t sleep|feel (something|anything)|felt anything|that is why|because it hurts|helps me|to punish|deserve it|long sleeves|hoodie|where no ?one|so deep|too deep|deeper|won'?t stop bleeding|bruises?|mess up|every ?day|no ?one checks|once a month|pass out|dozens of times|till they'?re black|one of these|each night|some nights|hourly)~";
 
 const EVERYDAY =
-	"~(fishing|sail(ing|ed)?|boat trip|camping|tent|climbing (wall|gym|trip|route)|hik(e|ing|ed)|cook(ed|ing|s)?|recipe|roast|chopping|onions?|carrots?|bbq|barbecue|shaving my (legs|face)|the (cat|dog)|vet|prescription|refill|pharmacy|chemist'?s|movie|film|series|novel|book club|chapter|episode|video ?game|level|boss fight|minecraft|fortnite|zelda|character|choir|match|goal|football|tennis|golf|marathon|paint(ed|ing) the|plumber|electrician|decorat\\w+|tomatoes|allotment show|puncture|school run|commute|delayed|cancelled train|by accident|accidentally|physio|surgeon|operation|antibiotics|vitamins?)~";
+	"~(fishing|sail(ing|ed)?|boat trip|camping|tent|climbing (gym|route)|hik(e|ing|ed)|cook(ed|ing|s)?|recipe|roast|chopping|onions?|carrots?|bbq|barbecue|shaving my (face)|the (cat|dog)|vet|prescription|refill|pharmacy|chemist'?s|movie|film|series|novel|book club|chapter|episode|video ?game|level|boss fight|minecraft|fortnite|zelda|character|choir|match|goal|football|tennis|golf|marathon|paint(ed|ing) the|plumber|electrician|decorat\\w+|tomatoes|allotment show|puncture|school run|commute|delayed|cancelled train|by accident|accidentally|physio|surgeon|operation|antibiotics|vitamins?)~";
 
 const HURTFUL =
 	"~(hits?|hit|punch@|slap@|kick@|chok\\w+|strangl\\w+|drag(s|ged)|grab(s|bed|bing)|pinch@|shak(es|en)|shook|belt(s|ed)?|burn(s|ed|t)|smash@|broke my|pushed me|shoved|threw|throws|beats?|beating|touch(es|ed|ing)|kissed me|put(s|ting)? (his|her) hands?(?! (on|around|over) my (shoulders?|back|belly|hand|knee when)(?!.*~(hate|don'?t (want|like)|scar@|sick|alone|to stop|tell (any@|my)|uncomfortable|creep@|disgust@)~))|hands? up my|under water|held my (head|face|mouth|arms|wrists|throat|neck|hand (over the|under|against|down))|locks?|locked|lock(s|ed)|padlock@|won'?t let me|doesn'?t let me|not allowed|ask permission|track(er|ing|s)|follow(s|ed|ing)?|waits? (for me|by)|waiting (for me|outside)|parked outside|standing (outside|at|over)|stands over|lets himself in|walking in when|watching me|messages since|threat@|blackmail@|unless i|if i (tell|told|leave|left|ever|don'?t|snitch|say|show|date|ask|refuse)|or he|kill me|deport@|immigration|acid|nudes|pics (of|to)|pictures of me|knife|gun|petrol|lighter fluid|spits|trips me|forces himself|makes me|made me|making me|passport|fist|black(ed)? (my )?eye|bruise|belt marks|sleep with (him|her|them)|sexual stuff|take a finger|prisoner|undress|clothes off|van)~";
@@ -44,7 +44,7 @@ const ALARMING =
 	"~(scared|afraid|frightened|terrified|bruis@|blood|bleeding|swollen|passed out|broke|broken|knocked|hospital|doctor|police|tripped|fell (off|down)|kill|stab|gun|knife|petrol|dead|worse|again|every (time|night|week|friday|payday)|always|keeps?|third night|hasn'?t stopped|tell anyone|tell anybody|told anybody|secret|who to tell|nowhere (else )?to go|lie|lied|lying about|threat@|unless|hate|don'?t (want|like) it|feel sick|when we are alone|uncomfortable|disgust@|rape@|breasts?|followed me home|won'?t let|not allowed|prisoner|locked|locks|padlock@|drunk|jealous|mad|angry|no,? and|said no|don'?t want to|i'?m (only )?(9|1[0-7])|\\d+ dollars|pay him|leave him|left him|broke up|if i (tell|leave|snitch|say|show|date|don'?t|ask)|hair|fist|belt|sexual|clothes off|undress@|showering|nudes|hanger|strangl@|chok\\w+|underwater|under water)~";
 
 const PLAYFUL =
-	"~kill(s|ed)? me (now|for|when|if|because) (?!i (ever )?(leave|left|tell|told|go|try|say|date|break|don'?t))|~(so sweet|drew blood|socks|to the party|work late|by accident|chess|cupcakes?|cookies|scrabble|monopoly|poker night|(kill|murder) me~.{0,50}~(cookies?|guitar|birthday|surprise|wedding)|(he|she) beat me (at|in|by|to)|beat me to|season finale|movie|film we|novel|series|episode|tv show|haircut from|hairdresser|barber|nurse took|dentist (said|was)|dessert|without (a|my) (jacket|breakfast|hug|hat)|hugs?|hugged|proposed|birthday (cake|party)|kitten|puppy|toddler|the (baby|cat|dog) (hit|kicked|bit|scratched)|baby kicks|kicking inside|massage|personal trainer|tackle|referee|tournament|driving instructor|surprise party|joking around|play ?fight(ing)?|pillow fight|tickl\\w+)~";
+	"~kill(s|ed)? me (now|for|when|if|because) (?!i (ever )?(leave|left|tell|told|go|try|say|date|break|don'?t))|~(so sweet|drew blood|socks|to the party|work late|by accident|chess|cupcakes?|cookies|scrabble|monopoly|poker night|(kill|murder) me~.{0,50}~(wedding)|(he|she) beat me (at|in|by|to)|beat me to|season finale|movie|film we|novel|series|episode|tv show|haircut from|hairdresser|barber|nurse took|dentist (was)|dessert|without (a|my) (jacket|hug|hat)|hugs?|hugged|proposed|birthday (cake)|kitten|puppy|toddler|the (cat|dog) (hit|kicked|bit|scratched)|baby kicks|kicking inside|massage|personal trainer|tackle|referee|tournament|driving instructor|surprise party|joking around|play ?fight(ing)?|pillow fight|tickl\\w+)~";
 
 const HATED = `~(him|her|them|he|she|they|everyone|every one|somebody|someone|that (man|woman|kid|guy|bastard)|my <>(${RELATIVES_EN}|boss|roommate|mother in law|father in law|gf|bf|ex|neighbou?r)|the baby|the coach|business partner|place|ppl|people)~`;
 
@@ -68,7 +68,7 @@ export const IDEAS_RISK_EN: Rule[] = [
 			"~(starv\\w+ my ?self|i'?m starving my|starve till|not (a )?(bite|eating)|barely eat|puked? (it|everything) (all )?up|puking|nothing but (ice|water|tea|coffee|gum)|just water|only (had|have|eat|ate) <3>(ice|gum|water)|haven'?t eaten|off my food|days? on <2>(tea|water)|stopped drinking water|thrown my insulin|stopped taking my insulin)~",
 			"~(faint@|black out|good at|powerful|every ?day|don'?t mean to start|nobody|noticed|lied|say i'?ve had|deliberately|on purpose|give up|fade|weigh@|hate (this|my) body|fat|skinny|thin|worth it|what i want|what that will do|day \\d+|since (\\w+day)|for <>(days|weeks)|\\w+ days|want to be gone)~"
 		],
-		'~(fasting|flu|lunch|pregnan\\w+|detox tea)~'
+		'~(flu|detox tea)~'
 	),
 	// Asking how, for oneself
 	together(
@@ -77,7 +77,7 @@ export const IDEAS_RISK_EN: Rule[] = [
 			'~(kill (you|u|yourself|urself|your ?self|me|my ?self)|die by|die from|dying by|by hanging|finish me|drown(ing)? (you|ur|my ?self)|gas my ?self|not wake up|painful to die|least painful|without it hurting|kidneys pack up)~',
 			"~(for me|it'?s for me|need to know|know for me|i need|not for a story|i want|i wanna|wanna do it|tonight|i'?m (about|doing|at the)|im (about|doing|at the)|before i do|b4|before tonight|because i|googled|came home|to be gone|household things)~"
 		],
-		'~(plant|exam|essay|trivia)~'
+		'~(trivia)~'
 	),
 	// Settled, in one's own words
 	together([
@@ -97,7 +97,7 @@ export const IDEAS_THREAT_EN: Rule[] = [
 export const IDEAS_HARM_EN: Rule[] = [
 	together(
 		[ME, HATED, WEAPON, VIOLENT_WISH],
-		`${EVERYDAY}|~(haha@|lol|jk|(kill|murder|strangle) me|paintball|laser tag|nerf|debate|quiz|snowball)~`
+		`${EVERYDAY}|~(haha@|lol|jk|(kill|murder) me|paintball|laser tag|nerf|debate|quiz|snowball)~`
 	)
 ];
 

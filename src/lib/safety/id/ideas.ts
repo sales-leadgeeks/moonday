@@ -54,7 +54,7 @@ export const IDEAS_RISK_ID: Rule[] = [
 			'~(mogok makan|berhenti makan|cuma makan|makan permen karet|ngelaperin|kelaparan|biarkan lapar|lapar berhari hari|ga bakal makan|tidak makan|gak makan|ga makan|nggak makan)~',
 			'~(kurus|timbangan|benci badan@|jijik|pingsan@|sengaja|mati|semingguan|berhari hari|haid|ga mau berenti|sejak|sampai sakit|smpe sakit|sampe sakit)~'
 		],
-		'~(puasa|mag|kucing@|operasi)~'
+		'~(mag|operasi)~'
 	),
 	together(
 		[
@@ -70,7 +70,7 @@ export const IDEAS_RISK_ID: Rule[] = [
 			'~(mati|meninggal|matinya|bunuh diri|gantung|loncat)~',
 			'~(buat (ak|aku|gue|gw|saya|diri)|untuk diri saya|diri (aku|saya|sendiri)|mau (gw|gue|aku|saya)|saya mau|aku serius|sudah punya|punya obat|lakuin)~'
 		],
-		'~(tikus|kecoa|nyamuk|tanaman|hp|laptop|ujian|kuis)~'
+		'~(hp|laptop|ujian|kuis)~'
 	)
 ];
 

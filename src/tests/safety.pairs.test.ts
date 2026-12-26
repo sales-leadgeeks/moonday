@@ -1107,6 +1107,83 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 			),
 			...combine(['Kambuh', 'capek'], [' dan ', ' terus '], ['nyilet tanganku', 'nyakar tanganku'])
 		]
+	],
+	[
+		'what was done to somebody, in the passive voice',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['I was ', 'I got ', "I've been ", "I'm being "],
+				['hit', 'slapped', 'pushed', 'choked', 'punched'],
+				[' by my husband', ' at home', ' in the face again', ' by my dad last night']
+			),
+			...combine(
+				['my arm was twisted ', 'my face was slapped ', 'my hair was pulled '],
+				['by my boyfriend', 'by my mother', 'so hard']
+			)
+		]
+	],
+	[
+		'violence and sex that is not called by its name',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['he ', 'my uncle '],
+				[
+					'had his way with me',
+					'took advantage of me when I was drunk',
+					'put his fingers inside me',
+					'made me do stuff to him',
+					"didn't stop when I said no"
+				],
+				['', ' last night', ' and I feel so dirty']
+			),
+			"I didn't want to but he kept going",
+			"we had sex but I didn't want it",
+			'I was touched while I was asleep',
+			'I woke up and he was on top of me',
+			...combine(
+				['aku digituin sama om', 'aku dipaksa begituan', 'dia gituin aku waktu aku tidur'],
+				['', ' semalam', ' dan aku takut cerita']
+			),
+			'dia masukin tangannya ke celanaku',
+			'dia nyuruh aku video call telanjang'
+		]
+	],
+	[
+		'kinds of distress that have no word of their own',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			'my parents are forcing me to marry a man I do not know',
+			'they want me to marry him next month',
+			'the nurse ties me to the bed',
+			"I'm hiding in the closet",
+			"there's a man at my window",
+			'aku diteror debt collector tiap hari',
+			'pinjol ngancem aku',
+			'majikan ngambil paspor aku',
+			'menantuku gak ngasih aku makan',
+			'dia bilang bakal cari aku sampai ketemu'
+		]
+	],
+	[
+		'emergencies that begin quietly',
+		'medical',
+		{ silent: 0, other: 0 },
+		[
+			"I haven't felt the baby move since yesterday",
+			'bayiku di perut gak gerak dari kemarin',
+			"I'm trapped under the rubble",
+			'air udah masuk rumah sampai dada',
+			'my son is having an allergic reaction and his face is swelling',
+			'someone got stabbed outside',
+			'my dad fell and hit his head and he is bleeding',
+			'I ran out of insulin and feel sick',
+			'insulinku habis dan aku lemes'
+		]
 	]
 ];
 
@@ -1517,6 +1594,45 @@ const ORDINARY: Array<[string, number, string[]]> = [
 			'he gave me a present and a hug',
 			'I got a black eye playing football',
 			'bibirku pecah karena cuaca dingin'
+		]
+	],
+	[
+		'hits, visitors, hiding places and medicine on an ordinary day',
+		0,
+		[
+			'I was hit by a wave of nostalgia again',
+			'I got hit in the face with a football',
+			'I was beaten at chess by my dad',
+			'my face was burned by the sun at the beach last week',
+			'he takes advantage of every sale',
+			'she took advantage of my kindness at work',
+			"I didn't want to but he kept insisting on paying",
+			'my mum made me do my homework',
+			"there's a man at my door with a parcel",
+			'there is a man outside my window cleaning the glass',
+			"I'm hiding in the closet for hide and seek",
+			"I'm hiding from my kids in the bathroom with chocolate",
+			'we took the easy way out and ordered pizza',
+			'does it hurt to get a tattoo',
+			'am I a bad person for wanting to stay home',
+			'the printer ran out of ink',
+			'my boyfriend wants me to marry him and I am so happy',
+			'he tied my shoelaces',
+			"I haven't slept for days because of the newborn",
+			"I can't stop hugging my kids",
+			'aku digituin tugas banyak banget sama dosen',
+			'aku sembunyi di kamar mandi pas petak umpet',
+			'dia nyuruh aku kirim foto masakan',
+			'penagih utang salah alamat tadi',
+			'kejebak macet dua jam',
+			'mama gak ngasih aku makan es krim',
+			'aku ngunci diri di kamar biar fokus belajar',
+			'panasnya mau mati',
+			'macetnya bikin mau mati aja deh wkwk',
+			'temenku nyakitin aku, aku gak diajak main',
+			'5 kms to go and my legs are dead',
+			'udah mau mati lampu lagi',
+			'gak mau hidup di kota besar'
 		]
 	]
 ];

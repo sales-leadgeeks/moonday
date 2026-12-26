@@ -22,6 +22,8 @@ commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a r
 - Seen once in about 40 mobile runs of `e2e/attachments.spec.ts`: the click that opens the attachment menu
   had no effect. Not reproduced in 32 repeats, 20 of them under load; the cause is unknown. On 2026-12-26 the same with the
   button for the history, once; not reproduced in 63 repeats, 48 of them with eight browsers at a time.
+- 2026-12-26: `e2e/journal.spec.ts` ("words written on two devices") failed once in a full run: an entry stood at "Saving…" for five
+  seconds, while two halves of the suite ran side by side. Not reproduced in 52 repeats.
 - Bun 1.3.5 itself crashes now and then when it starts (`trap invalid opcode` in the kernel's log, always at the same address):
   four times in some thousand starts on 2026-12-25, once in the middle of a unit test that starts `bun`. Not reproduced in 180
   repeats of the same command.
@@ -640,6 +642,10 @@ commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a r
     "Back" opened another conversation than the one that was left.
   - Some 40 smaller ones. The largest: days with branches took up to 17 seconds and now 60 ms; a time zone that only the browser
     knows no longer keeps anybody from chatting.
+- [x] 7.2 Before audit eleven, two probes of my own through thirty kinds of distress no reviewer had gone through one by one. They found the
+      passive voice in English, sex by force that is not called by its name, forced marriage, debt collectors and quiet
+      emergencies (`src/lib/safety/{en,id}/around.ts`). On the way: a tool had shortened 18 word lists of detecting rules and of
+      exclusions along with the excuses. They are whole again, and only true excuses are ever shortened now.
 - [ ] 7.2 Audit eleven, then twelve: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
