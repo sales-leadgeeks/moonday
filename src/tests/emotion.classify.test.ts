@@ -37,8 +37,14 @@ Some text after the block.
 
 		it('reads numbers that are written as text and labels with a capital, as small models write them', () => {
 			expect(
-				parseEmotionResponse('{"primaryEmotion":"Sad","moodScore":"-3","confidence":"0.8"}')
-			).toMatchObject({ primaryEmotion: 'sad', moodScore: -3, confidence: 0.8 });
+				parseEmotionResponse(
+					'{"primaryEmotion":"Sad","moodScore":"-3","confidence":"0.8","danger":"Self"}'
+				)
+			).toMatchObject({ primaryEmotion: 'sad', moodScore: -3, confidence: 0.8, danger: 'self' });
+			const unsure = parseEmotionResponse(
+				'{"primaryEmotion":"sad","moodScore":-3,"confidence":null}'
+			);
+			expect(unsure.confidence).toBe(0.5);
 		});
 
 		it.each(['{"primaryEmotion":"sad"}', '{"primaryEmotion":"sad","moodScore":null}'])(

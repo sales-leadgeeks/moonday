@@ -1,4 +1,5 @@
 import { detectCrisisSignals } from '../../safety/crisis';
+import { beginningAndEnd } from '../../safety/support';
 import { meaningfulWords } from '../../text/words';
 import { addDays } from '../../time/day';
 import type { DayPart, PatternInsight, PatternReport, PatternSubject } from '../../types/insights';
@@ -231,7 +232,7 @@ async function inDanger(talk: readonly Talk[]): Promise<Set<Talk>> {
 		if (index % CHECKS_AT_ONCE === CHECKS_AT_ONCE - 1) {
 			await new Promise((resolve) => setImmediate(resolve));
 		}
-		if (detectCrisisSignals(point.text)) found.add(point);
+		if (detectCrisisSignals(beginningAndEnd(point.text))) found.add(point);
 	}
 	return found;
 }

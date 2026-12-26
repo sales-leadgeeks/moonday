@@ -2,6 +2,7 @@ import { say } from '$lib/server/messages';
 import { z } from 'zod';
 import { CHARACTER_LIMITS } from '../../characters/types';
 import { traitsSchema } from '../characters/schema';
+import { DEFAULT_DISPLAY_NAME } from '../../settings/profile';
 import { ENTRY_KINDS } from '../../types/journal';
 import { MEMORY_TYPES } from '../../types/memory';
 import { RESPONSE_FEEDBACK_TYPES } from '../../types/feedback';
@@ -231,12 +232,16 @@ function withDefaults(entries: unknown, defaults: Json, change = (entry: Json): 
 	return entries.map((entry) => change({ ...defaults, ...(entry as Json) }));
 }
 
+/** Until 2026-12-24 an export held the name that stands in for one nobody gave, and it would come back as the user's own. */
+const withoutPlaceholder = (profile: Json): Json =>
+	profile.name === DEFAULT_DISPLAY_NAME ? { ...profile, name: '' } : profile;
+
 /** Version 1 lacked these fields; the defaults are what the application assumes without them. */
 function fromVersion1(file: Json): Json {
 	return {
 		...file,
 		app: { name: 'MOONDAY', schemaVersion: 2 },
-		profile: { communicationStyle: {}, ...(file.profile as Json) },
+		profile: withoutPlaceholder({ communicationStyle: {}, ...(file.profile as Json) }),
 		memories: withDefaults(file.memories, {
 			sourceConversationId: null,
 			sourceMessageId: null,

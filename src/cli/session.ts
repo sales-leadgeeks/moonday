@@ -1,4 +1,5 @@
 import { detectCrisisSignals } from '../lib/safety/crisis';
+import { beginningAndEnd } from '../lib/safety/support';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
 import { promiseWithTimeout } from '$lib/server/ai/timeout';
@@ -95,13 +96,6 @@ function nextWithAbort(
 		);
 	});
 }
-
-/** Nobody writes to a friend for that long. A log file of a megabyte would take the rules minutes. */
-const MOST_LETTERS = 20_000;
-const beginningAndEnd = (text: string) =>
-	text.length <= MOST_LETTERS
-		? text
-		: `${text.slice(0, MOST_LETTERS / 2)}\n${text.slice(-MOST_LETTERS / 2)}`;
 
 /**
  * Streams one chat turn to stdout. stdout carries only the assistant response,

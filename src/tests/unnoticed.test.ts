@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 
@@ -16,6 +16,8 @@ vi.mock('../lib/server/db/client', async (importOriginal) => ({
 }));
 
 import { DELETE as deleteData } from '../routes/api/data/+server';
+import { POST as search } from '../routes/api/search/+server';
+import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { POST as importBackup } from '../routes/api/import/+server';
 import { DELETE as removeAccount } from '../routes/api/accounts/[id]/+server';
 import { collectUserExport } from '../lib/server/db/queries/export';
@@ -70,6 +72,8 @@ describe('promises about what leaves this machine', () => {
 		const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
 		await outboundFetch('http://127.0.0.1:11434/api/tags', {}, { mustBeLocal: true });
 		expect(fetched.mock.lastCall?.[1]).toMatchObject({ redirect: 'error' });
+		// Nor does Bun end it after five minutes, which a slow machine may need.
+		expect(fetched.mock.lastCall?.[1]).toMatchObject({ timeout: false });
 	});
 
 	it('only a part of the addresses that begin with 172 is private', () => {
@@ -179,6 +183,22 @@ describe.skipIf(!databaseAvailable)('promises about whose words are read', () =>
 		const { moods } = await loadWeeklySources(me, '2026-03-09', 'Asia/Jakarta');
 		expect(moods).toHaveLength(1);
 		expect((await loadWeeklySources(me, '2026-03-09', 'UTC')).moods).toHaveLength(0);
+	});
+
+	it('a search goes on from the own messages only', async () => {
+		const [me, other] = [await getOrCreateLocalUser(), await somebody()];
+		await says(me.id, 'I saw ferns by the river', new Date('2026-03-01T10:00:00Z'));
+		await says(other, 'Something else', new Date('2026-03-02T10:00:00Z'));
+		const [{ id: after }] = await db
+			.select({ id: messages.id })
+			.from(messages)
+			.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+			.where(eq(conversations.userId, other));
+		const find = async (body: object) =>
+			((await (await search(apiEvent('POST', '/api/search', body))).json()) as { hits: unknown[] })
+				.hits.length;
+		expect(await find({ query: 'ferns' })).toBe(1);
+		expect(await find({ query: 'ferns', after })).toBe(0);
 	});
 
 	it('a memory is compared with the own ones only', async () => {

@@ -2,7 +2,7 @@ import { EMOTION_LABELS, type EmotionLabel } from '$lib/emotion/palette';
 import { aiRouter } from '../ai/router';
 import type { AIProviderName } from '../ai/types';
 import { logError, logWarn } from '../logging';
-import { CRISIS_CATEGORIES } from '../../safety/crisis';
+import { CRISIS_CATEGORIES, type CrisisCategory } from '../../safety/crisis';
 import type { EmotionAnalysis } from './types';
 
 export const EMOTIONS = EMOTION_LABELS;
@@ -34,7 +34,9 @@ export function parseEmotionResponse(content: string): EmotionAnalysis {
 		if (analysis.secondaryEmotion) analysis.secondaryEmotion = asLabel(analysis.secondaryEmotion);
 		const score = analysis.moodScore as unknown;
 		analysis.moodScore = score === null || score === '' ? NaN : Number(score);
-		analysis.confidence = Number(analysis.confidence);
+		analysis.confidence = Number(analysis.confidence ?? undefined);
+		if (typeof analysis.danger === 'string')
+			analysis.danger = asLabel(analysis.danger) as unknown as CrisisCategory;
 
 		// Validate values
 		if (!EMOTIONS.includes(analysis.primaryEmotion)) {

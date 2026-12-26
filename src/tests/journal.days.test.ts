@@ -14,7 +14,7 @@ import { createMemory } from '../lib/server/db/queries/memories';
 import { reflectOnDay } from '../lib/server/journal/daily';
 import { loadWeeklySources } from '../lib/server/journal/weekly-sources';
 import { dayIn as dayOf } from '../lib/time/day';
-import { createConversation } from '../lib/server/db/queries/conversations';
+import { branchConversation, createConversation } from '../lib/server/db/queries/conversations';
 import { saveDailyReflection } from '../lib/server/db/queries/reflections';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
 import { conversations, journalEntries, messages, moodLogs, users } from '../lib/server/db/schema';
@@ -68,6 +68,32 @@ describe.skipIf(!databaseAvailable)('the days of the journal', () => {
 			.values({ userId, kind: 'free', day, content: 'Rain on the roof.', ...more })
 			.returning()
 			.then(([entry]) => entry);
+
+	it('counts what a branch has copied once, also when the original is deleted', async () => {
+		const [original] = await db
+			.insert(conversations)
+			.values({ userId, title: 'First', createdAt: new Date('2026-06-02T08:00:00Z') })
+			.returning();
+		const [said] = await db
+			.insert(messages)
+			.values({
+				conversationId: original.id,
+				role: 'user',
+				content: 'Only here',
+				createdAt: new Date('2026-06-02T09:00:00Z')
+			})
+			.returning();
+		const countOf = async () => {
+			const { conversations: talks } = await dayIn('2026-06-02', 'UTC');
+			return talks.map(({ id, count }) => [id, count]);
+		};
+		const first = (await branchConversation(userId, original.id, said.id))!.conversation.id;
+		await branchConversation(userId, original.id, said.id);
+		expect(await countOf()).toEqual([[original.id, 1]]);
+		await db.delete(conversations).where(eq(conversations.id, original.id));
+		// The older of the two copies stands for it now.
+		expect(await countOf()).toEqual([[first, 1]]);
+	});
 
 	it('a day may have 25 hours, when the clocks are set back', async () => {
 		// In Berlin 25 October 2026 begins at 22:00 and ends at 23:00 in Greenwich.

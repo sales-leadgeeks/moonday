@@ -135,6 +135,8 @@ const ALLOWED_IN_CODE = [
 	': Samantha',
 	// What is stored, not what is shown.
 	'communicationStyle.ts',
+	// Stands in the database for a name nobody gave.
+	'settings/profile.ts: Local User',
 	'ProfileSection.svelte: Straightforward',
 	'ProfileSection.svelte: Professional',
 	'ProfileSection.svelte: Empathetic',

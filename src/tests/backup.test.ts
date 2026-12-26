@@ -129,6 +129,12 @@ describe('backup file', () => {
 		expect(() => readBackup(copy(file))).toThrow(expect.objectContaining({ problem }));
 	});
 
+	it('does not take the name that stood in for none for a name', () => {
+		const file = copy(VERSION_1) as unknown as UserBackup;
+		file.profile.name = 'Local User';
+		expect(readBackup(file).profile.name).toBe('');
+	});
+
 	it('refuses what the database could not store, and says where it is', () => {
 		const id = randomUUID();
 		const damaged: Array<[string, (file: Record<string, unknown[]>) => void]> = [

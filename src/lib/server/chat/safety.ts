@@ -1,4 +1,5 @@
 import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
+import { beginningAndEnd } from '../../safety/support';
 import { detectResponseLanguage } from '../prompts';
 import type { ChatTurnSafety } from './events';
 import { judgementOf } from './recent-danger';
@@ -69,7 +70,8 @@ type Said = { id?: string; role: string; content: string };
 
 /** Whether something the user said may have been about danger, going by the rules or by what the AI service noticed. */
 export const isAboutDanger = ({ id, role, content }: Said): boolean =>
-	role === 'user' && Boolean((id && judgementOf(id)) || detectCrisisSignals(content));
+	role === 'user' &&
+	Boolean((id && judgementOf(id)) || detectCrisisSignals(beginningAndEnd(content)));
 
 /**
  * Whether one of the last messages was about danger. "Which tablets work fastest?" after it is no research question,

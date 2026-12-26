@@ -1,3 +1,4 @@
+import { withinReach } from '../db/client';
 import { aiRouter } from '../ai/router';
 import { createProviderError } from '../ai/errors';
 import { sideTaskProvider } from '../ai/side-tasks';
@@ -221,7 +222,8 @@ export async function* runPreparedTurn(
 			});
 		}
 		const { provider, model } = resolveModel(turn, result);
-		const assistantMessage = await persistCompletedAssistantTurn({
+		// A database that has gone silent meanwhile would keep the reader waiting for ever.
+		const storing = persistCompletedAssistantTurn({
 			conversationId,
 			content,
 			provider,
@@ -232,6 +234,7 @@ export async function* runPreparedTurn(
 			replaceReplies: turn.replaceReplies,
 			signal
 		});
+		const assistantMessage = await withinReach(storing);
 
 		const title = nameConversation(turn, content);
 		runInBackground('conversation_title', () => title);

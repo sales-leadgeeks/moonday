@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
+import { isMissingParent } from '../errors';
 import { conversations, messages, responseFeedback } from '../schema';
 import type { ResponseFeedbackType } from '../../../types/feedback';
 
@@ -32,7 +33,7 @@ export async function upsertResponseFeedback({
 		.limit(1);
 	if (!message) return null;
 
-	const [feedback] = await db
+	const [feedback = null] = await db
 		.insert(responseFeedback)
 		.values({
 			userId,
@@ -50,7 +51,12 @@ export async function upsertResponseFeedback({
 				updatedAt: new Date()
 			}
 		})
-		.returning();
+		.returning()
+		.catch((error: unknown) => {
+			// Another try has just taken the place of the reply.
+			if (isMissingParent(error)) return [];
+			throw error;
+		});
 	return feedback;
 }
 

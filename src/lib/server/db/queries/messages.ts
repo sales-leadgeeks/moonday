@@ -1,8 +1,8 @@
 import { db } from '../client';
 import type { MoondayDatabase } from '../connect';
 import { conversations, messages } from '../schema';
-import { alias } from 'drizzle-orm/pg-core';
-import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, not, or } from 'drizzle-orm';
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { and, asc, desc, eq, exists, gt, gte, isNotNull, lt, lte, not, or, sql } from 'drizzle-orm';
 
 /**
  * When the next message of a conversation was written: now, or right after the last one if the clock says otherwise. A clock
@@ -70,10 +70,35 @@ export async function getMessagesByConversationId(userId: string, conversationId
 }
 
 /**
- * Leaves out what a branch copied from another conversation: it is older than the branch itself. Whoever counts what
- * was said on a day would otherwise count it twice. Needs `conversations` in the query.
+ * Leaves out what a branch copied from another conversation. Whoever counts what was said on a day would otherwise count it
+ * twice. A copy is older than its conversation, and what it was copied from is there in an older one; once that is deleted, the
+ * copy is all there is. Needs `conversations` in the query.
  */
-export const isNoCopy = () => gte(messages.createdAt, conversations.createdAt);
+export function isNoCopy() {
+	const original = alias(messages, 'original');
+	const source = alias(conversations, 'source');
+	// Copies come from here, where times are less fine than in the database.
+	const moment = (column: AnyPgColumn) => sql`date_trunc('milliseconds', ${column})`;
+	return or(
+		gte(messages.createdAt, conversations.createdAt),
+		not(
+			exists(
+				db
+					.select({ one: sql`1` })
+					.from(source)
+					.innerJoin(original, eq(original.conversationId, source.id))
+					.where(
+						and(
+							eq(source.userId, conversations.userId),
+							lt(source.createdAt, conversations.createdAt),
+							eq(original.role, messages.role),
+							eq(moment(original.createdAt), moment(messages.createdAt))
+						)
+					)
+			)
+		)
+	);
+}
 
 /**
  * Matches messages sent after the given one. The comparison stays inside the database: its times are

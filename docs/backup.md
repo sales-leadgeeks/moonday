@@ -37,7 +37,9 @@ Choose the file on the **Privacy** page, then one of:
 
 The preview shows what will be added, kept and removed. Restoring does exactly that, or nothing at all if
 anything goes wrong. Files up to 128 MB are accepted. Backups from older versions stay readable; a backup
-from a newer version asks you to update first.
+from a newer version asks you to update first. Releases before 2026-12-24 with the embedded database wrote times in the zone of
+the machine without saying which, so times in such a file come back shifted by its distance from UTC. Updating the database
+itself corrects them.
 
 ## Database backups
 
