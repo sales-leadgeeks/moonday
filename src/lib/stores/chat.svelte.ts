@@ -84,6 +84,8 @@ export class ChatStore extends ConversationStore {
 	/** The same for messages that could not be sent and wait for another try. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the screen depends on it
 	private readonly waiting = new Map<string, SendMessageOptions>();
+	/** What went along with a message that is changed before it is sent. It goes along with the next one again. */
+	takenBack = $state.raw<SendMessageOptions | null>(null);
 	private replyConversationId = $state<string | null>(null);
 	private replyController: AbortController | null = null;
 	/** What the server calls the reply in progress, and its answer to "Stop". */
@@ -440,7 +442,8 @@ export class ChatStore extends ConversationStore {
 		if (this.isBusy || !this.activeId) return;
 		const conversationId = this.activeId;
 		const messages = this.messages[conversationId] || [];
-		const userIndex = lastIndexOfRole(messages, 'user');
+		// One that was never sent has no answer that could be written again.
+		const userIndex = messages.findLastIndex(({ role, unsent }) => role === 'user' && !unsent);
 		if (userIndex === -1) return;
 		const userMsg = messages[userIndex];
 		const existing = messages.slice(userIndex + 1).find((m) => m.role === 'assistant');
@@ -604,7 +607,11 @@ export class ChatStore extends ConversationStore {
 	/** Puts an unsent message back where it can be changed. */
 	async takeBackUnsent(messageId: string) {
 		const message = await this.removeUnsent(messageId);
-		if (message?.unsent) this.composerDraft = message.content;
+		if (message?.unsent) {
+			this.composerDraft = message.content;
+			this.takenBack = this.waiting.get(messageId) ?? null;
+			this.waiting.delete(messageId);
+		}
 		// It had arrived, so it is changed where it stands.
 		else if (message) this.startEdit(message);
 	}
@@ -636,7 +643,7 @@ export class ChatStore extends ConversationStore {
 		return {
 			conversationId,
 			characterId: characterStore.activeId,
-			provider: settingsStore.provider,
+			provider: settingsStore.choice,
 			language: settingsStore.responseLanguage,
 			timeZone: localTimeZone(),
 			stream: true,
@@ -870,7 +877,10 @@ export class ChatStore extends ConversationStore {
 					updateMessage({
 						interrupted: undefined,
 						replaced: undefined,
-						...(data.assistantMessageId ? { id: data.assistantMessageId, persisted: true } : {})
+						// The row stays the same one, or it would be drawn anew and the page would jump.
+						...(data.assistantMessageId
+							? { id: data.assistantMessageId, key: message?.key ?? message?.id, persisted: true }
+							: {})
 					});
 					const doneConversationId = flow.followServerConversationId
 						? data.conversationId || streamConversationId

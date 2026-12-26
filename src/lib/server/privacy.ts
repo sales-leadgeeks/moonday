@@ -18,9 +18,12 @@ export function describeAiOffer(): AiOffer {
 		searchesWeb: !localOnly && PROVIDER_CATALOG[name].searchesWeb
 	}));
 	const isEnabled = (name: AIProviderName) => ai.providers[name].enabled;
+	const reflects = aiRouter.route('reflection_deep').provider;
+	const usual = [ai.defaultProvider, ...PROVIDER_FALLBACK_ORDER].find(isEnabled) ?? null;
 	return {
 		localOnly,
-		usual: [ai.defaultProvider, ...PROVIDER_FALLBACK_ORDER].find(isEnabled) ?? null,
+		usual,
+		deeper: isEnabled(reflects) ? reflects : usual,
 		providers,
 		dictation: isEnabled('groq')
 	};

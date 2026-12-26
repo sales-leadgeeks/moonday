@@ -167,7 +167,8 @@ export const messages = pgTable(
 			.notNull(),
 		role: text('role').notNull(), // 'user' | 'assistant'
 		content: encryptedText('content').notNull(),
-		provider: text('provider'), // e.g. 'deepseek' | 'claude'
+		/** Who wrote a reply. On a message of the user: who was asked for one, unless that was left to the router. */
+		provider: text('provider'),
 		model: text('model'),
 		emotionLabel: text('emotion_label'),
 		moodScore: integer('mood_score'),

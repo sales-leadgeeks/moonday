@@ -209,6 +209,25 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 			expect(texts(await thread(conversationId))).toEqual(texts(all));
 		});
 
+		it('says so when the message to be changed was deleted while its tone was read', async () => {
+			const { conversationId, before } = await twoDevices();
+			const ask = aiRouter.generateChat.bind(aiRouter);
+			const asked = vi.spyOn(aiRouter, 'generateChat').mockImplementation(async (task, options) => {
+				if (task === 'emotional_reason') {
+					await db.delete(messages).where(eq(messages.id, before[3].id));
+				}
+				return ask(task, options);
+			});
+			const { status, body } = await send({
+				conversationId,
+				message: 'A typo less',
+				editId: before[3].id,
+				replaces: null
+			});
+			asked.mockRestore();
+			expect([status, body.error.code]).toEqual([404, 'NOT_FOUND']);
+		});
+
 		it('answers no message that was not asked about', async () => {
 			const { conversationId, laptop, before } = await twoDevices();
 			const { status, body } = await send({

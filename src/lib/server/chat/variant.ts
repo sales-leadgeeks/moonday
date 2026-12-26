@@ -105,11 +105,14 @@ async function editMessage(
 			.set({
 				content,
 				...storedTone(emotion),
+				...(chosen ? { provider: chosen } : {}),
 				// A copy from another conversation counts on no day. New words are said now, and only here.
 				...(original.createdAt < conversation.createdAt ? { createdAt: sql`now()` } : {})
 			})
 			.where(eq(messages.id, messageId))
 			.returning();
+		// An edit further up has deleted it meanwhile.
+		if (!edited) throw notFound(say.refusals.messageToEditGone);
 
 		// A recap that reaches this far (or nobody knows how far) may quote what was just removed.
 		const { covered } = current;
@@ -181,7 +184,7 @@ async function storeAndRead(
 	signal: AbortSignal,
 	provider: AIProviderName | undefined
 ) {
-	const message = await storeUserMessage(conversationId, content);
+	const message = await storeUserMessage(conversationId, content, provider);
 	return { message, emotion: await readTone(message, signal, provider) };
 }
 

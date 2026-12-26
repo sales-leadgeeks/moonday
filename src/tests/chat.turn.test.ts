@@ -247,8 +247,11 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 	});
 
 	it('stores no message that is too long, or whose conversation is gone', async () => {
+		const before = await db.$count(conversations);
 		const [tooLong] = await collectEvents(runChatTurn({ message: 'a'.repeat(5_001) }));
 		expect(tooLong).toMatchObject({ type: 'error', error: { code: 'MESSAGE_TOO_LONG' } });
+		// Nor is an empty conversation left behind.
+		expect(await db.$count(conversations)).toBe(before);
 		await expect(storeUserMessage(randomUUID(), 'Anybody there?')).rejects.toMatchObject({
 			code: 'CONVERSATION_CHANGED'
 		});

@@ -126,6 +126,12 @@ export class ConversationStore {
 				this.forgetConversation(id);
 			}
 		});
+		$effect.root(() => {
+			$effect(() => {
+				const { id, isKeptLocal = false } = this.activeConversation ?? {};
+				settingsStore.openConversation = id ? { id, isKeptLocal } : null;
+			});
+		});
 		this.firstLoad = this.reload();
 		// Somebody who comes back to this window may have written on their phone in between.
 		document.addEventListener('visibilitychange', () => {
@@ -218,7 +224,8 @@ export class ConversationStore {
 				this.hasNewerMessages = {};
 				this.activeId = null;
 				this.artifacts = null;
-				await this.createNewConversation();
+				// Not `createNewConversation`, which waits for this very list.
+				await (this.creation ??= this.create().finally(() => (this.creation = null)));
 				return;
 			}
 			this.conversations = data.conversations;
@@ -504,7 +511,13 @@ export class ConversationStore {
 
 	/** Creates a conversation and opens it. Calls made meanwhile share the one being created. */
 	createNewConversation(): Promise<Conversation | null> {
-		this.creation ??= this.attempt(
+		// A list that is still on its way knows nothing of a new one, and would open another in its place.
+		this.creation ??= this.loading.then(() => this.create()).finally(() => (this.creation = null));
+		return this.creation;
+	}
+
+	private create(): Promise<Conversation | null> {
+		return this.attempt(
 			'/api/conversations',
 			{ method: 'POST', body: { characterId: characterStore.activeId } },
 			t.errors.conversationNotCreated,
@@ -516,10 +529,7 @@ export class ConversationStore {
 				this.loadFailed = false;
 				return this.openConversation(data.conversation, data.messages, false);
 			}
-		).finally(() => {
-			this.creation = null;
-		});
-		return this.creation;
+		);
 	}
 
 	async branchConversation(messageId: string) {
@@ -554,7 +564,7 @@ export class ConversationStore {
 		this.isRecapping = true;
 		try {
 			await this.attempt(
-				`/api/conversations/${conversationId}/artifacts${settingsStore.provider ? `?provider=${settingsStore.provider}` : ''}`,
+				`/api/conversations/${conversationId}/artifacts${settingsStore.choice ? `?provider=${settingsStore.choice}` : ''}`,
 				{ method: 'POST' },
 				t.errors.summaryNotCreated,
 				async (response) => {
@@ -751,7 +761,7 @@ async function drain(response: Response): Promise<true> {
 	return true;
 }
 
-const SESSION_FIELDS = ['safety', 'sharedContext', 'doNotRemember'] as const;
+const SESSION_FIELDS = ['key', 'safety', 'sharedContext', 'doNotRemember'] as const;
 
 /** What only this browser session knows about a message. */
 export function pickSessionFields(message: ChatMessage | undefined): Partial<ChatMessage> {

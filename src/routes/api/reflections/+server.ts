@@ -2,7 +2,6 @@ import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
-import { sideTaskProvider } from '$lib/server/ai/side-tasks';
 import { notFound, userRoute } from '$lib/server/http';
 import { dayIsPlausible, timeZoneSchema } from '$lib/server/http/schemas';
 import {
@@ -33,7 +32,7 @@ export const POST = userRoute(
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.dailyNotSaved }
 	},
 	async ({ user, body: { date, timeZone, provider } }) =>
-		json(await reflectOnDay(user.id, date, timeZone, sideTaskProvider(provider)), { status: 201 })
+		json(await reflectOnDay(user.id, date, timeZone, provider), { status: 201 })
 );
 
 export const DELETE = userRoute(

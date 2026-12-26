@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { currentLocale } from '$lib/i18n';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 import { anyIsAboutDanger } from '../chat/safety';
+import { chosenFor } from '../chat/who-answers';
+import { describeAiOffer } from '../privacy';
 import { aiRouter } from '../ai/router';
 import type { AIProviderName } from '../ai/types';
 import { addDays, startOfDay } from '../../time/day';
@@ -115,8 +117,8 @@ export async function reflectOnDay(
 	userId: string,
 	date: string,
 	timeZone: string,
-	/** Set when the words must stay with one of them; see `sideTaskProvider`. */
-	provider?: AIProviderName
+	/** Whom the user chose, if anybody. */
+	chosen?: AIProviderName
 ) {
 	const start = startOfDay(date, timeZone);
 	const end = new Date(startOfDay(addDays(date, 1), timeZone).getTime() - 1);
@@ -138,6 +140,10 @@ export async function reflectOnDay(
 	// What does not fit would be cut off by the service, the instructions first.
 	const latest = fitWindow(messages, historyBudget());
 	const left = messages.length - latest.length;
+	// The page names who gets the day, before the button is pressed: that one, and nobody in their place.
+	const talks = messages.map(({ conversationId }) => conversationId);
+	const provider =
+		(await chosenFor(userId, talks, chosen)) ?? describeAiOffer().deeper ?? undefined;
 	const result = await aiRouter.generateChat('reflection_deep', {
 		provider,
 		messages: [

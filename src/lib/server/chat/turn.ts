@@ -8,6 +8,7 @@ import {
 	loadPromptContext,
 	toHistoryRecord,
 	readTone,
+	assertNotTooLong,
 	storeUserMessage,
 	type ResponseLanguagePreference
 } from './context';
@@ -65,6 +66,8 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const { message, transientContext, transientContextLabel = 'stdin', signal } = options;
 	const { features } = getConfig();
 	throwIfCancelled(signal);
+	// Before a conversation is begun for it.
+	assertNotTooLong(message);
 	const userId = options.userId ?? (await localOwner()).id;
 	const provider = await chosenFor(userId, options.conversationId, options.provider);
 	const { conversation, character } = await findOrStartConversation(
@@ -73,7 +76,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 		options.characterId
 	);
 
-	const userMessage = await storeUserMessage(conversation.id, message);
+	const userMessage = await storeUserMessage(conversation.id, message, provider);
 	options.onStored?.(conversation.id);
 	throwIfCancelled(signal);
 	// Both take a while, and neither needs the other. What the tone says about somebody's safety is added to

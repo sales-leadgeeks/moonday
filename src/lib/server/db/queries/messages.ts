@@ -92,6 +92,8 @@ export function isNoCopy() {
 							eq(source.userId, conversations.userId),
 							lt(source.createdAt, conversations.createdAt),
 							eq(original.role, messages.role),
+							// The same moment as below, put so that the index can be used.
+							sql`${original.createdAt} between ${messages.createdAt} - interval '1 millisecond' and ${messages.createdAt} + interval '1 millisecond'`,
 							eq(moment(original.createdAt), moment(messages.createdAt))
 						)
 					)
@@ -234,7 +236,12 @@ export async function getMessagesFrom(
 /** Every message of the user's conversations in `[start, end]`, oldest first. */
 export async function getUserMessagesInRange(userId: string, start: Date, end: Date) {
 	return db
-		.select({ id: messages.id, role: messages.role, content: messages.content })
+		.select({
+			id: messages.id,
+			conversationId: messages.conversationId,
+			role: messages.role,
+			content: messages.content
+		})
 		.from(messages)
 		.innerJoin(conversations, eq(messages.conversationId, conversations.id))
 		.where(

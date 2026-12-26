@@ -20,6 +20,8 @@ export interface ChatMessage {
 	 * cases without it). Session-only: never stored.
 	 */
 	safety?: Support;
+	/** Its row on the screen, which stays when the server gives the reply its ID. Session-only. */
+	key?: string;
 	status?: string;
 	/**
 	 * Set on a user message that never reached the server. It stays on screen so nothing the user
@@ -76,6 +78,8 @@ export interface Conversation {
 	activeCharacterId: string;
 	/** The key of a built-in character or the ID of the user's own; `activeCharacterId` is a database row. */
 	characterKey?: string;
+	/** Meant for the model on MOONDAY's own machine, which goes on answering until somebody else is chosen. */
+	isKeptLocal?: boolean;
 	summary?: string;
 	memoryExtractionEnabled?: boolean;
 	lastEmotionLabel?: string;

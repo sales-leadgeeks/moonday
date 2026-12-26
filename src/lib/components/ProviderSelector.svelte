@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { settingsTexts } from '$lib/i18n/settings-page';
+	import { formatList } from '$lib/i18n';
 	import type { ProviderName } from '$lib/config/provider-defaults';
+	import type { AiOffer } from '$lib/types/ai';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -12,8 +14,11 @@
 		ollama: settingsTexts.services.strengthOllama
 	};
 
+	/** Next to a conversation, who answers there; it may have been meant for the local model on another device. */
+	let { answering = settingsStore.answering }: { answering?: AiOffer['providers'][number] } =
+		$props();
 	const { providers, localOnly } = $derived(settingsStore.offer);
-	const answering = $derived(settingsStore.answering);
+	const helpers = $derived(settingsStore.helpersOf(answering?.name).map(({ label }) => label));
 
 	function select(name: ProviderName, label: string) {
 		if (answering?.name !== name)
@@ -72,6 +77,11 @@
 			{/each}
 		</div>
 		{#if providers.length > 1}
+			{#if helpers.length}
+				<p class="text-xs text-slate-gray">
+					{settingsTexts.services.readsAlong(formatList(helpers, 'and'))}
+				</p>
+			{/if}
 			<p class="text-xs text-slate-gray">{settingsTexts.services.readsTheConversation}</p>
 		{/if}
 	{/if}

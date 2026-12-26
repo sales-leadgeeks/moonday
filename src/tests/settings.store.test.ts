@@ -438,16 +438,59 @@ describe('SettingsStore server sync', () => {
 		handler = serverHandler({});
 		const store = await createStore();
 		const groq = { name: 'groq', label: 'Groq', model: 'a-model', searchesWeb: true } as const;
-		store.offer = { localOnly: false, usual: 'groq', providers: [groq], dictation: true };
+		store.offer = {
+			localOnly: false,
+			usual: 'groq',
+			deeper: 'groq',
+			providers: [groq],
+			dictation: true
+		};
 		expect(store.isLocalModelGone).toBe(true);
 		// Neither may a recording go there, nor a voice be made online.
 		expect(store.staysHere).toBe(true);
 		expect(store.canDictate).toBe(false);
-		expect(store.provider).toBe('ollama');
+		expect(store.choice).toBe('ollama');
 		expect(store.answering).toBeUndefined();
 		// Any other choice that is gone is left to the server.
 		store.setProvider('claude');
-		expect(store.provider).toBeUndefined();
+		expect(store.choice).toBeUndefined();
 		expect(store.answering?.name).toBe('groq');
+	});
+
+	it('knows that a conversation from another device belongs to the local model', async () => {
+		handler = serverHandler({});
+		const store = await createStore();
+		const service = <Name extends string>(name: Name) =>
+			({ name, label: name, model: 'a-model', searchesWeb: false }) as const;
+		const providers = [service('groq'), service('claude'), service('ollama')];
+		store.offer = {
+			localOnly: false,
+			usual: 'groq',
+			deeper: 'claude',
+			providers,
+			dictation: true
+		};
+		expect(store.answering?.name).toBe('groq');
+		expect(store.canDictate).toBe(true);
+		// Whoever sends a message is told about everybody who gets it.
+		expect(store.helpersOf('groq').map(({ name }) => name)).toEqual(['claude']);
+		expect(store.helpersOf('ollama')).toEqual([]);
+
+		store.openConversation = { id: 'a-conversation', isKeptLocal: true };
+		expect(store.answering?.name).toBe('ollama');
+		expect(store.usually?.name).toBe('groq');
+		// No recording leaves, and no voice is made online.
+		expect(store.canDictate).toBe(false);
+		expect(store.staysHere).toBe(true);
+		// Nobody chose in this browser, so the server goes on deciding.
+		expect(store.choice).toBeUndefined();
+
+		store.offer = { ...store.offer, providers: providers.slice(0, 2) };
+		expect(store.isLocalModelGone).toBe(true);
+		expect(store.answering).toBeUndefined();
+
+		store.setProvider('groq');
+		expect(store.answering?.name).toBe('groq');
+		expect(store.canDictate).toBe(true);
 	});
 });

@@ -318,6 +318,31 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		await settleBackground();
 	});
 
+	it('keeps nobody waiting for long, and not at all after "Stop"', async () => {
+		// A model that would take for ever.
+		const asked = requests().mockImplementation(
+			(_task, { signal }) =>
+				new Promise((_resolve, reject) =>
+					signal!.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))
+				)
+		);
+		const slow = await conversationWith(60);
+		await condenseConversation(slow.userId, slow.id, undefined, { patienceMs: 50 });
+		expect(asked).toHaveBeenCalledTimes(1);
+		// The rest is told in the user's own words, so nothing is left out.
+		expect((await load(slow.userId, slow.id)).summary).toContain('Thought');
+
+		const stopped = await conversationWith(60);
+		const stop = new AbortController();
+		const working = condenseConversation(stopped.userId, stopped.id, undefined, {
+			signal: stop.signal
+		});
+		await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+		stop.abort();
+		await working;
+		expect((await load(stopped.userId, stopped.id)).summary).toBeNull();
+	});
+
 	it('goes along with a message, and is dropped when an edit reaches into it', async () => {
 		const { userId, id, rows } = await conversationWith(40);
 		await condenseConversation(userId, id);

@@ -4,10 +4,12 @@ import { builtinCharacter, DEFAULT_CHARACTER_KEY } from '../../../characters/bui
 import { t } from '../../../i18n';
 import { detectCrisisSignals } from '../../../safety/crisis';
 import { beginningAndEnd } from '../../../safety/support';
+import { LOCAL_PROVIDER } from '../../../config/provider-defaults';
 import { characterKey } from '../../characters/resolve';
 import { say } from '../../messages';
 import { db } from '../client';
 import { characterProfiles, conversations, messages } from '../schema';
+import { lastAsked } from './kept-local';
 
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
@@ -112,6 +114,7 @@ export async function listConversations(userId: string, id?: string) {
 		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(1)
 		.as('last_message');
+	const asked = lastAsked();
 	const rows = await db
 		.select({
 			conversation: conversations,
@@ -120,19 +123,22 @@ export async function listConversations(userId: string, id?: string) {
 				userId: characterProfiles.userId,
 				tone: characterProfiles.tone
 			},
+			provider: asked.provider,
 			last: last.content,
 			lastAt: last.createdAt
 		})
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
 		.leftJoinLateral(last, sql`true`)
+		.leftJoinLateral(asked, sql`true`)
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, character, last, lastAt }) => {
+	return rows.map(({ conversation, character, provider, last, lastAt }) => {
 		const preview = beginningOf(last ?? '');
 		return {
 			...conversation,
 			characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
+			isKeptLocal: provider === LOCAL_PROVIDER,
 			// Only what would be shown is read: the rules take their time, and the list is asked for often.
 			...(preview && isStillRaw(preview, lastAt)
 				? { preview: null, isPreviewHidden: true }

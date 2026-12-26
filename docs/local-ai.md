@@ -26,9 +26,10 @@ and no online service steps in when it fails. If you set up online services as w
 them only when you choose it under Settings. That service then also reads the recent part of the conversation,
 including what Ollama answered. Dictation is off while Ollama answers, because recordings would go to Groq.
 
-The choice under Settings counts for the browser it is made in. A conversation that Ollama answered last stays with it everywhere,
-until you choose somebody else. For new conversations on every device, make Ollama the default. If the local model you chose is no longer set up, MOONDAY does not answer until you
-choose somebody else.
+The choice under Settings counts for the browser it is made in. A conversation that was meant for Ollama stays with it
+everywhere, also when no reply came, and so does a reflection on a day with such messages, until you choose somebody else. For
+new conversations on every device, make Ollama the default. If the local model is no longer set up, MOONDAY does not answer there
+until you choose somebody else.
 
 ## Nothing leaves this machine
 

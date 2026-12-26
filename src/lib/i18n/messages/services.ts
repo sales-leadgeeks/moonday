@@ -29,8 +29,14 @@ export const services = messages({
 		en: 'You chose your local model, and it is not set up here any more. MOONDAY does not answer until you choose somebody.',
 		id: 'Kamu memilih model lokalmu, dan model itu sudah tidak disiapkan di sini. MOONDAY tidak menjawab sampai kamu memilih yang lain.'
 	},
+	readsAlong: {
+		en: (services: string) =>
+			`Your messages also go to ${services}: to name their mood, to notice danger, and for titles, memories and recaps.`,
+		id: (services) =>
+			`Pesanmu juga dikirim ke ${services}: untuk mengenali suasana hati dan bahaya, serta untuk judul, ingatan, dan rangkuman.`
+	},
 	readsTheConversation: {
-		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before. The choice counts in this browser. A conversation that Ollama answered stays with it on your other devices as well, until you choose somebody else there.',
-		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya. Pilihan ini berlaku di browser ini. Percakapan yang dijawab Ollama tetap bersamanya di perangkatmu yang lain juga, sampai kamu memilih yang lain di sana.'
+		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before, and writes the reflections. The choice counts in this browser. What was meant for Ollama stays with it on other devices, too, until you choose somebody else there.',
+		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya, dan menulis renungannya. Pilihan ini berlaku di browser ini. Yang ditujukan untuk Ollama tetap bersamanya di perangkat lain juga, sampai kamu memilih yang lain di sana.'
 	}
 });

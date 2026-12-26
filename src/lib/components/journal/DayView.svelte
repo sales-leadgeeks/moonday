@@ -14,6 +14,7 @@
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate, t } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
+	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { addDays, localTimeZone } from '$lib/time/day';
@@ -76,6 +77,12 @@
 		found.focus({ preventScroll: true });
 	}
 
+	/** By the same rule as `reflectOnDay` on the server, which asks this one and nobody else. */
+	const asked = $derived(
+		settingsStore.choice ?? (about?.isKeptLocal ? LOCAL_PROVIDER : settingsStore.offer.deeper)
+	);
+	const writer = $derived(settingsStore.find(asked));
+
 	async function reflect() {
 		if (!about || isReflecting) return;
 		isReflecting = true;
@@ -83,7 +90,7 @@
 		try {
 			about.reflection = await apiJson<DailyReflection>('/api/reflections', {
 				method: 'POST',
-				body: { date: day, timeZone, provider: settingsStore.provider }
+				body: { date: day, timeZone, provider: settingsStore.choice }
 			});
 		} catch (error) {
 			uiStore.setNotice(describeError(error, journalTexts.journal.dayNotReflected), 'error');
@@ -294,7 +301,7 @@
 						<button
 							type="button"
 							onclick={reflect}
-							disabled={isReflecting || !settingsStore.answering}
+							disabled={isReflecting || !writer}
 							class="min-h-11 cursor-pointer rounded-xl border border-violet-glow/30 px-4 text-sm font-semibold text-violet-ink hover:bg-violet-glow/10 disabled:cursor-default disabled:opacity-50"
 						>
 							{isReflecting
@@ -319,9 +326,11 @@
 				</div>
 				{#if canReflect}
 					<p class="text-xs text-slate-gray">
-						{settingsStore.answering
-							? journalTexts.journal.reflectionGoesTo(settingsStore.answering.label)
-							: t.privacy.nobodyAi}
+						{writer
+							? journalTexts.journal.reflectionGoesTo(writer.label)
+							: asked
+								? journalTexts.journal.reflectionStays
+								: t.privacy.nobodyAi}
 					</p>
 				{/if}
 			</section>

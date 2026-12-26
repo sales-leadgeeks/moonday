@@ -17,11 +17,12 @@
 	let stepIndex = $state(uiStore.tour.step);
 	let nextButton = $state<HTMLButtonElement | null>(null);
 
-	const { answering, offer } = settingsStore;
+	const { usually: answering, offer } = settingsStore;
 	const copy = onboardingCopy(
 		undefined,
 		answering && {
 			label: answering.label,
+			helpers: settingsStore.helpersOf(answering.name).map(({ label }) => label),
 			isHere: offer.localOnly || answering.name === LOCAL_PROVIDER
 		}
 	);

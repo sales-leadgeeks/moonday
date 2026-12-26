@@ -42,26 +42,35 @@ function writeStorage(key: string, value: unknown) {
 
 export class SettingsStore {
 	/** What this installation offers; the layout of the signed-in pages fills it in. */
-	offer = $state.raw<AiOffer>({ localOnly: false, usual: null, providers: [], dictation: false });
+	offer = $state.raw<AiOffer>({
+		localOnly: false,
+		usual: null,
+		deeper: null,
+		providers: [],
+		dictation: false
+	});
 	chosenProvider = $state<ProviderName | null>(null);
-	/** The local model was chosen, so that the words stay here, and it is no longer set up. */
-	isLocalModelGone = $derived(
-		this.chosenProvider === LOCAL_PROVIDER &&
-			!this.offer.providers.some(({ name }) => name === LOCAL_PROVIDER)
-	);
+	/** What is open in the chat; the conversation store fills it in. */
+	openConversation = $state.raw<{ id: string; isKeptLocal: boolean } | null>(null);
 	/**
-	 * The user's choice, as long as it can be had here. Otherwise the server decides, except for the local
+	 * The user's choice in this browser, as long as it can be had here. Otherwise the server decides, except for the local
 	 * model: then no answer is better than one from a service the user did not want.
 	 */
-	provider = $derived(
-		this.isLocalModelGone
+	choice = $derived(
+		this.chosenProvider === LOCAL_PROVIDER
 			? LOCAL_PROVIDER
 			: this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name
 	);
-	/** Who will answer the next message, if all goes well. */
-	answering = $derived(
-		this.offer.providers.find(({ name }) => name === (this.provider ?? this.offer.usual))
+	/** Who answers in the open conversation, by name. One that was meant for the local model on another device stays with it. */
+	private asked = $derived(
+		this.choice ?? (this.openConversation?.isKeptLocal ? LOCAL_PROVIDER : this.offer.usual)
 	);
+	/** The words are to stay with the local model, and it is no longer set up. */
+	isLocalModelGone = $derived(this.asked === LOCAL_PROVIDER && !this.find(LOCAL_PROVIDER));
+	/** Who will answer the next message, if all goes well. */
+	answering = $derived(this.find(this.asked));
+	/** Who answers in a new conversation. */
+	usually = $derived(this.find(this.choice ?? this.offer.usual));
 	/** Nothing the user or MOONDAY says may be sent to an online service. */
 	staysHere = $derived(
 		this.offer.localOnly || this.isLocalModelGone || this.answering?.name === LOCAL_PROVIDER
@@ -105,6 +114,20 @@ export class SettingsStore {
 	private initialSyncInFlight = false;
 	private patchTimer: ReturnType<typeof setTimeout> | null = null;
 	private queuedKeys: SyncedPreferenceKey[] = [];
+
+	/** Who reads along when that one answers: for the mood of a message, signs of danger, titles, memories and recaps. */
+	helpersOf(answering: ProviderName | undefined) {
+		if (answering === LOCAL_PROVIDER) return [];
+		const { providers, usual, deeper } = this.offer;
+		return providers.filter(
+			({ name }) => name !== answering && (name === usual || name === deeper)
+		);
+	}
+
+	/** One of the services that are set up here. */
+	find(name: ProviderName | null | undefined) {
+		return this.offer.providers.find((provider) => provider.name === name);
+	}
 
 	constructor() {
 		if (browser) {

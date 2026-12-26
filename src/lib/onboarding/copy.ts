@@ -3,7 +3,7 @@
  * check every step with `matchesDiagnosticLanguage`: MOONDAY describes itself,
  * it never diagnoses.
  */
-import { currentLocale, type Locale } from '$lib/i18n';
+import { currentLocale, formatList, type Locale } from '$lib/i18n';
 
 export interface OnboardingStep {
 	id: 'about' | 'words' | 'memory' | 'setup';
@@ -12,7 +12,8 @@ export interface OnboardingStep {
 }
 
 /** Who answers on this installation; `null` when nobody can. */
-export type Reader = { label: string; isHere: boolean } | null;
+/** Who answers, and who else gets the messages then. */
+export type Reader = { label: string; helpers: string[]; isHere: boolean } | null;
 
 type OnboardingCopy = {
 	steps: OnboardingStep[];
@@ -59,7 +60,7 @@ const COPY: Record<Locale, OnboardingCopy> = {
 				? 'MOONDAY keeps what you write on the computer it runs on. No AI service is set up yet, so nobody can answer; check-ins, the journal, breathing and memories work without one.'
 				: reader.isHere
 					? `Everything you write stays on the computer MOONDAY runs on. ${reader.label} answers there, too.`
-					: `MOONDAY keeps what you write on the computer it runs on. To answer, it sends your messages to ${reader.label}, an AI service on the internet.`,
+					: `MOONDAY keeps what you write on the computer it runs on. To answer, it sends your messages to ${formatList([reader.label, ...reader.helpers], 'and')}, ${reader.helpers.length ? 'AI services' : 'an AI service'} on the internet.`,
 			'What you write in the journal never goes to an AI service. The privacy page shows everything that is kept and everyone who sees it, and lets you take it with you or delete it.'
 		],
 		privacyLink: 'Open the privacy page',
@@ -101,7 +102,7 @@ const COPY: Record<Locale, OnboardingCopy> = {
 				? 'MOONDAY menyimpan tulisanmu di komputer tempatnya berjalan. Belum ada layanan AI yang disiapkan, jadi belum ada yang bisa menjawab; catatan suasana hati, jurnal, latihan napas, dan ingatan tetap berfungsi.'
 				: reader.isHere
 					? `Semua yang kamu tulis tetap di komputer tempat MOONDAY berjalan. ${reader.label} juga menjawab di sana.`
-					: `MOONDAY menyimpan tulisanmu di komputer tempatnya berjalan. Untuk menjawab, pesanmu dikirim ke ${reader.label}, layanan AI di internet.`,
+					: `MOONDAY menyimpan tulisanmu di komputer tempatnya berjalan. Untuk menjawab, pesanmu dikirim ke ${formatList([reader.label, ...reader.helpers], 'and')}, layanan AI di internet.`,
 			'Yang kamu tulis di jurnal tidak pernah dikirim ke layanan AI. Halaman privasi menunjukkan semua yang disimpan dan siapa saja yang melihatnya, dan di sana kamu bisa membawa atau menghapusnya.'
 		],
 		privacyLink: 'Buka halaman privasi',
@@ -123,8 +124,8 @@ export function onboardingCopy(locale: Locale = currentLocale(), reader: Reader 
 export function allOnboardingCopy(locale: Locale): string[] {
 	const readers: Reader[] = [
 		null,
-		{ label: 'Claude', isHere: false },
-		{ label: 'Ollama', isHere: true }
+		{ label: 'Groq', helpers: ['Claude'], isHere: false },
+		{ label: 'Ollama', helpers: [], isHere: true }
 	];
 	return readers.flatMap((reader) => {
 		const { steps, ...rest } = onboardingCopy(locale, reader);

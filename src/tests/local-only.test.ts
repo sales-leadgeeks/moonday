@@ -111,6 +111,7 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 		expect(describeAiOffer()).toEqual({
 			localOnly: true,
 			usual: 'ollama',
+			deeper: 'ollama',
 			providers: [{ name: 'ollama', label: 'Ollama', model: 'moon-local', searchesWeb: false }],
 			dictation: false
 		});
@@ -230,7 +231,7 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 
 			const [conversation] = await db.select().from(conversations);
 			// The conversation opens with a greeting that nobody was asked for.
-			const replies = await db.select().from(messages).where(isNotNull(messages.provider));
+			const replies = await db.select().from(messages).where(isNotNull(messages.model));
 			expect(conversation.title).toBe('An evening at home');
 			expect(replies).toHaveLength(1);
 			expect(replies[0]).toMatchObject({ provider: 'ollama', model: 'moon-local' });

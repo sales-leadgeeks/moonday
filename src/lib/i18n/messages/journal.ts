@@ -224,6 +224,10 @@ export const journal = messages({
 		id: (service) =>
 			`Catatan suasana hati beserta keterangannya dan pesan pada hari itu dikirim ke ${service}. Entri jurnal tidak pernah.`
 	},
+	reflectionStays: {
+		en: 'Some of this day was written for the model on your own machine, which is not set up any more. To let somebody else read it, choose them under Settings → AI service.',
+		id: 'Sebagian dari hari itu ditulis untuk model di mesinmu sendiri, yang sudah tidak disiapkan. Kalau yang lain boleh membacanya, pilih di Pengaturan → Layanan AI.'
+	},
 	dayNotReflected: {
 		en: 'This day could not be reflected on. Please try again.',
 		id: 'Hari itu belum bisa direnungkan. Silakan coba lagi.'

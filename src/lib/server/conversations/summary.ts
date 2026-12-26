@@ -117,19 +117,28 @@ const LAST_EXCHANGE = 3;
  * at once as a reply takes in, and reaches exactly as far as it has read. So nothing is ever left out in
  * between, however long the way is.
  *
+ * `patienceMs`: somebody waits for this. After that long, the rest is told in the user's own words, which takes no time.
  * `wasTooMuch`: a service has just refused the conversation as too long, whatever the settings say.
  */
 export async function condenseConversation(
 	userId: string,
 	conversationId: string,
 	provider?: AIProviderName,
-	{ wasTooMuch = false } = {}
+	{
+		wasTooMuch = false,
+		signal,
+		patienceMs
+	}: { wasTooMuch?: boolean; signal?: AbortSignal; patienceMs?: number } = {}
 ): Promise<void> {
 	if (inProgress.has(conversationId)) return;
 	inProgress.add(conversationId);
 	try {
+		const limits = [signal, patienceMs === undefined ? undefined : AbortSignal.timeout(patienceMs)];
+		const limit = AbortSignal.any(limits.filter((one) => one !== undefined));
 		let isAnswering = true;
 		for (let step = 0; step < MAX_STEPS; step++) {
+			// Whoever pressed "Stop" waits for nothing more.
+			if (signal?.aborted) return;
 			const conversation = await getConversation(userId, conversationId);
 			if (!conversation) return;
 			const { summaryThroughMessageId: covered } = conversation;
@@ -162,9 +171,10 @@ export async function condenseConversation(
 						'Work the new messages into the recap. At most 200 words in all.',
 						earlier,
 						next,
-						{ provider }
+						{ provider, signal: limit }
 					);
 				} catch {
+					if (signal?.aborted) return;
 					logWarn('conversation.recap_unavailable', { operation: 'condense' });
 					// Next time, unless it would by then be too much to send along.
 					if (size <= budget * 1.5 && !isTooMany) return;

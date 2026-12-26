@@ -33,7 +33,7 @@ test.describe('welcome tour', () => {
 
 		await dialog.getByRole('button', { name: 'Next' }).click();
 		await expect(dialog).toHaveAccessibleName('Who reads what you write');
-		await expect(dialog.getByText(/an AI service on the internet/)).toBeVisible();
+		await expect(dialog.getByText(/AI services? on the internet/)).toBeVisible();
 		await expect(dialog.getByRole('link', { name: 'Open the privacy page' })).toBeVisible();
 
 		await dialog.getByRole('button', { name: 'Next' }).click();

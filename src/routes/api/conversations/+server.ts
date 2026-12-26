@@ -2,6 +2,7 @@ import { rememberedSafety } from '$lib/server/chat/safety';
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
+import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 import { notFound, userRoute } from '$lib/server/http';
 import { momentSchema } from '$lib/server/http/schemas';
 import { resolveCharacter } from '$lib/server/characters/resolve';
@@ -120,9 +121,10 @@ export const POST = userRoute(
 		if (sourceConversationId && sourceMessageId) {
 			const branch = await branchConversation(user.id, sourceConversationId, sourceMessageId);
 			if (!branch) throw notFound('message');
+			const lastAsked = branch.messages.findLast(({ provider }) => provider)?.provider;
 			return json(
 				{
-					conversation: branch.conversation,
+					conversation: { ...branch.conversation, isKeptLocal: lastAsked === LOCAL_PROVIDER },
 					messages: branch.messages.slice(-MESSAGE_PAGE_SIZE),
 					hasMoreMessages: branch.messages.length > MESSAGE_PAGE_SIZE
 				},

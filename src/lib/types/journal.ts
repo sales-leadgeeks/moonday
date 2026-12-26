@@ -57,6 +57,8 @@ export type JournalDay = {
 	entries: JournalEntry[];
 	/** Conversations the user wrote in on that day, and the first message they wrote. */
 	conversations: Array<{ id: string; title: string | null; messageId: string; count: number }>;
+	/** One of them stays with the model on this machine, and so does a reflection on the day. */
+	isKeptLocal: boolean;
 	reflection: DailyReflection | null;
 	/** The card for what was written there within the last day, if that was about danger. */
 	support: Support | null;

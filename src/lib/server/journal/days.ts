@@ -3,6 +3,7 @@ import { supportFor } from '../../safety/support';
 import { addDays, dayIn, startOfDay } from '../../time/day';
 import { db } from '../db';
 import { listEntries } from '../db/queries/journal';
+import { isAnyKeptLocal } from '../db/queries/kept-local';
 import { isNoCopy } from '../db/queries/messages';
 import { getMoodLogsInDateRange } from '../db/queries/mood';
 import { getDailyReflectionByDate } from '../db/queries/reflections';
@@ -61,6 +62,7 @@ export async function loadDay(userId: string, day: string, timeZone: string) {
 	}
 	return {
 		day,
+		isKeptLocal: await isAnyKeptLocal(userId, [...talks.keys()]),
 		support:
 			checkIns.map(({ note, createdAt }) => supportFor(note, createdAt)).find(Boolean) ??
 			(await supportForEntries(entries)),

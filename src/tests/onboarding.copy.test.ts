@@ -12,9 +12,12 @@ describe.each(['en', 'id'] as const)('onboarding copy in %s', (locale) => {
 	it('says plainly where the words go', () => {
 		const about = (reader: Reader) =>
 			onboardingCopy(locale, reader).steps.find(({ id }) => id === 'words')!.paragraphs[0];
-		expect(about({ label: 'Claude', isHere: false })).toMatch(/Claude.*internet/);
-		expect(about({ label: 'Ollama', isHere: true })).toMatch(/Ollama/);
-		expect(about({ label: 'Ollama', isHere: true })).not.toMatch(/internet/);
+		expect(about({ label: 'Claude', helpers: [], isHere: false })).toMatch(/Claude.*internet/);
+		expect(about({ label: 'Groq', helpers: ['Claude'], isHere: false })).toMatch(
+			/Groq (and|dan) Claude.*internet/
+		);
+		expect(about({ label: 'Ollama', helpers: [], isHere: true })).toMatch(/Ollama/);
+		expect(about({ label: 'Ollama', helpers: [], isHere: true })).not.toMatch(/internet/);
 		expect(about(null)).toMatch(/nobody can answer|belum ada yang bisa menjawab/);
 	});
 

@@ -100,7 +100,7 @@
 		try {
 			const data = await apiJson<{ narrative: string; source: 'ai' | 'deterministic' }>(
 				path('/api/journal/weekly/narrative') +
-					(settingsStore.provider ? `&provider=${settingsStore.provider}` : ''),
+					(settingsStore.choice ? `&provider=${settingsStore.choice}` : ''),
 				{ method: 'POST' }
 			);
 			deeperNarrative = { text: data.narrative, source: data.source };

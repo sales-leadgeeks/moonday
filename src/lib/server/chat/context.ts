@@ -119,12 +119,20 @@ export async function recordEmotion(
 		.where(eq(conversations.id, conversationId));
 }
 
-/** Stores the user's message, before anything that can fail or be cancelled, so it is never silently lost. */
-export async function storeUserMessage(conversationId: string, content: string): Promise<Message> {
-	// The routes ask this before; the terminal comes straight here.
+/** The routes ask this before; the terminal comes straight here. */
+export function assertNotTooLong(content: string): void {
 	if (content.length > MAX_MESSAGE_LENGTH) {
 		throw new ApiError(400, 'MESSAGE_TOO_LONG', say.refusals.messageTooLong);
 	}
+}
+
+/** Stores the user's message, before anything that can fail or be cancelled, so it is never silently lost. */
+export async function storeUserMessage(
+	conversationId: string,
+	content: string,
+	chosen?: AIProviderName
+): Promise<Message> {
+	assertNotTooLong(content);
 	if (isDiskFull()) throw new ApiError(507, 'DISK_FULL', say.refusals.diskFull);
 	const [message] = await db
 		.insert(messages)
@@ -132,6 +140,8 @@ export async function storeUserMessage(conversationId: string, content: string):
 			conversationId,
 			role: 'user',
 			content,
+			// It stays with whom it was meant for, also when nobody answers.
+			provider: chosen,
 			createdAt: await nextMoment(conversationId)
 		})
 		.returning()
@@ -160,6 +170,9 @@ export async function readTone(
 	return emotion;
 }
 
+/** How long somebody waits for a recap before the reply begins. */
+const RECAP_PATIENCE_MS = 10_000;
+
 /**
  * The messages after the recap, up to and including the one being answered, oldest first. The end is fixed
  * by that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
@@ -170,7 +183,8 @@ export async function readTone(
 async function loadHistory(
 	conversation: Conversation,
 	answeredMessageId: string,
-	provider?: AIProviderName
+	provider?: AIProviderName,
+	signal?: AbortSignal
 ): Promise<{ history: Message[]; conversation: Conversation }> {
 	const load = async (current: Conversation) => {
 		const history = await getMessagesSince(
@@ -192,7 +206,10 @@ async function loadHistory(
 	if (!now.isTooMuch) return now;
 	// An edit far back or a branch has taken the recap away. It is made first this time, or the reply would not know the
 	// older part.
-	await condenseConversation(conversation.userId, conversation.id, sideTaskProvider(provider));
+	await condenseConversation(conversation.userId, conversation.id, sideTaskProvider(provider), {
+		signal,
+		patienceMs: RECAP_PATIENCE_MS
+	});
 	const then = await load(
 		(await getConversation(conversation.userId, conversation.id)) ?? conversation
 	);
@@ -257,7 +274,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		recallMemories
 			? retrieveRelevantMemories(userId, message.content, undefined, undefined, timeZone)
 			: [],
-		loadHistory(options.conversation, message.id, provider),
+		loadHistory(options.conversation, message.id, provider, signal),
 		loadPersona(userId)
 	]);
 	throwIfCancelled(signal);

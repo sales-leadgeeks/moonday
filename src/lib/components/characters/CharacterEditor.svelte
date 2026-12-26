@@ -118,7 +118,7 @@
 					...draft,
 					name: draft.name.trim() || characterTexts.characters.unnamed,
 					message: sample,
-					provider: settingsStore.provider
+					provider: settingsStore.choice
 				}
 			});
 			reply = answer.reply;

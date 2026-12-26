@@ -179,6 +179,10 @@ export const refusals = messages({
 		en: 'Dictation needs Groq, which is not set up here.',
 		id: 'Dikte membutuhkan Groq, yang belum disiapkan di sini.'
 	},
+	dictationLeaves: {
+		en: 'A model on your own machine answers here, and dictation would send the recording to Groq. Nothing was sent.',
+		id: 'Di sini model di mesinmu sendiri yang menjawab, sedangkan dikte akan mengirim rekaman ke Groq. Tidak ada yang dikirim.'
+	},
 	recordFirst: { en: 'Record something first.', id: 'Rekam dulu suaramu.' },
 	wrongRecording: {
 		en: 'Use a WebM, OGG, or MP4 recording smaller than 12 MB.',
