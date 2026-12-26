@@ -12,16 +12,16 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to eight is fixed. Audit nine from scratch with fresh reviewers at the newest
-commit, with a separate review of `8557418..HEAD`; then audit ten. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to nine is fixed. Audit ten from scratch with fresh reviewers at the newest
+commit, with a separate review of `2062966..HEAD`; then audit eleven. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
 - Bun 1.3.5 (from the GitHub release), PostgreSQL 16 with `postgresql-16-pgvector` from apt.
 - No AI provider keys are present. No Hugging Face access is assumed; lexical fallback applies.
 - Seen once in about 40 mobile runs of `e2e/attachments.spec.ts`: the click that opens the attachment menu
-  had no effect. Not reproduced in 32 repeats, 20 of them under load; the cause is unknown. Look again in
-  the final audits.
+  had no effect. Not reproduced in 32 repeats, 20 of them under load; the cause is unknown. On 2026-12-26 the same with the
+  button for the history, once; not reproduced in 63 repeats, 48 of them with eight browsers at a time.
 - Bun 1.3.5 itself crashes now and then when it starts (`trap invalid opcode` in the kernel's log, always at the same address):
   four times in some thousand starts on 2026-12-25, once in the middle of a unit test that starts `bun`. Not reproduced in 180
   repeats of the same command.
@@ -611,7 +611,22 @@ commit, with a separate review of `8557418..HEAD`; then audit ten. Two in a row 
   - Tests that a reviewer's harmful changes had passed: the four switches for suggestions, what is cleared out of the files after a
     deletion, a restore compared with the tables and not with another export, a day of 25 hours, a week's first check-in, a full
     disk. Each was seen to fail with the change.
-- [ ] 7.2 Audit nine, then ten: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit nine (2026-12-25 and 26, six fresh reviewers at `2062966`, one of them for the changes alone): one critical, eight
+      major, all fixed. The reviewers for the server, the interface and the documents found nothing critical or major.
+  - Critical: to spare somebody a needless card, four crisis rules had been narrowed until they answered only when certain words
+    followed ("had a stroke and she can't talk"). They are wide again. `bun run safety:compare` finds such a loss: it makes
+    sentences from every way of every earlier rule. Against `2062966` it finds none of 34,000 that make sense.
+  - Major, danger: names ("Tom hit me"), an apostrophe in between, other words for an amount of pills, threats against children,
+    family and home; mourning taken for an emergency; new false alarms about ordinary households. 129 of 619 excuses are gone,
+    those about films, games and jokes that no known sentence needed.
+  - Major, privacy: signing out took back the choice of the local model, and the microphone sent recordings to Groq although the
+    local model answered. The choice stays now, a conversation the local model answered stays with it on other devices as well
+    (`chat/who-answers.ts`), and dictation is off while it answers.
+  - The rules have a notation of their own (`rule.ts`), which made them 10 % smaller. All 1,828 patterns were the same after it.
+  - Some 40 smaller ones, among them: old error messages go once something worked, words survive full storage while the page is
+    open, tables in replies, a reply after an edit far back knows the older part, days keep what a branch copied when the original
+    is deleted, a slow local model is not cut off after five minutes.
+- [ ] 7.2 Audit ten, then eleven: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -746,6 +761,10 @@ commit, with a separate review of `8557418..HEAD`; then audit ten. Two in a row 
   field.
 - 2026-12-25: The time limits of the CI jobs are 20 minutes instead of 10. The unit tests alone took eight to ten on a busy machine,
   and the limit is there for what hangs.
+- 2026-12-26: A rule may match too much, never too little. Excuses about films, games and jokes were removed wherever no known
+  sentence needed them; the concrete ones stayed. The size limit of the rules (105 KB) stayed as well.
+- 2026-12-26: A conversation that the local model answered last stays with it where nobody has chosen, also for the recap. The
+  other way round nothing changes: whoever chooses an online service sends it the recent part, as Settings says.
 
 ## Blocked
 
