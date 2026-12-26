@@ -105,6 +105,15 @@
 		if (chartPoints.length < 2) return '';
 		return chartPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
 	});
+
+	/** In the middle below its point, unless it would stand out over the edge there. */
+	const LETTER = 6;
+	function labelPlace(x: number, label: string) {
+		const half = (label.length * LETTER) / 2;
+		if (x + half > width) return { x: width - 2, 'text-anchor': 'end' as const };
+		if (x - half < 0) return { x: 2, 'text-anchor': 'start' as const };
+		return { x, 'text-anchor': 'middle' as const };
+	}
 </script>
 
 <div
@@ -255,9 +264,8 @@
 
 						<!-- Date Label below point -->
 						<text
-							x={pt.x}
+							{...labelPlace(pt.x, pt.axisLabel)}
 							y={height - 8}
-							text-anchor="middle"
 							font-size="11"
 							style="fill: var(--color-slate-gray)"
 							class="tabular-nums"

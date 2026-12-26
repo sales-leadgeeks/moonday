@@ -174,6 +174,37 @@ test('signing out waits for what is not saved yet, or asks', async ({ browser, i
 	await page.context().close();
 });
 
+test('signing out asks before it removes words that were never sent', async ({
+	browser,
+	isMobile
+}) => {
+	const page = await openBrowser(browser);
+	await page.goto('/chat');
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	const field = page.getByRole('textbox', { name: 'Share a thought…' });
+	await field.fill('Half a sentence about');
+	// Begun here, and left for another page.
+	await page.goto('/settings');
+	const signOut = isMobile
+		? (await openSection(page, 'Your account')).getByRole('button', {
+				name: 'Sign out',
+				exact: true
+			})
+		: page.getByRole('button', { name: 'Sign out', exact: true }).first();
+	await signOut.click();
+	const question = page.getByRole('alertdialog', { name: 'Sign out and lose what is not sent?' });
+	await question.getByRole('button', { name: 'Stay here' }).click();
+	expect((await page.request.get('/api/memories')).status()).toBe(200);
+	await page.goto('/chat');
+	await expect(field).toHaveValue('Half a sentence about');
+	await field.fill('');
+	await page.goto('/settings');
+	if (isMobile) await openSection(page, 'Your account');
+	await signOut.click();
+	await expect(page).toHaveURL(/\/login/);
+	await page.context().close();
+});
+
 test('signing out ends it in every tab and forgets the person', async ({ browser, isMobile }) => {
 	const page = await openBrowser(browser);
 	await page.goto('/privacy');

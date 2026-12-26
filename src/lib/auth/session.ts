@@ -1,4 +1,4 @@
-import { leaveForGood, maySignOut } from './leaving';
+import { leaveForGood, mayLeave } from './leaving';
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
 import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
@@ -79,7 +79,7 @@ export function changePassword(current: string, next: string): Promise<void> {
 
 /** Signs out here, or everywhere. The page is left only once the server has confirmed. */
 export async function signOut({ everywhere = false } = {}): Promise<void> {
-	if (!(await maySignOut())) return;
+	if (!(await mayLeave({ forgets: true }))) return;
 	await apiSend('/api/session', { method: 'DELETE', body: { everywhere } });
 	forgetPerson();
 	deviceStorage.set(SIGNED_OUT_KEY, 'true');

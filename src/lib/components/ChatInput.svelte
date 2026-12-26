@@ -75,7 +75,9 @@
 		untrack(() => {
 			chatStore.composerDraft = '';
 			// They may have been found in storage already.
-			if (!textValue.includes(words)) textValue = join(textValue, words);
+			const isThere =
+				words.length > 40 ? textValue.includes(words) : textValue.split('\n\n').includes(words);
+			if (!isThere) textValue = join(textValue, words);
 			forget(composerDraft(null));
 		});
 	});

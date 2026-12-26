@@ -9,7 +9,10 @@
 <select
 	{id}
 	value={currentLocale()}
-	onchange={(event) => chooseLanguage(event.currentTarget.value as Locale)}
+	onchange={async ({ currentTarget }) => {
+		if (!(await chooseLanguage(currentTarget.value as Locale)))
+			currentTarget.value = currentLocale();
+	}}
 	class="select-dark mt-1.5 w-full text-sm"
 >
 	<option value="en" lang="en">English</option>

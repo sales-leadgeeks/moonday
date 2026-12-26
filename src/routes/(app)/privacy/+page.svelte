@@ -11,7 +11,6 @@
 	import RestoreBackup from '$lib/components/privacy/RestoreBackup.svelte';
 	import StoredData from '$lib/components/privacy/StoredData.svelte';
 	import { loadPrivacyReport } from '$lib/settings/privacy';
-	import { refreshAllStores } from '$lib/stores/refresh';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { PrivacyReport } from '$lib/types/privacy';
@@ -36,6 +35,8 @@
 	onMount(load);
 
 	async function showChanges() {
+		// Everything that MOONDAY shows, only for this.
+		const { refreshAllStores } = await import('$lib/stores/refresh');
 		await Promise.all([refreshAllStores(), load()]);
 	}
 

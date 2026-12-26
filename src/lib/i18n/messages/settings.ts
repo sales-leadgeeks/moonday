@@ -252,10 +252,6 @@ export const settings = messages({
 	responseLength: { en: 'Response length', id: 'Panjang jawaban' },
 	questions: { en: 'Questions', id: 'Pertanyaan' },
 	curiosity: { en: 'Curiosity', id: 'Rasa ingin tahu' },
-	signInToSave: {
-		en: 'You are not signed in any more. Sign in again in another tab, then save here.',
-		id: 'Kamu sudah keluar. Masuk lagi di tab lain, lalu simpan di sini.'
-	},
 	signOutEverywhere: { en: 'Sign out in every browser', id: 'Keluar dari semua browser' },
 	onlineVoice: { en: 'online', id: 'online' },
 	usernameHint: {

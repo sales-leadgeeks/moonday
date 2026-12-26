@@ -53,7 +53,9 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		const top = scrollContainer.scrollTop;
 		const itsBeginning =
 			top + last.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
-		return Math.max(top, Math.min(end, itsBeginning));
+		const target = Math.min(end, itsBeginning);
+		// A long one stays where it is being read. One that nearly fits is shown from its first line.
+		return top - target > scrollContainer.clientHeight / 4 ? top : target;
 	}
 
 	function pin(scrollContainer: HTMLElement) {

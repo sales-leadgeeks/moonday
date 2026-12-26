@@ -9,9 +9,10 @@ export const escapeHtml = (value: string) =>
 	);
 
 function safeUrl(rawUrl: string | null | undefined) {
-	const value = rawUrl?.trim() ?? '';
+	// Browsers leave out line breaks and tabs, and read `/\host` as `//host`, which is another website.
+	const value = rawUrl?.replace(/[\t\n\r]/g, '').trim() ?? '';
 	if (/^(?:https?:|mailto:|tel:)/i.test(value)) return value;
-	if (/^(?:\/(?!\/)|\.{1,2}\/|#)/.test(value)) return value;
+	if (/^(?:\/(?![/\\])|\.{1,2}\/|#)/.test(value)) return value;
 	return null;
 }
 

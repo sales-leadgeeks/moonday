@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { apiJson, apiSend, ApiRequestError, describeError } from '$lib/api/client';
-	import { beforeSigningOut, isLeavingForGood } from '$lib/auth/leaving';
+	import { beforeLeaving, isLeavingForGood } from '$lib/auth/leaving';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
@@ -176,6 +176,8 @@
 			current.content === fields.content && (current.title ?? '') === fields.title.trim();
 		if (isTheSame) {
 			basedOn = current.updatedAt;
+			// The words arrived and the answer did not. That it is finished, or belongs to another day, came after that.
+			if (current.isDraft !== fields.isDraft || current.day !== fields.day) changed();
 			return;
 		}
 		other = current;
@@ -323,13 +325,13 @@
 		});
 	});
 	onMount(() =>
-		beforeSigningOut(async () => {
+		beforeLeaving(async () => {
 			if (isTypingDay && dayField) takeDay(dayField);
 			if (!other && (await Promise.race([autosave.flush(), waitAWhile()]))) return true;
 			isSigningOut = true;
 			leaveOpen = true;
 			return new Promise((resolve) => {
-				leaving = () => resolve(true);
+				leaving = () => resolve('anyway');
 				staying = () => resolve(false);
 			});
 		})

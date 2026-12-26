@@ -187,6 +187,10 @@
 					toStore(readStyle((profile.communicationStyle ?? {}) as Record<string, unknown>)))
 	);
 
+	const now = $derived(JSON.stringify([FIELDS.map((field) => typed[field]), styleNow]));
+	/** What was saved last. With one more letter, that is no longer what stands here. */
+	let savedAs = $state('');
+
 	// Pretty label for the UI
 	let sarcasmLabel = $derived.by(() => {
 		if (sarcasmLevelNum === 0) return settingsTexts.settings.levelNone;
@@ -266,9 +270,11 @@
 				if (result.type === 'error')
 					uiStore.setNotice(settingsTexts.settings.profileNotSaved, 'error');
 				// The session has ended. Leaving now would take what was typed with it.
-				else if (result.type === 'redirect')
-					uiStore.setNotice(settingsTexts.settings.signInToSave, 'error');
-				else await update({ reset: false });
+				else if (result.type === 'redirect') uiStore.setNotice(t.errors.signInToSave, 'error');
+				else {
+					await update({ reset: false });
+					if (result.type === 'success') savedAs = now;
+				}
 				await tick();
 				// To what has to be put right, or back to where it was: a field that is switched off for a moment loses it.
 				(document.querySelector<HTMLElement>('[aria-invalid="true"]') ?? hadFocus)?.focus();
@@ -499,7 +505,7 @@
 				{/if}
 			</button>
 			<div role="status">
-				{#if form?.success && !isSubmitting}
+				{#if form?.success && !isSubmitting && savedAs === now}
 					<div
 						class="flex items-center gap-2 rounded-xl border border-calm-green/20 bg-calm-green/10 p-3 text-xs text-calm-green"
 					>

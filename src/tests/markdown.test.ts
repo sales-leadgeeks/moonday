@@ -92,4 +92,11 @@ describe('safe assistant markdown', () => {
 		expect(renderSafeMarkdown('- one\n- two')).toContain('<li>two</li>');
 		expect(renderSafeMarkdown('| a |\n| ---------------- |\n| b |')).toContain('<table>');
 	});
+
+	it('sees another website behind an address that looks like a page of MOONDAY', () => {
+		for (const address of ['//evil.example/x', '/\\\\evil.example/x', '</\t/evil.example/x>']) {
+			expect(renderSafeMarkdown(`[here](${address})`), address).not.toContain('<a ');
+		}
+		expect(renderSafeMarkdown('[here](/journal)')).toContain('href="/journal"');
+	});
 });

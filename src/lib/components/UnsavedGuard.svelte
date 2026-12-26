@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
-	import { beforeSigningOut, isLeavingForGood } from '$lib/auth/leaving';
+	import { beforeLeaving, isLeavingForGood, noteUnsaved } from '$lib/auth/leaving';
 	import { onMount } from 'svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { t } from '$lib/i18n';
@@ -20,8 +20,10 @@
 	let isLeaving = false;
 	let stay: (() => void) | null = null;
 
-	beforeNavigate(({ cancel, to, willUnload, type, delta }) => {
+	beforeNavigate(({ cancel, from, to, willUnload, type, delta }) => {
 		if (!dirty || isLeaving || isLeavingForGood() || (onlyUnload && !willUnload)) return;
+		// Another place on this very page, such as a message that was searched for: nothing is lost by that.
+		if (!willUnload && to?.url.pathname === from?.url.pathname) return;
 		cancel();
 		if (willUnload || !to) return;
 		const { url } = to;
@@ -31,15 +33,16 @@
 		stay = null;
 		open = true;
 	});
+	onMount(() => noteUnsaved(() => dirty));
 	onMount(() =>
-		beforeSigningOut(async () => {
+		beforeLeaving(async () => {
 			if (!dirty) return true;
 			open = true;
 			return new Promise((resolve) => {
 				leave = () => {
 					// Signing out may fail, and then the words are still here and still not saved.
 					isLeaving = false;
-					resolve(true);
+					resolve('anyway');
 				};
 				stay = () => resolve(false);
 			});

@@ -11,6 +11,7 @@
 	import { loadSupportRulesWhenIdle } from '$lib/stores/support.svelte';
 	import { applyTheme, resolveTheme } from '$lib/theme/theme';
 	import { describeError } from '$lib/api/client';
+	import { beforeLeavingAtLast } from '$lib/auth/leaving';
 	import { signOut } from '$lib/auth/session';
 	import AppServices from '$lib/components/AppServices.svelte';
 	import ConnectionBanner from '$lib/components/ConnectionBanner.svelte';
@@ -22,7 +23,7 @@
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { afterNavigate } from '$app/navigation';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, untrack, type Component } from 'svelte';
 	import { keepFocus } from '$lib/focus-keeper';
 	import { scrollBackTo } from '$lib/scroll-back';
 	import {
@@ -113,6 +114,20 @@
 	});
 
 	onMount(keepFocus);
+	/** For words that no form on the page knows of. Without a server it cannot be loaded, and nobody can sign out either. */
+	type Asked = { forgets: boolean; answer: (mayLeave: boolean) => void };
+	let LeavingGuard = $state.raw<Component<Asked> | null>(null);
+	let asked = $state.raw<Asked | null>(null);
+	onMount(() =>
+		beforeLeavingAtLast(async ({ forgets }) => {
+			const guard = await import('$lib/components/LeavingGuard.svelte').catch(() => null);
+			if (!guard) return true;
+			LeavingGuard = guard.default;
+			const mayLeave = await new Promise<boolean>((answer) => (asked = { forgets, answer }));
+			asked = null;
+			return mayLeave;
+		})
+	);
 	onMount(loadSupportRulesWhenIdle);
 
 	// The pages scroll inside this frame, which stays when one follows the other. SvelteKit looks after the window only.
@@ -153,6 +168,7 @@
 	}}
 />
 
+{#if asked}<LeavingGuard {...asked} />{/if}
 <div
 	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row short:flex-row"
 >

@@ -74,6 +74,30 @@ describe('messages that could not be sent', () => {
 	beforeEach(() => storage.clear());
 	const saved = [message('1', 'Hello'), message('2', 'Hi there', { role: 'assistant' })];
 
+	it('take nothing away from another tab once there is room again', () => {
+		keep('draft/a', 'First');
+		const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+			throw new DOMException('Quota exceeded', 'QuotaExceededError');
+		});
+		expect(keep('draft/b', 'Written here')).toBe(false);
+		forget('draft/a');
+		full.mockRestore();
+
+		// What another tab has done in the meantime.
+		const at = Date.now();
+		storage.set(
+			KEPT_KEY,
+			JSON.stringify({ 'draft/a': { value: 'First', at }, 'draft/c': { value: 'There', at } })
+		);
+		expect(keep('draft/d', 'And now')).toBe(true);
+		expect(recall('draft/a')).toBeNull();
+		expect(['b', 'c', 'd'].map((name) => recall(`draft/${name}`))).toEqual([
+			'Written here',
+			'There',
+			'And now'
+		]);
+	});
+
 	it('are back in their conversation, in order, after what the server has', () => {
 		keepUnsent('a', message('x', 'First', { doNotRemember: true }), '2');
 		keepUnsent('a', message('y', 'Second'), '2');

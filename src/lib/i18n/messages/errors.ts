@@ -30,6 +30,10 @@ export const errors = messages({
 		en: 'The reply broke off. MOONDAY has your message and can answer it again.',
 		id: 'Jawabannya terputus. MOONDAY sudah menerima pesanmu dan bisa menjawabnya lagi.'
 	},
+	signInToSave: {
+		en: 'You are not signed in any more. Sign in again in another tab, then save here.',
+		id: 'Kamu sudah keluar. Masuk lagi di tab lain, lalu simpan di sini.'
+	},
 	noServer: {
 		en: 'MOONDAY could not reach the server.',
 		id: 'MOONDAY tidak bisa menghubungi server.'

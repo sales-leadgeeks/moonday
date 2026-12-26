@@ -61,6 +61,13 @@
 	});
 	onDestroy(() => uiStore.setPersonaId(null));
 	let messages = $derived(chatStore.activeMessages);
+	/** Sent messages that are being changed, as they stand there now. One that is as it was has its card already. */
+	const changing = $derived(
+		messages.flatMap(({ id, content }) => {
+			const now = chatStore.edits[id];
+			return now === undefined || now === content ? [] : [now];
+		})
+	);
 	const hasNewer = $derived(Boolean(activeConv && chatStore.hasNewerMessages[activeConv.id]));
 	/** The reply that can be written anew. Further back there is none, because the last one is not on screen. */
 	let lastAssistantId = $derived(
@@ -125,11 +132,13 @@
 	// Also when the page is open already and only the address changes, for example from the search.
 	/** The router cannot change the address while the page is still starting. */
 	let hasArrived = $state(false);
-	afterNavigate(({ to }) => {
+	afterNavigate(() => {
 		hasArrived = true;
-		const conversationId = to?.url.searchParams.get('conversation');
-		const messageId = to?.url.searchParams.get('message');
-		if (!conversationId) {
+		// Not from the navigation: on the way back it knows only the address from before `showOpenAddress`.
+		const address = new URLSearchParams(window.location.search);
+		const conversationId = address.get('conversation');
+		const messageId = address.get('message');
+		if (!conversationId || (!messageId && conversationId === chatStore.activeConversation?.id)) {
 			void scrollToBottom('auto');
 		} else if (messageId) {
 			threadScroll.stickToBottom = false;
@@ -255,6 +264,12 @@
 					? chatTexts.chat.sharedImages(attached.images.length)
 					: chatTexts.chat.sharedLink
 	);
+	$effect(() => {
+		const { images = [], videos = [], urlContext } = chatStore.takenBack ?? {};
+		if (!chatStore.takenBack) return;
+		chatStore.takenBack = null;
+		if (images.length || videos.length || urlContext) attached = { images, videos, urlContext };
+	});
 	/** Together with what is there already. A video goes alone, and so do the pictures that replace one. */
 	function attach({ images, videos, urlContext }: Attached) {
 		const before = attached;
@@ -374,7 +389,9 @@
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
-			<PinnedSupport written={[written, coViewerOpen ? coViewerText : ''].join('\n')} />
+			<PinnedSupport
+				written={[written, coViewerOpen ? coViewerText : '', ...changing].join('\n')}
+			/>
 			<ChatInput
 				bind:written
 				onSend={handleSend}

@@ -1,3 +1,4 @@
+import { hasUnsaved } from '$lib/auth/leaving';
 import { connection } from '$lib/connection.svelte';
 import { t } from '$lib/i18n';
 /**
@@ -48,7 +49,11 @@ async function errorFrom(response: Response): Promise<ApiRequestError> {
 		// Not the API's own error, such as the page of a proxy: the status has to do.
 		if ([502, 503, 504].includes(response.status)) connection.lost();
 	}
-	if (code === 'SIGN_IN_REQUIRED') goToSignIn();
+	if (code === 'SIGN_IN_REQUIRED') {
+		// What is being saved is nowhere else yet, and would go with the page.
+		if (hasUnsaved()) message = t.errors.signInToSave;
+		else goToSignIn();
+	}
 	return new ApiRequestError(code, message, response.status);
 }
 

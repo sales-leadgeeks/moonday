@@ -74,7 +74,10 @@
 	}
 
 	async function chooseFile(event: Event & { currentTarget: HTMLInputElement }) {
-		const [chosen] = event.currentTarget.files ?? [];
+		const { currentTarget: field } = event;
+		const [chosen] = field.files ?? [];
+		// Or the same file, chosen once more, would change nothing.
+		field.value = '';
 		forgetPreview();
 		file = null;
 		passphrase = '';

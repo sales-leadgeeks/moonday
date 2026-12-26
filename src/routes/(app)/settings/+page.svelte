@@ -12,8 +12,7 @@
 	import VoiceSection from '$lib/components/settings/VoiceSection.svelte';
 	import ContinuitySection from '$lib/components/settings/ContinuitySection.svelte';
 	import MemorySection from '$lib/components/settings/MemorySection.svelte';
-	import AccountSection from '$lib/components/settings/AccountSection.svelte';
-	import PeopleSection from '$lib/components/settings/PeopleSection.svelte';
+	import Trouble from '$lib/components/Trouble.svelte';
 	import DataSection from '$lib/components/settings/DataSection.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -56,6 +55,10 @@
 	});
 </script>
 
+{#snippet notLoaded()}
+	<Trouble text={settingsTexts.settings.accountsNotLoaded} onRetry={() => location.reload()} />
+{/snippet}
+
 <svelte:head>
 	<title>{t.app.navSettings} · MOONDAY</title>
 </svelte:head>
@@ -85,10 +88,19 @@
 	<VoiceSection bind:open={expandedSections.voice} />
 	<ContinuitySection bind:open={expandedSections.continuity} />
 	<MemorySection bind:open={expandedSections.memory} />
+	<!-- Only where people sign in, so that nobody else has to load it. -->
 	{#if data.account}
-		<AccountSection bind:open={expandedSections.account} username={data.account.username} />
+		{#await import('$lib/components/settings/AccountSection.svelte') then { default: AccountSection }}
+			<AccountSection bind:open={expandedSections.account} username={data.account.username} />
+		{:catch}
+			{@render notLoaded()}
+		{/await}
 		{#if data.account.role === 'owner'}
-			<PeopleSection bind:open={expandedSections.people} />
+			{#await import('$lib/components/settings/PeopleSection.svelte') then { default: PeopleSection }}
+				<PeopleSection bind:open={expandedSections.people} />
+			{:catch}
+				{@render notLoaded()}
+			{/await}
 		{/if}
 	{/if}
 	<DataSection bind:open={expandedSections.data} />

@@ -665,6 +665,20 @@ test('help is there while somebody still hesitates to send', async ({ page }) =>
 	await expect(composer(page)).toHaveValue('I think about killing myself tonight');
 });
 
+test('help is there while a sent message is being changed', async ({ page }) => {
+	await openNewConversation(page);
+	await send(page, 'I watched the boats.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	await page.getByRole('button', { name: 'Edit message' }).last().click();
+	const field = page.getByRole('textbox', { name: 'Edit message' });
+	await field.fill('I watched the boats and thought about killing myself');
+	await expect(page.getByRole('button', { name: 'Put this away' })).toBeVisible({
+		timeout: 30_000
+	});
+	await field.fill('I watched the boats and went home');
+	await expect(page.getByRole('button', { name: 'Put this away' })).toBeHidden();
+});
+
 test('the message field shows all of what is waiting in it', async ({ page }) => {
 	await openNewConversation(page);
 	const lines = Array.from({ length: 4 }, (_, line) => `Line ${line} of a longer thought`);
@@ -677,4 +691,48 @@ test('the message field shows all of what is waiting in it', async ({ page }) =>
 	await page.goBack();
 	await expect(composer(page)).toHaveValue(lines.join('\n'));
 	await expect.poll(height).toBeCloseTo(before, 0);
+});
+
+test('"Back" leads to the conversation that was left, with the words begun in it', async ({
+	page
+}) => {
+	const other = await openNewConversation(page);
+	await send(page, 'About the harbour.');
+	await expect(lastBubble(page)).toContainText('What is one small next step');
+	const left = await openNewConversation(page);
+	// The page was loaded with one conversation in its address, and shows another by now.
+	await page.goto(`/chat?conversation=${other}`);
+	await expect(page.getByText('About the harbour.', { exact: true })).toBeVisible();
+	const history = page.getByRole('button', { name: 'Open conversation history', exact: true });
+	if (await history.isVisible()) await history.click();
+	await page.locator(`[data-conversation="${left}"]`).filter({ visible: true }).first().click();
+	await expect(page).toHaveURL(new RegExp(left));
+	await composer(page).fill('Half a sentence');
+	await page.getByRole('link', { name: 'Journal' }).filter({ visible: true }).first().click();
+	await expect(page).toHaveURL(/\/journal/);
+	await page.goBack();
+	await expect(composer(page)).toHaveValue('Half a sentence');
+	await expect(page).toHaveURL(new RegExp(left));
+});
+
+test('a long reply stays where it is when it is finished', async ({ page }) => {
+	await openNewConversation(page);
+	await send(
+		page,
+		'[[fake:long]] [[fake:slow=2]] I want to learn to bake bread this winter, please remember that.'
+	);
+	const reply = page.locator('.chat-message-row').last();
+	await expect(reply).toContainText('What is one small next step', { timeout: 30_000 });
+	const row = await reply.elementHandle();
+	await expect(page.getByRole('button', { name: 'Stop this reply' })).toBeHidden();
+	// The same row as before, not one that was drawn anew.
+	expect(await row!.evaluate((element) => element.isConnected)).toBe(true);
+	// And whoever read along at its end is still there, whatever came under it.
+	await page.waitForTimeout(700);
+	const [frame, box] = await Promise.all([
+		page.locator('#chat-thread').boundingBox(),
+		reply.boundingBox()
+	]);
+	expect(box!.height).toBeGreaterThan(frame!.height);
+	expect(box!.y).toBeLessThan(frame!.y - 100);
 });

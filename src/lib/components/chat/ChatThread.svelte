@@ -142,7 +142,7 @@
 				</p>
 			</div>
 		{/if}
-		{#each messages as msg, index (msg.id)}
+		{#each messages as msg, index (msg.key ?? msg.id)}
 			{#if msg.role !== 'system' && msg.id !== emptyAssistantShellId}
 				{#if startsDay(msg, messages[index - 1])}
 					<p class="mt-6 mb-2 text-center text-xs font-semibold text-slate-gray short:mt-3">

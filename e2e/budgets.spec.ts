@@ -15,7 +15,7 @@ const SCRIPT_KB: Record<string, number> = {
 	'/journal/write': 120,
 	'/memories': 123,
 	'/settings': 131,
-	'/privacy': 136
+	'/privacy': 126
 };
 const CLIENT = join('build', 'client', '_app', 'immutable');
 

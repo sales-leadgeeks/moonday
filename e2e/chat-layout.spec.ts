@@ -239,7 +239,7 @@ test('whoever scrolls up while a reply is written stays there', async ({ page })
 	await page.setViewportSize({ width: 390, height: 640 });
 	await openNewConversation(page);
 	const long = Array.from({ length: 60 }, (_, index) => `Line ${index} of a long message.`);
-	await send(page, `[[fake:slow=60]] ${long.join('\n')}`);
+	await send(page, `[[fake:slow=140]] ${long.join('\n')}`);
 	await expect(lastBubble(page)).toContainText('I hear');
 	const thread = page.locator('#chat-thread');
 	const fromTheEnd = () =>
@@ -257,6 +257,8 @@ test('whoever scrolls up while a reply is written stays there', async ({ page })
 	await page.mouse.wheel(0, 5_000);
 	await page.waitForTimeout(700);
 	expect(await fromTheEnd()).toBeLessThan(80);
+	// While it is still being written. What comes under a finished one is another matter, and the next test.
+	await expect(page.getByRole('button', { name: 'Stop this reply' })).toBeVisible();
 });
 
 test('what comes under a reply does not push it off a small screen', async ({ page }) => {
