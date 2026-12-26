@@ -29,6 +29,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// A name between the wrong quotes is no name, and a rule for danger was silent for days because of it.
+		files: ['src/lib/**/*.ts'],
+		rules: { 'no-template-curly-in-string': 'error' }
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {

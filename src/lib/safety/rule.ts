@@ -25,16 +25,22 @@ export type RulesOf = { language: 'en' | 'id' } & Record<
 export const any = (...ways: string[]) => ways.join('|');
 
 /**
- * The rules are written so that one can read them: `~` is the edge of a word, `<3>` stands for up to three words in between, `<>`
- * for one that may be missing, `haha@` is the beginning of a word, and a bracket only groups. In which order the words of a list
- * stand means nothing: it is the one that compresses best, because the same words in the same order take less room.
+ * The rules are written so that one can read them: `~` is the edge of a word, and `/` stands between two ways to say something
+ * that both begin and end with one. `_` is any word, `<3>` up to three of them in between, `<>` one that may be missing, `haha@`
+ * the beginning of a word, and a bracket only groups. In which order the words of a list stand means nothing: it is the one that
+ * compresses best, because the same words in the same order take less room.
  */
 export const spelledOut = (pattern: string): string =>
 	pattern
+		.replaceAll('/', '~|~')
+		.replaceAll('_', '\\w+')
 		.replaceAll('~', '\\b')
 		.replaceAll('@', '\\w*')
-		.replace(/<(\d?)>/g, (_, most: string) => (most ? `(\\w+ ){0,${most}}` : '(\\w+ )?'))
-		.replace(/(?<!\\)\((?!\?)/g, '(?:');
+		.replace(/(?<!\\)\((?!\?)/g, '(?:')
+		.replaceAll('<>', '(?:\\w+ )?')
+		// These brackets do capture, and nobody asks what. Without that a browser writes the repetition and all that follows it out
+		// several times over, and needs half as long again to prepare the rules.
+		.replace(/<(\d)>/g, '(\\w+ ){0,$1}');
 
 /** "He doesn't hit me every day": what stands in between may have an apostrophe. An excuse reaches no further for that. */
 const alsoShortened = (source: string) => source.replaceAll('\\w+ ', "[\\w']+ ");
@@ -44,11 +50,24 @@ function compile(source: string): [RegExp, RegExp] {
 	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)(?!(?<=n)oose)([a-z])\1/g, '$1'))];
 }
 
+/**
+ * With single letters whoever feels something "fel", "of" is an "off" and "to be" is a "bee". As long as a sentence can be read the
+ * way it is written, these excuse nothing but themselves. The third is for what can only be read with single letters.
+ */
+const compileExcuse = (source: string): RegExp[] => {
+	const [asWritten, single] = compile(source);
+	const careful = source.replace(
+		/(?<=\\b|[(|:!= ])(?:off|fell|bees?|soon|good|drooping|career|noose)(?![a-z])|(?<!\\)([a-z])\1/g,
+		(found, letter?: string) => letter ?? found
+	);
+	return [asWritten, new RegExp(careful), single];
+};
+
 /** Matched sentence by sentence, so that a word in one sentence does not excuse another. */
 export const rule = (when: string, unless?: string, unlessAnywhere?: string): Rule => ({
 	when: compile(alsoShortened(spelledOut(when))),
-	unless: unless ? compile(spelledOut(unless)) : [],
-	unlessAnywhere: unlessAnywhere ? compile(spelledOut(unlessAnywhere)) : [],
+	unless: unless ? compileExcuse(spelledOut(unless)) : [],
+	unlessAnywhere: unlessAnywhere ? compileExcuse(spelledOut(unlessAnywhere)) : [],
 	across: false
 });
 

@@ -14,7 +14,13 @@ import {
 	NAMED_THREAT_ID,
 	NAMED_WORRY_ID
 } from './named';
-import { AROUND_HARM_ID, AROUND_MEDICAL_ID, AROUND_RISK_ID, AROUND_THREAT_ID } from './around';
+import {
+	AROUND_HARM_ID,
+	AROUND_MEDICAL_ID,
+	AROUND_RISK_ID,
+	AROUND_THREAT_ID,
+	AROUND_WORRY_ID
+} from './around';
 import {
 	HARM_KINDS_ID,
 	MEDICAL_KINDS_ID,
@@ -63,7 +69,8 @@ export const ID: RulesOf = {
 		...WORRY_KINDS_ID,
 		...NAMED_WORRY_ID,
 		...DIRECT_WORRY_ID,
-		...IDEAS_WORRY_ID
+		...IDEAS_WORRY_ID,
+		...AROUND_WORRY_ID
 	],
 	threats: [
 		...THREAT_ID,

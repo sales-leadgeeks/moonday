@@ -11,7 +11,10 @@ import { settingsStore } from './settings.svelte';
 type Rules = typeof import('$lib/safety/crisis');
 
 let read = $state.raw<Rules['detectCrisisSignals'] | null>(null);
-let loading: Promise<void> | null = null;
+/** `soon`, what is written plainly can be read. Doubled letters ("killl") as well when it is `whole`, which takes twice as long. */
+type Loading = Record<'soon' | 'whole', Promise<void>>;
+let loading: Loading | null = null;
+let isWhole = false;
 let again = 0;
 
 async function fetchRules(): Promise<Rules> {
@@ -50,23 +53,34 @@ async function prepare(steps: Generator<void>): Promise<void> {
 }
 
 /** After a failure the next letter tries again. */
-function load(): Promise<void> {
-	if (read) return Promise.resolve();
-	loading ??= fetchRules()
-		.then(async ({ detectCrisisSignals, prepareRules }) => {
-			await prepare(prepareRules());
+function load(): Loading {
+	if (isWhole) return { soon: Promise.resolve(), whole: Promise.resolve() };
+	if (loading) return loading;
+	const rules = fetchRules();
+	const soon = rules
+		.then(async ({ detectAsWritten, prepareRules }) => {
+			await prepare(prepareRules([0]));
+			read = detectAsWritten;
+			// The rest of the work must not be felt between two keys.
+			isAwaited = false;
+		})
+		.catch(() => {});
+	const whole = Promise.all([rules, soon])
+		.then(async ([{ detectCrisisSignals, prepareRules }]) => {
+			await prepare(prepareRules([1]));
 			read = detectCrisisSignals;
+			isWhole = true;
 		})
 		.catch(() => {})
 		.finally(() => (loading = null));
-	return loading;
+	return (loading = { soon, whole });
 }
 
 /** For the frame of all pages. */
 export function loadSupportRulesWhenIdle(): () => void {
-	const takeBack = whenIdle(() => void load(), 2_000);
+	const takeBack = whenIdle(load, 2_000);
 	// Whoever wrote something while the rules could not be loaded does not have to write one letter more.
-	const stop = connection.onReturn(() => void load());
+	const stop = connection.onReturn(load);
 	return () => {
 		takeBack();
 		stop();
@@ -76,7 +90,7 @@ export function loadSupportRulesWhenIdle(): () => void {
 const inBrowser = cards((text) => {
 	if (!read) {
 		isAwaited = true;
-		void load();
+		load();
 	}
 	return read && read(beginningAndEnd(text));
 });
@@ -96,8 +110,14 @@ export const supportForMessage = (
 	inBrowser.supportForMessage(message, settingsStore.responseLanguage, answeredAt);
 
 /** Waits for the rules if they are still on their way. */
+export async function rulesAreHere(how: keyof Loading): Promise<void> {
+	if (!read) isAwaited = true;
+	await load()[how];
+}
+
 export async function isAboutDanger(text: string): Promise<boolean> {
-	isAwaited = true;
-	await load();
+	await rulesAreHere('soon');
+	if (read?.(text)) return true;
+	await rulesAreHere('whole');
 	return Boolean(read?.(text));
 }

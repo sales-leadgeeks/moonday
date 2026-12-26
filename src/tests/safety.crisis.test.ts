@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crisisReplyGuidance, withSafetyGuidance } from '../lib/server/chat/safety';
 import {
+	detectAsWritten,
 	detectCrisisSignals,
 	elongationVariants,
 	normalizeForCrisisCheck
 } from '../lib/safety/crisis';
 import { supportFor } from '../lib/safety/support';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const category = (text: string) => detectCrisisSignals(text)?.category ?? null;
 
@@ -222,6 +225,18 @@ describe('normalisation helpers', () => {
 	it('produces the two elongation variants', () => {
 		expect(elongationVariants('i want to diiie')).toEqual(['i want to diie', 'i want to die']);
 		expect(elongationVariants('kill better')).toEqual(['kill better', 'kil beter']);
+	});
+
+	it('can read what is written plainly before letters that are doubled', () => {
+		expect(detectAsWritten('I want to kill myself')?.category).toBe('self');
+		expect(detectAsWritten('i want to killl  mysself')).toBeNull();
+		expect(category('i want to killl  mysself')).toBe('self');
+	});
+
+	it('does not remember in a browser what was only read halfway', () => {
+		vi.stubGlobal('window', {});
+		expect(detectAsWritten('i wantt to diie, i mean it')).toBeNull();
+		expect(category('i wantt to diie, i mean it')).toBe('self');
 	});
 });
 

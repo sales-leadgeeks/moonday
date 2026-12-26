@@ -1,22 +1,25 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { MOST_LETTERS, type Support } from '$lib/safety/card';
-import { isAboutDanger, supportFor } from '$lib/stores/support.svelte';
+import { rulesAreHere, supportFor } from '$lib/stores/support.svelte';
 
 /**
  * `supportFor` reads the beginning and the end of a long text, because it is asked with every letter. A journal entry can be
- * longer. What stands between is read here piece by piece, each once, while nobody waits.
+ * longer. What stands between is read here piece by piece while nobody waits: soon, the way it is written, and once more when
+ * doubled letters can be read as well.
  */
 const read = new SvelteMap<string, Support | null>();
 /** Those on their way as well. Nobody shows them, so nothing has to follow them. */
 const asked: Record<string, true> = {};
-let queue: Promise<void> = Promise.resolve();
+const queue = { soon: Promise.resolve(), whole: Promise.resolve() };
 
 /** So that a key pressed meanwhile comes first. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-async function readPiece(piece: string): Promise<void> {
+async function readPiece(piece: string, how: keyof typeof queue): Promise<void> {
+	await rulesAreHere(how);
+	if (read.get(piece)) return;
 	await pause();
-	read.set(piece, (await isAboutDanger(piece)) ? supportFor(piece) : null);
+	read.set(piece, supportFor(piece));
 }
 
 /** Whole sentences, counted from where the middle begins, so that they stay the same while somebody goes on writing. */
@@ -30,7 +33,8 @@ export function supportInTheMiddle(text: string): Support | null {
 		found ??= read.get(piece) ?? null;
 		if (asked[piece]) continue;
 		asked[piece] = true;
-		queue = queue.then(() => readPiece(piece));
+		queue.soon = queue.soon.then(() => readPiece(piece, 'soon'));
+		queue.whole = queue.whole.then(() => readPiece(piece, 'whole'));
 	}
 	return found;
 }

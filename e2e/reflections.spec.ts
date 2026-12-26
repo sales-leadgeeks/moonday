@@ -86,6 +86,7 @@ test('a worrying answer is met with support, and nothing needs to be saved for i
 });
 
 test('nobody is asked for reasons to die', async ({ page }) => {
+	await seedSettings(page);
 	await page.goto('/journal/reflect/reframe');
 	await page.getByRole('textbox').fill('Everyone would be better off if I was dead');
 	await expect(page.getByRole('note', { name: 'Support options' })).toBeVisible();

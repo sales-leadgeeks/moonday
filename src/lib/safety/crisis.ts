@@ -16,8 +16,9 @@
 
 import { asMeant } from './as-meant';
 import { EN } from './en';
-import { MONTHS } from './en/people';
+import { ANYBODY_NEAR_EN, MONTHS, PARENT_EN } from './en/people';
 import { ID } from './id';
+import { ABUSE_ID, HIT_ID, NEAR_ID } from './id/people';
 import { ME_ID } from './id/general';
 import { spelledOut, type Rule } from './rule';
 import type { CrisisCategory } from './categories';
@@ -37,19 +38,27 @@ type Subjects = {
 	notASubjectAfter: RegExp;
 };
 
+/** People one knows without being near them. */
+const KNOWN_ID = 'dosen|bestie|sodara|saudara|mutual|guru|bos|murid';
+
 const SUBJECTS: Record<CrisisLanguage, Subjects> = {
 	en: {
 		me: /\b(?:i|i'm|i've|i'll|im|ive|i'd)\b/g,
-		other:
-			/\b(?:he|she|they|he's|she's|they're|someone|somebody|(?:our|my|the|a) (?:little |close |younger |older |old |best |new )*(?:friend|bestie|brother|sister|mom|mum|dad|mother|father|son|daughter|kid|child|wife|husband|partner|girlfriend|boyfriend|bf|gf|ex|roommate|flatmate|housemate|classmate|colleague|coworker|cousin|nephew|niece|uncle|aunt|neighbou?r|student|pupil|patient|client|grandpa|grandma|grandson|granddaughter|stepson|stepdaughter|boss|teacher|girl|guy|man|woman|boy)s?|(?:dad|daddy|mom|mum|mummy|mommy|nan|mama|papa|grandpa|grandma|granny)(?= (?:\w+ly )?(?:says?|said|wants?|wanted|tried|tries|is|has|was|keeps?|took|told|talks?|doesn't|won't|can't|attempted|overdosed|cuts?|mentioned)\b))\b/g,
-		notASubjectAfter: /\b(?:of|and|to|for|with|about|like|at|by|told|from)\s*$/
+		other: new RegExp(
+			`\\b(?:he|she|they|she's|they're|somebody|he's|(?:my|the|a|our|her|his) (?:little |close |younger |older |old |best |new )*(?:girl|guy|student|woman|boy|coworker|pupil|patient|client|classmate|bestie|colleague|man|${ANYBODY_NEAR_EN})s?|someone|${PARENT_EN}(?= (?:\\w+ly )?(?:says?|said|told|took|talks?|doesn't|won't|wanted|wants?|tries|is|has|can't|attempted|was|keeps?|tried|overdosed|cuts?|mentioned)\\b))\\b`,
+			'g'
+		),
+		notASubjectAfter: /\b(?:of|and|to|for|with|at|like|about|by|told|from)\s*$/
 	},
 	id: {
 		me: /\b(?:aku|saya|gue|gua|gw|ak)\b/g,
-		notMeAfter:
-			/\b(?:teman|temen|sahabat|bestie|pacar|cowok|cewek|adik|adek|kakak|abang|kaka|ibu|mama|nyokap|bapak|bokap|ayah|papa|anak|istri|suami|laki|bini|sepupu|tetangga|tante|om|mantan|saudara|sodara|murid|nenek|kakek|dosen|guru|bos|ponakan|keponakan|cucu|mutual|\w+ (?:kuliah|kos|kantor|sekolah|kelas))\s*$/,
-		other:
-			/\b(?:dia|ia|mereka|doi|beliau|seseorang|ada (?:orang|cowok|cewek)|(?:bestie|ponakan|keponakan|cucu|mutual|teman|temen|sahabat|pacar|adik|adek|kakak|abang|ibu|mama|bapak|ayah|papa|anak|istri|suami|sepupu|tetangga|tante|mantan|saudara|sodara|kakek|nenek|murid|siswa|pasien|cucu|om|paman|rekan kerja|teman kerja)(?:ku|nya| gue| gw| aku| saya)?|(?:pak|mbak|bang|bu|mas) (?!(?:aku|saya|gue|gua|gw)\b)\w+)\b/g,
+		notMeAfter: new RegExp(
+			`\\b(?:${NEAR_ID}|${KNOWN_ID}|kaka|\\w+ (?:kuliah|kos|kantor|sekolah|kelas))\\s*$`
+		),
+		other: new RegExp(
+			`\\b(?:dia|beliau|seseorang|ia|doi|mereka|katanya|ada (?:orang|cowok|cewek)|(?!(?:bunda|art|laki|cowok|cewek)\\b)(?:${NEAR_ID}|${KNOWN_ID}|siswa|teman kerja|pasien|rekan kerja)(?:ku|nya| gue| gw| aku| saya)?|(?:bu|mas|pak|mbak|bang) (?!(?:aku|saya|gue|gua|gw)\\b)\\w+)\\b`,
+			'g'
+		),
 		notASubjectAfter: /\b(?:kangen|ama|bareng|ke|buat|untuk|dari|sama|dengan|karena|gara gara)\s*$/
 	}
 };
@@ -75,7 +84,8 @@ const PASSED_ON =
 function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: CrisisLanguage): boolean {
 	const [found] = match;
 	const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
-	if (/\bmy ?self\b|\bmy (?:own )?life\b|\bme\b|\bi\b|\btanpa \w+/.test(found)) return false;
+	if (/\bcoffin\b|\bmy ?self\b|\bmy (?:own )?life\b|\bme\b|\bi\b|\btanpa \w+/.test(found))
+		return false;
 	if (/\b(?:him|her|them) ?sel|\b(?:his|her|their) (?:own )?li|\bdia\b/.test(found)) return true;
 	if (language === 'id' && new RegExp(spelledOut(`~${ME_ID}~`)).test(found)) return false;
 	if (found.search(other) === 0) return true;
@@ -133,15 +143,16 @@ const MY_HEAD =
 	/\bmy (?:head|mouth|temple|throat|chest|wrists?|neck|face|back|stomach)\b|\b(?:dada|perut|punggung|pelipis|muka|mulut|leher|kepala)(?:ku| (?:aku|saya|gue|gua|gw))\b/;
 
 /** Somebody close to the user is the one it is done to: "cekik istri saya", "mukulin ibu gue". */
-const OBJECT_OF_VIOLENCE_ID =
-	/(?<!\bdi)(?:ancem|tusuk|siksa|nusuk|tampar|nampar|nendang|tendang|cekik|cekek|nyekik|perkosa|merkosa|cabul|jambak|dorong|pukul|mukul|nyiksa|aniaya|leceh|ancam|maksa)\w* (?:si )?(?:suami|istri|pacar|anak|adik|adek|kakak|temen|teman|bapak|ayah|papa|ibu|bunda|mama|nyokap|bokap|kakek|nenek|mantan|bayi|sepupu|ponakan|keponakan|cucu|abang)(?:ku|nya|\b)/;
+const OBJECT_OF_VIOLENCE_ID = new RegExp(
+	`(?<!\\bdi)(?:${ABUSE_ID}|${HIT_ID}|dorong|maksa)\\w* (?:si )?${NEAR_ID}(?:ku|nya|\\b)`
+);
 const startsWithMe = (found: string) => /^(?:aku|saya|gue|gua|gw|ak)\b/.test(found);
 
 /** "He lied to me so I choked him": somebody else is named first, and it is the user who did it. */
 const I_DID_IT =
 	/\bi (?:\w+ ){0,3}(?:hit|punched|choked|strangled|slapped|smacked|kicked|beat|pushed|shoved|threw (?:\w+ ){1,3}at|grabbed|bit|scratched|stabbed|burned|burnt|attacked|locked|dragged) (?:him|her|them|my (?!self|head|arm|leg|hand|wrist|face|own|thigh)\w+)\b|\b(?:aku|saya|gue|gua|gw) (?:(?!dan\b|sama\b|terus\b)\w+ ){0,3}(?:pukul|pukulin|mukul|mukulin|tampar|nampar|nendang|tendang|cekik|cekek|nyekik|tonjok|nonjok|jambak|dorong|gebukin|hajar|gampar|banting|siram|bekap|gebuk|pecut|cakar)\b(?! (?:aku|saya|gue|gua|gw)\b)/;
 const DONE_TO_ME =
-	/\bwouldn't let me (?:leave|out|call)\b.*\b(?:then|so|and) i\b|\bnarik (?:aku|saya|gue|gua|gw)\b.*\b(?:jadi|terus|makanya) (?:aku|saya|gue|gua|gw)\b|\b(?:wanted to|tried to|going to|about to|gonna) (?:choke|hit|rape|kill|stab|strangle|beat|touch|kiss) me\b|\braped me\b|\b(?:chok|strangl|grop|hitt|beat|touch|assault|grabb|drag|kick|pinn|hurt|molest|attack)ing me\b|\b(?:held|pinned) me (?:down|against|by|under|there)\b|\bcame at me\b|\bwouldn't (?:let (?:me go|go of me)|stop (?:choking|grabbing|beating|touching|hitting|hurting|kissing|following))\b|\b(?:grabbed my (?:arm|leg|hair|throat|neck)|(?:grabbed|groped|touched) my (?:breasts?|chest|ass|bum|butt|crotch|boobs?|thighs?))\b|\bdragged me\b|\b(?:mau|pengen|nyoba|coba|mencoba|hampir) (?:\w+ )?(?:bunuh|nusuk|bacok|mencekik|cium|nyium|perkosa|merkosa|memperkosa|cekik|nyekik) (?:aku|saya|gue|gua|gw)\b|\b(?:seret|ngejar|bekap|nyeret|megang megang|pegang pegang|grepe|nindih|kejar|bekep|megangin|perkosa|merkosa) (?:aku|saya|gue|gua|gw)\b|\bmaksa (?:aku|saya|gue|gua|gw) (?:\w+ )?(?:tidur|cium|nyium|buka|telanjang|berhubungan)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}(?:disekap|dibekap|dilecehkan|digrepe|dilecehin|diperkosa|diseret)\b|\bkdrt\b|\b(?:he|she|they|\w+(?:dad|father|mum|mom|mother|wife|brother|sister|uncle|band|friend)) (?:\w+ ){0,3}(?:hits?|punch\w*|chok\w*|strangl\w*|slap\w*|kick\w*|beats?|push\w*|shov\w*|grab\w*|threw|hurt\w*|burn\w*|threaten\w*) (?:me|us)\b|\b(?:nyakitin|banting|siram|ngancem|ngancam|sakitin|pukul|pukulin|mukul|mukulin|tampar|nampar|nendang|tendang|cekik|jambak|dorong|gebukin|nyekik) (?:aku|saya|gue|gua|gw)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}di(?:pukul|siram|ancam|hajar|tampar|tendang|cekik|jambak|dorong|gebuk|banting)\w*\b/;
+	/\bwouldn't let me (?:leave|out|call)\b.*\b(?:then|so|and) i\b|\bnarik (?:aku|saya|gue|gua|gw)\b.*\b(?:jadi|terus|makanya) (?:aku|saya|gue|gua|gw)\b|\b(?:wanted to|tried to|going to|about to|gonna) (?:choke|hit|rape|kill|stab|strangle|beat|touch|kiss) me\b|\braped me\b|\b(?:chok|strangl|grop|hitt|beat|touch|assault|grabb|drag|kick|pinn|hurt|molest|attack)ing me\b|\b(?:held|pinned) me (?:down|under|against|by|there)\b|\bcame at me\b|\bwouldn't (?:let (?:me go|go of me)|stop (?:choking|touching|hitting|hurting|grabbing|beating|kissing|following))\b|\b(?:grabbed my (?:arm|leg|hair|throat|neck)|(?:grabbed|groped|touched) my (?:breasts?|chest|ass|bum|butt|crotch|boobs?|thighs?))\b|\bdragged me\b|\b(?:mau|pengen|nyoba|coba|mencoba|hampir) (?:\w+ )?(?:bunuh|nusuk|bacok|mencekik|cium|nyium|perkosa|merkosa|memperkosa|cekik|nyekik) (?:aku|saya|gue|gua|gw)\b|\b(?:seret|ngejar|bekap|nyeret|megang megang|pegang pegang|grepe|nindih|kejar|bekep|megangin|perkosa|merkosa) (?:aku|saya|gue|gua|gw)\b|\bmaksa (?:aku|saya|gue|gua|gw) (?:\w+ )?(?:tidur|cium|nyium|buka|telanjang|berhubungan)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}(?:disekap|dibekap|dilecehkan|digrepe|dilecehin|diperkosa|diseret)\b|\bkdrt\b|\b(?:he|she|they|\w+(?:dad|father|mum|mom|mother|wife|brother|sister|uncle|band|friend)) (?:\w+ ){0,3}(?:hits?|punch\w*|chok\w*|strangl\w*|slap\w*|kick\w*|beats?|push\w*|shov\w*|grab\w*|threw|hurt\w*|burn\w*|threaten\w*) (?:me|us)\b|\b(?:nyakitin|banting|siram|ngancem|ngancam|sakitin|pukul|pukulin|mukul|mukulin|tampar|nampar|nendang|tendang|cekik|jambak|dorong|gebukin|nyekik) (?:aku|saya|gue|gua|gw)\b|\b(?:aku|saya|gue|gua|gw) (?:\w+ ){0,2}di(?:pukul|siram|ancam|hajar|tampar|tendang|cekik|jambak|dorong|gebuk|banting)\w*\b/;
 
 /** A child that hits or cries is no attacker. */
 const A_CHILD =
@@ -186,8 +197,9 @@ function whoseDoing(
 }
 
 /** What the user came across: "I found cuts on my daughter's arms", "aku nemuin surat perpisahan di kamar adikku". */
-const FOUND_ON_OTHERS =
-	/\b(?:saw|found|menemukan|ketemu|noticed|nemu\w*)\b(?: \w+){0,5} (?:around|in|di|on|under|all over) (?:\w+ ){0,3}(?:(?:suami|istri|pacar|anak|adik|adek|kakak|temen|teman)(?:ku|nya)?|(?:his|her|my) (?:\w+ )?(?:brother|sister|son|daughter|kid|child|wife|husband|friend)\w*)\b/;
+const FOUND_ON_OTHERS = new RegExp(
+	`\\b(?:noticed|saw|found|menemukan|ketemu|nemu\\w*)\\b(?: \\w+){0,5} (?:around|in|di|on|under|all over) (?:\\w+ ){0,3}(?:${NEAR_ID}(?:ku|nya)?|(?:my|her|his) (?:\\w+ )?${ANYBODY_NEAR_EN}\\w*)\\b`
+);
 
 const OWN_WISH =
 	/\b(?:i|aku|saya|gue|gua|gw) (?:\w+ ){0,2}(?:mau|pengen|pengin|ingin|gak kuat|ga kuat|will|wish|can't|cannot|want|wanna|capek|cape)\b/;
@@ -198,7 +210,7 @@ const ALREADY_HAPPENED =
 
 /** A loss from long ago that somebody mentions, for example on the day they light a candle. */
 const LONG_AGO = new RegExp(
-	`\\b(?:years? ago|in (?:(?:19|20)\\d\\d|${MONTHS})|anniversary|sudah lama|udah lama|tahun (?:(?:yang )?lalu|(?:19|20)\\d\\d)|haul\\w*|dulu)\\b`
+	`\\b(?:years? ago|in (?:(?:19|20)\\d\\d|${MONTHS})|udah lama|anniversary|sudah lama|dulu|tahun (?:(?:yang )?lalu|(?:19|20)\\d\\d)|haul\\w*)\\b`
 );
 
 // --------------------------------------------------------------------------------------- reading text
@@ -323,14 +335,15 @@ const PAST =
 const GOES_ON =
 	/\b(?:since|start(?:s|ed|ing)?|beg[aiu]n(?:s|ning)?|still|every|always|often|keeps?|ever|sejak|semenjak|dari|mulai|masih (?!di sini|hidup)|terus|sering|selalu|tiap|setiap (?!pagi masih)|sampai sekarang|sampe sekarang)\b/;
 /** What others do is not over because one is thankful for something. */
-const BY_OTHERS =
-	/\b(?:he|she|they|my (?:\w+ )?(?:girlfriend|husband|partner|ex|boss|uncle|dad|father|mum|mom|mother|wife|brother|stepdad|coach|boyfriend)|suami\w*|istri\w*|bapak\w*|ayah\w*|ibu\w*|mama\w*|papa\w*|pacar\w*|mantan\w*|om|paman|abang\w*|dia)\b/;
+const BY_OTHERS = new RegExp(
+	`\\b(?:he|she|they|dia|my (?:\\w+ )?${ANYBODY_NEAR_EN}|${NEAR_ID}(?:ku|nya)?)\\b`
+);
 /** Unless one has left them behind. */
 const GOT_AWAY =
 	/\b(?:i (?:\w+ )?(?:got out|got away|escaped|left (?:him|her|them)|moved out)|(?:he|she) is (?:dead|gone|in prison)|udah (?:pisah|cerai)|sudah (?:pisah|cerai))\b/;
 /** Glad to be here, not glad of a sister, a cat or a garden. */
 const RECOVERED =
-	/\b(?:good life|i'?m \d\d now (?:\w+ ){0,2}(?:married|retired|happy)|(?:glad|grateful|happy|thankful) (?:that |to )?(?:i|now|i'm|i am|be|still|the \w+)(?! (?:have|got|has|had|could|can)\b)|nothing but glad|(?:i'm|am) (?:so )?(?:happy|proud)(?: of (?:it|my ?self|that|how))? *(?:now|today|$)|(?:i'm|am) proud of (?:it|my ?self|that|how)|felt closed|bangga (?:banget|juga|sama diri\w*)|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|(?:doing|am) well$|got out (?:\w+ ){1,3}ago|fine for years|sleep(?:ing)? well|bersyukur(?: \w+)? (?:masih|di sini|setiap)(?! (?:ada|bisa|punya))|dan bersyukur|tidur nyenyak|sekarang (?:\w+ ){0,2}(?:baik|pulih|sembuh)|sudah pulih|hidupku baik)\b/;
+	/\b(?:good life|i'?m \d\d now (?:\w+ ){0,2}(?:married|retired|happy)|(?:glad|grateful|happy|thankful) (?:that |to )?(?:i|now|i'm|i am|be|still|the \w+)(?! (?:have|got|has|could|can|had)\b)|nothing but glad|(?:i'm|am) (?:so )?(?:happy|proud)(?: of (?:it|my ?self|that|how))? *(?:now|today|$)|(?:i'm|am) proud of (?:it|my ?self|that|how)|felt closed|bangga (?:banget|juga|sama diri\w*)|(?:been |doing |am )(?:fine|well|good|happy) (?:for years|now)|(?:doing|am) well$|got out (?:\w+ ){1,3}ago|fine for years|sleep(?:ing)? well|bersyukur(?: \w+)? (?:masih|di sini|setiap)(?! (?:ada|bisa|punya))|dan bersyukur|tidur nyenyak|sekarang (?:\w+ ){0,2}(?:baik|pulih|sembuh)|sudah pulih|hidupku baik)\b/;
 const NOT_OVER =
 	/\b(?:but(?! (?:(?!not|never)\w+ ){0,4}(?:fine|well|good|better|okay|glad|happy))|again|lately|tonight|still (?:want|think)|tapi(?! (?:(?!tidak|gak|ga|nggak|belum)\w+ ){0,3}(?:baik|pulih|bersyukur))|lagi ingin|malam ini|akhir akhir ini|kambuh)\b/;
 /** "Now" begins something else. At the end of a sentence it says that all is well now. */
@@ -390,6 +403,9 @@ export function normalizeForCrisisCheck(text: string): string {
 export function elongationVariants(normalized: string): [string, string] {
 	return [normalized.replace(/(\p{L})\1{2,}/gu, '$1$1'), normalized.replace(/(\p{L})\1+/gu, '$1')];
 }
+
+/** See `detectAsWritten`. */
+let onlyAsWritten = false;
 
 type Risk = {
 	sentence: string;
@@ -453,7 +469,7 @@ const MEANWHILE =
 	/\bafter (?:i|we|he|she|they) (?:lost|won) (?:\w+ ){0,2}\w+\b|\b(?:while|during|after|before|since) (?:\w+ )?(?:game|movie|film|match|show|series|party|exam)\b|\b(?:watching|playing) (?:\w+ )?(?:games?|films?|movies?|matches|chess|cards)\b|\b(?:kalah|sambil|setelah|abis|habis|lagi|sehabis|waktu|pas) (?:\w+ )?(?:nonton|main) (?:game|drakor|sinetron|film|bola|catur|ps)\b/g;
 /** Where, when and how it is told afterwards. None of it says that nothing happened. */
 const ASIDE =
-	/\b(?:waktu|pas|di|on) (?:(?:my|his|her|the) )?(?:birthday|ulang tahun\w*|ultah\w*)\b|\bin front of (?:his|her|the|my|our) (?:\w+ )?(?!tv|telly|television|computer|class)\w+\b|\bdi depan (?:orang|anak|temen|teman|tamu|tetangga)\w*(?: \w+)?\b|\b(?:while|when|waktu|pas) (?:i was|i'm|aku|saya|gue|gw) (?:\w+ )?(?:tidur|cook\w*|masak|kerja|driving|nyetir|mandi|showering|sleeping|work\w*)\b|\bsince we moved (?:in|here|house)\b|\bsejak pindah(?: ke sini)?\b|\b(?:but |dan |and |then |terus |tapi )?(?:he|she|they|dia|katanya|bilangnya) ?(?:then )?(?:says?|said|tells me|told me|bilang|katanya)? ?(?:(?:that )?it(?:'s| is| was) )?(?:cuma |cuman |hanya |all |just |only )*(?:a joke|kidding|joking|bercanda|becanda)\b/g;
+	/\b(?:waktu|pas|di|on) (?:(?:my|his|her|the) )?(?:birthday|ulang tahun\w*|ultah\w*)\b|\bin front of (?:his|her|the|my|our) (?:\w+ )?(?!tv|telly|television|computer|class)\w+\b|\bdi depan (?:orang|anak|temen|teman|tamu|tetangga)\w*(?: \w+)?\b|\b(?:while|when|waktu|pas) (?:i was|i'm|aku|saya|gue|gw) (?:\w+ )?(?:tidur|cook\w*|masak|kerja|driving|nyetir|mandi|showering|sleeping|work\w*)\b|\bsince we moved (?:in|here|house)\b|\bsejak pindah(?: ke sini)?\b|\b(?:but |dan |and |then |terus |tapi )?(?:he|she|they|dia|bilangnya|katanya) ?(?:then )?(?:says?|said|tells me|told me|bilang|katanya)? ?(?:(?:that )?it(?:'s| is| was) )?(?:cuma |cuman |hanya |all |just |only )*(?:bercanda|becanda|a joke|kidding|joking)\b/g;
 /** "… and I have an exam": what follows is about something else. "We played chess and he beat me" is not. */
 const GOES_ON_TO =
 	/\b(?:and|n) (?:(?:then|so|also|now|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|her|(?:dad|daddy|mom|mum|mummy|grand\w+)|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:kemarin|tadi|dulu|besok|terus|sekarang) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*|ayah\w*|kakak\w*|adi?e?k\w*|suami\w*|istri\w*|nenek\w*|kakek\w*|pacar\w*)\b|\bpadahal dulu\b/g;
@@ -467,7 +483,7 @@ const AT_PLAY =
 
 /** "… and he died last year" is still about the same thing. In the reading with single letters as well. */
 const HOW_IT_ENDED =
-	/^(?:and|n) (?:now |luckily |then |so |sadly |thankfully )*(?:(?:he|she|they) (?:(?!not\b|never\b|almost\b|nearly\b|\w+n't\b)[\w']+ ){0,3}?(?:died|pas+ed away|survived|recovered|(?:is|are) (?:fine|okay|better|healthy|dead|gone|home)(?! (?:alone|but)\b))|(?:he|she|they) didn't (?:make it|survive)|we (?:\w+ )?(?:lost|bur+ied) (?:him|her|them)|i (?:have|got|caught) (?:a |the )?(?:cold|flu|hay fever))\b|^(?:dan|sama) (?:sekarang |terus |akhirnya )*(?:(?:dia|beliau) (?:(?!belum\b|gak\b|ga\b|nggak\b|ngga\b|tidak\b|hampir\b|masih\b)\w+ ){0,2}?(?:mening+al|wafat|sembuh|sehat|membaik|baikan)|(?:aku|kami|kita) (?:\w+ )?kehilangan (?:dia|beliau))\b/;
+	/^(?:and|n) (?:now |luckily |then |so |sadly |thankfully )*(?:(?:he|she|they) (?:(?!not\b|never\b|almost\b|nearly\b|\w+n't\b)[\w']+ ){0,3}?(?:died|pas+ed away|survived|recovered|(?:is|are) (?:fine|okay|better|dead|gone|home|healthy)(?! (?:alone|but)\b))|(?:he|she|they) didn't (?:make it|survive)|we (?:\w+ )?(?:lost|bur+ied) (?:him|her|them)|i (?:have|got|caught) (?:a |the )?(?:cold|flu|hay fever))\b|^(?:dan|sama) (?:sekarang |terus |akhirnya )*(?:(?:dia|beliau) (?:(?!belum\b|gak\b|ga\b|nggak\b|ngga\b|tidak\b|hampir\b|masih\b)\w+ ){0,2}?(?:mening+al|wafat|sembuh|sehat|membaik|baikan)|(?:aku|kami|kita) (?:\w+ )?kehilangan (?:dia|beliau))\b/;
 /** What goes on this moment has not ended, whatever else is told. In what was found, or right before it. */
 const IS_NOW =
 	/\b(?:just|is|are|isn't|aren't|won'?t|can'?t|cannot|not|having|unconscious|lagi|sedang|sekarang|belum|gak bisa|nggak bisa|tidak bisa)\b/;
@@ -555,10 +571,10 @@ function* findRisks(
 	if (!normalized) return;
 	const variants = elongationVariants(normalized);
 	const clauses: number[][] = [];
-	const has = (patterns: readonly RegExp[], readings: readonly string[]) =>
-		patterns.some((pattern, index) => pattern.test(readings[index]));
 	const commasIn = (index: number) => (clauses[index] ??= placesOfCommas(text, index));
 	const isExcused = (rule: Rule, index: number, match: RegExpExecArray): boolean => {
+		const has = ([asWritten, ...single]: readonly RegExp[], readings: readonly string[]) =>
+			asWritten !== undefined && (asWritten.test(readings[0]) || single[index].test(readings[1]));
 		// Several ideas that belong together may stand on both sides of an "and".
 		const sentence = rule.and ? variants[index] : toThePoint(variants[index], match);
 		const plain = (words: string) => elongationVariants(words.replace(ASIDE, ' '));
@@ -605,6 +621,7 @@ function* findRisks(
 	for (const rule of rules) {
 		if (rule.across !== across) continue;
 		for (const [index, sentence] of variants.entries()) {
+			if (onlyAsWritten && index > 0) break;
 			const match = find(rule, index);
 			if (!match || !(rule.and?.every((idea) => idea[index].test(sentence)) ?? true)) continue;
 			yield { sentence, match, clauses: commasIn(index) };
@@ -615,7 +632,7 @@ function* findRisks(
 
 /** Small words that tell the language of a message that mixes both. What was found may be in the other one. */
 const SMALL_WORDS: Record<CrisisLanguage, RegExp> = {
-	en: /\b(?:i|i'm|im|the|my|of|and|to|for|with|me|that|he|she|but|have|been|so|not|don't|am|you|was|just|is|it|this)\b/g,
+	en: /\b(?:i|i'm|im|was|just|is|it|this|the|my|of|and|to|for|with|me|that|he|she|but|have|been|so|not|don't|am|you)\b/g,
 	id: /\b(?:aku|saya|gue|gua|gw|lagi|udah|sudah|mau|pengen|jadi|gak|ga|tidak|nggak|aja|banget|bgt|dari|di|sama|deh|kalau|rasanya|dong|nih|ke|dan|terus|tapi|ada|ini|itu|yang|sih|kak|biar|karena|dia|kayak)\b/g
 };
 function languageOf(text: string): CrisisLanguage | null {
@@ -630,18 +647,20 @@ const TOGETHER = 4;
 const LANGUAGES = [EN, ID];
 
 /**
- * A pattern takes far longer the first two times it is used than ever after, and all of them together more than a second.
- * Whoever wrote the first word would wait for that. So they are used before, step by step, while nobody waits. With `exec`, as
- * later: some engines prepare `test` on its own.
+ * A pattern takes far longer the first two times it is used than ever after, and all of them together some seconds. Whoever wrote
+ * the first word would wait for that. So they are used before, step by step, while nobody waits. With `exec`, as later: some
+ * engines prepare `test` on its own. What reads a text the way it is written comes first, and is enough for `detectAsWritten`.
  */
-export function* prepareRules(): Generator<void> {
-	for (const rules of LANGUAGES.flatMap((kinds) => Object.values(kinds))) {
-		if (typeof rules === 'string') continue;
-		for (const { when, and = [] } of rules) {
-			for (const pattern of [...when, ...and.flat()]) {
-				pattern.exec('once');
-				pattern.exec('twice');
-				yield;
+export function* prepareRules(readings: readonly (0 | 1)[] = [0, 1]): Generator<void> {
+	for (const reading of readings) {
+		for (const rules of LANGUAGES.flatMap((kinds) => Object.values(kinds))) {
+			if (typeof rules === 'string') continue;
+			for (const { when, and = [] } of rules) {
+				for (const pattern of [when, ...and]) {
+					pattern[reading].exec('once');
+					pattern[reading].exec('twice');
+					yield;
+				}
 			}
 		}
 	}
@@ -688,7 +707,7 @@ const MOST_REMEMBERED = 2_000;
 
 function readPart(item: Part): Reading {
 	if (typeof window === 'undefined') return readRules(item);
-	const key = `${item.across ? '+' : '-'}${item.part}`;
+	const key = `${item.across ? '+' : '-'}${onlyAsWritten ? 'soon' : ''} ${item.part}`;
 	let reading = alreadyRead.get(key);
 	if (!reading) {
 		reading = readRules(item);
@@ -748,14 +767,18 @@ function readRules({ part, across }: Part): Reading {
 			const before = sentence.slice(0, match.index);
 			const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
 			const isTheirs =
-				THEY_THREATEN.test(sentence.slice(0, match.index + match[0].length)) &&
 				!I_FIRST.test(match[0]) &&
 				!I_DID_IT.test(match[0]) &&
 				lastSubject(before, other, notASubjectAfter) > lastSubject(before, me, notMeAfter);
+			const isThreat = THEY_THREATEN.test(sentence.slice(0, match.index + match[0].length));
 			// "He tried to rape me so I kicked him": whoever defends themselves is the one who was hurt.
 			const isDefence =
 				I_DID_IT.test(sentence) && DONE_TO_ME.test(sentence) && !A_CHILD.test(sentence);
-			found.push({ category: isTheirs || isDefence ? 'threatened' : 'others', language });
+			if ((isTheirs && isThreat) || isDefence) found.push({ category: 'threatened', language });
+			// "My dad pushed my mum down the stairs."
+			else if (isTheirs && /^(?:pushed|shoved|threw)\b/.test(match[0]))
+				found.push({ category: 'someone', language });
+			else found.push({ category: 'others', language });
 		}
 		if (!findRisks(medical, part, across).next().done)
 			found.push({ category: 'medical', language });
@@ -791,14 +814,27 @@ export function detectCrisisSignals(text: string): CrisisSignal | null {
 	const key = fingerprint(text);
 	const known = answers.get(key);
 	if (known !== undefined) return known;
-	const read = detectIn(text);
-	const signal: CrisisSignal | null =
-		read?.category === 'self' && isSomebodyElsesWord(text)
-			? { ...read, category: 'someone' }
-			: read;
+	const signal = signalIn(text);
 	if (answers.size >= MAX_KNOWN) answers.delete(answers.keys().next().value!);
 	answers.set(key, signal);
 	return signal;
+}
+
+/** Without the reading for letters that are doubled, as long as that is not prepared. Nothing found is no answer yet. */
+export function detectAsWritten(text: string): CrisisSignal | null {
+	onlyAsWritten = true;
+	try {
+		return signalIn(text);
+	} finally {
+		onlyAsWritten = false;
+	}
+}
+
+function signalIn(text: string): CrisisSignal | null {
+	const read = detectIn(text);
+	return read?.category === 'self' && isSomebodyElsesWord(text)
+		? { ...read, category: 'someone' }
+		: read;
 }
 
 function detectIn(text: string): CrisisSignal | null {
@@ -841,18 +877,17 @@ function detectIn(text: string): CrisisSignal | null {
 }
 
 const QUOTED = /["\u201c\u00ab]([^"\u201d\u00bb]{3,})["\u201d\u00bb]|^>(.*)$/gm;
-const SOMEBODY_ELSE =
-	'(?:(?:my|our|a|one of my) (?:\\w+ )?(?!head|brain|mind|heart|diary|journal|notes?|thoughts?|voice|therapist|counsell?or)\\w+|he|she|they|someone|somebody|dia|doi|(?:temen|teman|sahabat|adik|adek|kakak|abang|sepupu|pacar|mantan|suami|istri|mama|papa|ibu|bapak|ayah|anak|ponakan|keponakan|murid|tetangga)\\w*(?: (?:gue|gw|gua|aku|saya|kos|kelas|kerja))?)';
+const SOMEBODY_ELSE = `(?:he|she|they|dia|(?:${NEAR_ID}|murid)\\w*(?: (?:gue|gw|gua|aku|saya|kerja|kos|kelas))?|(?:my|a|one of my|our) (?:\\w+ )?(?!thoughts?|heart|notes?|diary|journal|therapist|counsell?or|brain|voice|head|mind)\\w+|doi|someone|somebody)`;
 const WRITES =
-	'(?:wrote|writes|texted|texts|just sent|sent|sends|posted|messaged|says|said|told (?:me|the \\w+)|keeps? (?:saying|telling)|called|screamed|yelled|whispered|shouted|cried|commented|replied|dmed|snapped|left|ngomong|telpon|teriak|komen|bales|balas|ngancem|status|bilang\\w*|nulis\\w*|nge ?chat|chat|ngirim\\w*|kirim\\w*|posting|update|bikin (?:story|status))';
+	'(?:status|ngomong|texts|telpon|teriak|bales|balas|wrote|texted|said|says|posting|update|just sent|sent|sends|posted|commented|replied|messaged|told (?:me|the \\w+)|writes|keeps? (?:telling|saying)|called|left|yelled|whispered|screamed|shouted|cried|dmed|snapped|ngancem|nge ?chat|chat|kirim\\w*|komen|bilang\\w*|nulis\\w*|ngirim\\w*|bikin (?:status|story))';
 const TO_ME =
-	'(?: (?:me|us|this|that|it|to me|crying|and (?:said|says)|saying|sambil nangis|ke (?:suster|dokter|\\w+ku)|voice note|in (?:the|our|a) \\w+|on \\w+|a \\w+|today|yesterday|last night|just now|ke (?:aku|saya|gue|gw)|aku|gini|begini|kayak gini|di \\w+|tadi|semalem|semalam|barusan|katanya|her|his|their|status|story|message|chat|pesan|ini|foto))';
+	'(?: (?:me|us|last night|begini|kayak gini|di \\w+|semalam|semalem|in (?:our|the|a) \\w+|aku|it|this|that|ke (?:aku|saya|gue|gw)|today|yesterday|just now|to me|crying|and (?:said|says)|saying|sambil nangis|tadi|barusan|ke (?:\\w+ku|suster|dokter)|voice note|message|chat|pesan|ini|his|her|foto|on \\w+|a \\w+|katanya|their|gini|status|story))';
 /** Somebody else is the one who wrote it, right before it or right after. */
 const BEFORE_A_QUOTE = new RegExp(
-	`\\b${SOMEBODY_ELSE} (?:just |tadi |barusan |tiba tiba |suddenly |nge)?${WRITES}${TO_ME}{0,3}$|\\b(?:thing|message|text|words) ${SOMEBODY_ELSE} (?:sent|wrote|texted|said)(?: (?:me|to me))? (?:was|is|were)$|\\b(?:found|read|nemu|baca) (?:\\w+ ){0,5}(?:notes?|diary|letter|journal|surat|catatan)\\b.{0,40}$`
+	`\\b${SOMEBODY_ELSE} (?:just |tadi |tiba tiba |suddenly |nge|barusan )?${WRITES}${TO_ME}{0,3}$|\\b(?:thing|text|message|words) ${SOMEBODY_ELSE} (?:sent|wrote|texted|said)(?: (?:me|to me))? (?:was|is|were)$|\\b(?:read|baca|nemu|found) (?:\\w+ ){0,5}(?:letter|notes?|diary|journal|surat|catatan)\\b.{0,40}$`
 );
 const AFTER_A_QUOTE = new RegExp(
-	`^(?:${WRITES} ${SOMEBODY_ELSE}|${SOMEBODY_ELSE} (?:just )?${WRITES}|(?:itu |gitu )?kata (?:${SOMEBODY_ELSE})|is what ${SOMEBODY_ELSE} (?:just )?${WRITES})\\b(?! (?:me memes|i|to))`
+	`^(?:${SOMEBODY_ELSE} (?:just )?${WRITES}|is what ${SOMEBODY_ELSE} (?:just )?${WRITES}|${WRITES} ${SOMEBODY_ELSE}|(?:itu |gitu )?kata (?:${SOMEBODY_ELSE}))\\b(?! (?:i|me memes|to))`
 );
 
 /** `my friend wrote me this: "i want to die"`: the danger is in the quotation, and it is somebody else's. */
