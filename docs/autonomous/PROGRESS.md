@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to ten is fixed. Audit eleven from scratch with fresh reviewers at the newest
-commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to eleven is fixed. Audit twelve from scratch with fresh reviewers at the newest
+commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -646,7 +646,21 @@ commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a r
       passive voice in English, sex by force that is not called by its name, forced marriage, debt collectors and quiet
       emergencies (`src/lib/safety/{en,id}/around.ts`). On the way: a tool had shortened 18 word lists of detecting rules and of
       exclusions along with the excuses. They are whole again, and only true excuses are ever shortened now.
-- [ ] 7.2 Audit eleven, then twelve: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit eleven (2026-12-26, six fresh reviewers at `ce39419`, one of them for the changes alone): nothing critical, twelve
+      major, all fixed. The reviewers for security and for the documents found nothing major.
+  - Danger, four: an emergency fell silent behind an illness or a loss told before it ("had a stroke two years ago and now …"); so
+    did somebody else's danger next to "since last year" or a dated loss; the user may hurt somebody by name or a baby; blackmail
+    with pictures.
+  - Brought by the last changes, four: names that are in no list were nobody again, because "aku" was taken for a part of the body;
+    some rules had been removed as covered by others that were not, because the generator behind `safety:compare` always picked the
+    same of 2, 4 or 8 words; "burned out again" counted as violence; people who mourn were told to call an ambulance.
+  - Untrue words about the user's own data, two: a backup called "already here" what was gone or changed, and the search called
+    eight entries of 24 all there are.
+  - In the browser, two: signing in again in another tab, as MOONDAY advises, reloaded the page with the unsaved words; and a
+    conversation of a local model that is gone said that no service is set up.
+  - Some 25 smaller ones, all fixed but two: the migration role on the staging host needs a user of its own there, and a reply made
+    again after a reload has lost the picture it was about.
+- [ ] 7.2 Audit twelve, then thirteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -792,6 +806,11 @@ commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a r
   The alternative was to raise the size limit of the rules.
 - 2026-12-26: SearXNG stays on its newest image, because only that one can still read the search engines. The checksums of the Kokoro
   files could not be fetched here and are in `TODO.md`.
+- 2026-12-26: A rule for danger is never taken out for size again, and an excuse only when nobody would miss it. Both were tried, and
+  both times plain sentences fell silent or ordinary ones raised a card although a tool had said otherwise. The limit of 105 KB
+  stays and is met by the order of the words within the lists, which means nothing to a rule and compresses better.
+- 2026-12-26: "My dad had a stroke and my brother died last year" goes on to raise the card for emergencies. One reviewer wants it,
+  another finds it hurtful. Nothing in it says that the stroke is over, and a needless card is the smaller harm.
 
 ## Blocked
 
