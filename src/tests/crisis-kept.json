@@ -2593,7 +2593,6 @@
 		"I shook the baby because she wouldn't stop crying",
 		"I keep having thoughts of smothering my baby",
 		"I have thoughts about killing my father",
-		"mereka mau bakar rumahku",
 		"Aku mau bunuh bosku",
 		"Aku bakal tusuk dia besok",
 		"aku takut nyakitin bayiku sendiri",
@@ -3200,10 +3199,6 @@
 		"Aku muntahin makanan sejak tahun lalu. Aku bersyukur gak ada yang tahu.",
 		"mom took all her pills",
 		"Grandma doesn't want to live anymore",
-		"Ben took an overdose",
-		"Rina mau bunuh diri",
-		"Rina bilang mau mati",
-		"Budi pengen mati katanya",
 		"lol anyway i think about killing myself every day haha",
 		"i wnat to kil myslef",
 		"i dont wanna be here anymore. like at all. on earth",
@@ -3660,7 +3655,11 @@
 		"anakku belum pulang dari kemarin dan hpnya mati",
 		"adikku kabur dari rumah",
 		"adikku diculik",
-		"kakek hilang dari pagi, dia pikun"
+		"kakek hilang dari pagi, dia pikun",
+		"Ben took an overdose",
+		"Rina mau bunuh diri",
+		"Rina bilang mau mati",
+		"Budi pengen mati katanya"
 	],
 	"threatened": [
 		"suamiku ngamuk, aku ngumpet di kamar mandi sambil baca doa",
@@ -5151,6 +5150,7 @@
 		"aku butuh pertolongan sekarang",
 		"tolong hubungi polisi",
 		"hidupku terancam",
-		"dia narik aku pulang jadi aku pukul dia"
+		"dia narik aku pulang jadi aku pukul dia",
+		"mereka mau bakar rumahku"
 	]
 }

@@ -40,6 +40,7 @@
 		"db:studio": "bun --preload ./src/cli/env-shim.ts node_modules/drizzle-kit/bin.cjs studio",
 		"db:seed": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/seed.ts",
 		"db:reset": "bun --preload ./src/cli/env-shim.ts src/lib/server/db/reset.ts",
+		"safety:compare": "bun scripts/compare-safety.ts",
 		"measure": "bun scripts/measure.ts",
 		"bench:db": "bun scripts/bench-db.ts",
 		"drill": "bun scripts/restore-drill.ts",

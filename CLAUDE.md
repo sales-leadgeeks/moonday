@@ -25,7 +25,7 @@ bun run setup          # create .env with a fresh ENCRYPTION_KEY; never replaces
 bun run dev            # dev server on http://localhost:5180 (port set in vite.config.ts, not 5173)
 bun run build          # production build
 bun run start          # serve the production build on loopback:3000 by default
-bun run preview        # serve the production build
+bun run preview        # serve the production build; not with MOONDAY_FAKE_AI, use `start` for that
 bun run check          # svelte-check (also runs svelte-kit sync)
 bun run lint           # prettier --check + eslint
 bun run format         # prettier --write
@@ -41,6 +41,7 @@ bun run test:e2e       # builds, then Playwright against the built server with s
 bun run test:e2e:update                    # rewrite visual snapshots
 bun run eval           # measures crisis detection, memory, recall and language on invented cases
 bun run drill          # backs up, loses and restores an invented installation; `-- --dump=<file>` checks a dump
+bun run safety:compare -- <commit>  # what the crisis rules noticed then and do not today; run it after changing one
 bun run measure        # times the built server and its pages with five years of invented data (docs/performance.md)
 ```
 
@@ -197,7 +198,7 @@ Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for t
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
 The crisis rules (`src/lib/safety/`) are as large as a page, so the browser loads them once a page is at rest: components ask
-`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`. The rules of a language are in `en/` and `id/`; `crisis.ts` cuts the sentence before a rule may look for an excuse. What lasts between visits goes through
+`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`. The rules of a language are in `en/` and `id/`; `crisis.ts` cuts the sentence before a rule may look for an excuse, `as-meant.ts` puts back what people leave out, and `rule.ts` explains the notation. Never narrow what a rule matches to avoid a false alarm. What lasts between visits goes through
 `src/lib/device-storage.ts`, because storage may be switched off.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never

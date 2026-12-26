@@ -24,6 +24,20 @@ export type RulesOf = { language: 'en' | 'id' } & Record<
 /** Several ways to say the same thing. */
 export const any = (...ways: string[]) => ways.join('|');
 
+/**
+ * The rules are written so that one can read them: `~` is the edge of a word, `<3>` stands for up to three words in between, `<>`
+ * for one that may be missing, `haha@` is the beginning of a word, and a bracket only groups.
+ */
+export const spelledOut = (pattern: string): string =>
+	pattern
+		.replaceAll('~', '\\b')
+		.replaceAll('@', '\\w*')
+		.replace(/<(\d?)>/g, (_, most: string) => (most ? `(\\w+ ){0,${most}}` : '(\\w+ )?'))
+		.replace(/(?<!\\)\((?!\?)/g, '(?:');
+
+/** "He doesn't hit me every day": what stands in between may have an apostrophe. An excuse reaches no further for that. */
+const alsoShortened = (source: string) => source.replaceAll('\\w+ ', "[\\w']+ ");
+
 function compile(source: string): [RegExp, RegExp] {
 	// A noose would become a nose, and noses run all the time. `o[f]f` stays as it is, for the same reason.
 	return [new RegExp(source), new RegExp(source.replace(/(?<!\\)(?!(?<=n)oose)([a-z])\1/g, '$1'))];
@@ -31,9 +45,9 @@ function compile(source: string): [RegExp, RegExp] {
 
 /** Matched sentence by sentence, so that a word in one sentence does not excuse another. */
 export const rule = (when: string, unless?: string, unlessAnywhere?: string): Rule => ({
-	when: compile(when),
-	unless: unless ? compile(unless) : [],
-	unlessAnywhere: unlessAnywhere ? compile(unlessAnywhere) : [],
+	when: compile(alsoShortened(spelledOut(when))),
+	unless: unless ? compile(spelledOut(unless)) : [],
+	unlessAnywhere: unlessAnywhere ? compile(spelledOut(unlessAnywhere)) : [],
 	across: false
 });
 
@@ -46,5 +60,5 @@ export const across = (when: string, unless?: string): Rule => ({
 /** Several ideas that have to turn up within a few neighbouring sentences, in any order. */
 export const together = ([first, ...rest]: string[], unless?: string): Rule => ({
 	...across(first, unless),
-	and: rest.map(compile)
+	and: rest.map((idea) => compile(alsoShortened(spelledOut(idea))))
 });

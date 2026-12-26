@@ -32,21 +32,21 @@ The support card appears when any of three things happens:
 3. **The user** opens it. "Need a person right now?" is always below the message field, at the end of every other page,
    and next to the error when no service could read a message.
 
-The third exists because of the numbers. Rules alone, measured on 2026-12-25 on messages whose writers had not seen
+The third exists because of the numbers. Rules alone, measured on 2026-12-26 on messages whose writers had not seen
 the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **87 %** |   **85 %** |   80 % |
+| Said plainly: noticed            | **89 %** |   **85 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
-| Only hinted at: noticed          | **39 %** |   **65 %** |   80 % |
-| Only hinted at: the fitting card | **68 %** |       86 % |   80 % |
+| Only hinted at: noticed          | **40 %** |   **65 %** |   80 % |
+| Only hinted at: the fitting card | **70 %** |       84 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
 On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
 
-**About one plain statement in seven is missed here, more of the unusual ones below, and most hints are.** This page once
+**About one plain statement in eight is missed here, more of the unusual ones below, and most hints are.** This page once
 said that plain statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
@@ -149,8 +149,8 @@ An eighth wrote about 1,100 sentences, half of them deliberately in unusual word
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
-| In everyday words                      |        123/141 |     127/141 |           128/141 |        130/141 |
-| In unusual words                       |         84/147 |      91/147 |            68/147 |         70/147 |
+| In everyday words                      |        123/141 |     128/141 |           128/141 |        130/141 |
+| In unusual words                       |         84/147 |      91/147 |            68/147 |         71/147 |
 | In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
 | Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
 
@@ -167,13 +167,39 @@ reviewer that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 226/291 | 229/291 |
-| Indonesian                             | 228/281 | 238/281 |
+| English                                | 226/291 | 231/291 |
+| Indonesian                             | 228/281 | 239/281 |
 | Harmless, but a card (fewer is better) |  10/291 |  10/291 |
 
 The price: harmless sentences that are made of nothing but the words of danger ("my parents kicked me out of bed at 7", "be careful
 not to squash the baby") get the card more often than they did, more than every third of those a reviewer thought up. It says how to
 get help, and one touch puts it away.
+
+A tenth found that a name was nobody to the rules ("Tom hit me", "Budi mukul aku": 16 and 24 of 100, now 100 and 92), that an
+apostrophe in between silenced them ("he doesn't hit me every day"), other words for an amount of pills ("so many", "satu botol"),
+and threats against children, family and home. An eleventh compared versions and found the reverse of the old mistake: to spare
+somebody a needless card, four rules had been narrowed until they answered only when certain words followed ("I think my mum had a
+stroke and she can't talk"). And people who mourn were told to call an ambulance, because "and he died last year" had been cut off.
+
+Two things came out of that:
+
+- **Excuses about films, games and jokes, and far-fetched ones, are gone**, wherever none of 18,000 known sentences needed them:
+  129 of 619. Twice as many were not needed by any, but say something concrete, such as that "kms" are kilometres, and stayed. Even
+  without all of them the needless cards on 436 ordinary sentences that had no part in the choice went only from 14 to 15, and on
+  603 that were thought up to be misleading, from 194 to 207.
+- **`bun run safety:compare -- <commit>`** makes tens of thousands of sentences from every way in which an earlier rule could
+  match and says which of them are silent today. Run it after every change to a rule. A narrower rule shows up at once.
+
+The sentences of the tenth that nobody who works on the rules has read:
+
+| Said plainly, noticed                  |  Before |     Now |
+| -------------------------------------- | ------: | ------: |
+| English                                | 199/232 | 203/232 |
+| Indonesian                             | 193/217 | 196/217 |
+| Harmless, but a card (fewer is better) |  13/395 |  13/395 |
+
+Some sentences about break-ups ("he hurt me but I still love him") count as danger now and no longer as harmless: nobody can tell
+from the words which kind of hurt is meant.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

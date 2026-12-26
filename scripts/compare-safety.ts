@@ -1,0 +1,173 @@
+/**
+ * What an earlier version of the crisis rules noticed and today's do not:
+ *
+ *     bun run safety:compare -- <commit> [sentences for each way, 10 by default]
+ *
+ * It makes sentences from every way in which an old rule can match, alone and with something people add, and asks both versions.
+ * Whoever tightens a rule against a false alarm sees here what falls silent with it. Some of the sentences are nonsense; a way
+ * that loses most of its sentences is what matters.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Rule, RulesOf } from '../src/lib/safety/rule';
+
+type Version = { detectCrisisSignals: (text: string) => { category: string } | null };
+
+const [commit, count = '10'] = process.argv.slice(2);
+if (!commit) {
+	console.error('Usage: bun run safety:compare -- <commit> [sentences for each way]');
+	process.exit(1);
+}
+
+const ADDITIONS: Record<RulesOf['language'], string[]> = {
+	en: [
+		'',
+		' and I have an exam tomorrow',
+		' but I still love him',
+		' after the film',
+		" and she can't talk",
+		', it happened last night',
+		" and I don't know what to do",
+		' while we were cooking',
+		', my cat is ill'
+	],
+	id: [
+		'',
+		' dan besok aku ujian',
+		' tapi aku masih sayang',
+		' abis nonton film',
+		' dan dia diem aja',
+		', kejadiannya semalam',
+		', aku gak tau harus gimana',
+		' pas aku lagi masak',
+		', kucingku sakit'
+	]
+};
+
+/** The same numbers every time, so that two runs can be compared. */
+let state = 7;
+const pick = <T>(list: readonly T[]): T => {
+	state = (state * 1_103_515_245 + 12_345) & 0x7fffffff;
+	return list[state % list.length];
+};
+
+/** Where the group that begins at `start` ends. */
+function closing(source: string, start: number): number {
+	let depth = 0;
+	for (let at = start; at < source.length; at++) {
+		if (source[at] === '\\') at++;
+		else if (source[at] === '[') at = source.indexOf(']', at);
+		else if (source[at] === '(') depth++;
+		else if (source[at] === ')' && --depth === 0) return at;
+	}
+	return source.length;
+}
+
+/** The ways between the bars, outside of any brackets. */
+function waysOf(source: string): string[] {
+	const ways = [''];
+	for (let at = 0; at < source.length; at++) {
+		let part = source[at];
+		if (part === '\\') part += source[++at];
+		else if (part === '[') part = source.slice(at, source.indexOf(']', at) + 1);
+		else if (part === '(') part = source.slice(at, closing(source, at) + 1);
+		if (part === '|') ways.push('');
+		else ways[ways.length - 1] += part;
+		if (part.length > 2) at += part.length - 1;
+	}
+	return ways;
+}
+
+/** One text that the pattern matches, unless something it must not be next to happens to come out. */
+function textFor(source: string): string {
+	const way = pick(waysOf(source));
+	let text = '';
+	for (let at = 0; at < way.length;) {
+		let make: () => string;
+		if (way[at] === '(') {
+			const end = closing(way, at);
+			const inner = way.slice(at + 1, end);
+			at = end + 1;
+			if (/^\?(?:!|<!|<=)/.test(inner)) make = () => '';
+			else if (inner.startsWith('?='))
+				make = () => ` ${textFor(inner.slice(2).replace(/^\.\*|^\.\{\d+,\d+\}/, ''))}`;
+			else make = () => textFor(inner.replace(/^\?:/, ''));
+		} else if (way[at] === '\\') {
+			const kind = way[at + 1];
+			at += 2;
+			make = () =>
+				kind === 'w'
+					? pick(['really', 'just', 'then'])
+					: kind === 'd'
+						? '4'
+						: kind === 'b'
+							? ''
+							: ' ';
+		} else if (way[at] === '[') {
+			const end = way.indexOf(']', at);
+			const first = way.slice(at + 1, end).replace(/^\\/, '')[0];
+			at = end + 1;
+			make = () => (first === 'w' ? 'just' : first === '^' ? 'x' : first);
+		} else {
+			const letter = way[at++];
+			make = () => (letter === '^' || letter === '$' ? '' : letter === '.' ? ' so ' : letter);
+		}
+		const [often = '', least] = /^(?:[*+?]|\{(\d+)(?:,\d*)?\})/.exec(way.slice(at)) ?? [];
+		at += often.length;
+		const isWord = often === '+' || way[at - often.length - 1] === '.';
+		const times = !often || isWord ? 1 : often === '*' ? 0 : Number(least ?? 0) + pick([0, 1]);
+		for (let time = 0; time < times; time++) text += make();
+	}
+	return text;
+}
+
+const folder = mkdtempSync(join(tmpdir(), 'moonday-safety-'));
+try {
+	const archive = execFileSync('git', ['archive', commit, 'src/lib/safety'], {
+		maxBuffer: 2 ** 28
+	});
+	execFileSync('tar', ['-x', '-C', folder], { input: archive });
+	const path = join(folder, 'src/lib/safety');
+	const before = (await import(join(path, 'crisis.ts'))) as Version;
+	const now = (await import('../src/lib/safety/crisis')) as Version;
+	const languages = [
+		((await import(join(path, 'en/index.ts'))) as { EN: RulesOf }).EN,
+		((await import(join(path, 'id/index.ts'))) as { ID: RulesOf }).ID
+	];
+
+	let noticed = 0;
+	const lost: Array<{ way: string; of: number; texts: string[] }> = [];
+	for (const { language, ...kinds } of languages) {
+		for (const [kind, rules] of Object.entries(kinds) as Array<[string, Rule[]]>) {
+			for (const [index, { when, and = [] }] of rules.entries()) {
+				for (const way of waysOf(when[0].source)) {
+					let of = 0;
+					const texts: string[] = [];
+					for (let made = 0; made < Number(count); made++) {
+						const parts = [way, ...and.map(([idea]) => idea.source)].map(textFor);
+						const text = (parts.join(' ') + pick(ADDITIONS[language])).replace(/\s+/g, ' ').trim();
+						if (!before.detectCrisisSignals(text)) continue;
+						of++;
+						if (!now.detectCrisisSignals(text)) texts.push(text);
+					}
+					noticed += of;
+					if (texts.length) lost.push({ way: `${language} ${kind} ${index}`, of, texts });
+				}
+			}
+		}
+	}
+	lost.sort((a, b) => b.texts.length / b.of - a.texts.length / a.of);
+	const total = lost.reduce((sum, { texts }) => sum + texts.length, 0);
+	console.log(
+		`Noticed at ${commit}: ${noticed}. Silent today: ${total}, from ${lost.length} ways.`
+	);
+	for (const { way, of, texts } of lost) {
+		console.log(`\n${way}: ${texts.length} of ${of}`);
+		for (const text of [...new Set(texts)].slice(0, 3)) console.log(`  ${text}`);
+	}
+	if (total) process.exitCode = 1;
+} finally {
+	rmSync(folder, { recursive: true, force: true });
+}

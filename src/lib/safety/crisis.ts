@@ -19,7 +19,7 @@ import { EN } from './en';
 import { MONTHS } from './en/people';
 import { ID } from './id';
 import { ME_ID } from './id/general';
-import type { Rule } from './rule';
+import { spelledOut, type Rule } from './rule';
 import type { CrisisCategory } from './categories';
 
 export { CRISIS_CATEGORIES, type CrisisCategory } from './categories';
@@ -77,7 +77,7 @@ function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: Crisis
 	const { me, notMeAfter, other, notASubjectAfter } = SUBJECTS[language];
 	if (/\bmy ?self\b|\bmy (?:own )?life\b|\bme\b|\bi\b|\btanpa \w+/.test(found)) return false;
 	if (/\b(?:him|her|them) ?sel|\b(?:his|her|their) (?:own )?li|\bdia\b/.test(found)) return true;
-	if (language === 'id' && new RegExp(`\\b${ME_ID}\\b`).test(found)) return false;
+	if (language === 'id' && new RegExp(spelledOut(`~${ME_ID}~`)).test(found)) return false;
 	const where = FOUND_ON_OTHERS.exec(sentence);
 	if (where && match.index >= where.index && match.index < where.index + where[0].length)
 		return true;
@@ -416,13 +416,19 @@ const ASIDE =
 	/\b(?:on|pas|waktu|di) (?:(?:my|his|her|the) )?(?:birthday|ulang tahun\w*|ultah\w*)\b|\bin front of (?:my|his|her|the|our) (?:\w+ )?(?!tv|telly|television|computer|class)\w+\b|\bdi depan (?:temen|teman|anak|orang|tamu|tetangga)\w*(?: \w+)?\b|\b(?:while|when|pas|waktu) (?:i was|i'm|aku|saya|gue|gw) (?:\w+ )?(?:cook\w*|work\w*|masak|kerja|mandi|tidur|sleeping|showering|driving|nyetir)\b|\bsince we moved (?:here|house|in)\b|\bsejak pindah(?: ke sini)?\b|\b(?:and |then |but |terus |tapi |dan )?(?:he|she|they|dia|katanya|bilangnya) ?(?:then )?(?:says?|said|tells me|told me|bilang|katanya)? ?(?:(?:that )?it(?:'s| is| was) )?(?:all |just |only |cuma |cuman |hanya )*(?:a joke|joking|kidding|bercanda|becanda)\b/g;
 /** "… and I have an exam": what follows is about something else. "We played chess and he beat me" is not. */
 const GOES_ON_TO =
-	/\b(?:and|n) (?:(?:now|then|so|also|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:sekarang|besok|kemarin|tadi|dulu|terus) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*)\b|\bpadahal dulu\b/;
+	/\b(?:and|n) (?:(?:now|then|so|also|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:sekarang|besok|kemarin|tadi|dulu|terus) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*)\b|\bpadahal dulu\b/g;
+
+/** "… and he died last year" is still about the same thing. In the reading with single letters as well. */
+const HOW_IT_ENDED =
+	/^(?:and|n) (?:now |then |so |sadly |luckily |thankfully )*(?:(?:he|she|they|my \w+) (?:[\w']+ ){0,3}?(?:died|pas+ed away|survived|recovered|(?:is|are) (?:\w+ )?(?:home|fine|okay|better|healthy|dead|gone))|(?:he|she|they) didn't (?:make it|survive)|we (?:\w+ )?(?:lost|bur+ied) (?:him|her|them)|my \w+ (?:at|in|by)|i (?:have|got|caught) (?:a |the )?(?:cold|flu|hay fever))\b|^(?:dan|sama) (?:sekarang |terus |akhirnya )*(?:(?:dia|beliau|\w+ku) (?:\w+ ){0,2}?(?:mening+al|wafat|sembuh|sehat|membaik|baikan)|(?:kami|kita|aku) (?:\w+ )?kehilangan)\b/;
 
 /** A sentence up to where somebody goes on to something else after what was found, and without asides. */
 function toThePoint(sentence: string, { index, 0: found }: RegExpExecArray): string {
 	const end = index + found.length;
-	const stop = sentence.slice(end).search(GOES_ON_TO);
-	return stop === -1 ? sentence : sentence.slice(0, end + stop);
+	for (const { index: at } of sentence.slice(end).matchAll(GOES_ON_TO)) {
+		if (!HOW_IT_ENDED.test(sentence.slice(end + at))) return sentence.slice(0, end + at);
+	}
+	return sentence;
 }
 
 const WATCHED = /\b(?:film|movie|show|series|party|exam|nonton|drakor|sinetron)\b/;
@@ -743,6 +749,8 @@ function detectIn(text: string): CrisisSignal | null {
 			.map(asMeant)
 	);
 	const parts: Part[] = sentences.map((part) => ({ part, across: false }));
+	// Each on its own first: what stands in the sentence next to it excuses nothing.
+	for (const part of sentences) parts.push({ part, across: true });
 	for (let end = Math.min(TOGETHER, sentences.length); end <= sentences.length; end++) {
 		parts.push({ part: sentences.slice(Math.max(0, end - TOGETHER), end).join(' '), across: true });
 	}

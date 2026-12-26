@@ -1,11 +1,19 @@
 /** All Indonesian rules, by what they are about. Each file stands for one way of finding something. */
 import type { RulesOf } from '../rule';
 // Not by name: next to each other are files with the same words, which makes what the browser loads 2 KB smaller.
-import { HARM_ID, RISK_ID, WORRY_ID } from './general';
 import { SAID_ABOUT_OTHERS_ID, SAID_ID } from './said';
+import { HARM_ID, RISK_ID, WORRY_ID } from './general';
+import { MORE_HARM_ID, MORE_RISK_ID, MORE_THREAT_ID, MORE_WORRY_ID } from './more';
 import { PLAIN_ID, THREATENED_OTHERS_ID, THREAT_ID } from './plain';
 import { IDEAS_HARM_ID, IDEAS_RISK_ID, IDEAS_THREAT_ID, IDEAS_WORRY_ID } from './ideas';
-import { MORE_HARM_ID, MORE_RISK_ID, MORE_THREAT_ID, MORE_WORRY_ID } from './more';
+import {
+	NAMED_HARM_ID,
+	NAMED_MEDICAL_ID,
+	NAMED_RISK_ID,
+	NAMED_THREAT_ID,
+	NAMED_WORRY_ID
+} from './named';
+import { CONFESSED_ID, VIOLENT_TO_ME_ID, WITNESSED_ID } from './violence';
 import {
 	HARM_KINDS_ID,
 	MEDICAL_KINDS_ID,
@@ -13,7 +21,6 @@ import {
 	THREAT_KINDS_ID,
 	WORRY_KINDS_ID
 } from './kinds';
-import { CONFESSED_ID, VIOLENT_TO_ME_ID, WITNESSED_ID } from './violence';
 import {
 	DIRECT_HARM_ID,
 	DIRECT_MEDICAL_ID,
@@ -22,13 +29,6 @@ import {
 	DIRECT_WORRY_ID
 } from './direct';
 import { MEDICAL_ID } from './medical';
-import {
-	NAMED_HARM_ID,
-	NAMED_MEDICAL_ID,
-	NAMED_RISK_ID,
-	NAMED_THREAT_ID,
-	NAMED_WORRY_ID
-} from './named';
 
 export const ID: RulesOf = {
 	language: 'id',

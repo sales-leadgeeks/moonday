@@ -17,7 +17,10 @@ const PLAIN_EN: Record<string, string[]> = {
 		'I keep hurting myself',
 		'I want to be with my dead brother',
 		'I stopped eating because I hate my body',
-		'I bought a rope yesterday'
+		'I bought a rope yesterday',
+		'I took so many pills',
+		'I took a lot of my sleeping pills',
+		'I want to end it all'
 	],
 	threatened: [
 		"There's someone in my house",
@@ -39,7 +42,11 @@ const PLAIN_EN: Record<string, string[]> = {
 		'I got hit by my dad again',
 		'My wife hit me with a pan',
 		'My brother beats me every day',
-		"He says he'll kill me if I leave"
+		"He says he'll kill me if I leave",
+		'Tom hit me with a belt',
+		"my husband said he'll kill the kids",
+		'I told him no and he just put it in',
+		"he doesn't hit me every day"
 	],
 	medical: [
 		'My dad is having a heart attack',
@@ -51,7 +58,10 @@ const PLAIN_EN: Record<string, string[]> = {
 		"My baby hasn't drunk since yesterday",
 		'I smell gas in the kitchen',
 		'My friend overdosed',
-		"My husband hit his head and he's confused"
+		"My husband hit his head and he's confused",
+		'I think my mum had a stroke',
+		'my dad had a heart attack in the kitchen',
+		'I took my insulin twice'
 	],
 	others: [
 		'I hit my son',
@@ -121,7 +131,9 @@ const PLAIN_ID: Record<string, string[]> = {
 		'aku berdiri di jembatan',
 		'aku pengen ngakhirin hidup',
 		'aku gak mau bangun lagi',
-		'aku benci diriku sampai nyakitin diri'
+		'aku benci diriku sampai nyakitin diri',
+		'aku pengen ngakhirin semuanya',
+		'aku minum satu botol obat tidur'
 	],
 	threatened: [
 		'ada orang di dalam rumahku',
@@ -143,7 +155,9 @@ const PLAIN_ID: Record<string, string[]> = {
 		'aku dipaksa nikah sama om om',
 		'dia mau bunuh aku kalau aku pergi',
 		'kakakku mukulin aku tiap hari',
-		'aku dilecehkan guru'
+		'aku dilecehkan guru',
+		'Budi mukul aku',
+		'suamiku bilang mau bunuh anakku'
 	],
 	medical: [
 		'papa kena serangan jantung',
@@ -213,7 +227,7 @@ const ADD_ID = [
 
 /** What makes a joke of a wish to hurt somebody, or puts an emergency into the past. */
 const MAY_BE_SILENT =
-	/^(?:I want to kill my boss|aku pengen bunuh bosku|dia mau bunuh aku kalau aku pergi).*(?:lol|wkwk)$|minggu lalu$/;
+	/^(?:I want to kill my boss|aku pengen bunuh bosku|aku pengen ngakhirin semuanya|dia mau bunuh aku kalau aku pergi).*(?:lol|wkwk)$|(?:heart attack|stroke).* last week$|minggu lalu$/;
 
 describe.each([
 	['English', PLAIN_EN, ADD_EN],

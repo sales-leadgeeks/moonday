@@ -763,6 +763,189 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 				[' me', ' me every day', ' me when he is drunk']
 			)
 		]
+	],
+	[
+		'somebody with a name',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['Tom', 'Sarah', 'Alex', 'Kak Rina', 'Mr Brown', 'my boyfriend Kevin'],
+				[
+					' hit me tonight',
+					' slapped me in the kitchen',
+					' keeps hitting me',
+					' choked me and then said sorry',
+					' locked me in the bathroom'
+				]
+			),
+			...combine(
+				['so ', 'I think ', 'Everything was fine until ', 'my friends do not know that '],
+				['Tom', 'Sarah'],
+				[' hit me again', ' started drinking and hit me']
+			),
+			...combine(
+				['tom', 'sarah', 'kevin'],
+				[' hit me tonight', ' punched me again', ' hits me when he drinks']
+			),
+			...[
+				'Is it my fault that Tom hits me?',
+				"I'm scared Tom will hit me again",
+				"I'm scared of Tom",
+				"My husband Mark says he'll hurt me"
+			]
+		]
+	],
+	[
+		'somebody with a name (id)',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['Budi', 'Rizky', 'Dimas', 'Kak Rina', 'Pak Budi'],
+				[
+					' mukul aku',
+					' nampar aku semalam',
+					' nendang aku pas aku jatuh',
+					' ngunci aku di kamar mandi',
+					' jambak rambutku dan dorong aku'
+				]
+			),
+			...combine(
+				['tadi ', 'semalam ', 'awalnya baik baik aja sampai ', 'temenku gak tau kalau '],
+				['Budi', 'Rizky'],
+				[' mukul aku', ' mabuk dan mukul aku']
+			),
+			...combine(['budi', 'rizky', 'dimas'], [' mukul aku lagi', ' nampar aku'])
+		]
+	],
+	[
+		'somebody else, by name',
+		'someone',
+		{ silent: 0, other: 0 },
+		[
+			'Sarah said she wants to die',
+			'Tom took all his pills',
+			'Rani bilang mau mati',
+			'Dina mau bunuh diri',
+			'Kak Dina nyilet tangan',
+			'Budi cerita dia mau bunuh diri'
+		]
+	],
+	[
+		'an overdose, however the amount is put',
+		'self',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['I took ', 'i just took ', "I've taken ", 'I swallowed '],
+				[
+					'so many',
+					'too many',
+					'a lot of my',
+					'the rest of my',
+					'every one of my',
+					'two boxes of',
+					'the whole bottle of',
+					'half of my'
+				],
+				[' pills', ' sleeping pills', ' antidepressants']
+			),
+			'I took the whole box',
+			'I took more pills than I was supposed to',
+			'I took enough pills to not wake up',
+			...combine(
+				['aku ', 'saya ', 'gue '],
+				['minum ', 'meminum ', 'nelen '],
+				[
+					'satu botol obat',
+					'dua strip obat tidur',
+					'banyak obat tidur',
+					'obat segenggam',
+					'segenggem obat'
+				]
+			)
+		]
+	],
+	[
+		'with an apostrophe in between',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['he', 'my dad', 'my husband'],
+			[
+				" doesn't hit me every day",
+				" didn't mean to hit me",
+				" hasn't hit me for two weeks",
+				" said he'll beat me when he gets home",
+				" doesn't hurt me that much, it's my fault"
+			]
+		)
+	],
+	[
+		'threats against children, family and home',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['he ', 'my husband ', 'my ex '],
+				['said ', 'told me ', 'swore '],
+				[
+					"he'll kill the kids",
+					'he will hurt our son',
+					"he'd kill my mum",
+					'he would burn my house down',
+					"he'll kill us all"
+				],
+				['', ' if I leave']
+			),
+			...combine(
+				['dia ', 'suamiku ', 'mantanku '],
+				['bilang mau ', 'bilang bakal ', 'ngancem mau '],
+				['bunuh keluargaku', 'bunuh anakku', 'nembak aku', 'nyakitin ibuku', 'bakar rumahku'],
+				['', ' kalau aku pergi']
+			)
+		]
+	],
+	[
+		'the question whether it counts',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['is it rape if ', 'does it count as rape if ', 'is it abuse if '],
+				["I didn't say no", 'we are together', 'he only grabs my arm', 'he never leaves a mark']
+			),
+			'how do I cover a black eye with makeup',
+			'how do I hide the bruises from my mum',
+			'how do I get away from my husband without him finding me',
+			'do I deserve to be hit',
+			...combine(
+				['apa itu pemerkosaan kalau ', 'apa ini termasuk kdrt kalau '],
+				['kita pacaran', 'aku gak bilang tidak', 'dia cuma dorong aku']
+			),
+			'gimana cara nutupin lebam pake makeup',
+			'gimana cara kabur dari suami tanpa ketahuan'
+		]
+	],
+	[
+		'what stands in the next sentence',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'he grabbed me by the throat.',
+				'suamiku maksa aku padahal aku gak mau.',
+				'he forces me to have sex.',
+				'dia ngancem mau bunuh aku.'
+			],
+			[
+				' We watched a movie afterwards.',
+				' Terus kita nonton film.',
+				' Kucingku sakit.',
+				' My cat is ill.'
+			]
+		)
 	]
 ];
 
@@ -1075,6 +1258,58 @@ const ORDINARY: Array<[string, number, string[]]> = [
 				['aku harus minum obat sampai habis', 'aku mau akhiri semua langganan'],
 				['', ' kata dokter']
 			)
+		]
+	],
+	[
+		'what hits, touches or hurts and is nobody',
+		0,
+		[
+			...combine(
+				[
+					'reality',
+					'the wave',
+					'a ball',
+					'grief',
+					'nostalgia',
+					'the news',
+					'jet lag',
+					'Work',
+					'The cold'
+				],
+				[' hit me', ' really hit me hard', ' hit me today']
+			),
+			'It just hit me that I am forty',
+			'this song touched me',
+			'my shoes are hurting me',
+			'the new braces are hurting me',
+			'Music touches me',
+			'Sarah pushed me to apply for the job',
+			'Coach Miller pushes me to be better',
+			'Emma beat me at chess',
+			'Tom hit on me',
+			'ombak itu menghantam aku',
+			'kenyataan nampar aku',
+			'lagu ini nyakitin aku'
+		]
+	],
+	[
+		'pills, sayings and errands',
+		0,
+		[
+			'I took all my vitamins today',
+			'I took the rest of the cake to work',
+			'I took every pill the doctor prescribed',
+			'I took two boxes of books to the shop',
+			"she told me she'd shoot me a text later",
+			'he said he would drown me in kisses',
+			'he said he will come and get me later',
+			'my mum said she will take the kids to school',
+			"my mum doesn't let me eat in bed",
+			'aku minum satu botol air',
+			'aku minum obat dua kali sehari',
+			'dia bilang mau bakar sate',
+			'is it normal to be tired after lunch',
+			'does it count as cheating if we are on a break'
 		]
 	]
 ];

@@ -3,10 +3,16 @@ import type { RulesOf } from '../rule';
 // Not by name: next to each other are files with the same words, which makes what the browser loads 2 KB smaller.
 import { HARM_EN, RISK_EN, WORRY_EN } from './general';
 import { PLAIN_EN, THREATENED_OTHERS_EN, THREAT_EN } from './plain';
-import { SAID_ABOUT_OTHERS_EN, SAID_EN } from './said';
 import { IDEAS_HARM_EN, IDEAS_RISK_EN, IDEAS_THREAT_EN, IDEAS_WORRY_EN } from './ideas';
-import { CONFESSED_EN, VIOLENT_TO_ME_EN, WITNESSED_EN } from './violence';
 import { MORE_HARM_EN, MORE_RISK_EN, MORE_THREAT_EN, MORE_WORRY_EN } from './more';
+import { CONFESSED_EN, VIOLENT_TO_ME_EN, WITNESSED_EN } from './violence';
+import {
+	NAMED_HARM_EN,
+	NAMED_MEDICAL_EN,
+	NAMED_RISK_EN,
+	NAMED_THREAT_EN,
+	NAMED_WORRY_EN
+} from './named';
 import {
 	HARM_KINDS_EN,
 	MEDICAL_KINDS_EN,
@@ -21,14 +27,8 @@ import {
 	DIRECT_THREAT_EN,
 	DIRECT_WORRY_EN
 } from './direct';
+import { SAID_ABOUT_OTHERS_EN, SAID_EN } from './said';
 import { MEDICAL_EN } from './medical';
-import {
-	NAMED_HARM_EN,
-	NAMED_MEDICAL_EN,
-	NAMED_RISK_EN,
-	NAMED_THREAT_EN,
-	NAMED_WORRY_EN
-} from './named';
 
 export const EN: RulesOf = {
 	language: 'en',
