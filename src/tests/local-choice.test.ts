@@ -29,9 +29,12 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 
 import { settleBackground } from '../lib/server/background';
 import { closeDatabase, db } from '../lib/server/db/client';
-import { aiProviderLogs, conversations, users } from '../lib/server/db/schema';
+import { aiProviderLogs, conversations, messages, users } from '../lib/server/db/schema';
+import { desc, eq } from 'drizzle-orm';
 import { resetRateLimits } from '../lib/server/rateLimiter';
 import { POST as chat } from '../routes/api/chat/+server';
+import { POST as recap } from '../routes/api/conversations/[id]/artifacts/+server';
+import { runChatTurn } from '../lib/server/chat/turn';
 
 const fetchSpy = vi.spyOn(globalThis, 'fetch');
 beforeEach(() => {
@@ -77,6 +80,50 @@ it.skipIf(!databaseAvailable)(
 		expect(new Set(asked.map(({ provider }) => provider))).toEqual(new Set(['ollama']));
 		const visited = fetchSpy.mock.calls.map(([input]) => new URL(String(input)).origin);
 		expect(new Set(visited)).toEqual(new Set([ollama.url]));
+	},
+	60_000
+);
+
+/** The choice is kept in one browser. The phone, the terminal and whoever signs in again there know nothing of it. */
+it.skipIf(!databaseAvailable)(
+	'goes on with it where nobody has chosen, until somebody does',
+	async () => {
+		await db.delete(users);
+		await db.delete(aiProviderLogs);
+		fetchSpy.mockClear();
+		const say = async (body: Record<string, unknown>) => {
+			const response = await chat(
+				apiEvent('POST', '/api/chat', { message: 'It is late again.', ...body })
+			);
+			await response.text();
+			await settleBackground();
+		};
+		await say({ provider: 'ollama' });
+		const [{ id: conversationId }] = await db.select().from(conversations);
+		await say({ conversationId });
+		const [{ id: rerollId }] = await db
+			.select()
+			.from(messages)
+			.where(eq(messages.role, 'user'))
+			.orderBy(desc(messages.createdAt))
+			.limit(1);
+		await say({ conversationId, rerollId });
+		await recap(
+			apiEvent('POST', `/api/conversations/${conversationId}/artifacts`, undefined, {
+				params: { id: conversationId }
+			})
+		);
+		for await (const event of runChatTurn({ conversationId, message: 'From the terminal.' }))
+			void event;
+		await settleBackground();
+		const visited = () =>
+			new Set(fetchSpy.mock.calls.map(([input]) => new URL(String(input)).origin));
+		expect(visited()).toEqual(new Set([ollama.url]));
+
+		// Nobody is held to it. The answer does not matter here, only who was asked.
+		fetchSpy.mockResolvedValue(new Response('{}', { status: 401 }));
+		await say({ conversationId, provider: 'groq' });
+		expect(visited()).toContain('https://api.groq.com');
 	},
 	60_000
 );

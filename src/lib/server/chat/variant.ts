@@ -24,6 +24,7 @@ import { getConversation } from '../db/queries/conversations';
 import { isAutomaticConversationTitle, throwIfCancelled } from './lifecycle';
 import type { PreparedTurn } from './reply';
 import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
+import { beginningAndEnd } from '../../safety/support';
 import { forgetJudgement, judgementOf, rememberJudgement } from './recent-danger';
 import { providerFor, type ChatRequest } from './request';
 import { evaluateTurnSafety, wasInDanger, withSafetyGuidance } from './safety';
@@ -138,7 +139,7 @@ async function dangerIn(
 	const known = judgementOf(message.id);
 	if (known !== undefined) return known ?? undefined;
 	// The rules have found something already, and that is enough.
-	if (detectCrisisSignals(message.content)) return undefined;
+	if (detectCrisisSignals(beginningAndEnd(message.content))) return undefined;
 	const { danger, isGuess } = await readEmotion(message.content, signal, chosen);
 	if (!isGuess) rememberJudgement(message.id, danger ?? null);
 	return danger;
@@ -225,6 +226,7 @@ export async function prepareVariantTurn(
 		recallMemories: true,
 		language: request.language,
 		timeZone: request.timeZone,
+		provider,
 		signal
 	});
 

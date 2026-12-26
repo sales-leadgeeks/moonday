@@ -328,6 +328,10 @@ export const chat = messages({
 		en: 'MOONDAY stays on this machine, so it cannot turn speech into text',
 		id: 'MOONDAY tetap di mesin ini, jadi tidak bisa mengubah suara menjadi teks'
 	},
+	noDictationWhileLocal: {
+		en: 'A model on your own machine answers you, and recordings would go to an online service. Choose one under Settings → AI service to dictate.',
+		id: 'Model di mesinmu sendiri yang menjawab, sedangkan rekaman akan dikirim ke layanan online. Untuk mendikte, pilih layanan online di Pengaturan → Layanan AI.'
+	},
 	noDictation: { en: 'Dictation is not set up here', id: 'Dikte belum disiapkan di sini' },
 	stopDictation: { en: 'Stop voice dictation', id: 'Berhenti mendikte' },
 	startDictation: { en: 'Start voice dictation', id: 'Mulai mendikte' },
@@ -366,10 +370,21 @@ export const chat = messages({
 	},
 	checkInInstead: { en: 'Check in instead', id: 'Catat suasana hati saja' },
 	attachedNow: {
-		en: (images: number, videos: number) =>
-			`${videos ? 'A video goes' : images === 1 ? 'An image goes' : images ? `${images} images go` : 'A link goes'} with your next message.`,
-		id: (images, videos) =>
-			`${videos ? 'Video' : images === 1 ? 'Gambar' : images ? `${images} gambar` : 'Tautan'} ikut dengan pesanmu berikutnya.`
+		en: (images: number, videos: number, hasLink: boolean) => {
+			const files = videos
+				? 'A video'
+				: images === 1
+					? 'An image'
+					: images
+						? `${images} images`
+						: '';
+			const isOne = !files || (!hasLink && images < 2);
+			return `${files && hasLink ? `${files} and a link` : files || 'A link'} ${isOne ? 'goes' : 'go'} with your next message.`;
+		},
+		id: (images, videos, hasLink) => {
+			const files = videos ? 'Video' : images === 1 ? 'Gambar' : images ? `${images} gambar` : '';
+			return `${files && hasLink ? `${files} dan tautan` : files || 'Tautan'} ikut dengan pesanmu berikutnya.`;
+		}
 	},
 	askAboutIt: { en: 'What about it? Or just send it…', id: 'Mau tanya apa? Atau kirim saja…' },
 	writeAboutConversation: {

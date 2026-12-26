@@ -144,8 +144,9 @@ describe('Prompt Traits Compiler', () => {
 			};
 
 			const compiled = compileUserPersona(profile);
+			const [, boundary] = /<(untrusted-\w+)/.exec(compiled)!;
 			expect(compiled).toBe(
-				'The user is Noah, a Software Architect (Senior Software Architect).\n\n[User Response Preferences]\nUse a straightforward tone. Keep the register to-the-point. Use none sarcasm; never make it insulting.'
+				`The user is Noah.\n<${boundary} source="profile">\nOccupation: Software Architect\nAbout them: Senior Software Architect\n</${boundary}>\n\n[User Response Preferences]\nUse a straightforward tone. Keep the register to-the-point. Use none sarcasm; never make it insulting.`
 			);
 		});
 
@@ -156,7 +157,16 @@ describe('Prompt Traits Compiler', () => {
 			};
 
 			const compiled = compileUserPersona(profile);
-			expect(compiled).toBe('The user is Alice, Software Engineer.');
+			expect(compiled).toMatch(
+				/^The user is Alice\.\n<untrusted-.*>\nAbout them: Software Engineer\n/
+			);
+			expect(compileUserPersona({ name: 'Alice' })).toBe('The user is Alice.');
+		});
+
+		it('takes no more of a profile than the settings do, whatever a backup held', () => {
+			const long = 'x'.repeat(200_000);
+			const compiled = compileUserPersona({ name: long, bio: long, occupation: long });
+			expect(compiled.length).toBeLessThan(1_600);
 		});
 
 		it('should compile curiosity into a bounded exploration preference', () => {

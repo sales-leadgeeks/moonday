@@ -63,7 +63,11 @@ export class SettingsStore {
 		this.offer.providers.find(({ name }) => name === (this.provider ?? this.offer.usual))
 	);
 	/** Nothing the user or MOONDAY says may be sent to an online service. */
-	staysHere = $derived(this.offer.localOnly || this.answering?.name === LOCAL_PROVIDER);
+	staysHere = $derived(
+		this.offer.localOnly || this.isLocalModelGone || this.answering?.name === LOCAL_PROVIDER
+	);
+	/** A recording is turned into text by an online service, so it follows the same choice. */
+	canDictate = $derived(this.offer.dictation && !this.staysHere);
 	responseLanguage = $state<'auto' | 'en' | 'id'>('auto');
 	/** For the words that matter most: the language the user wants to be answered in, if they chose one. */
 	supportLanguage = $derived<Locale>(

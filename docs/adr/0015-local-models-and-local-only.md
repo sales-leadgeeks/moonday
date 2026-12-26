@@ -20,7 +20,9 @@ that nothing goes anywhere else.
   outside this machine and its private network, a redirect, and a proxy that would carry the request.
 - **A choice for the local model covers the message as a whole.** Mood, title, memories, recap and photos of
   that message stay with it. When it is the default, so do reflections, and no other service steps in when it
-  fails: no answer is better than one from somewhere the user did not want.
+  fails: no answer is better than one from somewhere the user did not want. Signing out does not take the choice back, and a
+  conversation that the local model answered last stays with it on other devices too, which know nothing of the choice
+  (`chat/who-answers.ts`). Dictation is off while it answers.
 - **`MOONDAY_LOCAL_ONLY=true` is enforced where requests leave, not where features begin.** Everything the
   server sends goes through `net/outbound.ts` or the page reader `net/public-fetch.ts`; a lint rule forbids any
   other way. In this mode both refuse what is not local, the keys of online services are not even read, and

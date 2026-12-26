@@ -11,6 +11,7 @@ import { startReply } from '$lib/server/chat/running';
 import { clientClosedResponse, jsonResponse, streamResponse } from '$lib/server/chat/transport';
 import { runChatTurn } from '$lib/server/chat/turn';
 import { prepareVariantTurn } from '$lib/server/chat/variant';
+import { chosenFor } from '$lib/server/chat/who-answers';
 import { userRoute } from '$lib/server/http';
 
 export const POST = userRoute(
@@ -20,7 +21,9 @@ export const POST = userRoute(
 		body: chatRequestSchema,
 		maxBodyBytes: MAX_CHAT_BODY_BYTES
 	},
-	async ({ user, body }) => {
+	async ({ user, body: asked }) => {
+		const provider = await chosenFor(user.id, asked.conversationId, asked.provider);
+		const body = { ...asked, provider };
 		assertMediaSupported(body, getConfig());
 		const respond = body.stream ? streamResponse : jsonResponse;
 		// Before any work starts, so that "Stop" also stops the preparation.

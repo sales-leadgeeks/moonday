@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { PROFILE_LIMITS } from '../../settings/profile';
 import {
 	normalizeFormality,
 	normalizeSarcasm,
 	normalizeTone
 } from '../../settings/communicationStyle';
+import { quoteUntrusted } from './untrusted';
 
 export const TraitSchema = z.object({
 	warmth: z.number().min(1).max(10).default(5),
@@ -65,19 +67,16 @@ export const UserProfileSchema = z.object({
 export function compileUserPersona(profile: unknown): string {
 	const parsed = UserProfileSchema.parse(profile);
 	// A profile starts out empty; the model must not be told a name nobody gave.
-	const name = parsed.name.trim();
-	let description = `The user is ${name || 'a person who has not shared their name'}`;
-
-	if (parsed.occupation && parsed.bio) {
-		description += `, a ${parsed.occupation} (${parsed.bio})`;
-	} else if (parsed.occupation) {
-		description += `, a ${parsed.occupation}`;
-	} else if (parsed.bio) {
-		description += `, ${parsed.bio}`;
-	}
+	const name = parsed.name.trim().replace(/\s+/g, ' ').slice(0, PROFILE_LIMITS.name);
+	let description = `The user is ${name || 'a person who has not shared their name'}.`;
+	// A backup from somewhere else could hold any text here, and more of it than the settings take.
+	const about = [
+		parsed.occupation && `Occupation: ${parsed.occupation.slice(0, PROFILE_LIMITS.occupation)}`,
+		parsed.bio && `About them: ${parsed.bio.slice(0, PROFILE_LIMITS.bio)}`
+	].filter(Boolean);
+	if (about.length) description += `\n${quoteUntrusted('profile', about.join('\n'))}`;
 
 	const style = parsed.communicationStyle;
-	description += '.';
 
 	const preferences: string[] = [];
 	// Only what the settings offer. A backup from somewhere else could hold any text here, and this is no place for it.

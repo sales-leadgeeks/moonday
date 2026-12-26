@@ -39,6 +39,9 @@ the server rather than meaning "no". The loopback, Host and origin checks stay i
   MOONDAY; they do not protect anyone from its operator, and the interface does not claim they do.
 - An owner who resets a member's password could sign in as them by choosing the next one too. The member
   notices, because their own password no longer works.
+- Browsers do not keep cookies apart by port. Over plain http, a program of somebody else on the same machine receives the
+  cookie once its page is opened in the same browser. Where people share the machine that MOONDAY runs on, give it an https
+  `ORIGIN`.
 - A reply that is being written when somebody signs out is still sent to the end.
 - Names are stored readable, because signing in looks them up.
 - Failed attempts are counted in memory, so a restart forgets them.

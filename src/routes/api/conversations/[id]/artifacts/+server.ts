@@ -5,6 +5,7 @@ import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
 import { sideTaskProvider } from '$lib/server/ai/side-tasks';
 import { notFound, userRoute } from '$lib/server/http';
 import { extractActionItems } from '$lib/server/conversations/action-items';
+import { chosenFor } from '$lib/server/chat/who-answers';
 import { recapConversation } from '$lib/server/conversations/summary';
 import { getConversation } from '$lib/server/db/queries/conversations';
 import { getMessagesByConversationId } from '$lib/server/db/queries/messages';
@@ -27,7 +28,7 @@ export const POST = userRoute(
 			summary:
 				(await recapConversation(conversation, {
 					signal: event.request.signal,
-					provider: sideTaskProvider(provider)
+					provider: sideTaskProvider(await chosenFor(user.id, id, provider))
 				})) ?? say.written.nothingToSumUp,
 			actionItems: await extractActionItems(messages)
 		});

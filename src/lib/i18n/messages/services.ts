@@ -30,7 +30,7 @@ export const services = messages({
 		id: 'Kamu memilih model lokalmu, dan model itu sudah tidak disiapkan di sini. MOONDAY tidak menjawab sampai kamu memilih yang lain.'
 	},
 	readsTheConversation: {
-		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before.',
-		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya.'
+		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before. The choice counts in this browser. A conversation that Ollama answered stays with it on your other devices as well, until you choose somebody else there.',
+		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya. Pilihan ini berlaku di browser ini. Percakapan yang dijawab Ollama tetap bersamanya di perangkatmu yang lain juga, sampai kamu memilih yang lain di sana.'
 	}
 });

@@ -201,3 +201,16 @@ test('an old reply is never read aloud by itself', async ({ page }) => {
 	await send(page, 'And now?');
 	await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(0);
 });
+
+test('nothing is recorded for an online service while the words are to stay here', async ({
+	page
+}) => {
+	await pretendDevices(page);
+	// As it is with `OLLAMA_MODEL` and a Groq key, once Ollama was chosen.
+	await openNewConversation(page, 'en', { chosenProvider: 'ollama' });
+	const button = page.getByRole('button', { name: 'Start voice dictation' });
+	await expect(button).toBeDisabled();
+	await button.click({ force: true });
+	await expect(page.getByText(/recordings would go to an online service/)).toBeVisible();
+	await expect(page.getByRole('timer')).toBeHidden();
+});

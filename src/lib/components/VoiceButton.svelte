@@ -14,14 +14,16 @@
 		onTranscript?: (text: string) => void;
 	} = $props();
 
-	const isAvailable = $derived(dictation.isSupported && settingsStore.offer.dictation);
+	const isAvailable = $derived(dictation.isSupported && settingsStore.canDictate);
 	let whyNotOpen = $state(false);
 	const whyNot = $derived(
 		!dictation.isSupported
 			? chatTexts.chat.voiceUnsupportedDetail
 			: settingsStore.offer.localOnly
 				? chatTexts.chat.noDictationLocal
-				: chatTexts.chat.noDictation
+				: settingsStore.offer.dictation
+					? chatTexts.chat.noDictationWhileLocal
+					: chatTexts.chat.noDictation
 	);
 	const label = $derived(
 		dictation.isListening

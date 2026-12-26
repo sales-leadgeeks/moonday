@@ -440,6 +440,9 @@ describe('SettingsStore server sync', () => {
 		const groq = { name: 'groq', label: 'Groq', model: 'a-model', searchesWeb: true } as const;
 		store.offer = { localOnly: false, usual: 'groq', providers: [groq], dictation: true };
 		expect(store.isLocalModelGone).toBe(true);
+		// Neither may a recording go there, nor a voice be made online.
+		expect(store.staysHere).toBe(true);
+		expect(store.canDictate).toBe(false);
 		expect(store.provider).toBe('ollama');
 		expect(store.answering).toBeUndefined();
 		// Any other choice that is gone is left to the server.

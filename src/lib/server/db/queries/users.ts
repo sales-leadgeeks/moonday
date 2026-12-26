@@ -1,11 +1,11 @@
 import { asc, eq, getTableColumns, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { accounts, users } from '../schema';
+import { DEFAULT_DISPLAY_NAME } from '../../../settings/profile';
 
 export type User = typeof users.$inferSelect;
 
-/** Until the person says who they are. */
-export const DEFAULT_DISPLAY_NAME = 'Local User';
+export { DEFAULT_DISPLAY_NAME };
 
 export async function createUser(input: { displayName: string }): Promise<User> {
 	const [user] = await db.insert(users).values(input).returning();

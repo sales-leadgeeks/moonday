@@ -31,6 +31,8 @@ export type ExternalServices = {
 	videos: string[];
 	webSearch: string[];
 	transcription: string | null;
+	/** Where Kokoro makes a voice from the replies, unless that is this machine. */
+	voiceElsewhere: string | null;
 };
 
 export type PrivacyReport = {

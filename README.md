@@ -79,7 +79,8 @@ differently from what you say, a small model that runs here still finds it; it i
   and encrypts what a release from before 2026-12-24 stored readable; PostgreSQL needs `bun run db:migrate` first and,
   after such a release, `bun run db:encrypt`.
 - **Let others in.** `bun run account password` gives you a password, and `MOONDAY_REQUIRE_LOGIN="true"` asks everybody
-  for theirs. You add people in Settings; everyone sees only what is their own.
+  for theirs. You add people in Settings; everyone sees only what is their own. If others can run programs on that machine, give
+  MOONDAY an https `ORIGIN` as well ([why](docs/adr/0012-optional-local-accounts.md)).
 - **Use PostgreSQL** instead of the embedded database: [Local database](docs/local-postgres.md).
 - **Run it on a private server** for your own devices: [VPS runbook](docs/deployment/vps-staging.md).
 

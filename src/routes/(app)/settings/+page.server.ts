@@ -1,3 +1,4 @@
+import { PROFILE_LIMITS } from '$lib/settings/profile';
 import { say } from '$lib/server/messages';
 import { currentUser } from '$lib/server/auth/current-user';
 import { getOrCreateProfile, saveProfile } from '$lib/server/db/queries/profiles';
@@ -16,16 +17,16 @@ const profileSchema = z.object({
 		.string()
 		.trim()
 		.min(1, { error: () => say.refusals.nameEmpty })
-		.max(100, { error: () => say.refusals.nameTooLong }),
+		.max(PROFILE_LIMITS.name, { error: () => say.refusals.nameTooLong }),
 	bio: z
 		.string()
 		.trim()
-		.max(1000, { error: () => say.refusals.bioTooLong })
+		.max(PROFILE_LIMITS.bio, { error: () => say.refusals.bioTooLong })
 		.optional(),
 	occupation: z
 		.string()
 		.trim()
-		.max(200, { error: () => say.refusals.occupationTooLong })
+		.max(PROFILE_LIMITS.occupation, { error: () => say.refusals.occupationTooLong })
 		.optional(),
 	communicationStyle: z
 		.string()

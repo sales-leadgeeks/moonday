@@ -290,6 +290,34 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		expect((await load(userId, id)).summary).toContain('Thought 0');
 	});
 
+	it('is made first when an edit far back has taken it away, so that the reply knows the older part', async () => {
+		const { userId, id, rows } = await conversationWith(120);
+		await condenseConversation(userId, id);
+		const generate = requests();
+		generate.mockClear();
+		const edited = rows[80];
+		const response = await chat(
+			apiEvent('POST', '/api/chat', {
+				stream: false,
+				conversationId: id,
+				replaces: null,
+				editId: edited.id,
+				message: 'Said differently'
+			})
+		);
+		expect(response.status).toBe(200);
+		const [, asked] = generate.mock.calls.find(([task]) => task === 'daily_chat')!;
+		const [system, ...history] = asked.messages.map(({ content }) => content);
+		expect(system).toContain('[Conversation Recap]');
+		// It begins with the first thing that was said, and what comes after it goes along word for word.
+		expect(system).toContain('Thought 0');
+		const firstKept = rows.findIndex(({ content }) => content === history[0]);
+		expect(firstKept).toBeGreaterThan(0);
+		expect(system).toContain(`Thought ${firstKept - 2} `);
+		expect(history.slice(0, -1)).toEqual(rows.slice(firstKept, 80).map(({ content }) => content));
+		await settleBackground();
+	});
+
 	it('goes along with a message, and is dropped when an edit reaches into it', async () => {
 		const { userId, id, rows } = await conversationWith(40);
 		await condenseConversation(userId, id);

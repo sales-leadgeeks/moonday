@@ -69,7 +69,9 @@
 		},
 		{
 			what: privacyTexts.page.whenSpoken,
-			to: privacyTexts.page.nobodySpoken,
+			to: services.voiceElsewhere
+				? privacyTexts.page.spokenElsewhere(services.voiceElsewhere)
+				: privacyTexts.page.nobodySpoken,
 			detail: services.localOnly
 				? privacyTexts.page.whenSpokenLocal
 				: privacyTexts.page.whenSpokenDetail

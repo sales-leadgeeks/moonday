@@ -62,8 +62,8 @@ export const privacyPage = messages({
 		id: 'Tidak ada: dikte belum disiapkan'
 	},
 	whenDictateDetail: {
-		en: 'The recording, to turn it into text.',
-		id: 'Rekamannya, untuk diubah menjadi teks.'
+		en: 'The recording, to turn it into text. Not while a model on your own machine answers: dictation is off then.',
+		id: 'Rekamannya, untuk diubah menjadi teks. Tidak selama model di mesinmu sendiri yang menjawab: dikte dimatikan.'
 	},
 	neverRecords: { en: 'MOONDAY does not record anything.', id: 'MOONDAY tidak merekam apa pun.' },
 	whenResearch: { en: 'When you turn on web research', id: 'Saat kamu menyalakan riset web' },
@@ -83,6 +83,10 @@ export const privacyPage = messages({
 	nobodySpoken: {
 		en: 'Nobody in English, if Kokoro runs here',
 		id: 'Tidak ada untuk bahasa Inggris, kalau Kokoro berjalan di sini'
+	},
+	spokenElsewhere: {
+		en: (host: string) => `Kokoro on ${host}, in English`,
+		id: (host: string) => `Kokoro di ${host}, untuk bahasa Inggris`
 	},
 	whenSpokenLocal: {
 		en: 'Otherwise, and in other languages, your browser speaks, with voices that are on your device.',

@@ -26,6 +26,13 @@ export function describeAiOffer(): AiOffer {
 	};
 }
 
+/** Where that is, unless it is this machine. */
+function hostElsewhere(address: string): string | null {
+	if (!URL.canParse(address)) return address;
+	const { host, hostname } = new URL(address);
+	return /^(?:localhost|127\..*|\[::1\])$/.test(hostname) ? null : host;
+}
+
 /** Which outside services this installation can send something to, by name only. */
 export function describeExternalServices(): ExternalServices {
 	const { ai, localOnly } = getConfig();
@@ -38,13 +45,13 @@ export function describeExternalServices(): ExternalServices {
 	const labelOf = (name: AIProviderName) => {
 		const { displayName } = PROVIDER_CATALOG[name];
 		const { baseUrl } = ai.providers[name];
-		if (!URL.canParse(baseUrl)) return `${displayName} (${baseUrl})`;
-		const { host, hostname } = new URL(baseUrl);
-		const isHere = /^(?:localhost|127\..*|\[::1\])$/.test(hostname);
-		return isHere || host === new URL(DEFAULT_PROVIDER_BASE_URLS[name]).host
+		const elsewhere = hostElsewhere(baseUrl);
+		return !elsewhere || elsewhere === new URL(DEFAULT_PROVIDER_BASE_URLS[name]).host
 			? displayName
-			: `${displayName} (${host})`;
+			: `${displayName} (${elsewhere})`;
 	};
+	const { SEARXNG_BASE_URL, KOKORO_TTS_URL } = environment;
+	const searxng = SEARXNG_BASE_URL && hostElsewhere(SEARXNG_BASE_URL);
 	const labels = (names: AIProviderName[]) =>
 		configured.filter((name) => names.includes(name)).map(labelOf);
 	return {
@@ -56,10 +63,11 @@ export function describeExternalServices(): ExternalServices {
 		images: labels(['claude', 'kiwi', LOCAL_PROVIDER]),
 		videos: labels(['kiwi']),
 		webSearch: [
-			environment.SEARXNG_BASE_URL && 'SearXNG',
+			SEARXNG_BASE_URL && (searxng ? `SearXNG (${searxng})` : 'SearXNG'),
 			environment.TAVILY_API_KEY && 'Tavily',
 			environment.BRAVE_SEARCH_API_KEY && 'Brave Search'
 		].filter((name): name is string => !localOnly && Boolean(name)),
-		transcription: configured.includes('groq') ? PROVIDER_CATALOG.groq.displayName : null
+		transcription: configured.includes('groq') ? PROVIDER_CATALOG.groq.displayName : null,
+		voiceElsewhere: KOKORO_TTS_URL ? hostElsewhere(KOKORO_TTS_URL) : null
 	};
 }

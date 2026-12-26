@@ -1,6 +1,7 @@
 import { leaveForGood, maySignOut } from './leaving';
 import { browser } from '$app/environment';
 import { apiJson, apiSend } from '$lib/api/client';
+import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 import { deviceStorage } from '$lib/device-storage';
 import { SETTINGS_STORAGE_KEY } from '$lib/settings/persistence';
 import { SETTINGS_DIRTY_STORAGE_KEY, SYNCED_PREFERENCE_KEYS } from '$lib/settings/preferences';
@@ -26,9 +27,11 @@ export function forgetPerson(): void {
 		// Unreadable settings are not worth keeping.
 	}
 	for (const key of SYNCED_PREFERENCE_KEYS) delete device[key];
-	// Who may read somebody's words is their own decision.
-	delete device.chosenProvider;
-	delete device.provider;
+	// Who may read somebody's words is their own decision. That nobody else does is safe to leave: whoever signs in next, most
+	// often the same person, must not send online what the one before kept on this machine without being asked.
+	for (const key of ['chosenProvider', 'provider']) {
+		if (device[key] !== LOCAL_PROVIDER) delete device[key];
+	}
 	deviceStorage.clear();
 	deviceStorage.set(SETTINGS_STORAGE_KEY, JSON.stringify(device));
 	// Nothing to send to the server for whoever comes next.

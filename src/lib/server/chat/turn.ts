@@ -17,6 +17,7 @@ import { isAutomaticConversationTitle, isChatTurnCancelled, throwIfCancelled } f
 import { runPreparedTurn, type PreparedTurn } from './reply';
 import { suppliedContext } from '../prompts/untrusted';
 import { evaluateTurnSafety, wasInDanger, withSafetyGuidance } from './safety';
+import { chosenFor } from './who-answers';
 
 export type { ChatTurnError } from './errors';
 export type { ChatTurnEvent, ChatTurnSafety } from './events';
@@ -65,6 +66,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	const { features } = getConfig();
 	throwIfCancelled(signal);
 	const userId = options.userId ?? (await localOwner()).id;
+	const provider = await chosenFor(userId, options.conversationId, options.provider);
 	const { conversation, character } = await findOrStartConversation(
 		userId,
 		options.conversationId,
@@ -77,7 +79,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	// Both take a while, and neither needs the other. What the tone says about somebody's safety is added to
 	// the prompt below, when both are there.
 	const [emotion, { systemPrompt, history, usedMemories }] = await Promise.all([
-		readTone(userMessage, signal, options.provider),
+		readTone(userMessage, signal, provider),
 		loadPromptContext({
 			userId,
 			character,
@@ -86,6 +88,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 			recallMemories: options.enableMemoryRetrieval !== false,
 			language: options.language,
 			timeZone: options.timeZone,
+			provider,
 			signal
 		})
 	]);
@@ -120,7 +123,7 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 			)
 		],
 		historyRecords,
-		provider: options.provider,
+		provider,
 		model: options.model,
 		temperature: character.temperature,
 		stream: options.stream !== false,

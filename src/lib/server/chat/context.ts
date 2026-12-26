@@ -11,6 +11,7 @@ import {
 	MIN_WINDOW_MESSAGES,
 	tokensOf
 } from '../conversations/window';
+import { condenseConversation } from '../conversations/summary';
 import { MAX_MESSAGE_LENGTH } from '../../chat/composer';
 import { db } from '../db';
 import { isDiskFull } from '../db/client';
@@ -166,19 +167,36 @@ export async function readTone(
  * All of them go along, also very long ones. Only a conversation whose recap has not caught up yet (it was
  * just restored, say) has far too many; then the newest go, and `summary.ts` reads the others after the reply.
  */
-async function loadHistory(conversation: Conversation, answeredMessageId: string) {
-	const since = await getMessagesSince(
-		conversation.id,
-		conversation.summaryThroughMessageId,
-		MAX_OPEN_MESSAGES,
-		{ throughId: answeredMessageId }
+async function loadHistory(
+	conversation: Conversation,
+	answeredMessageId: string,
+	provider?: AIProviderName
+): Promise<{ history: Message[]; conversation: Conversation }> {
+	const load = async (current: Conversation) => {
+		const history = await getMessagesSince(
+			current.id,
+			current.summaryThroughMessageId,
+			MAX_OPEN_MESSAGES,
+			{ throughId: answeredMessageId }
+		);
+		// Twice the budget, because the recap follows only after a reply and one may be under way. The last ones
+		// do not count: the recap always leaves some open, and this reply and its question are new.
+		const beforeLast = history.slice(0, -(MIN_WINDOW_MESSAGES + 2));
+		return {
+			history,
+			conversation: current,
+			isTooMuch: tokensOf(beforeLast) > historyBudget() * 2
+		};
+	};
+	const now = await load(conversation);
+	if (!now.isTooMuch) return now;
+	// An edit far back or a branch has taken the recap away. It is made first this time, or the reply would not know the
+	// older part.
+	await condenseConversation(conversation.userId, conversation.id, sideTaskProvider(provider));
+	const then = await load(
+		(await getConversation(conversation.userId, conversation.id)) ?? conversation
 	);
-	// Twice the budget, because the recap follows only after a reply and one may be under way. The last ones
-	// do not count: the recap always leaves some open, and this reply and its question are new.
-	const beforeLast = since.slice(0, -(MIN_WINDOW_MESSAGES + 2));
-	return tokensOf(beforeLast) <= historyBudget() * 2
-		? since
-		: fitWindow(since, historyBudget() * 2);
+	return then.isTooMuch ? { ...then, history: fitWindow(then.history, historyBudget() * 2) } : then;
 }
 
 export type HistoryRecord = { role: 'user' | 'assistant'; content: string };
@@ -218,6 +236,8 @@ export interface PromptContextOptions {
 	language?: ResponseLanguagePreference;
 	/** Where the user is, so that "tonight" is theirs. */
 	timeZone?: string;
+	/** Who answers, if that was chosen. */
+	provider?: AIProviderName;
 	signal?: AbortSignal;
 }
 
@@ -229,15 +249,15 @@ export interface PromptContext {
 
 /** Gathers relevant memories, recent history and the persona into the prompt for one reply. */
 export async function loadPromptContext(options: PromptContextOptions): Promise<PromptContext> {
-	const { userId, character, conversation, message, recallMemories, language, timeZone, signal } =
+	const { userId, character, message, recallMemories, language, timeZone, provider, signal } =
 		options;
 	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
 	// never inserted into ordinary chat context.
-	const [usedMemories, history, persona] = await Promise.all([
+	const [usedMemories, { history, conversation }, persona] = await Promise.all([
 		recallMemories
 			? retrieveRelevantMemories(userId, message.content, undefined, undefined, timeZone)
 			: [],
-		loadHistory(conversation, message.id),
+		loadHistory(options.conversation, message.id, provider),
 		loadPersona(userId)
 	]);
 	throwIfCancelled(signal);
