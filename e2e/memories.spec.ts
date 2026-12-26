@@ -98,3 +98,19 @@ test.describe('with movement, as most people have it', () => {
 		await expect(page.getByRole('heading', { name: title })).toBeInViewport();
 	});
 });
+
+test('what went wrong is over once it worked', async ({ page }, info) => {
+	await page.goto('/memories');
+	await page.getByRole('button', { name: 'Add something yourself' }).click();
+	const content = page.getByRole('textbox', { name: 'Content' });
+	await page.getByRole('textbox', { name: 'Title' }).fill('Something to know');
+	const save = page.locator('form button[type="submit"]');
+	await content.fill('The password for my bank is hunter22.');
+	await save.click();
+	const refused = page.getByText(/This looks like a secret/);
+	await expect(refused).toBeVisible();
+	await content.fill(`Likes the ferry in the morning, ${unique(info)}.`);
+	await save.click();
+	await expect(content).toBeHidden();
+	await expect(refused).toBeHidden();
+});

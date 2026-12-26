@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import VoiceStatus from './chat/VoiceStatus.svelte';
 	import UnsavedGuard from './UnsavedGuard.svelte';
 	import VoiceButton from './VoiceButton.svelte';
@@ -74,7 +74,9 @@
 		if (!words || !chatStore.activeId) return;
 		untrack(() => {
 			chatStore.composerDraft = '';
-			textValue = join(textValue, words);
+			// They may have been found in storage already.
+			if (!textValue.includes(words)) textValue = join(textValue, words);
+			forget(composerDraft(null));
 		});
 	});
 	$effect(() => {
@@ -114,9 +116,12 @@
 	$effect(() => {
 		// Referenced so the effect re-runs as the message changes.
 		void textValue;
-		if (!textarea) return;
-		textarea.style.height = 'auto';
-		textarea.style.height = `${textarea.scrollHeight}px`;
+		// Only then do the words stand in the field, also those that were there from the start.
+		void tick().then(() => {
+			if (!textarea) return;
+			textarea.style.height = 'auto';
+			textarea.style.height = `${textarea.scrollHeight}px`;
+		});
 	});
 
 	// A focused composer reads as "listening" on the moon. Unmounting while focused

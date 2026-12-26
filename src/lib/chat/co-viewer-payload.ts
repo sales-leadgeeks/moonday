@@ -1,6 +1,6 @@
 import { sharingTexts } from '$lib/i18n/sharing-page';
 import { formatList } from '$lib/i18n';
-import { CO_VIEWER_MODES, type CoViewerMode } from '$lib/types/co-viewer';
+import type { CoViewerMode } from '$lib/types/co-viewer';
 import type { ImageAttachment, UrlContext } from '$lib/types/multimodal';
 
 export interface CoViewerSubmission {
@@ -34,17 +34,11 @@ const asQuote = (text: string) =>
 		.map((line) => `> ${line}`)
 		.join('\n');
 
-/** Room for the marks in front of the lines. */
-const QUOTE_MARKS_LENGTH = 300;
+const messageOf = (text: string, mode: CoViewerMode) => `${textPrefix(mode)}${asQuote(text)}`;
 
-/**
- * The longest pasted text that still fits the chat message limit once the
- * longest mode prefix is added.
- */
-export const coViewerMaxContentLength = () =>
-	MAX_CHAT_MESSAGE_LENGTH -
-	QUOTE_MARKS_LENGTH -
-	Math.max(...CO_VIEWER_MODES.map((mode) => textPrefix(mode).length));
+/** How many letters too many a pasted text has, with everything that goes around it. */
+export const coViewerLettersOver = (content: string, mode: CoViewerMode): number =>
+	Math.max(0, messageOf(content.trim(), mode).length - MAX_CHAT_MESSAGE_LENGTH);
 
 function attachmentPhrase(imageCount: number, hasLink: boolean): string {
 	const parts: string[] = [];
@@ -64,13 +58,13 @@ export function buildCoViewerPayload({
 	images,
 	urlContext
 }: CoViewerSubmission): CoViewerPayload | null {
-	const text = content.trim().slice(0, coViewerMaxContentLength());
+	const text = content.trim();
 	const hasLink = Boolean(urlContext);
 	if (!text && !images.length && !hasLink) return null;
 
 	const shared = attachmentPhrase(images.length, hasLink);
 	const message = text
-		? `${textPrefix(mode)}${asQuote(text)}`.slice(0, MAX_CHAT_MESSAGE_LENGTH)
+		? messageOf(text, mode)
 		: `${sharingTexts.coViewing.broughtAttached(shared)} ${sharingTexts.coViewing[`${mode}_ask`]}`;
 
 	return {

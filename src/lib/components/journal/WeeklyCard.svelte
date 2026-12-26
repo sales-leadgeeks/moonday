@@ -77,6 +77,7 @@
 
 	async function generateWeeklyReflection() {
 		weeklyLoading = true;
+		uiStore.clearNotice();
 		try {
 			const data = await apiJson<{ reflection: typeof weekly }>(path('/api/journal/weekly'), {
 				method: 'POST'
@@ -95,6 +96,7 @@
 
 	async function reflectDeeper() {
 		narrativeLoading = true;
+		uiStore.clearNotice();
 		try {
 			const data = await apiJson<{ narrative: string; source: 'ai' | 'deterministic' }>(
 				path('/api/journal/weekly/narrative') +
@@ -126,6 +128,7 @@
 
 	async function giveWeeklyFeedback(action: 'dismiss' | 'correct') {
 		if (!weekly || (action === 'correct' && !correction.trim())) return;
+		uiStore.clearNotice();
 		try {
 			const data = await apiJson<{ reflection: typeof weekly }>('/api/journal/weekly', {
 				method: 'PATCH',

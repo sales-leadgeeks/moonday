@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	coViewerMaxContentLength,
+	coViewerLettersOver,
 	MAX_CHAT_MESSAGE_LENGTH,
 	buildCoViewerPayload
 } from '$lib/chat/co-viewer-payload';
@@ -21,23 +21,17 @@ const SHOT: ImageAttachment = {
 };
 
 describe('buildCoViewerPayload', () => {
-	it.each(CO_VIEWER_MODES)('%s: text at the composer limit still fits the chat limit', (mode) => {
-		const payload = buildCoViewerPayload({
-			content: 'x'.repeat(coViewerMaxContentLength()),
-			mode,
-			images: []
-		});
-		expect(payload?.message.length).toBeLessThanOrEqual(MAX_CHAT_MESSAGE_LENGTH);
-		expect(payload?.message.endsWith('x'.repeat(coViewerMaxContentLength()))).toBe(true);
-	});
-
-	it('caps pasted text that skips the composer limit', () => {
-		const payload = buildCoViewerPayload({
-			content: 'x'.repeat(MAX_CHAT_MESSAGE_LENGTH),
-			mode: 'reflect_on_my_reaction',
-			images: []
-		});
-		expect(payload?.message.length).toBeLessThanOrEqual(MAX_CHAT_MESSAGE_LENGTH);
+	it.each(CO_VIEWER_MODES)('%s: says how much of a text is too much, and cuts nothing', (mode) => {
+		const lines = Array.from({ length: 900 }, () => 'abcd').join('\n');
+		for (const content of ['x'.repeat(MAX_CHAT_MESSAGE_LENGTH), lines + lines]) {
+			const over = coViewerLettersOver(content, mode);
+			expect(over).toBeGreaterThan(0);
+			const payload = buildCoViewerPayload({ content, mode, images: [] });
+			expect(payload?.message.length).toBe(MAX_CHAT_MESSAGE_LENGTH + over);
+		}
+		const fits = 'x'.repeat(MAX_CHAT_MESSAGE_LENGTH - 400);
+		expect(coViewerLettersOver(fits, mode)).toBe(0);
+		expect(buildCoViewerPayload({ content: fits, mode, images: [] })?.message).toContain(fits);
 	});
 
 	it('carries the mode and the link preview', () => {

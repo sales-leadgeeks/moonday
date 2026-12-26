@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
 	import { t } from '$lib/i18n';
 	import { characterTexts } from '$lib/i18n/character-page';
@@ -17,7 +18,11 @@
 	);
 	let loaded = $state(false);
 
-	onMount(() => void characterStore.load().finally(() => (loaded = true)));
+	function load() {
+		loaded = false;
+		void characterStore.load().finally(() => (loaded = true));
+	}
+	onMount(load);
 
 	const draftOf = ({ name, description, look, traits, guide }: Character): CharacterDraft => ({
 		name,
@@ -63,6 +68,8 @@
 		{#key page.url.href}
 			<CharacterEditor {initial} id={isNew ? undefined : page.params.ref} />
 		{/key}
+	{:else if characterStore.loadFailed}
+		<Trouble text={t.errors.charactersNotLoaded} onRetry={load} />
 	{:else}
 		<p class="text-sm text-pale-silver">
 			{characterTexts.characters.gone}

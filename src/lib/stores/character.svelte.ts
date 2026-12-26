@@ -20,6 +20,8 @@ export class CharacterStore {
 	private isChosen = false;
 	private loading: Promise<void> | null = null;
 	private isLoaded = false;
+	/** The server could not say which there are, so nobody knows whether one is gone. */
+	loadFailed = $state(false);
 
 	list = $derived<Character[]>([...builtinList(), ...this.own]);
 	activeCharacter = $derived<Character>(
@@ -55,9 +57,11 @@ export class CharacterStore {
 			.then((own) => {
 				this.own = own;
 				this.isLoaded = true;
+				this.loadFailed = false;
 				if (!this.find(this.activeId)) this.activeId = DEFAULT_CHARACTER_KEY;
 			})
 			.catch(() => {
+				this.loadFailed = true;
 				this.loading = null;
 			});
 		return this.loading;

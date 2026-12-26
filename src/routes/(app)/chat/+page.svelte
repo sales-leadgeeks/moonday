@@ -163,6 +163,15 @@
 		replaceState(resolve(`/chat?conversation=${id}`), page.state);
 	}
 
+	/** Whoever goes on is not at the message any more that a search led to, nor after a reload. */
+	function forgetPlace() {
+		const url = new URL(window.location.href);
+		if (!url.searchParams.has('message')) return;
+		url.searchParams.delete('message');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the address that is there already
+		replaceState(url, page.state);
+	}
+
 	onMount(() => {
 		if (settingsStore.proactiveCheckInsEnabled && isPreferredContinuityTime()) {
 			void apiJson<{ continuity?: DailyContinuity | null }>(
@@ -194,6 +203,7 @@
 		// Sending is an explicit request to see what comes back, so re-pin even if
 		// the reader had scrolled up while composing.
 		threadScroll.stickToBottom = true;
+		forgetPlace();
 		speech.stop(); // Stop speaking user's current speech if they type/send new message
 		const doNotRemember = chatStore.doNotRememberNext;
 		chatStore.doNotRememberNext = false;
@@ -286,7 +296,7 @@
 	<title>{t.app.navChat} · MOONDAY</title>
 </svelte:head>
 
-<UnsavedGuard dirty={!coViewerOpen && coViewerText.trim() !== ''} />
+<UnsavedGuard dirty={attached !== null || (!coViewerOpen && coViewerText.trim() !== '')} />
 <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
 	{#if historyPanelOpen}
 		<aside
@@ -364,12 +374,16 @@
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}
 			{/if}
-			<PinnedSupport {written} />
+			<PinnedSupport written={[written, coViewerOpen ? coViewerText : ''].join('\n')} />
 			<ChatInput
 				bind:written
 				onSend={handleSend}
 				attached={attached &&
-					chatTexts.chat.attachedNow(attached.images.length, attached.videos.length)}
+					chatTexts.chat.attachedNow(
+						attached.images.length,
+						attached.videos.length,
+						Boolean(attached.urlContext)
+					)}
 				onDetach={() => (attached = null)}
 				isThinking={chatStore.isThinkingHere || chatStore.isStreamingHere}
 				isWaiting={chatStore.isAnsweringElsewhere}

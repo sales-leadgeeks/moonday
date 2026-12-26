@@ -29,6 +29,7 @@ import {
 import { sharedContextFor } from '$lib/chat/shared-context';
 import type { ChatMessage, PendingMemory, SendMessageOptions } from '$lib/chat/types';
 import { isAboutDanger } from './support.svelte';
+import { askBeforeClosing } from '$lib/auth/leaving';
 import { uiStore } from '$lib/stores/ui.svelte';
 import { localTimeZone } from '$lib/time/day';
 import { characterStore } from './character.svelte';
@@ -63,6 +64,14 @@ export class ChatStore extends ConversationStore {
 	private usedIn = $state<string | null>(null);
 	/** Messages that are being changed, by their ID. The words stay here until the server has taken them. */
 	edits = $state<Record<string, string>>({});
+	constructor() {
+		super();
+		askBeforeClosing(() => this.isEditingSomething());
+	}
+	private isEditingSomething = () =>
+		Object.values(this.messages)
+			.flat()
+			.some(({ id, content }) => (this.edits[id] ?? content) !== content);
 	private failedEditId: string | null = null;
 	/** The next message is not looked through for things to remember. */
 	doNotRememberNext = $state(false);
@@ -72,6 +81,9 @@ export class ChatStore extends ConversationStore {
 	 * retry resends the same request. Session-only: never persisted or serialised.
 	 */
 	private lastSent: { userMessageId: string; options: SendMessageOptions } | null = null;
+	/** The same for messages that could not be sent and wait for another try. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the screen depends on it
+	private readonly waiting = new Map<string, SendMessageOptions>();
 	private replyConversationId = $state<string | null>(null);
 	private replyController: AbortController | null = null;
 	/** What the server calls the reply in progress, and its answer to "Stop". */
@@ -548,11 +560,15 @@ export class ChatStore extends ConversationStore {
 			...now.slice(0, start),
 			...(next === -1 ? [] : now.slice(next))
 		];
-		const options: SendMessageOptions =
+		const before =
 			this.lastSent?.userMessageId === message.id
-				? // The composer that sent it has closed; don't re-run its callback.
-					{ ...this.lastSent.options, onAccepted: undefined, onTaken: undefined }
-				: { doNotRemember: message.doNotRemember || undefined };
+				? this.lastSent.options
+				: this.waiting.get(message.id);
+		this.waiting.delete(message.id);
+		const options: SendMessageOptions = before
+			? // The composer that sent it has closed; don't re-run its callback.
+				{ ...before, onAccepted: undefined, onTaken: undefined }
+			: { doNotRemember: message.doNotRemember || undefined };
 		await this.sendMessage(message.content, options);
 	}
 
@@ -752,6 +768,8 @@ export class ChatStore extends ConversationStore {
 			now.findIndex(({ id }) => id === message.id)
 		);
 		const unsent = { ...message, unsent: true, mayHaveArrived: !accepted && !refused };
+		if (this.lastSent?.userMessageId === message.id)
+			this.waiting.set(message.id, this.lastSent.options);
 		uiStore.keepsWords = keepUnsent(
 			conversationId,
 			unsent,

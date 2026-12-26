@@ -6,6 +6,7 @@ import { emotionHex, isEmotionLabel, type EmotionLabel } from '$lib/emotion/pale
 import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
 import { dayIn, localTimeZone } from '$lib/time/day';
 import { today } from '$lib/time/today.svelte';
+import { askBeforeClosing } from '$lib/auth/leaving';
 import { uiStore } from './ui.svelte';
 
 export interface MoodLog {
@@ -41,6 +42,10 @@ const isOn = (day: string, moment: string) => dayIn(localTimeZone(), new Date(mo
 const SAME_MOMENT_MS = 15 * 60_000;
 
 export class MoodStore {
+	constructor() {
+		askBeforeClosing(() => this.currentCheckIn.note.trim() !== '');
+	}
+
 	logs = $state<MoodLog[]>([]);
 	/** False until the first load has finished, whether or not it worked. */
 	ready = $state(false);

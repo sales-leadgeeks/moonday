@@ -3,7 +3,7 @@
 	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
 	import { CO_VIEWER_MODES, type CoViewerMode } from '$lib/types/co-viewer';
-	import { coViewerMaxContentLength, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
+	import { coViewerLettersOver, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import {
 		CONTEXT_IMAGE_TYPES,
 		createContextAttachments
@@ -39,10 +39,13 @@
 	let submitting = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
 
+	const lettersOver = $derived(coViewerLettersOver(content, mode));
 	const canSubmit = $derived(
 		!submitting &&
+			lettersOver === 0 &&
 			!isWaiting &&
 			!attachments.isPreviewing &&
+			!attachments.isReading &&
 			(Boolean(content.trim()) || attachments.hasAny)
 	);
 	const imagesFull = $derived(attachments.images.length >= MAX_CONTEXT_IMAGES);
@@ -99,11 +102,16 @@
 		{@attach (field) => field.focus()}
 		bind:value={content}
 		rows="4"
-		maxlength={coViewerMaxContentLength()}
 		placeholder={sharingTexts.sharing.pastePlaceholder}
 		aria-label={sharingTexts.sharing.whatYouSaw}
 		class="mt-3 w-full resize-y rounded-xl border border-slate-gray/15 bg-deep-navy/70 p-3 text-sm text-soft-white placeholder:text-slate-gray focus:border-violet-glow/60"
 	></textarea>
+
+	{#if lettersOver > 0}
+		<p class="mt-1 px-1 text-xs text-soft-red" role="alert">
+			{chatTexts.chat.charactersTooMany(lettersOver)}
+		</p>
+	{/if}
 
 	<div class="mt-2 flex flex-wrap gap-2">
 		<button
@@ -225,6 +233,9 @@
 		</div>
 	{/if}
 
+	{#if attachments.isReading}
+		<p class="mt-2 text-xs text-slate-gray" role="status">{sharingTexts.sharing.reading}</p>
+	{/if}
 	{#if linkWaits || attachments.error}
 		<p class="mt-2 text-xs text-soft-red" role="alert">
 			{linkWaits ? sharingTexts.sharing.linkWaits : attachments.error}

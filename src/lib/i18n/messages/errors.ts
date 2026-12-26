@@ -34,6 +34,10 @@ export const errors = messages({
 		en: 'MOONDAY could not reach the server.',
 		id: 'MOONDAY tidak bisa menghubungi server.'
 	},
+	charactersNotLoaded: {
+		en: 'Your characters could not be loaded.',
+		id: 'Karaktermu tidak bisa dimuat.'
+	},
 	checkInsNotLoaded: {
 		en: 'Unable to load check-ins.',
 		id: 'Catatan suasana hati tidak bisa dimuat.'

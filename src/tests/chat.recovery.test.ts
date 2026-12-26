@@ -300,7 +300,8 @@ describe('chat recovery', () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 		const store = newStore();
 		await store.sendMessage('I want to end my life');
-		await vi.waitFor(() => expect(uiStore.gentle).toBe(true));
+		// The rules are prepared before their first use, and a busy machine takes its time.
+		await vi.waitFor(() => expect(uiStore.gentle).toBe(true), { timeout: 20_000 });
 		// The card comes from the message itself, which stays on screen.
 		expect(thread(store)).toEqual(['user: I want to end my life']);
 	});

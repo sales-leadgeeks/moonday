@@ -79,6 +79,7 @@
 	async function reflect() {
 		if (!about || isReflecting) return;
 		isReflecting = true;
+		uiStore.clearNotice();
 		try {
 			about.reflection = await apiJson<DailyReflection>('/api/reflections', {
 				method: 'POST',

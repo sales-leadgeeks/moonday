@@ -655,11 +655,26 @@ test('help is there while somebody still hesitates to send', async ({ page }) =>
 	await composer(page).fill('I think about');
 	await expect(help).toBeHidden();
 	await composer(page).fill('I think about killing myself tonight');
-	await expect(help).toBeVisible();
+	// The rules are prepared before their first use, which takes a while next to seven other browsers.
+	await expect(help).toBeVisible({ timeout: 30_000 });
 	await expect(
 		page.getByText("You don't have to carry this alone", { exact: true })
 	).toBeInViewport();
 	await help.click();
 	await expect(help).toBeHidden();
 	await expect(composer(page)).toHaveValue('I think about killing myself tonight');
+});
+
+test('the message field shows all of what is waiting in it', async ({ page }) => {
+	await openNewConversation(page);
+	const lines = Array.from({ length: 4 }, (_, line) => `Line ${line} of a longer thought`);
+	await composer(page).fill(lines.join('\n'));
+	const height = async () => (await composer(page).boundingBox())!.height;
+	const before = await height();
+	expect(before).toBeGreaterThan(70);
+	await page.getByRole('link', { name: 'Home' }).filter({ visible: true }).first().click();
+	await expect(page).toHaveURL(/\/$/);
+	await page.goBack();
+	await expect(composer(page)).toHaveValue(lines.join('\n'));
+	await expect.poll(height).toBeCloseTo(before, 0);
 });

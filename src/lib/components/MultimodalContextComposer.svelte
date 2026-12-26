@@ -37,10 +37,10 @@
 	});
 	/** What would go along if the message were sent now. */
 	export const chosen = () => (attachments.hasAny ? $state.snapshot(context) : null);
-	/** Whether there is a link that would be left behind. Says so if there is one. */
+	/** Whether there is a link or a photo that would be left behind. Says so if there is one. */
 	export function isWaiting() {
 		linkWaits = Boolean(url.trim()) && url.trim() !== fetched;
-		return linkWaits;
+		return linkWaits || attachments.isReading;
 	}
 </script>
 
@@ -170,6 +170,9 @@
 			</div>
 		{/if}
 	</div>
+	{#if attachments.isReading}
+		<p role="status" class="mt-2 text-xs text-slate-gray">{sharingTexts.sharing.reading}</p>
+	{/if}
 	{#if attachments.error || linkWaits}
 		<p role="alert" class="mt-2 text-xs text-soft-red">
 			{linkWaits ? sharingTexts.sharing.linkWaits : attachments.error}
@@ -183,7 +186,7 @@
 			onclick={() => {
 				if (!isWaiting()) onReady(context);
 			}}
-			disabled={!attachments.hasAny}
+			disabled={!attachments.hasAny || attachments.isReading}
 			class="rounded-lg bg-cyan-glow px-3 py-2 text-xs font-semibold text-deep-navy disabled:opacity-45"
 		>
 			{sharingTexts.sharing.useForNext}

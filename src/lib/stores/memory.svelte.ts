@@ -54,6 +54,7 @@ export class MemoryStore {
 	}
 
 	async addMemory(memory: Omit<Memory, 'id' | 'createdAt'>) {
+		uiStore.clearNotice();
 		const optimistic: Memory = {
 			...memory,
 			id: crypto.randomUUID(),
@@ -115,6 +116,7 @@ export class MemoryStore {
 	}
 
 	async updateMemory(id: string, updatedFields: Partial<Omit<Memory, 'id' | 'createdAt'>>) {
+		uiStore.clearNotice();
 		const previous = this.list.find((m) => m.id === id);
 		if (!previous) return false;
 		const replace = (memory: Memory) => {
@@ -145,6 +147,7 @@ export class MemoryStore {
 
 	/** Marks a goal or an open thread as done, or opens it again. */
 	async setCompleted(id: string, completed: boolean) {
+		uiStore.clearNotice();
 		try {
 			const updated = await apiJson<Memory>('/api/memories', {
 				method: 'PUT',

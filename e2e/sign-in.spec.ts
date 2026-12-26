@@ -217,6 +217,8 @@ test('signing out ends it in every tab and forgets the person', async ({ browser
 	// When a session merely ran out, the same person comes back to what they had.
 	await signIn(page, 'owner', OWNER_PASSWORD);
 	await expect(page).toHaveURL(/\/$/);
+	// A request that is still on its way would be refused, and MOONDAY would go to the sign-in page by itself.
+	await page.waitForLoadState('networkidle');
 	await page.context().clearCookies();
 	await writeLate();
 	await page.goto('/login');

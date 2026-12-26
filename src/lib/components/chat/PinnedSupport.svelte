@@ -25,12 +25,20 @@
 			.slice(-FOR_MESSAGES)
 			.findLast((message) => supportOf(message))
 	);
+	const PAUSE_MS = 800;
 	/** Put away for what is being written, until the field is empty again. */
 	let isHushed = $state(false);
 	$effect(() => {
 		if (!written.trim()) isHushed = false;
 	});
-	const writing = $derived(isHushed ? null : supportFor(written));
+	/** What stood there when somebody last paused. Half a sentence says many things, and the card would come and go with them. */
+	let settled = $state('');
+	$effect(() => {
+		const now = written;
+		const timer = setTimeout(() => (settled = now), now.trim() ? PAUSE_MS : 0);
+		return () => clearTimeout(timer);
+	});
+	const writing = $derived(isHushed ? null : supportFor(settled));
 	const support = $derived(
 		writing ?? (meant && !chatStore.supportPutAway.has(meant.id) ? supportOf(meant) : null)
 	);

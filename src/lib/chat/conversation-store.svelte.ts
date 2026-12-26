@@ -21,7 +21,7 @@ import {
 	type ServerMessage
 } from './types';
 import { arrived, forgetUnsent, withUnsent, conversationsWithUnsent } from './unsent';
-import { composerDraft, forget, keptNames, recall } from '$lib/kept';
+import { composerDraft, forget, keep, keptNames, recall } from '$lib/kept';
 import { settingsStore } from '$lib/stores/settings.svelte';
 
 const MESSAGE_PAGE_LIMIT = 40;
@@ -207,9 +207,7 @@ export class ConversationStore {
 			for (const name of keptNames(composerDraft(''))) {
 				if (name === composerDraft(null) || known.has(name.slice(composerDraft('').length)))
 					continue;
-				this.composerDraft = [this.composerDraft, recall<string>(name)]
-					.filter(Boolean)
-					.join('\n\n');
+				this.takeAlong([recall<string>(name) ?? '']);
 				forget(name);
 			}
 			if (data.conversations.length === 0) {
@@ -478,8 +476,16 @@ export class ConversationStore {
 			forgetUnsent(id);
 			return unsent;
 		});
-		if (words.length === 0) return;
-		this.composerDraft = [this.composerDraft, ...words].filter(Boolean).join('\n\n');
+		this.takeAlong(words);
+	}
+
+	/** Into the message field, wherever that is next. Until it has them they are kept, because the page may be closed before. */
+	private takeAlong(words: readonly string[]) {
+		const all = words.filter(Boolean);
+		if (all.length === 0) return;
+		this.composerDraft = [this.composerDraft, ...all].filter(Boolean).join('\n\n');
+		const next = composerDraft(null);
+		keep(next, [recall<string>(next), ...all].filter(Boolean).join('\n\n'));
 	}
 
 	private openConversation(

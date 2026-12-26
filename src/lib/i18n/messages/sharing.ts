@@ -15,6 +15,7 @@ export const sharing = messages({
 		id: 'Paling banyak 2 tangkapan layar'
 	},
 	linkToPreview: { en: 'Link to preview', id: 'Tautan untuk dipratinjau' },
+	reading: { en: 'Reading the picture…', id: 'Membaca gambar…' },
 	fetching: { en: 'Fetching…', id: 'Mengambil…' },
 	addPreview: { en: 'Add preview', id: 'Tambahkan pratinjau' },
 	fetchNote: {

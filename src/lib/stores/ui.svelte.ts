@@ -130,6 +130,7 @@ export class UIStore {
 		}, 6000);
 	}
 
+	/** Whoever tries something again does not want to read any more what went wrong before. */
 	clearNotice() {
 		this.notice = null;
 		if (this.noticeTimeoutId) clearTimeout(this.noticeTimeoutId);

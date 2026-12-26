@@ -14,10 +14,11 @@ export function charactersLeft(text: string): number | null {
  * and the button next to the field sends.
  */
 export function shouldSubmitOnEnter(
-	e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing' | 'keyCode'>,
+	e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing' | 'keyCode' | 'ctrlKey' | 'metaKey'>,
 	isTouchOnly = false
 ): boolean {
-	if (isTouchOnly) return false;
 	if (e.isComposing || e.keyCode === 229) return false;
+	// A keyboard may be connected all the same.
+	if (isTouchOnly) return e.key === 'Enter' && (e.ctrlKey || e.metaKey);
 	return e.key === 'Enter' && !e.shiftKey;
 }

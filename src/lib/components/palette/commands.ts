@@ -48,9 +48,10 @@ export function commands(): Command[] {
 			label: t.history.startNew,
 			Icon: MessageCirclePlus,
 			run: async () => {
-				await goto(resolve('/chat'));
-				// Or something unsaved kept them where they were.
-				if (location.pathname !== resolve('/chat')) return;
+				const isThere = () => location.pathname === resolve('/chat');
+				if (!isThere()) await goto(resolve('/chat'));
+				// Something unsaved may have kept them where they were.
+				if (!isThere()) return;
 				await chatStore.createNewConversation();
 			}
 		},

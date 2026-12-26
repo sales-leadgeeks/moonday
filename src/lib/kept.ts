@@ -12,8 +12,12 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Kept = Record<string, { value: unknown; at: number }>;
 
+/** What storage would not take. It lasts as long as the page, so that at least going to another one loses nothing. */
+let onlyHere: Kept | null = null;
+
 function read(): Kept {
 	if (!browser) return {};
+	if (onlyHere) return onlyHere;
 	try {
 		const kept: unknown = JSON.parse(localStorage.getItem(KEPT_KEY) ?? '{}');
 		if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return {};
@@ -32,9 +36,11 @@ function write(kept: Kept): boolean {
 	try {
 		if (Object.keys(kept).length === 0) localStorage.removeItem(KEPT_KEY);
 		else localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+		onlyHere = null;
 		return true;
 	} catch {
-		// No room, or storage is switched off: the words are still on the page.
+		// No room, or storage is switched off.
+		onlyHere = kept;
 		return false;
 	}
 }

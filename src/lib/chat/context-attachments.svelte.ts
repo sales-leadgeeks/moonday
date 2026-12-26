@@ -46,6 +46,8 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 	let preview = $state<UrlContext | null>(null);
 	let error = $state<string | null>(null);
 	let isPreviewing = $state(false);
+	/** A large photo takes a moment to become smaller, and must not be left behind. */
+	let isReading = $state(false);
 
 	async function addFile(file: File) {
 		const image = isImageType(file.type);
@@ -98,7 +100,12 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		error = null;
 		const files = Array.from(input.files || []);
 		input.value = '';
-		for (const file of files) await addFile(file);
+		isReading = true;
+		try {
+			for (const file of files) await addFile(file);
+		} finally {
+			isReading = false;
+		}
 	}
 
 	async function fetchPreview(url: string): Promise<boolean> {
@@ -129,6 +136,9 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		},
 		get preview() {
 			return preview;
+		},
+		get isReading() {
+			return isReading;
 		},
 		get error() {
 			return error;

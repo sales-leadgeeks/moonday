@@ -62,3 +62,15 @@ test('a character is made from another one, heard, chosen, talked to, changed an
 	await expect(page.getByRole('link', { name: `Edit ${name}` })).toBeHidden();
 	await expect(page.getByRole('button', { name: /Friendly MOONDAY.*Selected/ })).toBeVisible();
 });
+
+test('a character that could not be loaded is not called gone', async ({ page }) => {
+	await page.route('**/api/characters', (route) =>
+		route.fulfill({ status: 503, json: { error: { code: 'DATABASE_ERROR', message: 'No.' } } })
+	);
+	await page.goto('/settings/characters/10000000-0000-4000-8000-000000000001');
+	await expect(page.getByText('Your characters could not be loaded.')).toBeVisible();
+	await expect(page.getByText(/does not exist any more/)).toBeHidden();
+	await page.unroute('**/api/characters');
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByText(/does not exist any more/)).toBeVisible();
+});

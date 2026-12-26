@@ -38,7 +38,7 @@
 			(command) => matchesCommand(command, words) || (isDark && command.id === 'support')
 		)
 	);
-	const isSearch = $derived(words.length >= MIN_QUERY_LENGTH);
+	const isSearch = $derived([...words].length >= MIN_QUERY_LENGTH);
 	const hits = $derived(isSearch ? (results?.hits ?? []) : []);
 	type Option =
 		| { type: 'command'; id: string; command: Command }
@@ -60,7 +60,9 @@
 					: results
 						? hits.length === 0 && found.length > 0
 							? paletteTexts.palette.onlyCommands(found.length)
-							: paletteTexts.palette.found(hits.length)
+							: results.next
+								? paletteTexts.palette.foundFirst(hits.length)
+								: paletteTexts.palette.found(hits.length)
 						: ''
 	);
 

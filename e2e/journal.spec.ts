@@ -408,3 +408,25 @@ test('an entry that cannot be loaded just now is not called gone', async ({ page
 	await again.click();
 	await expect(words(page)).toHaveValue('Still there');
 });
+
+test('a note begun on Home is still open there after a look at the journal', async ({ page }) => {
+	await page.request.post('/api/mood', { data: { moodLabel: 'calm', moodScore: 2 } });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Check in again' }).click();
+	await expect(page.locator('main button:focus')).toBeVisible();
+	await page.getByRole('button', { name: /detail/i }).click();
+	const note = page.getByRole('textbox').first();
+	await note.fill('Half a sentence about today');
+	await page.getByRole('link', { name: 'Journal' }).filter({ visible: true }).first().click();
+	await expect(page).toHaveURL(/\/journal$/);
+	// Closing the page would lose it, so the browser asks, also here.
+	expect(
+		await page.evaluate(() => {
+			const event = new Event('beforeunload', { cancelable: true });
+			window.dispatchEvent(event);
+			return event.defaultPrevented;
+		})
+	).toBe(true);
+	await page.goBack();
+	await expect(note).toHaveValue('Half a sentence about today');
+});

@@ -81,7 +81,13 @@
 			<p class="mt-3 text-center text-sm text-pale-silver">
 				{loginTexts.login.chooseYourOwn}
 			</p>
-			<form method="post" onsubmit={choose} class="mt-6 space-y-4">
+			<!-- The form that had the focus is gone. -->
+			<form
+				method="post"
+				onsubmit={choose}
+				{@attach (form) => form.querySelectorAll('input')[1]?.focus()}
+				class="mt-6 space-y-4"
+			>
 				<PasswordField
 					bind:value={password}
 					label={loginTexts.login.givenPassword}

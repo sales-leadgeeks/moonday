@@ -150,3 +150,14 @@ test('a link that was only typed is not left behind in silence', async ({ page }
 	await ask.click();
 	await expect(page.getByText('What do you think of this?').last()).toBeVisible();
 });
+
+test('a picture that waits for its message is asked about before the page is left', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	await choose(page);
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	await page.getByRole('link', { name: 'Journal' }).filter({ visible: true }).first().click();
+	await page.getByRole('button', { name: 'Stay here' }).click();
+	await expect(page.getByText('An image goes with your next message.')).toBeVisible();
+});

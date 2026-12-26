@@ -752,8 +752,9 @@
 				{#if message.role === 'assistant' && message.persisted && ratedLabel}
 					<div class="flex flex-wrap items-center gap-1.5 px-1 text-xs">
 						<span class="pr-1 text-cyan-ink">
-							{#if thanksVisible}{chatTexts.chat.thanks}
-							{/if}{chatTexts.chat.youRated(ratedLabel)}
+							{thanksVisible ? `${chatTexts.chat.thanks} ` : ''}{chatTexts.chat.youRated(
+								ratedLabel
+							)}
 						</span>
 						<!-- The last reply has these in its "More response actions" menu on mobile. -->
 						<button
@@ -956,6 +957,33 @@
 		list-style-type: decimal;
 		padding-left: 1.25rem;
 		margin-bottom: 0.5rem;
+	}
+	/* A wide table is moved sideways, not squeezed until words break. */
+	:global(.markdown-content table) {
+		display: block;
+		width: max-content;
+		max-width: 100%;
+		overflow-x: auto;
+		overflow-wrap: normal;
+		border-collapse: collapse;
+		margin-bottom: 0.75rem;
+	}
+	:global(.markdown-content :is(th, td)) {
+		min-width: 4rem;
+		padding: 0.375rem 0.75rem;
+		border-bottom: 1px solid var(--color-border-subtle);
+		text-align: left;
+		vertical-align: top;
+	}
+	:global(.markdown-content blockquote) {
+		margin-bottom: 0.75rem;
+		padding-left: 0.875rem;
+		border-left: 3px solid var(--color-border-subtle);
+		color: var(--color-pale-silver);
+	}
+	:global(.markdown-content :is(h1, h2, h3, h4, h5, h6)) {
+		margin: 0.75rem 0 0.375rem;
+		font-weight: 700;
 	}
 	:global(.markdown-content li) {
 		margin-bottom: 0.3rem;

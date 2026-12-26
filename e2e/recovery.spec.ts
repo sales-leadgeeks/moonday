@@ -387,7 +387,11 @@ test('a double click sends, and does not stop', async ({ page }) => {
 	await composer(page).fill('[[fake:slow=40]] Clicked twice.');
 	await page.getByRole('button', { name: 'Send message' }).dblclick();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
-	const said = async () => (await savedMessages(page, id)).slice(1).map(({ content }) => content);
+	// Another test may be writing to the conversation that was used last, which is this one.
+	const said = async () =>
+		(await savedMessages(page, id))
+			.map(({ content }) => content)
+			.filter((content) => content.includes('Clicked twice.'));
 	await expect
 		.poll(said)
 		.toEqual(['[[fake:slow=40]] Clicked twice.', expect.stringContaining('Clicked twice.')]);

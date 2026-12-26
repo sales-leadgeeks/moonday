@@ -46,6 +46,7 @@ describe('words begun in a conversation that was deleted on another device', () 
 		expect(store.composerDraft).toBe('Half a thought');
 		expect(recall(composerDraft('gone'))).toBeNull();
 		expect(recall(composerDraft('here'))).toBe('Still in its place');
-		expect(recall(composerDraft(null))).toBe('Of no conversation yet');
+		// Until the message field has them.
+		expect(recall(composerDraft(null))).toBe('Of no conversation yet\n\nHalf a thought');
 	});
 });

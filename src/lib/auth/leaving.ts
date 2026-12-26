@@ -17,6 +17,14 @@ export async function maySignOut(): Promise<boolean> {
 	return true;
 }
 
+/** For words that wait in a store while another page is shown, where no form can ask. The browser asks for itself. */
+export function askBeforeClosing(isUnsaved: () => boolean): void {
+	if (typeof window === 'undefined') return;
+	window.addEventListener('beforeunload', (event) => {
+		if (!hasLeft && isUnsaved()) event.preventDefault();
+	});
+}
+
 /** The page goes for good. Nobody is asked a second time. */
 export const leaveForGood = () => void (hasLeft = true);
 export const isLeavingForGood = () => hasLeft;

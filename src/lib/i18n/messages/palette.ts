@@ -16,6 +16,10 @@ export const palette = messages({
 			count === 0 ? 'Nothing found.' : count === 1 ? '1 place found.' : `${count} places found.`,
 		id: (count) => (count === 0 ? 'Tidak ada yang ditemukan.' : `${count} tempat ditemukan.`)
 	},
+	foundFirst: {
+		en: (count: number) => `The first ${count} places. There are more.`,
+		id: (count) => `${count} tempat pertama. Masih ada lagi.`
+	},
 	onlyCommands: {
 		en: (count: number) =>
 			`${count === 1 ? '1 command' : `${count} commands`}, and nothing in what you wrote.`,

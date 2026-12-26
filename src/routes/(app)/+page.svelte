@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { homeTexts } from '$lib/i18n/home-page';
+	import { connection } from '$lib/connection.svelte';
 	import { t } from '$lib/i18n';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { onMount, tick } from 'svelte';
@@ -15,7 +16,10 @@
 	import { HeartPulse, MessageCircle, NotebookPen, NotebookTabs, Wind } from 'lucide-svelte';
 	import { resolveRoute } from '$app/paths';
 
-	onMount(() => void moodStore.load());
+	onMount(() => {
+		void moodStore.load();
+		return connection.onReturn(() => void moodStore.load());
+	});
 
 	const todayLog = $derived(moodStore.todayLog);
 
@@ -37,9 +41,15 @@
 	});
 
 	/** Feelings change within a day. */
-	let isAgain = $state(false);
+	let isAgain = $state(moodStore.currentCheckIn.note.trim() !== '');
 	let againButton = $state<HTMLButtonElement>();
 	let supportPlace = $state<HTMLDivElement>();
+	let form = $state<HTMLDivElement>();
+	async function checkInAgain() {
+		isAgain = true;
+		await tick();
+		form?.querySelector('button')?.focus();
+	}
 	async function afterCheckIn() {
 		const wasAgain = isAgain;
 		isAgain = false;
@@ -116,7 +126,7 @@
 			{#if support}
 				<SupportNotice {support} class="mb-6" />
 			{/if}
-			<MoodCheckIn onCheckedIn={afterCheckIn} />
+			<div bind:this={form}><MoodCheckIn onCheckedIn={afterCheckIn} /></div>
 		</section>
 	{:else}
 		<section
@@ -197,7 +207,7 @@
 				<button
 					type="button"
 					bind:this={againButton}
-					onclick={() => (isAgain = true)}
+					onclick={checkInAgain}
 					class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-gray/10 bg-soft-dark-blue px-4 text-sm font-semibold text-soft-white transition-all duration-300 hover:bg-slate-gray/10"
 				>
 					<HeartPulse size={17} aria-hidden="true" />
