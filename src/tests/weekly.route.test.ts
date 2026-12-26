@@ -154,7 +154,13 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ emotionLabel: 'calm', moodScore: 3 })
 		);
-		expect(Object.keys(rows[0]).sort()).toEqual(['createdAt', 'emotionLabel', 'moodScore']);
+		// Where it was said, and never what.
+		expect(Object.keys(rows[0]).sort()).toEqual([
+			'conversationId',
+			'createdAt',
+			'emotionLabel',
+			'moodScore'
+		]);
 
 		// Another user id sees none of these rows (a new user would change the "first user").
 		expect(await getUserMessageEmotionsInRange(randomUUID(), start, end)).toEqual([]);

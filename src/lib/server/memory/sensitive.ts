@@ -75,3 +75,22 @@ export function isSensitiveContent(text: string): boolean {
 	const plain = text.normalize('NFKC').replace(/[‘’ʼ]/g, "'").replace(/\s+/g, ' ');
 	return PATTERNS.some((pattern) => pattern.test(plain)) || detectCrisisSignals(text) !== null;
 }
+
+type Kept = { title: string; content: string; isSensitive: boolean };
+
+/**
+ * Whether a memory may come up by itself. Earlier releases knew fewer details, and a backup says what it likes: what would not
+ * be kept today is not brought up either. It stays where the user can see and delete it.
+ */
+export const mayComeUp = ({ title, content, isSensitive }: Kept) =>
+	!isSensitive && !isSensitiveContent(`${title}. ${content}`);
+
+/** The first few that may come up, one by one, because each is read as a whole. */
+export function whatMayComeUp<T extends Kept>(memories: readonly T[], limit: number): T[] {
+	const found: T[] = [];
+	for (const memory of memories) {
+		if (found.length === limit) break;
+		if (mayComeUp(memory)) found.push(memory);
+	}
+	return found;
+}

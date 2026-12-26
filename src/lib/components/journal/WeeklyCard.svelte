@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-svelte';
 	import { apiJson, describeError } from '$lib/api/client';
+	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 	import { emotionDisplay, emotionHex, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate as format } from '$lib/i18n';
 	import { formatScore } from '$lib/journal/score';
@@ -39,6 +40,7 @@
 		topEmotions: { label: string; count: number; share: number }[];
 		notableShifts: { date: string; from: number; to: number; change: number }[];
 		narrative: string;
+		isKeptLocal: boolean;
 	}
 
 	let weekly = $state<WeeklyReflectionData | null>(null);
@@ -93,6 +95,14 @@
 			weeklyLoading = false;
 		}
 	}
+
+	/** By the same rule as the server, which asks this one and nobody else. */
+	const writer = $derived(
+		settingsStore.find(
+			settingsStore.choice ??
+				(emotionSummary?.isKeptLocal ? LOCAL_PROVIDER : settingsStore.offer.deeper)
+		)
+	);
 
 	async function reflectDeeper() {
 		narrativeLoading = true;
@@ -337,6 +347,7 @@
 				</button>
 			</div>
 			<p class="mt-3 text-xs text-slate-gray">
+				{writer && journalTexts.journal.weekGoesTo(writer.label)}
 				{journalTexts.journal.basedOn}
 			</p>
 		</section>

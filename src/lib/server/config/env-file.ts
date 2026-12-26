@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 
+/** The switches that protect. */
+const PROTECTIONS = ['MOONDAY_LOCAL_ONLY', 'MOONDAY_REQUIRE_LOGIN'];
+
 /** Keys of services, and the addresses that words are sent to. */
 const WHERE_WORDS_GO =
 	/^(?:DEEPSEEK|ANTHROPIC|GROQ|KIWI|KIWILLM|OLLAMA|TAVILY|BRAVE_SEARCH|SEARXNG|KOKORO_TTS)_(?:API_KEY|BASE_URL|URL)$/;
@@ -36,29 +39,35 @@ function readEnvFiles(directory: string, environment: Environment): Record<strin
  * a companion would send its first message to a service, or to a company's address, that nobody chose for it. Whoever means it
  * sets `MOONDAY_ENV_WINS=true`. On a server without the file, the environment is all there is.
  *
+ * A switch that protects is another matter: what the environment says about it counts, but with nothing in it, it says nothing,
+ * and must not turn off what the file turns on.
+ *
  * Returns the names with what counts for them; an empty one is not used.
  */
 export function placesInEnvFile(
 	directory: string,
 	environment: Environment
 ): Record<string, string> {
-	const chosen =
-		environment.MOONDAY_ENV_WINS === 'true' ? null : readEnvFiles(directory, environment);
+	const chosen = readEnvFiles(directory, environment);
 	if (!chosen) return {};
+	const protections = PROTECTIONS.filter((name) => chosen[name] && !environment[name]?.trim()).map(
+		(name) => [name, chosen[name]]
+	);
+	if (environment.MOONDAY_ENV_WINS === 'true') return Object.fromEntries(protections);
 	const isPlace = ([name]: [string, unknown]) => WHERE_WORDS_GO.test(name);
 	const unused = Object.entries(environment)
 		.filter(isPlace)
 		.map(([name]) => [name, '']);
-	return Object.fromEntries([...unused, ...Object.entries(chosen).filter(isPlace)]);
+	return Object.fromEntries([...unused, ...Object.entries(chosen).filter(isPlace), ...protections]);
 }
 
 /**
- * The database and the key, where the shell has something else than the file. The shell counts for these, because commands
- * are told that way which database they are for. But it may be the database of another project.
+ * The database, the key and the switches that protect, where the shell has something else than the file. The shell counts for
+ * these, because commands are told that way which database they are for. But it may be the database of another project.
  */
 export function overruledByShell(directory: string, environment: Environment): string[] {
 	const chosen = readEnvFiles(directory, environment) ?? {};
-	return ['DATABASE_URL', 'ENCRYPTION_KEY'].filter(
+	return ['DATABASE_URL', 'ENCRYPTION_KEY', ...PROTECTIONS].filter(
 		(name) => chosen[name] && environment[name] && chosen[name] !== environment[name]
 	);
 }

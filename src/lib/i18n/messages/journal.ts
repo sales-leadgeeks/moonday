@@ -101,6 +101,10 @@ export const journal = messages({
 	},
 	reflecting: { en: 'Reflecting…', id: 'Merenung…' },
 	reflectDeeper: { en: 'Reflect a little deeper', id: 'Renungkan sedikit lebih dalam' },
+	weekGoesTo: {
+		en: (service: string) => `Only these numbers go to ${service} for it.`,
+		id: (service) => `Hanya angka-angka ini yang dikirim ke ${service}.`
+	},
 	basedOn: {
 		en: 'Based on your check-ins and chat tone. A pattern, not a diagnosis.',
 		id: 'Berdasarkan catatan suasana hatimu dan nada obrolanmu. Sebuah pola, bukan diagnosis.'

@@ -1,3 +1,4 @@
+import { isAnyKeptLocal } from '$lib/server/db/queries/kept-local';
 import { getMoodLogsInDateRange } from '$lib/server/db/queries/mood';
 import { getUserMessageEmotionsInRange } from '$lib/server/db/queries/messages';
 import {
@@ -10,13 +11,14 @@ import { addDays, startOfDay } from '$lib/time/day';
 /**
  * Loads two weeks of mood check-ins and user-message emotions (bounded to the
  * previous week's Monday through the end of `weekStart`'s week) and returns
- * the deterministic summary. Nothing is persisted.
+ * the deterministic summary, with whether any of it comes from a conversation that stays on this machine.
+ * Nothing is persisted.
  */
 export async function loadEmotionWeekSummary(
 	userId: string,
 	weekStart: string,
 	timeZone: string
-): Promise<EmotionWeekSummary> {
+): Promise<EmotionWeekSummary & { isKeptLocal: boolean }> {
 	const rangeStart = startOfDay(previousWeekStart(weekStart), timeZone);
 	const currentStart = startOfDay(weekStart, timeZone);
 	const rangeEnd = startOfDay(addDays(weekStart, 7), timeZone);
@@ -33,7 +35,7 @@ export async function loadEmotionWeekSummary(
 	}));
 	const isCurrent = (row: { createdAt: Date }) => row.createdAt >= currentStart;
 
-	return summarizeEmotionWeek({
+	const summary = summarizeEmotionWeek({
 		weekStart,
 		timeZone,
 		moodLogs: moodLogs.filter(isCurrent),
@@ -43,4 +45,9 @@ export async function loadEmotionWeekSummary(
 			messageEmotions: messageEmotions.filter((row) => !isCurrent(row))
 		}
 	});
+	const isKeptLocal = await isAnyKeptLocal(
+		userId,
+		messageEmotions.map(({ conversationId }) => conversationId)
+	);
+	return { ...summary, isKeptLocal };
 }

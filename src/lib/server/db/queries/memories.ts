@@ -2,6 +2,7 @@ import { db } from '../client';
 import { conversations, memories, memoryEmbeddings, messages } from '../schema';
 import { and, eq, desc, inArray, isNull, sql } from 'drizzle-orm';
 import { ONGOING_TYPES, type MemoryType } from '../../../types/memory';
+import { whatMayComeUp } from '../../memory/sensitive';
 
 export type StoredMemory = typeof memories.$inferSelect;
 
@@ -121,7 +122,7 @@ export async function getMemoriesByUserId(userId: string) {
 
 /** Goals, projects and open threads that are not done, the most important first. Sensitive ones stay out. */
 export async function listOngoing(userId: string, limit: number) {
-	return db
+	const ongoing = await db
 		.select()
 		.from(memories)
 		.where(
@@ -132,8 +133,8 @@ export async function listOngoing(userId: string, limit: number) {
 				inArray(memories.type, [...ONGOING_TYPES])
 			)
 		)
-		.orderBy(desc(memories.importance), desc(memories.updatedAt), desc(memories.id))
-		.limit(limit);
+		.orderBy(desc(memories.importance), desc(memories.updatedAt), desc(memories.id));
+	return whatMayComeUp(ongoing, limit);
 }
 
 /** `input` may depend on what the memory is right now; nobody else can change it in between. */

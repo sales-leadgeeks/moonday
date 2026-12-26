@@ -12,6 +12,7 @@ import {
 import { logError, logWarn } from '../logging';
 import { matchByWords } from './match';
 import { rankMemory } from './rank';
+import { mayComeUp } from './sensitive';
 
 export type RetrievedMemory = UsedMemory & { content: string };
 
@@ -39,21 +40,15 @@ async function similarities(userId: string, text: string): Promise<Map<string, n
 	}
 }
 
-/**
- * The memories that fit a text, best first. Meaning and words are used together: the model finds a
- * paraphrase, words find a name, and words are all there is when the model is not available. Sensitive
- * memories are never among them; those need the user to bring them up on the memories page.
- */
-export async function findRelevantMemories(
-	userId: string,
+type Match = StoredMemory & { words: string[] };
+
+/** The memories that fit a text, best first. */
+function rank(
 	text: string,
-	{ limit = 3, threshold = 0.5 }: { limit?: number; threshold?: number } = {}
-): Promise<Array<StoredMemory & { words: string[] }>> {
-	const [all, closeness] = await Promise.all([
-		getMemoriesByUserId(userId),
-		similarities(userId, text)
-	]);
-	const candidates = all.filter((memory) => !memory.isSensitive);
+	candidates: StoredMemory[],
+	closeness: Map<string, number>,
+	threshold: number
+): Match[] {
 	const matches = matchByWords(text, candidates);
 	// "Not relevant here" halves how well a memory fits, each time. So does being done, once.
 	const willingness = (memory: StoredMemory) =>
@@ -79,8 +74,31 @@ export async function findRelevantMemories(
 	return chosen
 		.map((item) => ({ ...item, score: rankMemory(item.memory, item.fit / best) }))
 		.sort((a, b) => b.score - a.score)
-		.slice(0, limit)
 		.map(({ memory, words }) => ({ ...memory, words }));
+}
+
+/**
+ * The memories that fit a text, best first. Meaning and words are used together: the model finds a
+ * paraphrase, words find a name, and words are all there is when the model is not available. Sensitive
+ * memories are never among them; those need the user to bring them up on the memories page.
+ */
+export async function findRelevantMemories(
+	userId: string,
+	text: string,
+	{ limit = 3, threshold = 0.5 }: { limit?: number; threshold?: number } = {}
+): Promise<Match[]> {
+	const [all, closeness] = await Promise.all([
+		getMemoriesByUserId(userId),
+		similarities(userId, text)
+	]);
+	let candidates = all.filter((memory) => !memory.isSensitive);
+	for (;;) {
+		const found = rank(text, candidates, closeness, threshold).slice(0, limit);
+		// Only those are read as a whole. One that must not come up must not outshine the others either.
+		const barred = new Set(found.filter((memory) => !mayComeUp(memory)).map(({ id }) => id));
+		if (barred.size === 0) return found;
+		candidates = candidates.filter(({ id }) => !barred.has(id));
+	}
 }
 
 /** The memories for a reply. They count as used. A failure means a reply without memories. */

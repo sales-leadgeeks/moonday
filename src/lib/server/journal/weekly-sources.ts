@@ -4,6 +4,7 @@ import { anyIsAboutDanger } from '../chat/safety';
 import { db } from '../db';
 import { dailyReflections, memories, moodLogs } from '../db/schema';
 import { getUserMessagesInRange } from '../db/queries/messages';
+import { whatMayComeUp } from '../memory/sensitive';
 import type { WeeklySource } from './weekly';
 import { wroteAboutDanger } from './written';
 
@@ -38,7 +39,11 @@ export async function loadWeeklySources(
 			.orderBy(desc(dailyReflections.date))
 			.limit(7),
 		db
-			.select({ title: memories.title, content: memories.content })
+			.select({
+				title: memories.title,
+				content: memories.content,
+				isSensitive: memories.isSensitive
+			})
 			.from(memories)
 			.where(
 				and(
@@ -49,7 +54,6 @@ export async function loadWeeklySources(
 				)
 			)
 			.orderBy(desc(memories.updatedAt))
-			.limit(3)
 	]);
 	/** The latest of the week. The rules read each of them. */
 	const said = (await getUserMessagesInRange(userId, startOfDay(weekStart, timeZone), new Date()))
@@ -68,5 +72,5 @@ export async function loadWeeklySources(
 		stressLevel,
 		createdAt
 	}));
-	return { moods, reflections, goals, isDark };
+	return { moods, reflections, goals: whatMayComeUp(goals, 3), isDark };
 }

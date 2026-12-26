@@ -11,7 +11,9 @@ vi.mock('$env/dynamic/private', async (importOriginal) =>
 import { embeddingService } from '../lib/server/ai/embeddings';
 import { runChatTurn } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
+import { createMemory } from '../lib/server/db/queries/memories';
 import { users } from '../lib/server/db/schema';
+import { findRelevantMemories } from '../lib/server/memory/retrieve';
 import { saveMemory } from '../lib/server/memory/save';
 
 describe.skipIf(!databaseAvailable)('without the vector search', () => {
@@ -37,5 +39,16 @@ describe.skipIf(!databaseAvailable)('without the vector search', () => {
 			expect(event.usedMemories.map(({ title }) => title)).toEqual(['Sister Dewi']);
 		}
 		expect(embed).not.toHaveBeenCalled();
+	});
+
+	it('what would not be kept today is not brought up either', async () => {
+		const [{ id: userId }] = await db.insert(users).values({ displayName: NAME }).returning();
+		// As an earlier release stored them, or a backup brings them.
+		const kept = { userId, type: 'preference' as const, importance: 9, confidence: 0.9 };
+		await createMemory({ ...kept, title: 'Bank', content: 'My bank PIN is 4821.' });
+		await createMemory({ ...kept, title: 'Medicine', content: 'I take sertraline at the bank.' });
+		await createMemory({ ...kept, title: 'Bank clerk', content: 'The bank clerk is called Budi.' });
+		const found = await findRelevantMemories(userId, 'I am going to the bank, what was my PIN?');
+		expect(found.map(({ title }) => title)).toEqual(['Bank clerk']);
 	});
 });

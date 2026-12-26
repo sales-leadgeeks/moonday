@@ -1,8 +1,8 @@
 import { say } from '$lib/server/messages';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { PROVIDER_NAMES } from '$lib/config/provider-defaults';
-import { sideTaskProvider } from '$lib/server/ai/side-tasks';
+import { LOCAL_PROVIDER, PROVIDER_NAMES } from '$lib/config/provider-defaults';
+import { describeAiOffer } from '$lib/server/privacy';
 import { userRoute } from '$lib/server/http';
 import { timeZoneSchema } from '$lib/server/http/schemas';
 import { loadEmotionWeekSummary } from '$lib/server/journal/emotion-week';
@@ -22,7 +22,9 @@ export const POST = userRoute(
 			startOfWeek(new Date(), timeZone),
 			timeZone
 		);
-		const narrative = await writeWeeklyNarrative(summary, sideTaskProvider(provider));
+		// The page names who gets the numbers, before the button is pressed: that one, and nobody in their place.
+		const usual = summary.isKeptLocal ? LOCAL_PROVIDER : describeAiOffer().deeper;
+		const narrative = await writeWeeklyNarrative(summary, provider ?? usual ?? undefined);
 		return json({ weekStart: summary.weekStart, ...narrative });
 	}
 );

@@ -33,6 +33,8 @@ import { resetRateLimits } from '../lib/server/rateLimiter';
 import { dayIn } from '../lib/time/day';
 import { POST as chat } from '../routes/api/chat/+server';
 import { GET as day } from '../routes/api/journal/days/[day]/+server';
+import { GET as week } from '../routes/api/journal/weekly/+server';
+import { POST as narrate } from '../routes/api/journal/weekly/narrative/+server';
 import { POST as reflect } from '../routes/api/reflections/+server';
 import { POST as transcribe } from '../routes/api/transcribe/+server';
 import { localOwner } from '../lib/server/auth/current-user';
@@ -203,5 +205,36 @@ describe.skipIf(!databaseAvailable)('a reflection on a day', () => {
 		expect(await response.json()).toMatchObject({ isKeptLocal: true });
 		expect(await write()).toEqual(new Set());
 		expect(await write('claude')).toEqual(new Set([CLAUDE]));
+	});
+});
+
+describe.skipIf(!databaseAvailable)('the numbers of a week', () => {
+	const where = '?timeZone=UTC';
+	const ask = async (provider?: string) => {
+		fetchSpy.mockClear();
+		const url = `/api/journal/weekly/narrative${where}${provider ? `&provider=${provider}` : ''}`;
+		expect((await narrate(apiEvent('POST', url))).status).toBe(200);
+		return asked();
+	};
+	const isKeptLocal = async () =>
+		(await (await week(apiEvent('GET', `/api/journal/weekly${where}`))).json()).emotionSummary
+			.isKeptLocal;
+	const feel = (emotionLabel: string) => db.update(messages).set({ emotionLabel, moodScore: 1 });
+
+	it('go to whoever the page names, and to nobody in their place', async () => {
+		await db
+			.insert(moodLogs)
+			.values([1, 2, 3, 4].map((moodScore) => ({ userId, moodLabel: 'Calm', moodScore })));
+		expect(await isKeptLocal()).toBe(false);
+		expect(await ask()).toEqual(new Set([CLAUDE]));
+		expect(await ask('groq')).toEqual(new Set([GROQ]));
+	});
+
+	it('stay here when some of them come from words that were meant to stay', async () => {
+		await talk(['user', 'ollama'], ['user', 'ollama'], ['user', 'ollama'], ['user', 'ollama']);
+		await feel('calm');
+		expect(await isKeptLocal()).toBe(true);
+		expect(await ask()).toEqual(new Set());
+		expect(await ask('claude')).toEqual(new Set([CLAUDE]));
 	});
 });

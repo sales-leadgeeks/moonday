@@ -77,6 +77,24 @@ describe('where words may go', () => {
 		expect(overruledByShell(folder, shell)).toEqual([]);
 	});
 
+	it('is not opened by a protection that is empty in the shell', () => {
+		const empty = { MOONDAY_LOCAL_ONLY: '', MOONDAY_REQUIRE_LOGIN: ' ' };
+		const read = (environment: Record<string, string>) => {
+			const { localOnly, auth } = loadConfig({
+				...environment,
+				...placesInEnvFile(folder, environment)
+			});
+			return [localOnly, auth.required];
+		};
+		writeFileSync(join(folder, '.env'), 'MOONDAY_LOCAL_ONLY="true"\nMOONDAY_REQUIRE_LOGIN=true\n');
+		expect(read(empty)).toEqual([true, true]);
+		expect(read({ ...empty, MOONDAY_ENV_WINS: 'true' })).toEqual([true, true]);
+		// What somebody says on the command line counts, and is a warning.
+		const off = { MOONDAY_LOCAL_ONLY: 'false', MOONDAY_REQUIRE_LOGIN: 'true' };
+		expect(read(off)).toEqual([false, true]);
+		expect(overruledByShell(folder, off)).toEqual(['MOONDAY_LOCAL_ONLY']);
+	});
+
 	it('is the environment where there is no .env, as on a server, or when somebody means it', () => {
 		expect(placesInEnvFile(folder, shell)).toEqual({});
 		writeFileSync(join(folder, '.env'), 'GROQ_API_KEY=""\n');

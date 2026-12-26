@@ -23,9 +23,9 @@ that nothing goes anywhere else.
   fails: no answer is better than one from somewhere the user did not want. Signing out does not take the choice back.
 - **A conversation remembers whom it was meant for.** The message itself says who was asked, so that a conversation stays with the
   local model on other devices and in the terminal, which know nothing of the choice, also when no reply came or the model is
-  gone (`chat/who-answers.ts`). So does a reflection on a day with such messages. Dictation is off in it, and the server refuses
+  gone (`chat/who-answers.ts`). So does a reflection on a day or a week with such messages. Dictation is off in it, and the server refuses
   a recording as well.
-- **Whoever is named gets it, and nobody else.** The page says who reads a day before the button is pressed. That one is asked,
+- **Whoever is named gets it, and nobody else.** The page says who reads a day, or the numbers of a week, before the button is pressed. That one is asked,
   with no other service in their place. An explicit choice counts for that, too; without one it is the service for deeper tasks.
 - **`MOONDAY_LOCAL_ONLY=true` is enforced where requests leave, not where features begin.** Everything the
   server sends goes through `net/outbound.ts` or the page reader `net/public-fetch.ts`; a lint rule forbids any

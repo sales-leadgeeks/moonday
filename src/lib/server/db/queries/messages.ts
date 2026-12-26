@@ -262,6 +262,7 @@ export async function getUserMessagesInRange(userId: string, start: Date, end: D
 export async function getUserMessageEmotionsInRange(userId: string, start: Date, end: Date) {
 	const rows = await db
 		.select({
+			conversationId: messages.conversationId,
 			createdAt: messages.createdAt,
 			emotionLabel: messages.emotionLabel,
 			moodScore: messages.moodScore

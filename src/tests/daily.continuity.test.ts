@@ -100,6 +100,8 @@ describe.skipIf(!databaseAvailable)('what is loaded for it', () => {
 	it('leaves out what is done, sensitive or no goal at all', async () => {
 		await createMemory(memory('preference', 'Tea'));
 		await createMemory({ ...memory('personal_goal', 'Private'), isSensitive: true });
+		// Kept by an earlier release, which did not know it for what it is.
+		await createMemory({ ...memory('personal_goal', 'Remember that my bank PIN is 4821') });
 		const garden = await createMemory(memory('personal_goal', 'Garden'));
 		expect(await loadDailyContinuity(userId, 'UTC')).toMatchObject({ title: 'Garden' });
 		await updateMemory(userId, garden.id, { completedAt: new Date() });
