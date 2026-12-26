@@ -19,6 +19,7 @@
 		value={settingsStore.localEmergencyNumber}
 		oninput={(event) =>
 			settingsStore.setLocalEmergencyNumber((event.currentTarget as HTMLInputElement).value)}
+		onblur={({ currentTarget }) => (currentTarget.value = settingsStore.localEmergencyNumber)}
 		class="w-full rounded-xl border border-border-subtle bg-surface-raised p-3 text-sm text-soft-white transition-all focus:border-violet-glow focus:ring-2 focus:ring-violet-glow/50 focus:outline-none"
 	/>
 	<p class="text-xs text-slate-gray">

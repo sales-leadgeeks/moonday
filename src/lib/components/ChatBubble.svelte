@@ -468,6 +468,9 @@
 						>
 							{chatTexts.chat.notSent}
 						</span>
+						{#if message.hasLostContext}
+							<span class="text-slate-gray">{chatTexts.chat.lostContext}</span>
+						{/if}
 						<button
 							type="button"
 							onclick={() => chatStore.sendUnsent(message.id)}
@@ -676,10 +679,11 @@
 								<button
 									type="button"
 									role="menuitem"
-									onclick={() =>
-										isBeingRead
-											? speech.stop()
-											: speech.speak(message.content, { subject: message.id })}
+									onclick={() => {
+										moreMenuOpen = false;
+										if (isBeingRead) speech.stop();
+										else speech.speak(message.content, { subject: message.id });
+									}}
 								>
 									{#if isBeingRead}
 										<VolumeX size={15} aria-hidden="true" />
@@ -807,8 +811,12 @@
 					</div>
 				{/if}
 
-				{#if message.role === 'user' && message.persisted && !isEditing && !chatStore.isStreamingHere && !chatStore.isThinkingHere}
-					<div class="flex justify-end px-1">
+				{#if message.role === 'user' && message.persisted && !isEditing}
+					<!-- Its place stays while a reply is written, or the thread would jump at the end of it. -->
+					<div
+						class="flex justify-end px-1"
+						class:invisible={chatStore.isStreamingHere || chatStore.isThinkingHere}
+					>
 						<button
 							type="button"
 							data-edit={message.id}

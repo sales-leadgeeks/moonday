@@ -113,6 +113,14 @@ describe('messages that could not be sent', () => {
 		forgetUnsent('a');
 		expect(withUnsent('a', saved)).toEqual(saved);
 		expect(withUnsent('b', [])).toHaveLength(1);
+		// A picture is not kept, and whoever sends the words again is told so, also the second time.
+		const shared = { sharedContext: [{ kind: 'image' as const, label: 'cat.png' }] };
+		keepUnsent('c', message('p', 'What is this?', shared), null);
+		const [without] = withUnsent('c', []);
+		expect(without).toMatchObject({ hasLostContext: true });
+		keepUnsent('c', without, null);
+		expect(withUnsent('c', [])[0]).toMatchObject({ hasLostContext: true });
+		expect(withUnsent('b', [])[0]).not.toHaveProperty('hasLostContext');
 		// The server had refused it, so the same words it has now were another message.
 		keepUnsent('a', message('w', 'Same'), '2');
 		expect(withUnsent('a', [...saved, message('3', 'Same')])).toHaveLength(4);

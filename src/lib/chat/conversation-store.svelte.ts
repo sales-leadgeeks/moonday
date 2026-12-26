@@ -71,6 +71,10 @@ export class ConversationStore {
 	private readonly missedChanges = new SvelteSet<string>();
 
 	private creation: Promise<Conversation | null> | null = null;
+	/** The request behind it, once it is on its way. */
+	private posting: Promise<Conversation | null> | null = null;
+	/** What an empty list made for itself while somebody waited to make one. */
+	private made: Conversation | null = null;
 	private firstLoad: Promise<void> = Promise.resolve();
 	protected sync: ConversationSync | null = null;
 
@@ -224,8 +228,9 @@ export class ConversationStore {
 				this.hasNewerMessages = {};
 				this.activeId = null;
 				this.artifacts = null;
-				// Not `createNewConversation`, which waits for this very list.
-				await (this.creation ??= this.create().finally(() => (this.creation = null)));
+				// Not `createNewConversation`, which waits for this very list. Whoever pressed it meanwhile gets this one.
+				const made = await this.create();
+				if (this.creation) this.made = made;
 				return;
 			}
 			this.conversations = data.conversations;
@@ -512,12 +517,14 @@ export class ConversationStore {
 	/** Creates a conversation and opens it. Calls made meanwhile share the one being created. */
 	createNewConversation(): Promise<Conversation | null> {
 		// A list that is still on its way knows nothing of a new one, and would open another in its place.
-		this.creation ??= this.loading.then(() => this.create()).finally(() => (this.creation = null));
+		this.creation ??= this.loading
+			.then(() => this.made ?? this.create())
+			.finally(() => (this.creation = this.made = null));
 		return this.creation;
 	}
 
 	private create(): Promise<Conversation | null> {
-		return this.attempt(
+		this.posting ??= this.attempt(
 			'/api/conversations',
 			{ method: 'POST', body: { characterId: characterStore.activeId } },
 			t.errors.conversationNotCreated,
@@ -529,7 +536,8 @@ export class ConversationStore {
 				this.loadFailed = false;
 				return this.openConversation(data.conversation, data.messages, false);
 			}
-		);
+		).finally(() => (this.posting = null));
+		return this.posting;
 	}
 
 	async branchConversation(messageId: string) {

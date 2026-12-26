@@ -55,7 +55,7 @@ test('a message written offline stays on screen and is sent once when asked', as
 	await expect(page.getByRole('alert')).toContainText('Your message is kept here');
 
 	await context.setOffline(false);
-	await page.getByRole('button', { name: 'Send this message again' }).click();
+	await page.getByRole('button', { name: 'Send again: this message' }).click();
 	await expect(lastBubble(page)).toContainText('Written on the train.');
 	await expect(page.getByText('Not sent', { exact: true })).toBeHidden();
 	await expect.poll(() => roles(page, conversationId)).toEqual(['assistant', 'user', 'assistant']);
@@ -160,7 +160,7 @@ test('words that never arrived outlive the conversation they were for', async ({
 	// On another device: no other tab hears of it.
 	expect((await context.request.delete(`/api/conversations/${conversationId}`)).ok()).toBe(true);
 	await page.unroute('**/api/chat');
-	await page.getByRole('button', { name: 'Send this message again' }).click();
+	await page.getByRole('button', { name: 'Send again: this message' }).click();
 	await expect(page.getByText('That conversation is not there any more.')).toBeVisible();
 	await expect(composer(page)).toHaveValue(text);
 	await expect(page).not.toHaveURL(new RegExp(conversationId));
@@ -443,4 +443,22 @@ test('a chosen way of speaking is not lost without a question', async ({ page })
 	await preset.click();
 	await page.getByRole('link', { name: 'Home' }).first().click();
 	await expect(page.getByRole('alertdialog')).toContainText('Leave without saving?');
+});
+
+test('where the local model is gone, one chooses in the conversation who answers', async ({
+	page
+}) => {
+	const conversationId = await openNewConversation(page);
+	const asked = await page.request.post('/api/chat', {
+		data: { conversationId, message: 'Only for the machine here.', provider: 'ollama' }
+	});
+	expect(asked.ok()).toBe(true);
+	await page.goto(`/chat?conversation=${conversationId}`);
+	const thread = page.locator('#chat-thread');
+	await expect(thread.getByText('it is not set up here any more')).toBeVisible();
+	await expect(page.getByText('Nobody can answer here yet')).toBeHidden();
+	await thread.getByRole('button', { name: /^Groq/ }).click();
+	await expect(thread.getByText('it is not set up here any more')).toBeHidden();
+	await send(page, 'Go on with somebody else.');
+	await expect(page.locator('.chat-message-row').last()).toContainText('Go on with somebody else.');
 });

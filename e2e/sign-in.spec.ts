@@ -205,6 +205,29 @@ test('signing out asks before it removes words that were never sent', async ({
 	await page.context().close();
 });
 
+test('what was not saved survives signing in again in another tab', async ({ browser }) => {
+	const page = await openBrowser(browser);
+	await page.goto('/memories');
+	await signIn(page, 'owner', OWNER_PASSWORD);
+	await page.getByRole('button', { name: 'Add something yourself' }).click();
+	await page.getByRole('textbox', { name: 'Title' }).fill('Rain');
+	const words = page.getByRole('textbox', { name: 'Content' });
+	await words.fill('Likes the smell of rain.');
+	await page.context().clearCookies();
+	const save = page.getByRole('button', { name: 'Remember this' });
+	await save.click();
+	await expect(page.getByText('Sign in again in another tab')).toBeVisible();
+
+	const other = await page.context().newPage();
+	await other.goto('/login');
+	await signIn(other, 'owner', OWNER_PASSWORD);
+	await expect(other).not.toHaveURL(/\/login/);
+	await expect(words).toHaveValue('Likes the smell of rain.');
+	await save.click();
+	await expect(page.getByText('Likes the smell of rain.').first()).toBeVisible();
+	await page.context().close();
+});
+
 test('signing out ends it in every tab and forgets the person', async ({ browser, isMobile }) => {
 	const page = await openBrowser(browser);
 	await page.goto('/privacy');

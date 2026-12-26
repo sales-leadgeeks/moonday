@@ -12,6 +12,7 @@ type Unsent = {
 	createdAt: string;
 	doNotRemember?: boolean;
 	mayHaveArrived?: boolean;
+	hasLostContext?: boolean;
 	/** The last message the server had before this one. */
 	after: string | null;
 };
@@ -22,7 +23,15 @@ const nameOf = (conversationId: string, id = '') => `${PREFIX}${conversationId}/
 /** Says whether it could be kept. */
 export function keepUnsent(
 	conversationId: string,
-	{ id, content, createdAt, doNotRemember, mayHaveArrived }: ChatMessage,
+	{
+		id,
+		content,
+		createdAt,
+		doNotRemember,
+		mayHaveArrived,
+		sharedContext,
+		hasLostContext
+	}: ChatMessage,
 	after: string | null
 ): boolean {
 	const message: Unsent = {
@@ -32,6 +41,7 @@ export function keepUnsent(
 		createdAt,
 		doNotRemember,
 		mayHaveArrived,
+		hasLostContext: hasLostContext || Boolean(sharedContext?.length) || undefined,
 		after
 	};
 	return keep(nameOf(conversationId, id), message);
@@ -62,9 +72,8 @@ export function arrived(
 /** Puts back what an earlier visit could not send, behind what the server has. */
 export function withUnsent(conversationId: string, saved: ChatMessage[]): ChatMessage[] {
 	const messages = [...saved];
-	for (const { id, content, createdAt, doNotRemember, mayHaveArrived, after } of recallAll<Unsent>(
-		nameOf(conversationId)
-	)) {
+	for (const kept of recallAll<Unsent>(nameOf(conversationId))) {
+		const { id, content, createdAt, doNotRemember, mayHaveArrived, hasLostContext, after } = kept;
 		if (messages.some((message) => message.id === id)) continue;
 		if (mayHaveArrived && arrived(saved, content, after)) {
 			forgetUnsent(conversationId, id);
@@ -77,7 +86,8 @@ export function withUnsent(conversationId: string, saved: ChatMessage[]): ChatMe
 			createdAt,
 			unsent: true,
 			...(doNotRemember ? { doNotRemember } : {}),
-			...(mayHaveArrived ? { mayHaveArrived } : {})
+			...(mayHaveArrived ? { mayHaveArrived } : {}),
+			...(hasLostContext ? { hasLostContext } : {})
 		});
 	}
 	return messages;

@@ -108,7 +108,7 @@ test('what could not be sent survives a closed page, and is sent once, by hand',
 		if (new URL(request.url()).pathname === '/api/chat') requests.push(request.url());
 	});
 	await lastBubble(page)
-		.getByRole('button', { name: /^Send this/ })
+		.getByRole('button', { name: /^Send again/ })
 		.click();
 	await expect(lastBubble(page)).toContainText('What is one small next step');
 	expect(requests).toHaveLength(1);

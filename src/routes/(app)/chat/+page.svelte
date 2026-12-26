@@ -268,7 +268,8 @@
 		const { images = [], videos = [], urlContext } = chatStore.takenBack ?? {};
 		if (!chatStore.takenBack) return;
 		chatStore.takenBack = null;
-		if (images.length || videos.length || urlContext) attached = { images, videos, urlContext };
+		// Something may have been attached meanwhile.
+		if (images.length || videos.length || urlContext) attach({ images, videos, urlContext });
 	});
 	/** Together with what is there already. A video goes alone, and so do the pictures that replace one. */
 	function attach({ images, videos, urlContext }: Attached) {

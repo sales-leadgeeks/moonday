@@ -5,7 +5,6 @@
 	import { chatStore, type ChatMessage, type Conversation } from '$lib/stores/chat.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
 	import type { DailyContinuity } from '$lib/types/continuity';
-	import NobodyAnswers from './NobodyAnswers.svelte';
 	import UsedMemories from './UsedMemories.svelte';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
@@ -215,8 +214,15 @@
 			</div>
 		{/if}
 
-		{#if !settingsStore.answering && !awaitingFirstToken}
-			<NobodyAnswers />
+		{#if settingsStore.isLocalModelGone && settingsStore.offer.providers.length > 0}
+			<!-- Somebody could answer. Who gets these words is for the user to say. -->
+			{#await import('$lib/components/ProviderSelector.svelte') then { default: ProviderSelector }}
+				<div class="mx-auto my-6 w-full max-w-lg"><ProviderSelector /></div>
+			{/await}
+		{:else if !settingsStore.answering && !awaitingFirstToken}
+			{#await import('./NobodyAnswers.svelte') then { default: NobodyAnswers }}
+				<NobodyAnswers />
+			{/await}
 		{:else if showStarterPrompts && settingsStore.answering && !chatStore.isOpening && !chatStore.loadFailed}
 			<div class="mx-auto w-full max-w-lg px-2 pt-3 pb-6 text-center">
 				<p class="font-display text-sm font-semibold text-pale-silver">

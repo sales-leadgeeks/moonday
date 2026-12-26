@@ -69,7 +69,7 @@ export async function signIn(
 	if (!isSamePerson) forgetPerson();
 	deviceStorage.set(ACCOUNT_KEY, account.userId);
 	deviceStorage.remove(SIGNED_OUT_KEY);
-	reloadOtherTabs();
+	reloadOtherTabs({ isSamePerson });
 	return { mustChangePassword };
 }
 

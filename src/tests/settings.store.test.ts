@@ -446,6 +446,8 @@ describe('SettingsStore server sync', () => {
 			dictation: true
 		};
 		expect(store.isLocalModelGone).toBe(true);
+		// Nobody answers, so nobody reads along either.
+		expect(store.helpersOf(store.answering?.name)).toEqual([]);
 		// Neither may a recording go there, nor a voice be made online.
 		expect(store.staysHere).toBe(true);
 		expect(store.canDictate).toBe(false);

@@ -55,6 +55,8 @@ export interface ChatMessage {
 	 * messages loaded from the server.
 	 */
 	sharedContext?: SharedContextItem[];
+	/** Something was attached before the page was closed, and is gone. */
+	hasLostContext?: boolean;
 	/** The user's saved rating for an assistant reply; loaded with the message page. */
 	feedbackType?: ResponseFeedbackType | null;
 	createdAt: string;

@@ -80,7 +80,11 @@ export const chat = messages({
 		id: 'Ini dikirim begitu percakapannya terbuka.'
 	},
 	notSent: { en: 'Not sent', id: 'Tidak terkirim' },
-	sendThisAgain: { en: 'Send this message again', id: 'Kirim lagi pesan ini' },
+	lostContext: {
+		en: 'What you attached was not kept. Choose “Change” to add it again.',
+		id: 'Yang kamu lampirkan tidak disimpan. Pilih “Ubah” untuk menambahkannya lagi.'
+	},
+	sendThisAgain: { en: 'Send again: this message', id: 'Kirim lagi pesan ini' },
 	sendAgain: { en: 'Send again', id: 'Kirim lagi' },
 	discardUnsent: { en: 'Discard this unsent message', id: 'Buang pesan yang tidak terkirim ini' },
 	generateAnother: { en: 'Generate another response', id: 'Buat jawaban lain' },

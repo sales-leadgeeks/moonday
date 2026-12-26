@@ -32,4 +32,27 @@ describe('other tabs', () => {
 		expect(reload).toHaveBeenCalledTimes(1);
 		stopHere();
 	});
+
+	it('stay as they are with something unsaved, when the same person signed in again', async () => {
+		const reload = vi.fn();
+		vi.stubGlobal('window', { location: { reload } });
+		const here = await openTab();
+		const there = await openTab();
+		// The same module the other tab asks.
+		const { noteUnsaved } = await import('../lib/auth/leaving');
+		const saved = noteUnsaved(() => true);
+		const stop = there.followOtherTabs();
+		here.reloadOtherTabs({ isSamePerson: true });
+		await settle();
+		expect(reload).not.toHaveBeenCalled();
+		// Somebody else must not see it, unsaved or not.
+		here.reloadOtherTabs();
+		await settle();
+		expect(reload).toHaveBeenCalledTimes(1);
+		saved();
+		here.reloadOtherTabs({ isSamePerson: true });
+		await settle();
+		expect(reload).toHaveBeenCalledTimes(2);
+		stop();
+	});
 });

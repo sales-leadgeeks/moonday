@@ -116,8 +116,8 @@
 	// Grow with the message instead of scrolling inside a one-line slot. Reset to
 	// auto first so the box also shrinks back when text is deleted; max-h-36 caps it.
 	$effect(() => {
-		// Referenced so the effect re-runs as the message changes.
-		void textValue;
+		// Referenced so the effect re-runs as the message changes, and what stands there while it is empty.
+		void [textValue, attached, dictation.isListening];
 		// Only then do the words stand in the field, also those that were there from the start.
 		void tick().then(() => {
 			if (!textarea) return;

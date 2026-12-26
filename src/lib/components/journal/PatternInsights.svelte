@@ -4,7 +4,6 @@
 	import { onMount } from 'svelte';
 	import { ChevronRight } from 'lucide-svelte';
 	import { apiJson, apiSend, describeError } from '$lib/api/client';
-	import { patternWords } from '$lib/journal/pattern-words';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -16,13 +15,21 @@
 	 * their own words and keep it, or say that it is not them, and then it does not come back.
 	 */
 	let report = $state<PatternReport | null>(null);
+	/** How each kind of pattern is put. Most weeks there is none, and then nobody needs the words. */
+	let patternWords = $state.raw<typeof import('$lib/journal/pattern-words').patternWords | null>(
+		null
+	);
 	let keeping = $state<string | null>(null);
 	let dismissed = $state<{ id: string; insight: PatternInsight } | null>(null);
 
 	const load = async () => {
-		report = await apiJson<PatternReport>(
+		const found = await apiJson<PatternReport>(
 			`/api/insights?timeZone=${encodeURIComponent(localTimeZone())}`
 		);
+		if (found.insights.length > 0) {
+			({ patternWords } = await import('$lib/journal/pattern-words'));
+		}
+		report = found;
 	};
 	onMount(() => {
 		// The journal is complete without this part.
@@ -87,7 +94,7 @@
 			</p>
 		{/if}
 
-		{#if report.insights.length > 0}
+		{#if report.insights.length > 0 && patternWords}
 			<ul class="mt-4 space-y-3">
 				{#each report.insights as insight (insight.key)}
 					{@const words = patternWords(insight)}

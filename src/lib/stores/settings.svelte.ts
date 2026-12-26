@@ -117,7 +117,8 @@ export class SettingsStore {
 
 	/** Who reads along when that one answers: for the mood of a message, signs of danger, titles, memories and recaps. */
 	helpersOf(answering: ProviderName | undefined) {
-		if (answering === LOCAL_PROVIDER) return [];
+		// Nobody reads along where nobody answers.
+		if (answering === LOCAL_PROVIDER || !answering) return [];
 		const { providers, usual, deeper } = this.offer;
 		return providers.filter(
 			({ name }) => name !== answering && (name === usual || name === deeper)
