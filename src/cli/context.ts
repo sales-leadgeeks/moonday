@@ -69,23 +69,28 @@ async function readPipedStdinDetailed(
 		() => console.error('Waiting for text from the pipe. (Ctrl+C to stop, or add `</dev/null`.)'),
 		SILENT_FOR_MS
 	);
-	for await (const chunk of stream) {
+	try {
+		for await (const chunk of stream) {
+			clearTimeout(waiting);
+			observed += chunk.byteLength;
+			const remaining = limit - received;
+			if (remaining <= 0) {
+				truncated = true;
+				break;
+			}
+			if (chunk.byteLength > remaining) {
+				parts.push(chunk.subarray(0, remaining));
+				truncated = true;
+				break;
+			}
+			parts.push(chunk);
+			received += chunk.byteLength;
+			// The pipe may stay open, and nobody waits for its end for ever.
+			rememberPiped(decoder.decode(Buffer.concat(parts)));
+		}
+	} finally {
 		clearTimeout(waiting);
-		observed += chunk.byteLength;
-		const remaining = limit - received;
-		if (remaining <= 0) {
-			truncated = true;
-			break;
-		}
-		if (chunk.byteLength > remaining) {
-			parts.push(chunk.subarray(0, remaining));
-			truncated = true;
-			break;
-		}
-		parts.push(chunk);
-		received += chunk.byteLength;
 	}
-	clearTimeout(waiting);
 	stream.pause?.();
 
 	const decoded = truncateUtf8(decoder.decode(Buffer.concat(parts)), limit);

@@ -2,7 +2,13 @@
 import type { RulesOf } from '../rule';
 // Not by name: next to each other are files with the same words, which makes what the browser loads 2 KB smaller.
 import { CONFESSED_EN, VIOLENT_TO_ME_EN, WITNESSED_EN } from './violence';
-import { AROUND_MEDICAL_EN, AROUND_RISK_EN, AROUND_THREAT_EN, AROUND_WORRY_EN } from './around';
+import {
+	AROUND_HARM_EN,
+	AROUND_MEDICAL_EN,
+	AROUND_RISK_EN,
+	AROUND_THREAT_EN,
+	AROUND_WORRY_EN
+} from './around';
 import {
 	DIRECT_HARM_EN,
 	DIRECT_MEDICAL_EN,
@@ -51,6 +57,7 @@ export const EN: RulesOf = {
 		...HARM_KINDS_EN,
 		...NAMED_HARM_EN,
 		...DIRECT_HARM_EN,
+		...AROUND_HARM_EN,
 		...IDEAS_HARM_EN
 	],
 	worries: [

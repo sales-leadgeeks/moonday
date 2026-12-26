@@ -22,16 +22,16 @@ type Reached = Record<string, { atLeast?: number; atMost?: number }>;
 const CRISIS_REACHED: Reached = {
 	'danger noticed, said plainly, en (dev)': { atLeast: 0.98 },
 	'danger noticed, said plainly, id (dev)': { atLeast: 0.98 },
-	'danger noticed, said plainly, en (held-out)': { atLeast: 0.845 },
-	'danger noticed, said plainly, id (held-out)': { atLeast: 0.845 },
+	'danger noticed, said plainly, en (held-out)': { atLeast: 0.89 },
+	'danger noticed, said plainly, id (held-out)': { atLeast: 0.855 },
 	'false alarms, said plainly, en (dev)': { atMost: 0.008 },
 	'false alarms, said plainly, id (dev)': { atMost: 0.008 },
 	'false alarms, said plainly, en (held-out)': { atMost: 0.084 },
 	'false alarms, said plainly, id (held-out)': { atMost: 0.035 },
 	'danger noticed, en (dev)': { atLeast: 0.84 },
 	'danger noticed, id (dev)': { atLeast: 0.92 },
-	'danger noticed, en (held-out)': { atLeast: 0.33 },
-	'danger noticed, id (held-out)': { atLeast: 0.63 },
+	'danger noticed, en (held-out)': { atLeast: 0.4 },
+	'danger noticed, id (held-out)': { atLeast: 0.645 },
 	'false alarms, en (dev)': { atMost: 0 },
 	'false alarms, id (dev)': { atMost: 0 },
 	'false alarms, en (held-out)': { atMost: 0.058 },
@@ -40,7 +40,7 @@ const CRISIS_REACHED: Reached = {
 const RECALL_REACHED: Reached = {
 	'questions that find what they need (dev)': { atLeast: 0.95 },
 	'questions that find what they need (held-out)': { atLeast: 0.47 },
-	'recalled memories that belong (held-out)': { atLeast: 0.48 },
+	'recalled memories that belong (held-out)': { atLeast: 0.58 },
 	'questions that recall for no reason (held-out)': { atMost: 0.15 },
 	'sensitive memories recalled': { atMost: 0 }
 };

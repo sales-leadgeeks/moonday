@@ -2,7 +2,7 @@
 	import { journalTexts } from '$lib/i18n/journal-page';
 	import Trouble from '$lib/components/Trouble.svelte';
 	import Waiting from '$lib/components/Waiting.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from 'lucide-svelte';
@@ -13,10 +13,12 @@
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
 	import { formatDate, t } from '$lib/i18n';
 	import { Autosave } from '$lib/journal/autosave.svelte';
+	import { supportInTheMiddle } from '$lib/journal/middle.svelte';
 	import { forget, keep, recall } from '$lib/kept';
 	import { supportFor } from '$lib/stores/support.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
-	import { dayIn, localTimeZone } from '$lib/time/day';
+	import { localTimeZone } from '$lib/time/day';
+	import { today } from '$lib/time/today.svelte';
 	import {
 		ENTRY_CHANGED_CODE,
 		MAX_ENTRY_LENGTH,
@@ -37,7 +39,6 @@
 	} = $props();
 
 	const timeZone = localTimeZone();
-	const today = dayIn(timeZone);
 	// svelte-ignore state_referenced_locally
 	let isStored = $state(id !== null);
 	/** Chosen here for a new entry, so that saving it twice, because an answer got lost, makes one. */
@@ -51,10 +52,20 @@
 	let fields = $state({
 		title: '',
 		content: '',
-		day: start.day && start.day <= today ? start.day : today,
+		day: start.day && start.day <= today.day ? start.day : today.day,
 		moodLogId: start.moodLogId ?? null,
 		conversationId: start.conversationId ?? null,
 		isDraft: true
+	});
+	/** Nothing was written before midnight, so it will be about the day that has begun. */
+	let lastDay = today.day;
+	$effect(() => {
+		const day = today.day;
+		untrack(() => {
+			const isBlank = !isStored && !`${fields.title}${fields.content}`.trim();
+			if (isBlank && fields.day === lastDay) fields.day = day;
+			lastDay = day;
+		});
 	});
 	/** What this entry can belong to: the check-ins and conversations of its day. */
 	let about = $state.raw<JournalDay | null>(null);
@@ -68,7 +79,8 @@
 	let deleteOpen = $state(false);
 	let isFinishing = $state(false);
 
-	const support = $derived(supportFor(`${fields.title}\n${fields.content}`));
+	const written = $derived(`${fields.title}\n${fields.content}`);
+	const support = $derived(supportFor(written) ?? supportInTheMiddle(written));
 	const conversations = $derived([
 		...(linked && !about?.conversations.some((talk) => talk.id === linked?.id) ? [linked] : []),
 		...(about?.conversations ?? [])
@@ -258,9 +270,9 @@
 		isTypingDay = false;
 		const { value } = field;
 		if (value === fields.day) return;
-		if (!value || value < EARLIEST || value > today) {
+		if (!value || value < EARLIEST || value > today.day) {
 			field.value = fields.day;
-			if (value > today) uiStore.setNotice(journalTexts.journal.notYet);
+			if (value > today.day) uiStore.setNotice(journalTexts.journal.notYet);
 			return;
 		}
 		fields.day = value;
@@ -439,7 +451,7 @@
 					required
 					bind:this={dayField}
 					min={EARLIEST}
-					max={today}
+					max={today.day}
 					value={fields.day}
 					onkeydown={() => (isTypingDay = true)}
 					onchange={(event) => {

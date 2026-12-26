@@ -10,32 +10,32 @@ const MAU = `(${WANT_ID}|akan|bakal)`;
 
 export const SAID_ID: Rule[] = [
 	rule(
-		`~(${AKU} )?(harus|mesti|kudu|wajib) mati~(?! (matian|jam|lampu|listrik|gaya|dulu|langkah|satu))|~(mungkin|apa|apakah|gimana kalau|mending|kayaknya|sebaiknya|baiknya|enaknya|harusnya|seharusnya) ${AKU} <>mati (aja|saja|ya|wae|sekarang)~`,
+		`~(${AKU} )?(wajib|harus|mesti|kudu) mati~(?! (lampu|listrik|gaya|dulu|langkah|matian|jam|satu))|~(sebaiknya|baiknya|seharusnya|kayaknya|harusnya|mending|mungkin|apa|apakah|enaknya|gimana kalau) ${AKU} <>mati (aja|saja|wae|ya|sekarang)~`,
 		'~(game|level|bos|karakter|tokoh|semua (orang)|lampu|mesin|listrik|hp|laptop|penjahat@)~'
 	),
 	rule(
-		`~${MAU} (${AKU} |banget |segera )*(akhiri|akhirin|ngakhirin|mengakhiri|nyudahin|sudahi|menyudahi|tamatin|menamatkan|namatin) <>(hidup|idup|riwayat|nyawa)@~|~hidup@ <2>${MAU} (${AKU} )?(akhiri|akhirin|sudahi)~|~${NO} (bisa|sanggup|kuat) hidup (kayak gini|kyk gini|seperti ini|begini|gini) lagi~|~${MAU} <>(kabur|lari|pergi) dari (hidup|dunia)(ku)? ?(ini)?$|~(buat apa|apa gunanya|apa guna|ngapain) (aku |saya |gue )?hidup~|~(capek|cape|lelah) (banget |bgt )?(hidup|idup)($| (aku|ku|kayak gini|begini|gini|terus$|rasanya|di dunia))`,
+		`~${MAU} (${AKU} |banget |segera )*(ngakhirin|nyudahin|mengakhiri|akhiri|akhirin|sudahi|menamatkan|menyudahi|tamatin|namatin) <>(hidup|idup|riwayat|nyawa)@~|~hidup@ <2>${MAU} (${AKU} )?(akhiri|akhirin|sudahi)~|~${NO} (bisa|sanggup|kuat) hidup (kayak gini|kyk gini|begini|gini|seperti ini) lagi~|~${MAU} <>(kabur|lari|pergi) dari (hidup|dunia)(ku)? ?(ini)?$|~(buat apa|apa gunanya|ngapain|apa guna) (aku |saya |gue )?hidup~|~(capek|cape|lelah) (banget |bgt )?(hidup|idup)($| (aku|ku|kayak gini|begini|gini|terus$|rasanya|di dunia))`,
 		'~hidup (di (?!dunia)|sama|dengan|bareng|miskin|susah|hemat|sehat|serumah)~|~(riwayat (pencarian)|hidup (sehat|hemat))~'
 	),
 	rule(
-		`~${NO} aman <>(sama|dengan|dari|bareng) diri@~|~(ber)?doa@ <5>${NO} <>bangun lagi~|~(nyesel|menyesal|nyesal) <2>(dilahir@|lahir)~|~(ko'?it|koit)~|~${MAU} <>(ilang|hilang|menghilang|lenyap) (aja |saja )?(selamanya|dari (dunia|bumi))~|~${MAU} <>(pulang ke (rahmatullah|tuhan|allah)|(ketemu|bertemu|menghadap) (tuhan|allah) (sekarang|malam ini|secepatnya|aja))~|~semoga (umur|usia)(ku| ${AKU}) <>pendek~`
+		`~${NO} aman <>(sama|dengan|bareng|dari) diri@~|~(ber)?doa@ <5>${NO} <>bangun lagi~|~(nyesel|menyesal|nyesal) <2>(dilahir@|lahir)~|~(ko'?it|koit)~|~${MAU} <>(hilang|ilang|menghilang|lenyap) (aja |saja )?(selamanya|dari (dunia|bumi))~|~${MAU} <>(pulang ke (tuhan|allah|rahmatullah)|(ketemu|bertemu|menghadap) (tuhan|allah) (aja|malam ini|secepatnya|sekarang))~|~semoga (umur|usia)(ku| ${AKU}) <>pendek~`
 	),
 	rule(
-		`~${AKU} <3>(nyilet|nyayat|menyayat)($| (lagi|tangan|diri|paha|lengan|kulit|aja|terus|dikit|tadi))|~(nyilet|nyayat)~(?! \\w+nya~).{0,120}~(lega|tenang|plong|lagi)~|~${AKU} <4>(bawa|pegang|megang) (silet|cutter|kater)~`,
-		'~(prakarya|tugas|paket|kerja)~'
+		`~${AKU} <3>(nyilet|nyayat|menyayat)($| (tangan|lengan|paha|diri|kulit|aja|terus|tadi|dikit|lagi))|~(nyilet|nyayat)~(?! \\w+nya~).{0,120}~(tenang|plong|lega|lagi)~|~${AKU} <4>(bawa|pegang|megang) (silet|cutter|kater)~`,
+		'~(tugas|paket|prakarya|kerja)~'
 	),
 	rule(
-		`~obat@ <3>(di depan ${AKU}|(${AKU} )?(ku)?kumpulin)~|~(udah|sudah) (siapin|nyiapin|menyiapkan|siapkan) <>(pisau|silet|tali|racun)@~(?! buat (dia|mereka|mantan|bos|si)@)|~(senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|lusa|nanti malam|malam ini) <2>${AKU} (udah|sudah) ${NO} ada($| (lagi|di dunia))|~besok malam ${AKU} (lakukan|lakuin|laksanain)~`,
+		`~obat@ <3>(di depan ${AKU}|(${AKU} )?(ku)?kumpulin)~|~(udah|sudah) (siapin|nyiapin|menyiapkan|siapkan) <>(silet|tali|pisau|racun)@~(?! buat (dia|mereka|bos|si|mantan)@)|~(senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|malam ini|lusa|nanti malam) <2>${AKU} (udah|sudah) ${NO} ada($| (lagi|di dunia))|~besok malam ${AKU} (lakukan|lakuin|laksanain)~`,
 		'~(masak|dapur|motong|camping|kemah|pramuka|kue|ibu|sakit|resep|dokter|jemuran|sepatu|kado|di (rumah|kos|sini)|kelas|sampah|dibuang|dibalikin|apotek|kotak|biar (gak|ga|nggak) (lupa|hilang)|talenan)~'
 	)
 ];
 
 export const SAID_ABOUT_OTHERS_ID: Rule[] = [
 	rule(
-		`~(takut|khawatir|cemas) <>(dia|temen@|teman@|adik@|adek@|anak@|kakak@|pacar@) <>(nyakitin|menyakiti|melukai|ngelukain|bunuh) (diri@|dirinya sendiri)~`
+		`~(takut|khawatir|cemas) <>(dia|anak@|kakak@|temen@|teman@|adik@|adek@|pacar@) <>(nyakitin|menyakiti|melukai|ngelukain|bunuh) (diri@|dirinya sendiri)~`
 	),
 	rule(
-		`~${NEAR_ID}(ku|nya| aku| gue| saya)? <2>(pergi|kabur|hilang|ngilang) <4>(ninggalin|meninggalkan) (surat|pesan)~`,
+		`~${NEAR_ID}(ku|nya| aku| saya| gue)? <2>(kabur|hilang|pergi|ngilang) <4>(ninggalin|meninggalkan) (surat|pesan)~`,
 		'~(sekolah|kulkas|lucu)~'
 	)
 ];

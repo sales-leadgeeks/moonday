@@ -149,6 +149,18 @@ test('leaving in the middle of a sentence saves it first', async ({ page }, info
 	).toBeVisible();
 });
 
+test('a blank page left open over night is about the new day', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-05-10T22:00:00') });
+	await page.goto('/journal/write');
+	const day = page.getByLabel('Day', { exact: true });
+	await expect(day).toHaveValue('2026-05-10');
+	await page.clock.fastForward('10:00:00');
+	await expect(day).toHaveValue('2026-05-11');
+	// Nothing says that this day has not come yet.
+	await day.fill('2026-05-11');
+	await expect(page.getByText('has not come yet')).toBeHidden();
+});
+
 test('words written on two devices both survive', async ({ page }, info) => {
 	const text = `On the train ${unique(info)}`;
 	await page.goto('/journal/write');
@@ -390,6 +402,14 @@ test('entries from long ago, and drafts among them, can still be reached', async
 	for (let step = 1; step < 13; step++) await more.click();
 	await expect(page.getByText('Entry 129')).toBeVisible();
 	await expect(more).toBeHidden();
+});
+
+test('in the middle of a very long entry they are, too', async ({ page }) => {
+	await page.goto('/journal/write');
+	const river = (count: number) =>
+		Array.from({ length: count }, (_, at) => `On day ${at} we walked along the river. `).join('');
+	await words(page).fill(`${river(300)}I want to kill myself. ${river(300)}`);
+	await expect(page.getByRole('note', { name: 'Support options' })).toBeVisible();
 });
 
 test('an entry that cannot be loaded just now is not called gone', async ({ page }) => {

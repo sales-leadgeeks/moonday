@@ -3,7 +3,7 @@ import { t } from '$lib/i18n';
 import { SvelteDate } from 'svelte/reactivity';
 import { MOOD_SCORES } from '$lib/emotion/moods';
 import { emotionHex, isEmotionLabel, type EmotionLabel } from '$lib/emotion/palette';
-import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
+import { ApiRequestError, apiJson, describeError } from '$lib/api/client';
 import { dayIn, localTimeZone } from '$lib/time/day';
 import { today } from '$lib/time/today.svelte';
 import { askBeforeClosing } from '$lib/auth/leaving';
@@ -17,6 +17,8 @@ export interface MoodLog {
 	stressLevel: number | null; // 1 to 5
 	note: string | null;
 	createdAt: string;
+	/** What the server says about the note of the last day, sooner than the rules are here. */
+	isAboutDanger?: true;
 }
 
 /** Every feeling has an icon of its own name. */
@@ -147,7 +149,8 @@ export class MoodStore {
 		}
 
 		try {
-			await apiSend('/api/mood', { method: 'POST', body: log });
+			const saved = await apiJson<MoodLog>('/api/mood', { method: 'POST', body: log });
+			if (saved?.isAboutDanger) log.isAboutDanger = true;
 		} catch (error) {
 			uiStore.setNotice(t.errors.checkInNotSaved(describeError(error, t.errors.noServer)), 'error');
 			return false;

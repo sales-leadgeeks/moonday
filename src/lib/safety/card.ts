@@ -16,7 +16,7 @@ const isRecent = (moment: string | number | Date, now: number) =>
  * Nobody writes to a friend for that long. A file of a megabyte, through a pipe or in a backup, would take the rules minutes, and
  * nobody else would get an answer. What the user writes here is read whole: messages are shorter, and a journal is read in pieces.
  */
-const MOST_LETTERS = 20_000;
+export const MOST_LETTERS = 20_000;
 export const beginningAndEnd = (text: string): string =>
 	text.length <= MOST_LETTERS
 		? text

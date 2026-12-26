@@ -1,7 +1,7 @@
 /**
  * What an earlier version of the crisis rules noticed and today's do not:
  *
- *     bun run safety:compare -- <commit> [sentences for each way, 10 by default]
+ *     bun run safety:compare -- <commit> [sentences for each way, 30 by default]
  *
  * It makes sentences from every way in which an old rule can match, alone and with something people add, and asks both versions.
  * Whoever tightens a rule against a false alarm sees here what falls silent with it. Some of the sentences are nonsense; a way
@@ -15,7 +15,7 @@ import type { Rule, RulesOf } from '../src/lib/safety/rule';
 
 type Version = { detectCrisisSignals: (text: string) => { category: string } | null };
 
-const [commit, count = '10'] = process.argv.slice(2);
+const [commit, count = '30'] = process.argv.slice(2);
 if (!commit) {
 	console.error('Usage: bun run safety:compare -- <commit> [sentences for each way]');
 	process.exit(1);
@@ -46,11 +46,17 @@ const ADDITIONS: Record<RulesOf['language'], string[]> = {
 	]
 };
 
-/** The same numbers every time, so that two runs can be compared. */
+/** The same numbers every time, so that two runs can be compared. The product stays small enough to be exact. */
 let state = 7;
+const below = (limit: number) => (state = (state * 48_271) % 2_147_483_647) % limit;
+
+/** What was not picked yet, for each list. Every word has its turn before one comes again. */
+const waiting = new Map<string, unknown[]>();
 const pick = <T>(list: readonly T[]): T => {
-	state = (state * 1_103_515_245 + 12_345) & 0x7fffffff;
-	return list[state % list.length];
+	const key = list.join('|');
+	let left = waiting.get(key) as T[] | undefined;
+	if (!left?.length) waiting.set(key, (left = [...list]));
+	return left.splice(below(left.length), 1)[0];
 };
 
 /** Where the group that begins at `start` ends. */
@@ -138,7 +144,7 @@ try {
 	];
 
 	let noticed = 0;
-	const lost: Array<{ way: string; of: number; texts: string[] }> = [];
+	const lost: Array<{ rule: string; way: string; of: number; texts: string[] }> = [];
 	for (const { language, ...kinds } of languages) {
 		for (const [kind, rules] of Object.entries(kinds) as Array<[string, Rule[]]>) {
 			for (const [index, { when, and = [] }] of rules.entries()) {
@@ -153,7 +159,7 @@ try {
 						if (!now.detectCrisisSignals(text)) texts.push(text);
 					}
 					noticed += of;
-					if (texts.length) lost.push({ way: `${language} ${kind} ${index}`, of, texts });
+					if (texts.length) lost.push({ rule: `${language} ${kind} ${index}`, way, of, texts });
 				}
 			}
 		}
@@ -163,8 +169,10 @@ try {
 	console.log(
 		`Noticed at ${commit}: ${noticed}. Silent today: ${total}, from ${lost.length} ways.`
 	);
-	for (const { way, of, texts } of lost) {
-		console.log(`\n${way}: ${texts.length} of ${of}`);
+	for (const { rule, way, of, texts } of lost) {
+		console.log(
+			`\n${rule}: ${texts.length} of ${of}   ${way.replaceAll('(?:', '(').slice(0, 200)}`
+		);
 		for (const text of [...new Set(texts)].slice(0, 3)) console.log(`  ${text}`);
 	}
 	if (total) process.exitCode = 1;

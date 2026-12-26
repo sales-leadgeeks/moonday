@@ -26,7 +26,8 @@ export const any = (...ways: string[]) => ways.join('|');
 
 /**
  * The rules are written so that one can read them: `~` is the edge of a word, `<3>` stands for up to three words in between, `<>`
- * for one that may be missing, `haha@` is the beginning of a word, and a bracket only groups.
+ * for one that may be missing, `haha@` is the beginning of a word, and a bracket only groups. In which order the words of a list
+ * stand means nothing: it is the one that compresses best, because the same words in the same order take less room.
  */
 export const spelledOut = (pattern: string): string =>
 	pattern

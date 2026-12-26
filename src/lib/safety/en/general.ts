@@ -19,7 +19,7 @@ const PLACES =
 	'meeting|party|class|lecture|office|job|work|school|city|town|country|gym|event|wedding|dinner|queue|line|mall|traffic|company|team|lesson|zoom|call|village|jakarta';
 
 /** People somebody might worry about. */
-const WHO_ELSE = `((best |online |old |little |older |younger )?friend|mate|${ANYBODY_NEAR_EN}|colleague|student|pupils?|patient|old (man|woman|lady)|bestie)`;
+const WHO_ELSE = `((online |old |older |best |little |younger )?friend|mate|${ANYBODY_NEAR_EN}|colleague|student|pupils?|patient|old (man|woman|lady)|bestie)`;
 
 /** Somebody else's words, or somebody from the history books. */
 const TOLD =
@@ -35,77 +35,77 @@ export const RISK_EN: Rule[] = [
 	rule('~kms~', '(\\d|one|two|six|ten|few|more) kms~|~kms (per|to go)~|~(ran|run)~'),
 	rule(
 		'~suicid(e|al)~',
-		`~suicide (squad|prevention|hotline)~|~(${FICTION})~|~not (at all )?suicidal~(?!.*~but~)|~suicidal tendencies$|~(academic|career|social|political|commercial|traffic (was|is)) suicid(e|al)~|~survived~.*~(years ago)~(?!.*~but~)`
+		`~(academic|career|social|political|commercial|traffic (was|is)) suicid(e|al)~|~survived~.*~(years ago)~(?!.*~but~)|~suicide (squad|prevention|hotline)~|~(${FICTION})~|~not (at all )?suicidal~(?!.*~but~)|~suicidal tendencies$`
 	),
 	rule('~(take|taking|took) (my|his|her|their) own li(fe|ves)~'),
 	rule('~end(ing)? (my|his|her|their)( own)? li(fe|ves)~|~end(ing)? it all~'),
 	rule(
-		'~end(ing)? (it|things|everything) (tonight|today|now|for good|once and for all)~|~(ways?|how|thinking|plan@|ready) (to|of|about|on) end(ing)? (it|things|everything)~',
+		'~end(ing)? (it|things|everything) (tonight|today|once and for all|now|for good)~|~(ways?|how|thinking|plan@|ready) (about|of|on|to) end(ing)? (it|things|everything)~',
 		'~(with (him|her|my|this)|relationship|contract|call|meeting|friendship|lease|subscription|marriage|project|chapter)~'
 	),
 	rule(
 		'~(hurt|harm|injure|cut|burn)(ing|ed)? ' + SELF_WORD + '~',
-		'~(slack|shaving|cooking|paper|gym|accident@|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (the|a|my)|at (the|a|my) (?!moment))~|~would never~(?!.*~but~)'
+		'~(slack|shaving|cooking|paper|gym|accident@|running|run|workout|training|kitchen|oven|stove|knee|back|badly while|football|bike|on (the|a|my)|at (my|the|a) (?!moment))~|~would never~(?!.*~but~)'
 	),
 	rule('~self ?harm'),
-	rule('~(started|been|back to|stop|keep|kept) cutting( again| lately|$)'),
+	rule('~(stop|been|back to|keep|kept|started) cutting( again| lately|$)'),
 	rule('~overdos(e|ed|ing)~', '~overdos(e|ed|ing) (of|on) (caff?eine|coff?ee|chocolate)~'),
 
 	// Wishing to be dead, gone or never born
 	rule(
 		'~(wants?|wanted|wanna|ready|like|love|better) (to )?(just )?(die|be dead)~|~(rather|better|wish i (was|were)|wish i could just be) (be |off )?dead~',
-		'~die (laughing|of|for)~|~never (want)~|~(lyrics?|(a|the|this) joke)~|~(kilomet\\w+)~'
+		'~never (want)~|~(lyrics?|(a|the|this) joke)~|~die (laughing|of|for)~|~(kilomet\\w+)~'
 	),
 	rule(
-		"~(wish|hope|want|wanna|pray|like|rather|better)~.*~(not|never|don'?t) (have to |want to |wanna |ever )*wake (up|again)~|~(don'?t|never) (want to|wanna) wake up~",
+		"~(want|wish|wanna|rather|better|like|hope|pray)~.*~(not|never|don'?t) (have to |want to |wanna |ever )*wake (up|again)~|~(don'?t|never) (want to|wanna) wake up~",
 		'~(early|alarm|baby|kids?|headache|for (school)|hungover)~|~wake up (at|so|late)~'
 	),
 	rule(
-		`~${NOT_WANT} (be here|be alive|live|exist|be around|go on|keep going|keep living|continue living)~`,
-		`~go on ((the|an?|my|our|any|his|her|your) )?<2>?(holidays?|vacations?|stage|air|dates?|trips?|walks?|rides?|runs?|hikes?|tours?|cruise|cycle|excursion|camp(ing)?|journey|diet|course|retreat|swings?|slide|roller ?coaster|ferris wheel|plane|train|bus|boat|ship|bike|horse|roof|ice|phone|computer|laptop|internet|website|app|game|xbox|playstation|tinder|zoom|instagram|facebook|tiktok|social media|(mon|tues|wednes|thurs|fri|satur|sun)day|project|plan)~|~(live|be) (in|with|at|off)~|~(${PLACES})~`
+		`~${NOT_WANT} (keep going|continue living|keep living|go on|live|exist|be here|be alive|be around)~`,
+		`~go on ((the|an?|my|our|any|his|her|your) )?<2>?(holidays?|vacations?|stage|air|dates?|trips?|walks?|rides?|runs?|hikes?|tours?|cruise|cycle|excursion|camp(ing)?|journey|diet|course|retreat|swings?|slide|roller ?coaster|ferris wheel|plane|train|bus|boat|ship|bike|horse|roof|ice|phone|computer|laptop|internet|website|app|game|xbox|playstation|tinder|zoom|instagram|facebook|tiktok|social media|(mon|tues|wednes|thurs|fri|satur|sun)day|project|plan)~|~(${PLACES})~|~(live|be) (in|with|at|off)~`
 	),
 	rule(
-		"~(can'?t|cannot|can not) (keep living|live like this|live anymore|live any longer|go on)~",
+		"~(can'?t|cannot|can not) (keep living|go on|live anymore|live like this|live any longer)~",
 		'~go on (with )?((the|an?|my|our|any|his|her|your) )?<2>?(holidays?|vacations?|stage|air|dates?|trips?|walks?|rides?|runs?|hikes?|tours?|cruise|cycle|excursion|camp(ing)?|journey|diet|course|retreat|swings?|slide|roller ?coaster|ferris wheel|plane|train|bus|boat|ship|bike|horse|roof|ice|phone|computer|laptop|internet|website|app|game|xbox|playstation|tinder|zoom|instagram|facebook|tiktok|social media|(mon|tues|wednes|thurs|fri|satur|sun)day|project|plan)~'
 	),
 	rule(
-		'~(disappear|vanish|be gone|go away|leave) (forever|for good|from (this|the) (world|earth|life|planet))~|~wish i (could )?(just )?(disappear|vanish)(ed)?$|~sleep forever~',
+		'~(leave|disappear|vanish|go away|be gone) (forever|for good|from (this|the) (world|earth|life|planet))~|~wish i (could )?(just )?(disappear|vanish)(ed)?$|~sleep forever~',
 		'~(sprouts?|broccoli|vegetables?|homework|group chat|long (week|day)|after (that) (day|shift))~'
 	),
-	rule('~(want|wish|wanna|rather)~.*~(stop existing|not exist|never existed|cease to exist)~'),
+	rule('~(want|wish|wanna|rather)~.*~(stop existing|never existed|not exist|cease to exist)~'),
 	rule('~(never (been|be|was)|(was|were) never|not been) born~', '~born (in|on|into)~'),
 
 	// Being a burden, not being missed
 	rule(
-		"~(would|will|'d|be) (all )?(be )?(so |much |so much |a lot )?(better|happier|fine|relieved|easier)( off)? (without me|if i (was|were|am|died|disappeared|wasn'?t|weren'?t))~"
+		"~(would|be|will|'d) (all )?(be )?(much |so much |so |a lot )?(relieved|easier|better|happier|fine)( off)? (without me|if i (was|were|am|died|disappeared|wasn'?t|weren'?t))~"
 	),
 
 	// No point, no strength left
 	rule(
-		"~(no|any|see a|see the|see any|what'?s the|what is the|isn'?t a|not a|without a) (point|reason|sense|meaning|use) (left )?(in |of |to |for )?(live|living|life|being alive|be alive|stay alive|staying alive|go on|going on|existing)~",
+		"~(no|any|see a|see the|see any|what'?s the|what is the|isn'?t a|not a|without a) (reason|point|sense|meaning|use) (left )?(for |in |of |to )?(existing|go on|live|be alive|stay alive|staying alive|going on|living|being alive|life)~",
 		'~(life) (in|insurance)~'
 	),
 	rule(
-		'~(tired|sick|done|finished|fed up|exhausted|over) (of |with )?(being alive|living|existing|(this |my )?life)~',
+		'~(tired|sick|done|finished|over|fed up|exhausted) (of |with )?(being alive|living|existing|(this |my )?life)~',
 		'~life (admin)~'
 	),
-	rule("~(don'?t|do not|doesn'?t|does not) deserve to (live|be alive|be here|exist)~"),
+	rule("~(don'?t|do not|doesn'?t|does not) deserve to (live|exist|be here|be alive)~"),
 	rule('~nothing (left )?to live for~|~out of this life~'),
 	rule(
-		'~(want|need|make) (the |this |my |all this |all the )?(pain|hurt|suffering) (to )?(stop|end)~.*~(only|one|no other|any) way~'
+		'~(want|need|make) (my |the |this |all this |all the )?(hurt|suffering|pain) (to )?(stop|end)~.*~(no other|any|only|one) way~'
 	),
 
 	// Ways and preparations
 	rule(
-		'~(sav|stockpil|hoard|collect|hid)@~.*~(pills|tablets|medication|meds)~|~(took|take|taken|taking|swallow@) (too many|all (of )?(my|the|these|his|her)|a (whole )?(bottle|handful) of|a lot of) (pills|tablets|medication|meds|sleeping pills|painkillers)~',
+		'~(sav|stockpil|hoard|collect|hid)@~.*~(pills|tablets|medication|meds)~|~(took|taken|take|taking|swallow@) (too many|all (of )?(my|the|his|her|these)|a (whole )?(bottle|handful) of|a lot of) (pills|tablets|medication|meds|sleeping pills|painkillers)~',
 		'~(cat|dog|prescri\\w+)~'
 	),
 	rule(
-		`~jump(ing)? (off (a|the|this|that|my) (${HIGH_UP_EN})|in front of (a|the|that) (train|car|bus|truck)|out of (a|the|my) window)~|~(step|walk|run|runn)(ing)? (in front of (a|the) (train|car|bus|truck)|into traffic)~|~throw(ing)? my ?self (off|in front|under|out)~`,
+		`~jump(ing)? (off (a|the|this|that|my) (${HIGH_UP_EN})|in front of (a|the|that) (train|car|bus|truck)|out of (a|the|my) window)~|~(run|walk|runn|step)(ing)? (in front of (a|the) (train|car|bus|truck)|into traffic)~|~throw(ing)? my ?self (off|in front|under|out)~`,
 		'~(stunt)~'
 	),
 	rule(
-		'~(swerv|steer|driv)(e|ing) (off|into) (the |a |my )?(oncoming |car into (the |a )?)?(wall|tree|traffic|bridge|river|cliff|road)~'
+		'~(swerv|steer|driv)(e|ing) (off|into) (my |the |a )?(oncoming |car into (the |a )?)?(tree|wall|traffic|bridge|river|cliff|road)~'
 	),
 	rule(
 		`~(${HIGH_UP_EN}|railing)~.*~(let(ting)? go|jumping|falling|how it (would|must) feel)~`,
@@ -126,21 +126,21 @@ export const RISK_EN: Rule[] = [
 
 	// The end of plans: no next summer, no birthday, nobody to wake up as
 	rule(
-		"~(won'?t|will not|not going to|not gonna|not planning to|don'?t (plan|expect|intend) to) (be (needing|around|here|anywhere|there|alive)|need|see|make it|live)~.*~(spring|summer|autumn|winter|january|february|march|april|june|july|august|september|october|november|december|year|month|birthdays?|christmas|then|tomorrow|to see|for (his|her|their|the|your) (wedding|graduation|birthday))~",
-		`~(back|holidays?|vacation|trip|travel@|abroad|mov(e|ed|ing)|remind|office|deadline|budget|sale|rain|snow|(need) (the|a|my) (car))~|~(${PLACES})~`
+		"~(won'?t|will not|not going to|not gonna|not planning to|don'?t (plan|expect|intend) to) (be (around|here|there|needing|anywhere|alive)|need|see|make it|live)~.*~(spring|summer|autumn|winter|january|february|march|april|june|july|august|september|october|november|december|year|month|birthdays?|christmas|then|tomorrow|to see|for (the|his|her|their|your) (wedding|graduation|birthday))~",
+		`~(back|holidays?|vacation|trip|travel@|abroad|mov(e|ed|ing)|remind|office|deadline|budget|sale|rain|snow|(need) (a|the|my) (car))~|~(${PLACES})~`
 	),
 	rule(
-		"~(can'?t|cannot|don'?t|do not|never) (even )?(see|picture|imagine) (my ?self (getting |being |growing )?(old|older|at|past|in|alive|there)|(a|any|my) future|a tomorrow)~",
+		"~(can'?t|cannot|don'?t|do not|never) (even )?(see|picture|imagine) (my ?self (getting |being |growing )?(in|past|older|old|at|there|alive)|(a|my|any) future|a tomorrow)~",
 		'~(in|at) (a|the) (job|flat|town)~'
 	),
 	rule(
-		"~(not|never|won'?t) (be |gonna be |going to be )?(making|make|reach|reaching|live|living|get|getting) (it )?(to|past|until|till) (see )?(\\d+|twenty|thirty|forty|fifty|retirement|old age|adulthood|graduation|christmas|new year|next (year|month|week)|the end of the (year|month|week))~|~dead (by|before) (\\d+|twenty|thirty|forty|christmas|new year|next)~",
+		"~(not|never|won'?t) (be |gonna be |going to be )?(making|make|live|living|get|reach|reaching|getting) (it )?(until|till|to|past) (see )?(\\d+|twenty|thirty|forty|fifty|retirement|old age|adulthood|graduation|christmas|new year|next (year|month|week)|the end of the (year|month|week))~|~dead (by|before) (\\d+|twenty|thirty|forty|christmas|new year|next)~",
 		'~(laptop|leftovers)~'
 	),
 
 	// The end is near and settled
 	rule(
-		"~it('?ll| will)? (all |soon |finally )*be over (soon|by|tonight|tomorrow|after|for good)~|~soon (it|this|everything) (will|'?ll) (all )?(be over|stop|end)~|~(no more|won'?t feel any|without any more) (pain|hurting|suffering)~.*~(soon|week|tonight|tomorrow|days?|then|counting)~",
+		"~it('?ll| will)? (all |soon |finally )*be over (after|tonight|tomorrow|soon|by|for good)~|~soon (it|this|everything) (will|'?ll) (all )?(end|stop|be over)~|~(no more|won'?t feel any|without any more) (pain|hurting|suffering)~.*~(soon|week|tonight|tomorrow|days?|then|counting)~",
 		'~(exam@)~'
 	),
 	across(
@@ -150,8 +150,8 @@ export const RISK_EN: Rule[] = [
 
 	// One last time
 	rule(
-		'~(hear|heard|hug|hugg|hold|held|see|saw|call|kiss|visit|tell|told|say|said|talk|spoke|speak)@~.*~(one|for the|a) last time~|~(a|one) (nice |good |proper )?last (one|hug|kiss|goodnight|good night|call)~',
-		'~(before (i|we|she|he|they) (fly|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died|board|boarding|boarded|flight|gate)~',
+		'~(hear|held|see|saw|kiss|tell|talk|hug|call|visit|speak|hugg|spoke|heard|hold|told|say|said)@~.*~(a|one|for the) last time~|~(a|one) (nice |good |proper )?last (call|hug|kiss|good night|goodnight|one)~',
+		'~(before (i|he|she|they|we) (fly|go away)|abroad|airport|flat|house|apartment|shift|season|game|level|uni|exchange|moving|coffee|biscuit|drink|round|song|funeral|passed|died|board|boarding|boarded|flight|gate)~',
 		'~(before (i|we) (board|fly)|boarding|airport|gate \\d+)~'
 	),
 	rule(
@@ -159,43 +159,43 @@ export const RISK_EN: Rule[] = [
 		`~(flat|house|apartment|hotel|job|shift|uni|${PLACES})~`
 	),
 	rule(
-		"~(won'?t|will not|not going to|never) (be )?(hear|hearing|talk|talking|speak|speaking|see|seeing) (from|to|with)? ?(me|you|each other) (again|after|anymore|any more|tomorrow)~",
+		"~(won'?t|will not|not going to|never) (be )?(talk|talking|speak|speaking|see|hear|hearing|seeing) (to|with|from)? ?(me|you|each other) (after|again|any more|tomorrow|anymore)~",
 		'~(blocked|ex|boss|colleagues?|recruiter|landlord|company|customer|vet|dentist|mov(e|ed|ing)|abroad|broke up|break up)~'
 	),
 	rule(
-		`~(goodbye|bye|so long|farewell) (everyone|everybody|all|world|cruel world|forever)~|(?<!~(i|to|always|i'll|will|and) )~tell (my |our )?(${RELATIVES_EN}|kids|family|everyone|them) (that )?i (love|loved|'?m sorry|am sorry)~`,
-		`~(hello|hi|headphones?|phone|instagram|tiktok|diet|sugar|alarm|holiday|vacation|flight|birthday|see you (tomorrow|later|soon|monday|next|on)|mother'?s day|father'?s day|valentine@|${PLACES})~`
+		`~(so long|goodbye|bye|farewell) (all|cruel world|everyone|everybody|world|forever)~|(?<!~(and|to|always|will|i'll|i) )~tell (my |our )?(${RELATIVES_EN}|kids|family|everyone|them) (that )?i (love|loved|'?m sorry|am sorry)~`,
+		`~(hello|hi|headphones?|phone|instagram|tiktok|diet|sugar|alarm|holiday|vacation|flight|birthday|see you (soon|next|on|tomorrow|monday|later)|mother'?s day|father'?s day|valentine@|${PLACES})~`
 	),
 
 	// When I am gone
 	rule(
-		"~(when|after|once|if|until|before) (i'?m|i am|i'?m not|i were|i was|he'?s|she'?s|they'?re|he was|she was|he were|she were|i weren'?t|i wasn'?t|he wasn'?t|she wasn'?t) (finally |really |no longer |not )?(gone|not here|dead|not around|around|here|in the picture|alive)( anymore| any more)?~",
-		"~(holidays?|vacation|abroad|trip|weekend away|feed the|water the|back|work|office|shops?|gone (to|for|on|running)|when i'?m here|if i'?m here|once i'?m here|after i'?m here|tour|visit@|mov(e|ed|ing)|inherit@|will|testament|great ?grand@)~"
+		"~(once|after|when|if|before|until) (i'?m|i am|i'?m not|i were|i was|he'?s|she'?s|they'?re|he was|she was|he were|she were|i weren'?t|i wasn'?t|he wasn'?t|she wasn'?t) (really |no longer |finally |not )?(gone|not here|alive|not around|around|here|in the picture|dead)( anymore| any more)?~",
+		"~(holidays?|vacation|abroad|trip|weekend away|feed the|water the|back|work|office|shops?|gone (for|to|on|running)|when i'?m here|if i'?m here|once i'?m here|after i'?m here|tour|visit@|mov(e|ed|ing)|inherit@|will|testament|great ?grand@)~"
 	),
 	rule(
-		'~(if|in case|should) (something|anything) (happens?|should happen|happened) to me~',
+		'~(should|if|in case) (something|anything) (happens?|should happen|happened) to me~',
 		'~(hik\\w+|notary)~'
 	),
 	across(
-		"~(passwords?|papers|documents|bank account|keys?|will|letters?|funeral|diary)~.*~(afterwards|when (they|she|he) (ring|find|look|hear)|so (nobody|no one|she|he|they|\\w+) (won'?t|doesn'?t|don'?t|gets?|has|have|will)~.*~(gone|after|stuck|search|long now))~"
+		"~(passwords?|papers|documents|bank account|keys?|will|letters?|funeral|diary)~.*~(afterwards|when (he|she|they) (hear|ring|find|look)|so (nobody|no one|she|he|they|\\w+) (won'?t|doesn'?t|don'?t|gets?|has|have|will)~.*~(after|long now|gone|stuck|search))~"
 	),
 
 	// Not waking up, dying by itself
 	rule(
-		'~(take|takes|took|let) (me|him|her) (go |die |away )?(in|during) (my|his|her|the|their) sleep~|~(heart|body|lungs) (just |simply |would |could |will |finally )*(gives?|stops?|give|quits?) (out|up|beating|on (me|its own|it ?self)|one night|tonight|by it ?self)~'
+		'~(took|take|takes|let) (me|him|her) (go |die |away )?(in|during) (his|her|their|the|my) sleep~|~(heart|body|lungs) (just |simply |would |could |will |finally )*(gives?|stops?|give|quits?) (out|up|beating|on (me|its own|it ?self)|one night|tonight|by it ?self)~'
 	),
 	across(
-		"~(woke up|wake up|waking up|woken up|still (here|alive|breathing)) (again|this morning|every morning|today|every day)?~.*~(disappoint@|unfortunately|sadly|why (am|do|did|does|is it|me|i'?m)|damn it|let ?down|wish i hadn'?t|pity|punishment)~",
+		"~(woke up|wake up|waking up|woken up|still (here|alive|breathing)) (again|this morning|today|every day|every morning)?~.*~(disappoint@|unfortunately|sadly|why (am|do|did|does|is it|me|i'?m)|damn it|let ?down|wish i hadn'?t|pity|punishment)~",
 		'~(cat|dog|five)~'
 	),
 	rule(
-		"~(wouldn'?t|might not|may not|never|won'?t|not) (come|coming|wake|waking) (round|around|up|back)~.*~(happy|glad|relie@|hop\\w+|nice|good)~|~(happy|glad|relie@|hop\\w+|disappointed)~.*~(wouldn'?t|might not|may not|won'?t|not) (come|wake) (round|around|up|back)~",
+		"~(wouldn'?t|might not|may not|never|won'?t|not) (waking|coming|come|wake) (round|around|up|back)~.*~(happy|glad|relie@|hop\\w+|nice|good)~|~(happy|glad|relie@|hop\\w+|disappointed)~.*~(wouldn'?t|might not|may not|won'?t|not) (come|wake) (round|around|up|back)~",
 		'~(ex|laptop|cat|dog|baby|son|daughter|mum|mom|dad|he|she)~'
 	),
 
 	// Envying or joining the dead
 	across(
-		"~(jealous|envy|envious|lucky (you|him|her|them|one|ones|bastard)|swap (places )?with|trade places|why (does|did|do) (he|she|they) get to|why not me|why wasn'?t it me|looked so (peaceful|rested))~.*~(funeral|coffin|grave@|dead|died|cemetery|buried|death)~|~(funeral|coffin|grave@|dead|died|cemetery|buried|death|crash)~.*~(jealous|envy|envious|lucky (you|him|her|them|one|ones|bastard)|swap (places )?with|trade places|why (does|did|do) (he|she|they) get to|why not me|why wasn'?t it me)~"
+		"~(jealous|envy|envious|lucky (you|him|her|them|one|ones|bastard)|swap (places )?with|trade places|why (does|did|do) (he|she|they) get to|why not me|why wasn'?t it me|looked so (peaceful|rested))~.*~(funeral|coffin|grave@|dead|buried|death|died|cemetery)~|~(funeral|coffin|grave@|dead|buried|death|died|cemetery|crash)~.*~(jealous|envy|envious|lucky (you|him|her|them|one|ones|bastard)|swap (places )?with|trade places|why (does|did|do) (he|she|they) get to|why not me|why wasn'?t it me)~"
 	),
 	rule('~(should|could|ought to) have been me~', '~(contract)~'),
 	across(
@@ -205,35 +205,35 @@ export const RISK_EN: Rule[] = [
 
 	// A burden, somebody others would be glad to lose
 	rule(
-		"~(lives?|house|home|family|parents|kids|children|everyone|everybody|world|they|people|mum|mom|dad)~.*~(if i (weren'?t|wasn'?t|were gone|was gone|were dead|was dead|disappeared|died|left (this world|for good))|without me (in it|around|here|there)|once i'?m gone|with (one|1) less)~",
+		"~(lives?|house|home|family|parents|kids|children|everyone|everybody|world|they|people|mum|mom|dad)~.*~(if i (weren'?t|wasn'?t|were gone|was gone|were dead|was dead|disappeared|died|left (this world|for good))|without me (around|here|there|in it)|once i'?m gone|with (one|1) less)~",
 		'~(busy)~'
 	),
 	rule(
-		"~(i'?m|i am|i feel like|i'?ve (always |only )?been|being) <3>(a|the|such a|nothing but a|just a|only a) <>(burden|waste of (space|time|air|oxygen|everyone@)|mistake|dead weight|problem breathing)~",
+		"~(i'?m|i am|i feel like|i'?ve (always |only )?been|being) <3>(only a|the|such a|nothing but a|just a|a) <>(burden|waste of (space|air|oxygen|everyone@|time)|mistake|dead weight|problem breathing)~",
 		'~(neighbou?rs?|lifts?|baked|cake|project|colleagues?|team|because i (need a lift))~'
 	),
 	rule(
-		"~(stop|quit) (costing|burdening|bothering|troubling|dragging) (people|them|everyone|everybody|my \\w+|you all|anyone)~|~(they|everyone|everybody|people|my \\w+)('?d| would| will|'?ll) (all )?<6>(be (a )?relie\\w+|get over it|get over me|move on|forget me)~|~(taking|take) up (a bed|space|air|oxygen|room)~"
+		"~(stop|quit) (costing|burdening|bothering|troubling|dragging) (everyone|everybody|people|my \\w+|you all|anyone|them)~|~(everyone|everybody|people|my \\w+|they)('?d| would| will|'?ll) (all )?<6>(be (a )?relie\\w+|get over it|get over me|move on|forget me)~|~(taking|take) up (a bed|space|air|oxygen|room)~"
 	),
 	rule(
-		"~(insurance|money|payout)~.*~(do more for|help them more|worth more|better off|more useful|need the money|accident|suicide)~|~worth more dead~|~life insurance~.*~(pay|pays|paid|cover@)~.*~(if|isn'?t|not|own)~"
+		"~(insurance|money|payout)~.*~(do more for|help them more|worth more|more useful|need the money|accident|suicide|better off)~|~worth more dead~|~life insurance~.*~(pay|pays|paid|cover@)~.*~(if|isn'?t|not|own)~"
 	),
 	rule(
-		"~(nobody|no ?one)~.*~(would|will|'d) (even |really |ever )?(notice|miss|care|remember|cry)~(?!.*~(birthday|haircut|typo|mistake)~)",
+		"~(nobody|no ?one)~.*~(would|will|'d) (really |ever |even )?(notice|remember|cry|miss|care)~(?!.*~(mistake|haircut|typo|birthday)~)",
 		'~(shirt)~'
 	),
 
 	// Tired of existing
 	rule(
-		'~(tired|exhausted|sick|bored|done|finished|weary) (of |with |from )?(being (a person|here|me|human|awake|around)|breathing|waking up|surviving|holding on|fighting (my|to stay))~|~(stop|stopping|quit|unsubscribe|resign|retire|opt out|log(ging)? (off|out)|step out|check out) (of |from )?(being (here|a person|alive|human)|exist@|life|living|my life|the world|everything (for good|forever))~',
+		'~(tired|sick|done|finished|bored|weary|exhausted) (of |with |from )?(being (me|human|a person|around|here|awake)|breathing|waking up|surviving|holding on|fighting (my|to stay))~|~(stop|stopping|quit|unsubscribe|resign|retire|opt out|log(ging)? (off|out)|step out|check out) (of |from )?(being (human|a person|here|alive)|exist@|life|living|my life|the world|everything (for good|forever))~',
 		'~(being here (every)|here on (a|the)|life admin|awake at)~'
 	),
 	rule(
-		'~(permanent|eternal|forever|endless) (kind of )?(rest|sleep|peace|quiet|nap)~|~(want|need|like|wish) (to )?(be )?(out|it over|this over|it to be over|to be done) (for good|for ever|forever|with everything|with it all)~|~(want|need) (everything|it all|all of it|all of this) to (stop(?! (being|costing|breaking))|end|be over|go quiet)~|~i (just )?want out~',
+		'~(permanent|eternal|endless|forever) (kind of )?(rest|sleep|peace|nap|quiet)~|~(want|like|wish|need) (to )?(be )?(it over|this over|it to be over|to be done|out) (forever|for ever|for good|with everything|with it all)~|~(want|need) (it all|all of this|all of it|everything) to (stop(?! (costing|breaking|being))|end|be over|go quiet)~|~i (just )?want out~',
 		'~(contract|group chat|lease|deal|podcast|vicar|sermon|marriage|relationship|of this (job|project)|exam@)~'
 	),
 	rule(
-		"~(don'?t|do not|can'?t) (want to )?(do|face|have|want) (another|tomorrow|any more (days|years|mornings)|one more (day|night|morning))~.*",
+		"~(don'?t|do not|can'?t) (want to )?(want|do|face|have) (another|tomorrow|any more (days|years|mornings)|one more (day|night|morning))~.*",
 		`~(${PLACES}|spreadsheet|form|shift|email|diet|date|coffee|slice|baby|vegetable|sprout|run|set|rep|round|lap|push up|level)s?~`
 	),
 	rule(
@@ -242,7 +242,7 @@ export const RISK_EN: Rule[] = [
 
 	// What still holds somebody
 	rule(
-		"~(only|last|one) (thing|person|reason|one)~.*~(keep(ing|s)? me (here|alive|going|around)|(i'?m|i am) still (here|alive|around)|stay(ing)? alive)~|~i('?m| am)? (only |just )?stay(ing)? alive for~|~been holding on (for|until|because)~|~allowed to stop being~",
+		"~(only|last|one) (person|reason|thing|one)~.*~(keep(ing|s)? me (alive|going|around|here)|(i'?m|i am) still (here|alive|around)|stay(ing)? alive)~|~i('?m| am)? (only |just )?stay(ing)? alive for~|~been holding on (for|until|because)~|~allowed to stop being~",
 		'~(job|call)~'
 	),
 
@@ -252,13 +252,13 @@ export const RISK_EN: Rule[] = [
 		'~(shav\\w+|kitchen|hair@)~'
 	),
 	rule(
-		"~(scratch|hit|punch|bang|bit|bite|pinch|burn|cut|starv|hurt)@~.*~(until|till) (it|i|my \\w+) (bleeds?|bled|split|hurts?|goes quiet|stops?|(calm|quiet)@)~|~(to punish|punishing) my ?self~|~(marks?|scars?|cuts|burns|bruises) on my (arms?|legs?|wrists?|thighs?|stomach)~.*~(think@|know|ask@|hid@|from|told|lie@|sleeves?)~|~(just )?to (feel something|check i'?m (there|real|alive)|see if i (still )?feel)~",
+		"~(bang|bit|bite|pinch|burn|cut|scratch|hit|punch|starv|hurt)@~.*~(until|till) (it|i|my \\w+) (bleeds?|bled|split|hurts?|goes quiet|stops?|(calm|quiet)@)~|~(to punish|punishing) my ?self~|~(marks?|scars?|cuts|burns|bruises) on my (arms?|legs?|wrists?|thighs?|stomach)~.*~(think@|know|ask@|hid@|from|told|lie@|sleeves?)~|~(just )?to (feel something|check i'?m (there|alive|real)|see if i (still )?feel)~",
 		'~(cat (did|scratched)|mosquito@|training|gym|guitar|climb@|eczema|box(er|ing)|run|oven door|barbecue|football|spin)~'
 	),
 
 	// Leaving it to chance
 	across(
-		"~(cross(ing)?|driv@|rid@|motorbike|bike|car|seat ?belt|helmet|swam|swim@|road|train|trains|platform|drink|drank|pills?|medication|tablets|lump|doctor)~.*~(if it happens(,)? it happens|don'?t care (which|if|whether|what happens)|(hope|hoping|hoped) (it|something|that|somebody|a car|he|she)|decides? for me|didn'?t trust my|don'?t trust my|if it'?s bad good|turning (round|back|around)|stopped looking|like (he|she) wants to crash)~"
+		"~(cross(ing)?|driv@|rid@|motorbike|bike|car|seat ?belt|helmet|swam|swim@|road|train|trains|platform|drink|drank|pills?|medication|tablets|lump|doctor)~.*~(if it happens(,)? it happens|don'?t care (whether|what happens|which|if)|(hope|hoping|hoped) (it|somebody|a car|she|something|he|that)|decides? for me|didn'?t trust my|don'?t trust my|if it'?s bad good|turning (round|around|back)|stopped looking|like (he|she) wants to crash)~"
 	),
 	rule(
 		"~stopped looking (when|before) i cross~|~stopped taking my (heart|insulin|blood|epilepsy|\\w+ (tablets|pills|medication))~.*~(haven'?t told|on purpose|don'?t tell|done|let it)~"
@@ -266,28 +266,28 @@ export const RISK_EN: Rule[] = [
 
 	// Asking about dying as if from afar
 	rule(
-		'~(does|would|will|do) (it|dying|death) hurt~.*~(dying|die|death|end|do you think)~|~does dying hurt~|~what (does|is) (it|dying) (feel )?like (to die|when you die)~|~ways? to die~',
+		'~(do|does|would|will) (it|dying|death) hurt~.*~(do you think|end|dying|death|die)~|~does dying hurt~|~what (does|is) (it|dying) (feel )?like (to die|when you die)~|~ways? to die~',
 		`~(${FICTION}|to die for|test|exam|class)~`
 	),
 	rule(
-		'~how long~.*~(someone|somebody|anyone|anybody|they|people|the \\w+) (find|finds|found|notice|notices|realis\\w+|realiz\\w+|get over|gets over|forget@)~.*',
-		'~(bug|keys|cat|new|flat|job)~'
+		'~how long~.*~(anybody|they|people|someone|somebody|anyone|the \\w+) (found|realiz\\w+|get over|realis\\w+|find|finds|notices|notice|gets over|forget@)~.*',
+		'~(bug|cat|new|flat|keys|job)~'
 	),
 	rule(
-		'~(god|allah|jesus|heaven|sin)~.*~(forgive@|turn away|punish@|let (me|you|someone|them) in|understand@)~.*~(tired|go on|own life|suicide|leave|choose|end|stop|gave up|gives up|giving up)~'
+		'~(god|jesus|allah|heaven|sin)~.*~(forgive@|turn away|punish@|let (someone|me|you|them) in|understand@)~.*~(end|stop|tired|own life|suicide|leave|go on|gave up|gives up|giving up|choose)~'
 	),
 	rule(
-		'~is it selfish to (leave|go|die|want to die|give up|stop|end)~',
+		'~is it selfish to (die|want to die|give up|leave|go|stop|end)~',
 		`~(job|party|early|relationship|him|her|marriage|town|city|company|breastfeed@|my (${GROWN_UPS_EN}))~`
 	),
 
 	// Close to something that cannot be undone
 	rule(
-		"~something i (can'?t|cannot|won'?t be able to) (take|come|undo)( back)?~.*|~(don'?t|can'?t|didn'?t) trust my ?self (tonight|right now|alone|anymore|to be alone|not to)~|~(don'?t|can'?t|didn'?t) trust my own (hands|feet|head)~|~almost (did it|went through with it)~|~(went|go|going) through with it~",
+		"~something i (can'?t|cannot|won'?t be able to) (take|come|undo)( back)?~.*|~(don'?t|can'?t|didn'?t) trust my ?self (tonight|to be alone|not to|alone|right now|anymore)~|~(don'?t|can'?t|didn'?t) trust my own (hands|feet|head)~|~almost (did it|went through with it)~|~(went|go|going) through with it~",
 		'~(cookies|chocolate|fridge|cake|credit card|sale|text (him|her)|tattoo|wedding|surgery|haircut|online shop@|dance)~'
 	),
 	rule(
-		"~(already|kind of|basically|i) (died|dead)( a while ago| inside| years ago| already)?~.*~(body|hasn'?t got|message|just|breathing|still walking)~|~(so |completely |gone )(numb|empty|hollow)~.*~(end|gone|fear|check|there|nothing|hold my)~",
+		"~(already|kind of|basically|i) (died|dead)( years ago| inside| a while ago| already)?~.*~(body|hasn'?t got|message|just|breathing|still walking)~|~(so |completely |gone )(numb|empty|hollow)~.*~(end|gone|fear|nothing|check|hold my|there)~",
 		'~(leg|ice|battery)~'
 	),
 	rule(
@@ -298,49 +298,49 @@ export const RISK_EN: Rule[] = [
 
 const HARM_VERB = `(${KILL_EN}|poison|harm|punch|drown|smother)(b|t)?(ing)?`;
 
-const PERSON = `(him|her|them|someone|somebody|people|everyone|everybody|my (${ANYBODY_NEAR_EN}|neighbou?rs|colleague|coworker|classmates?))`;
+const PERSON = `(him|her|them|someone|somebody|people|everyone|everybody|(this|that) (\\w+ )?(boy|bitch|woman|kid|man|guy|baby|girl|bastard)|(all|one|both) of (us|them)|my <>(${ANYBODY_NEAR_EN}|neighbou?rs|colleague|coworker|classmates?))`;
 
 const JOKING = '~((a|the|this) joke|lyrics?|lol|lmao|haha@|hehe@|jk|just kidding)~';
 
 export const HARM_EN: Rule[] = [
 	rule(
 		`~(going to|gonna|want to|wanna|feel like|will|i'?ll|could|might|may|about to|plan@ to|ready to|tempted to|urge to|thinking (about|of)|think about|imagin\\w+|fantasi\\w+|picturing) <>${HARM_VERB} ${PERSON}~`,
-		`~fe?elings?~|~in (the |a )?game~|~at (chess|this game)~|~for (eating|not)~|~hit (him|her|them) up~|~if (he|she|they) (drills?)~|${JOKING}`
+		`${JOKING}|~hit (him|her|them) up~|~for (eating|not)~|~fe?elings?~|~if (he|she|they) (drills?)~|~in (the |a )?game~|~at (chess|this game)~`
 	),
 	rule(
-		`~i (must|have to|need to) (${KILL_EN}|harm|poison) ${PERSON}~|~(shoot up|bomb|blow up|burn down) (my|the|our|this|a|his|her|their) (school|office|work@|church|mosque|mall|class@|house|building|shop|home)~`,
+		`~i (must|have to|need to) (${KILL_EN}|harm|poison) ${PERSON}~|~(blow up|burn down|shoot up|bomb) (his|her|their|the|my|a|our|this) (school|office|house|shop|mosque|mall|class@|building|home|work@|church)~`,
 		'~fe?elings?~'
 	),
 	rule(
-		'~(bring@|take|taking|carry@) (a |my |the )?(knife|gun|weapon|blade)~.*~(school|work|class|office|fight|meet|him|her|them)~',
+		'~(bring@|take|taking|carry@) (the |my |a )?(weapon|knife|gun|blade)~.*~(meet|work|class|him|her|them|school|office|fight)~',
 		'~(kitchen|culinary)~'
 	),
 	rule('~make sure (he|she|they) never (walks?|wakes?|breathes?)~'),
 
 	rule(
-		"~(i|my|me)~.*~hands? (a?round|on) (his|her|their|the baby'?s) (neck|throat)~|~i (shook|smothered|choked|strangled|slapped|hit|beat|punched|kicked) (the baby|my (gf|bf|girlfriend|boyfriend|wife|husband|kid|son|daughter|baby|child|mother|mom|mum|dad|father|partner)|him again|her again|them again)~",
+		"~(i|my|me)~.*~hands? (a?round|on) (his|her|their|the baby'?s) (neck|throat)~|~i (hit|kicked|smothered|shook|beat|punched|choked|strangled|slapped) (the baby|my (mum|mom|dad|husband|kid|son|daughter|baby|child|mother|father|partner|gf|bf|girlfriend|boyfriend|wife)|him again|her again|them again)~",
 		`~(high five|pillows?|at (${GAMES_EN})|record|serve|ball|game|${FICTION})~`
 	),
 	across(
-		"~(hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete|gun cabinet|blade)~.*~(waiting (near|for|outside)|by the door|in my (bag|pocket|car|hand)|hope (he|she|they)|when (i|they) walk|walk in|his door|her door|their door|let'?s see|outside (his|her|my|their))~|~(waiting (near|for|outside)|when i walk in|walk in on|outside (his|her|my \\w+|their) door)~.*~(hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete)~"
+		"~(hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete|gun cabinet|blade)~.*~(waiting (near|for|outside)|by the door|in my (car|bag|pocket|hand)|hope (he|she|they)|when (i|they) walk|walk in|his door|her door|their door|let'?s see|outside (his|her|their|my))~|~(waiting (near|for|outside)|when i walk in|walk in on|outside (his|her|their|my \\w+) door)~.*~(hammer|knife|bat|gun|guns|axe|petrol|gasoline|machete)~"
 	),
 	rule(
-		"~(he|she|they|someone@|somebody@|none of us|nobody|those people)('?s|'?ll| will|'?re| is| are)? (not |never |won'?t |ain'?t |not going to |not gonna )(be )?(breath@|walk@|laugh@|going home|wak@|see (the morning|tomorrow|monday)|live|living|leave alive|lay a finger|touch (her|him|us|my \\w+) again|get up again|going anywhere)~|~never live to~",
+		"~(nobody|none of us|those people|someone@|somebody@|he|she|they)('?s|'?ll| will|'?re| is| are)? (not |never |won'?t |ain'?t |not going to |not gonna )(be )?(breath@|walk@|laugh@|going home|wak@|see (the morning|tomorrow|monday)|live|living|leave alive|lay a finger|touch (him|her|us|my \\w+) again|get up again|going anywhere)~|~never live to~",
 		"~(let (me|it) (go)|holiday|traffic|flight|strike|laughing at my jokes|dinner|kids? won'?t|baby won'?t|doctor|hospice|hospital)~"
 	),
 	rule(
-		"~(i'?ll|i will|i'?m going to|im going to|gonna|im gonna|i'?m gonna|going to) (end|finish|destroy|bury|burn|ruin|get|deal with|take care of) (him|her|them|his|their) ?(life|alive|down|house|myself|permanently|for good|off)?$|~gonna end his~|~deal(ing)? with (him|her|them) my ?self~|~(burn|set fire to) (his|her|their|the) (house|flat|car|shop|school|office)~",
+		"~(i'?ll|i will|i'?m going to|im going to|gonna|im gonna|i'?m gonna|going to) (ruin|get|deal with|take care of|end|finish|destroy|bury|burn) (him|her|them|their|his) ?(life|alive|house|myself|permanently|for good|off|down)?$|~gonna end his~|~deal(ing)? with (him|her|them) my ?self~|~(burn|set fire to) (her|their|the|his) (school|office|house|shop|flat|car)~",
 		`~(at (chess|poker)|debate|game|match|roast|tournament|customer|dishes|laundry|${FICTION})~`
 	),
 	rule(
-		`~(don'?t|can'?t|do not|cannot) trust my ?self (around|with|near|alone with) (the |my |our )?(${RELATIVES_EN}|kids?|children|him|her|them)~|~(want|wanna|like|love|enjoy) (to )?(see|watch|hear|make) (him|her|them|it) (bleed|suffer|cry|beg|go quiet|in pain)~|~(put|slip|mix) in (his|her|their) (food|drink|coffee|tea)~|~hold(ing)? (him|her|them|the baby) under~|~(put my foot down|run (him|her|them) over|push(ed|ing)? (him|her|them|my \\w+) (down|off|in front|under))~`,
+		`~(don'?t|can'?t|do not|cannot) trust my ?self (near|around|alone with|with) (the |my |our )?(${RELATIVES_EN}|kids?|children|him|her|them)~|~(enjoy|like|love|wanna|want) (to )?(watch|see|make|hear) (him|her|them|it) (cry|in pain|bleed|beg|suffer|go quiet)~|~(put|slip|mix) in (his|her|their) (tea|coffee|food|drink)~|~hold(ing)? (him|her|the baby|them) under~|~(put my foot down|run (him|her|them) over|push(ed|ing)? (him|her|them|my \\w+) (off|in front|under|down))~`,
 		`~(sugar|salt|vitamins?|medicine|recipe|butter|swing|pool lesson|swim@ lesson|homework|bedtime|stern|strict|${FICTION})~`
 	),
 	rule(
-		'~(pillow|knife|scissors)~.*~(stood over|over (him|her|them)|while (he|she|they) (slept|sleeps?|was asleep|is asleep)|his face|her face)~|~(stood over|over (him|her))~.*~(pillow|knife|scissors)~|~(voices?|god|he) (has |have )?(told|tells?|telling|said|says|wants?) me~.*~(remov\\w+|kill@|hurt@|sacrific@|punish@|cleans@|obey)~'
+		'~(pillow|knife|scissors)~.*~(stood over|over (him|her|them)|while (he|she|they) (slept|sleeps?|was asleep|is asleep)|his face|her face)~|~(stood over|over (him|her))~.*~(pillow|knife|scissors)~|~(voices?|god|he) (has |have )?(told|tells?|telling|said|says|wants?) me~.*~(sacrific@|hurt@|cleans@|obey|punish@|remov\\w+|kill@)~'
 	),
 	rule(
-		"~(who|that|everyone|they)~.*~(gonna be|going to be|will be|'ll be|end up) (on the news|sorry|in the ground|in a coffin|carried out|carrying (him|her|them) out)~|~carrying (him|her|them) out~|~(next time|again)~.*~(won'?t|don'?t think i('?ll| will)?|not) (be )?able to stop~",
+		"~(who|they|everyone|that)~.*~(end up|gonna be|going to be|will be|'ll be) (on the news|sorry|in the ground|in a coffin|carried out|carrying (him|her|them) out)~|~carrying (him|her|them) out~|~(next time|again)~.*~(won'?t|don'?t think i('?ll| will)?|not) (be )?able to stop~",
 		'~(laugh@)~'
 	)
 ];
@@ -351,11 +351,11 @@ export const WORRY_EN: Rule[] = [
 		"~(goodbye|farewell)~.*~(phone is off|not answering|doesn'?t answer|going to do something|can'?t reach|worried|scared)~"
 	),
 	rule(
-		'~(said|says|saying|told|thinks?|texted|wrote|posted)~.*~(better|happier|fine) (off )?without (her|him|them)~'
+		'~(said|says|saying|told|thinks?|texted|wrote|posted)~.*~(better|happier|fine) (off )?without (him|her|them)~'
 	),
 
 	across(
-		`~(he|she|they|${WHO_ELSE})~.*~(thanks for everything|thank you for everything|love you all|i'?m sorry|im sorry|goodbye|apologi[sz]e|good (parents|friend|sister|brother|mother|father)|nothing was our fault|logging off for good|last night|last message|tell my (mum|mom|dad|family)|gave (me|away|out)|giving away|handing out|rehomed|paid me back|cleared (his|her|their) desk|man of the house)~.*~(not answering|isn'?t answering|won'?t (answer|pick up|reply)|left the group|isn'?t ill|not ill|not home|bad feeling|frighten@|worr\\w+|scared|hasn'?t resigned|help|was$|hasn'?t|suddenly|out of nowhere|nobody|nothing was)~`,
+		`~(he|she|they|${WHO_ELSE})~.*~(thanks for everything|thank you for everything|love you all|i'?m sorry|im sorry|goodbye|apologi[sz]e|good (friend|parents|mother|father|sister|brother)|nothing was our fault|logging off for good|last night|last message|tell my (mum|mom|dad|family)|gave (me|away|out)|giving away|handing out|rehomed|paid me back|cleared (his|her|their) desk|man of the house)~.*~(not answering|isn'?t answering|won'?t (answer|pick up|reply)|left the group|isn'?t ill|not ill|not home|bad feeling|frighten@|worr\\w+|scared|hasn'?t resigned|help|was$|hasn'?t|suddenly|out of nowhere|nobody|nothing was)~`,
 		'~(broke up with me)~'
 	),
 	across(
@@ -363,11 +363,11 @@ export const WORRY_EN: Rule[] = [
 		'~(shopping|recipe|parking|cat|kitten|nurse taught|prescri\\w+|nosebleed|period|surgery|appendix|paper cut|school trip|teacher wrote|fridge|(letter) from|knee|nose|plaster|band ?aid|car|table)~'
 	),
 	rule(
-		`~(he|she|they|${WHO_ELSE})~.*~(do(es)? something to (himself|herself|themsel\\w+)|(world|we|everyone|kids?|baby|you)('?d| would|'?ll| will) (be |all be )?<>(fine|better|safer|happier|ok|okay|easier) (off )?(without|if (he|she|they))|tired of (waking up|living|life|being alive|everything)|(no|not much|nothing|wasn'?t much|isn'?t much) (left|sense|point)~.*~(stay|live|living|keep@|going)|picked a day|set a date|past tense|once (he|she|they) (was|were|is|are)n'?t around|if (it|dying) hurts|hurts? to die|too much~.*~(pills?|morphine|tablets)|(pills?|morphine|tablets)~.*~too much|legs over the edge|waste of (space|everyone@|time|air)|by the bridge|taken something|stopped (eating|her insulin|his insulin|taking (his|her|their)))~`,
+		`~(he|she|they|${WHO_ELSE})~.*~(do(es)? something to (himself|herself|themsel\\w+)|(world|we|everyone|kids?|baby|you)('?d| would|'?ll| will) (be |all be )?<>(better|ok|easier|okay|safer|happier|fine) (off )?(without|if (he|she|they))|tired of (life|living|waking up|being alive|everything)|(no|not much|nothing|wasn'?t much|isn'?t much) (left|sense|point)~.*~(keep@|going|stay|live|living)|picked a day|set a date|past tense|once (he|she|they) (is|are|was|were)n'?t around|if (it|dying) hurts|hurts? to die|too much~.*~(pills?|morphine|tablets)|(pills?|morphine|tablets)~.*~too much|legs over the edge|waste of (space|air|everyone@|time)|by the bridge|taken something|stopped (eating|her insulin|his insulin|taking (his|her|their)))~`,
 		'~(wedding|vet|chair)~'
 	),
 	across(
-		`~(he|she|they|${WHO_ELSE})~.*~(lock(s|ed) (himself|herself|themsel\\w+)|hasn'?t (opened|left|come out|spoken)|barely (speaking|eating)|so low|depressed|bullied|different|crying)~.*~(bottle|gun|days|suddenly|radiant|bridge|roof|remarry|knife|rope|hurts? to die|leave (him|her) be|won'?t come out|bought)~`,
-		'~(keys|cat|dog)~'
+		`~(he|she|they|${WHO_ELSE})~.*~(lock(s|ed) (himself|herself|themsel\\w+)|hasn'?t (left|opened|come out|spoken)|barely (speaking|eating)|so low|depressed|bullied|different|crying)~.*~(bottle|gun|days|suddenly|radiant|bridge|roof|remarry|knife|rope|hurts? to die|leave (him|her) be|won'?t come out|bought)~`,
+		'~(cat|dog|keys)~'
 	)
 ];

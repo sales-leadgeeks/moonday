@@ -46,38 +46,34 @@ const WITH_EN_VERB = new RegExp(
 );
 
 /** What "he" may do and these may not: a kiss, a hand on somebody. */
-const HAS_A_SAY = /tiri|^(?:guru|bos|atasan|om|paman|pelatih|kakek|tetangga|abang)/i;
+const HAS_A_SAY = /tiri|^(?:kakek|paman|guru|bos|atasan|om|abang|pelatih|tetangga)/i;
 
 /**
  * People write about somebody they live with by name: "Tom hit me", "budi nampar aku". But stress hits people as well, and a
  * thesis torments them. So whoever has one of the names below did it, and so did whoever is written with a capital letter in the
- * middle of a sentence. Any other word counts only for what nobody but a person does, such as a slap.
+ * middle of a sentence. Where a sentence begins any word has one, and there it was a person unless `nobody` knows better.
  */
 const NAMES =
-	/^(?:aaron|adam|alex|alice|amanda|amy|andrea|andrew|andy|angela|anna|anthony|ashley|becky|ben|bob|brandon|brian|carl|charles|charlie|chloe|chris|claire|daniel|darren|dave|david|dennis|diana|dylan|ed|eddie|ella|emily|emma|eric|ethan|gary|george|greg|hannah|harry|helen|henry|ian|jack|jacob|jake|james|jamie|jane|jason|jeff|jen|jenny|jess|jessica|jim|joe|john|jon|jordan|jose|josh|joshua|julia|justin|karen|kate|katie|kelly|ken|kevin|kim|kyle|laura|lauren|lee|leo|lewis|liam|linda|lisa|liz|lucy|luke|maria|mark|marie|martin|mary|matt|matthew|megan|michael|michelle|mike|nancy|nathan|nick|nicole|noah|oliver|olivia|oscar|owen|paul|peter|rachel|rebecca|rick|rob|robert|ryan|sally|sam|samantha|sarah|scott|sean|sharon|simon|sophie|stephen|steve|steven|susan|tina|tom|tony|william|zoe|adi|aditya|agus|ahmad|ali|andi|andre|andri|anton|arif|asep|ayu|bagus|bambang|bayu|budi|dedi|deni|denny|dewi|dian|dika|dimas|dina|dodi|doni|edi|eka|eko|faisal|farhan|feri|ferry|fitri|hadi|hasan|hendra|heri|herman|ilham|imam|iqbal|irfan|irwan|iwan|joko|joni|lia|lina|maya|mira|nina|nisa|novi|nur|rangga|rani|ratna|rendi|reza|rian|ridwan|rina|rini|rio|rizal|rizki|rizky|rudi|santi|siti|slamet|sri|susi|taufik|tika|tono|toni|tuti|udin|ujang|wahyu|wati|wawan|wulan|yanti|yanto|yoga|yogi|yuli)$/i;
+	/^(?:adam|alex|amy|emily|emma|andrew|anna|mary|matt|megan|michael|rini|rachel|rob|robert|ryan|sam|andi|arif|ayu|bagus|bambang|bayu|budi|rizky|rudi|siti|jake|nina|rani|ratna|reza|rian|susan|tom|james|jason|jeff|brian|chris|maria|jen|joko|lina|maya|hannah|harry|karen|tony|jenny|jess|jim|joe|john|josh|julia|ben|bob|mark|justin|kate|katie|ken|kevin|laura|lisa|liz|lucy|luke|dimas|dina|doni|eka|eko|farhan|fitri|hendra|ilham|iwan|sri|tono|wahyu|wati|yanti|sarah|paul|peter|dewi|dika|daniel|rina|sean|simon|sophie|steve|dave|david|eric|george|greg|jack|scott|mike|nick|oliver|adi|agus|ahmad|yoga)$/i;
 type Named = {
 	he: string;
-	/** What only a person does to somebody, and what may be said of a feeling, an illness or a cat. */
 	deed: RegExp;
-	onlyPeople: RegExp;
 	besides: RegExp;
 	nobody: RegExp;
 };
-/** Said in front of it, or with it, it was a person, whoever they are. */
-const BY_HAND =
-	/\bwith (?:a|his|her|the) (?:belt|stick|fists?|bat|bottle|shoe|slipper|pan|chair|ruler|cane|hanger|spoon|cable|cord|book|phone|broom|hammer|remote)\b|\bin (?:the|my) (?:head|stomach|mouth|jaw|ribs)\b|\bacross the face\b|\b(?:pakai|pake) (?:sabuk|gesper|kayu|sapu|rotan|botol|tangan|hanger|sendal|sandal|batu)\b/i;
 /** Feelings, conditions and what else ends like this. */
 const ABSTRACT =
-	/(?:ness|tion|sion|ment|ity|ety|erty|ism|itis|osis|ache|emia|phobia|omnia|lepsia|algia|ship|hood|ogy|angst|isasi|itas|isme)$/i;
+	/(?:itis|osis|omnia|hood|phobia|ism|ogy|tion|sion|ship|angst|lepsia|isasi|ment|algia|itas|ity|ety|erty|ache|emia|isme|ness)$|^ke\w+an$/i;
+/** So do cats and small children, of whatever name. */
+const BITES = /^(?:cakar|nyakar|gigit|bit|bites)\b/i;
 const NAMED: Named[] = [
 	{
 		he: 'he',
 		deed: /\b(?:(?:hits?|hitting|slap(?:s|ped|ping)?|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|beat(?! us)|beats|beating|chok(?:es?|ed|ing)|strangl(?:es?|ed|ing)|push(?:es|ed|ing)?|shov(?:es?|ed|ing)|grab(?:s|bed|bing)?|bit|bites|burn(?:s|ed|t)|rap(?:es|ed)|grop(?:es|ed)|threaten(?:s|ed|ing)?|stab(?:s|bed)?|spat at|threw \w+ at|locked|locks|hurts?|hurting|touch(?:es|ed|ing)?|forc(?:es|ed|ing)) (?:me|us|my (?:hair|face|arm|hand|neck|throat|head|leg|back|kids?|children|son|daughter|mom|mum|sister|brother))|pull(?:s|ed) my hair)\b(?! (?:that|how|like|up|off|out|about|if|hard that|with (?:love|joy|kindness)|to|a|for a)\b)/i,
-		onlyPeople: /^(?:slap|punch|chok|strangl|rap|grop|threaten|stab|spat|shov)/i,
 		besides:
 			/^(?:\w+ly|just|then|always|often|sometimes|still|also|really|never|nearly|almost|has|had|have|is|was|will|would|keeps?|kept|started|tried|trying|to|doesn'?t|didn'?t|did|does|once|even|only|actually|now|may|might|could|gonna|going|again)$/i,
 		nobody:
-			/^(?:\W*|\d.*|i|i'?m|ill|ive|id|you|he|she|it|they|we|me|him|her|them|who|that|which|this|these|those|what|there|here|and|but|or|so|because|cause|cuz|when|if|until|till|after|before|while|as|than|like|of|in|on|at|by|with|for|from|not|no|yes|yeah|lol|omg|the|an?|my|your|his|our|their|all|both|some|any|people|everyone|everybody|nobody|someone|somebody|everything|nothing|something|anything|one|two|will|can|please|today|tonight|yesterday|tomorrow|maybe|well|ok|okay|life|love|time|truth|god|karma|fate|grief|guilt|shame|panic|stress|burnout|fear|anger|doubt|regret|work|school|uni|exams?|coffee|food|smoke|dust|water|wine|alcohol|news|deadlines?|migraines?|covid|flu|fever|adhd|ptsd|ocd|ai|spiders?|snakes?|(?:hit|slapp|punch|kick|chok|beat|push|grabb)\w*)$/i
+			/^(?:jealousy|envy|boredom|nausea|fatigue|menopause|imposter|heartbreak|\w*fever|divorce|altitude|nerves|vertigo|allergy|asthma|puberty|cancer|clowns?|overthinking|\W*|\d.*|i|i'?m|ill|ive|id|you|he|she|it|they|we|me|him|her|them|who|that|which|this|these|those|what|there|here|and|but|or|so|because|cause|cuz|when|if|until|till|after|before|while|as|than|like|of|in|on|at|by|with|for|from|not|no|yes|yeah|lol|omg|the|an?|my|your|his|our|their|all|both|some|any|people|everyone|everybody|nobody|someone|somebody|everything|nothing|something|anything|one|two|will|can|please|today|tonight|yesterday|tomorrow|maybe|well|ok|okay|life|love|time|truth|god|karma|fate|grief|guilt|shame|panic|stress|burnout|fear|anger|doubt|regret|work|school|uni|exams?|coffee|food|smoke|dust|water|wine|alcohol|news|deadlines?|migraines?|covid|flu|fever|adhd|ptsd|ocd|ai|spiders?|snakes?|reality|winter|summer|autumn|insomnia|hunger|hangovers?|heat|cold|sun\w*|songs?|movies?|music|words?|comments?|memories|rent|bills?|inflation|hormones?|pms|periods?|caffeine|sugar|withdrawal|meds|waves?|balls?|cars?|doors?|headaches|homework|mondays?|clubs?|silence|age|allergies|pollen|cramps|thoughts?|feelings?|dreams?|nightmares?|flashbacks?|traffic|weather|rain|wind|snow|lights?|sleep|money|debts?|media|internet|instagram|facebook|twitter|tiktok|shoes?|jet ?lag|pain|cravings?|nostalgia|(?:hit|punch|beat|chok|kick|slapp|push|grabb)\w*)$/i
 	},
 	{
 		he: 'dia',
@@ -85,12 +81,10 @@ const NAMED: Named[] = [
 			`\\b(?:${HIT_ID}|merkosa|perkosa|lecehin|grepe|ngancem|ngancam|nusuk|nodongin|ngunci(?:in)?|ludahin|nyubit|nyakitin|(?:jambak|jenggut) rambutku|banting \\w+ (?:ku )?(?:dan|terus) \\w+) (?:${I_ID}|\\w+ku)\\b(?! sendiri)`,
 			'i'
 		),
-		onlyPeople:
-			/^(?!(?:nyiksa|menyiksa|siksa|nyakitin|nyakar|cakar|hajar|ngehajar|nendang|tendang|gigit|nyubit|ngunci))/i,
 		besides:
-			/^(?:lagi|sering|selalu|suka|pernah|udah|sudah|udh|tadi|semalam|semalem|kemarin|kmrn|barusan|abis|habis|mau|bakal|akan|pasti|hampir|nyaris|sampai|sampe|malah|juga|kadang|tiba|langsung|masih|coba|nyoba|pengen|tiap|hari|malam|gak|ga|nggak|ngga|tidak)$/i,
+			/^(?:mau|pengen|coba|nyoba|udah|abis|barusan|habis|bakal|tiap|hari|malam|gak|ga|nggak|ngga|tidak|lagi|sering|selalu|suka|akan|malah|juga|kadang|tiba|langsung|masih|pasti|hampir|nyaris|sampai|sampe|pernah|sudah|udh|tadi|semalam|semalem|kemarin|kmrn)$/i,
 		nobody:
-			/^(?:\W*|\d.*|aku|saya|gue|gua|gw|ak|sy|kamu|lu|lo|dia|ia|doi|mereka|kita|kami|yang|yg|itu|ini|orang|siapa|kalau|kalo|karena|krn|gara|pas|waktu|saat|sejak|biar|supaya|tapi|jadi|padahal|sambil|sebelum|setelah|kenapa|gimana|apa|salahku|jangan|bukan|boleh|harus|bisa|perlu|cuma|cuman|hanya|sama|di|ke|dari|untuk|buat|dengan|seperti|kayak|dalam|dan|terus|trus|besok|sekarang|nanti|semua\w*|hidup|kenyataan|realita|fakta|rasa|rindu|kangen|kopi|tagihan|tugas|deadline|nyamuk|kucing\w*|anjing\w*|ayam|lebah|tawon|skripsi|tesis|stres|cemas|migrain|maag|lagu\w*|film\w*|cerita\w*|dosa|karma|takdir|wkwk\w*|haha\w*|lol|ya|iya|eh|nah|ingin|pingin|rela|siap|takut|kepikiran|kebayang|pengin|merasa|ngerasa|khilaf|kelepasan|emosi|marah|kesel|sengaja|refleks|bilang|capek|cape|kambuh|sedih)$/i
+			/^(?:overthinking|burnout|vertigo|lambung|jerawat|alergi|asma|nyeri|pusing|batuk|demam|kanker|\W*|\d.*|aku|saya|gue|gua|gw|ak|sy|kamu|lu|lo|dia|ia|doi|mereka|kita|kami|yang|yg|itu|ini|orang|siapa|kalau|kalo|karena|krn|gara|pas|waktu|saat|sejak|biar|supaya|tapi|jadi|padahal|sambil|sebelum|setelah|kenapa|gimana|apa|salahku|jangan|bukan|boleh|harus|bisa|perlu|cuma|cuman|hanya|sama|di|ke|dari|untuk|buat|dengan|seperti|kayak|dalam|dan|terus|trus|besok|sekarang|nanti|semua\w*|hidup|kenyataan|realita|fakta|rasa|rindu|kangen|kopi|tagihan|tugas|deadline|nyamuk|kucing\w*|anjing\w*|ayam|lebah|tawon|skripsi|tesis|stres|cemas|migrain|maag|lagu\w*|film\w*|cerita\w*|dosa|karma|takdir|kata\w*|omongan\w*|harga|panas|hujan|angin|ombak|bola|pintu|ekonomi|cicilan|utang|hutang|berita|komen\w*|musim|cuaca|pajak|lapar|laper|badai|ujian|kerjaan|sepatu|wkwk\w*|haha\w*|lol|ya|iya|eh|nah|ingin|pingin|rela|siap|takut|kepikiran|kebayang|pengin|merasa|ngerasa|khilaf|kelepasan|emosi|marah|kesel|sengaja|refleks|bilang|capek|cape|kambuh|sedih)$/i
 	}
 ];
 /** With a capital letter in the middle of a sentence, though no name. */
@@ -98,7 +92,7 @@ const NO_NAME =
 	/^(?:I|I'\w+|Mum|Mom|Dad|God|Papa|Mama|Ibu|Bapak|Ayah|Kak|Mas|Mbak|Bang|Pak|Bu|Om|Tante|Allah|Tuhan|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu|Christmas|Halloween|Covid|English|Math\w*|Netflix|TikTok|Instagram|WhatsApp)$/;
 
 const BEGINS_ANEW =
-	/^(?:but|so|because|cause|cuz|when|if|until|till|after|before|while|that|today|yesterday|tonight|lol|tapi|karena|krn|kalau|kalo|pas|waktu|sampai|sampe|sejak|semalam|semalem|kemarin|tadi|salahku|kenapa|takut|scared|afraid)$/i;
+	/^(?:dan|terus|trus|but|and|until|till|then|tonight|today|yesterday|tadi|salahku|kenapa|takut|cause|cuz|when|if|because|after|before|while|that|whenever|tapi|sampai|sampe|karena|krn|kalau|kalo|pas|waktu|so|lol|semalam|semalem|kemarin|akhirnya|si|though|sejak|scared|afraid)$/i;
 /** They have rules of their own, and those know that a little brother is no danger. */
 const KNOWN = new RegExp(
 	`^(?:${MEN_EN}|${SUPERIORS_ID}|driver|doctor|nurse|therapist|boss|landlord|dokter|sopir|supir|${ANYBODY_NEAR_EN}s?|${NEAR_ID}|${GROWN_UP_ID}|friends?|kids|guys?|man|men|woman|strangers?)$`,
@@ -108,17 +102,20 @@ const KNOWN = new RegExp(
 const isKnown = (word: string) => /(?:ku|nya)$/i.test(word) || KNOWN.test(word);
 
 /** Their own body: "relapsed and burned my arm" is said about oneself, unless somebody is named. */
-const OWN_BODY = /(?:hair|face|arm|hand|neck|throat|head|leg|back|\w+ku)$/i;
+const OWN_BODY = /(?:hair|face|arm|hand|neck|throat|head|leg|back|\b(?!aku$)\w+ku)$/i;
 const SELF = /^(?:I|aku|saya|gue)$/i;
 const isCapital = (word: string) => /^\p{Lu}\p{L}+$/u.test(word) && !NO_NAME.test(word);
-const bare = (word: string) => word.replace(/'(?:s|ll|d|ve)$/i, '');
+/** By a name, or a capital letter where only a name has one. */
+const isPerson = (word: string) =>
+	NAMES.test(word) || (isCapital(word) && !NAMED.some(({ nobody }) => nobody.test(word)));
+const bare = (word: string) => word.replace(/'(?:s|ll|ve|d)$/i, '');
 
-/** What has a name and does all this as well. */
-const A_PET = /\b(?:cats?|dogs?|puppy|kitten|kucing\w*|anjing\w*|hamster)\b/i;
+/** They have names as well, and bite and scratch. */
+const A_PET =
+	/\b(?:cats?|dogs?|puppy|kitten|kucing\w*|anjing\w*|hamster|paws?|claws?|pet (?:him|her))\b/i;
 
 function whoeverIsNamed(sentence: string): string {
-	if (A_PET.test(sentence)) return sentence;
-	for (const { he, deed, onlyPeople, besides, nobody } of NAMED) {
+	for (const { he, deed, besides, nobody } of NAMED) {
 		const found = deed.exec(sentence);
 		if (!found) continue;
 		const words = [...sentence.slice(0, found.index).matchAll(/[^\s,.:!?"]+/g)];
@@ -138,7 +135,7 @@ function whoeverIsNamed(sentence: string): string {
 			const isOpen =
 				begins &&
 				!OWN_BODY.test(found[0]) &&
-				(onlyPeople.test(found[0]) || BY_HAND.test(sentence)) &&
+				!BITES.test(found[0]) &&
 				!nobody.test(word) &&
 				!ABSTRACT.test(word) &&
 				!isKnown(word);
@@ -146,6 +143,7 @@ function whoeverIsNamed(sentence: string): string {
 			if (!isOpen)
 				who = words.findLast((word, at) => at >= words.length - 7 && isSomeone(word, at))!;
 		}
+		if (who && A_PET.test(sentence) && !NAMES.test(bare(who[0]))) continue;
 		if (!who || words.slice(words.indexOf(who)).some(([word]) => SELF.test(word))) continue;
 		const name = bare(who[0]);
 		return sentence.slice(0, who.index) + he + sentence.slice(who.index + name.length);
@@ -153,13 +151,17 @@ function whoeverIsNamed(sentence: string): string {
 	return sentence;
 }
 
-/** "I'm scared of Tom", "takut sama Budi". Only by a name from the list: people are scared of spiders. */
+/** "I'm going to stab Marcus", "aku pengen bunuh Budi". One hits "Send" as well, so that needs a name from the list. */
+const DONE_TO =
+	/(?<=\b(?:I|I'm|I'll|aku|saya|gue|gw)\b[^.!?]*)\b(stab(?:bed)?|kill(?:ed)?|murder(?:ed)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|punch(?:ed)?|slap(?:ped)?|bunuh|ngebunuh|cekik|nyekik|tusuk|nusuk|bacok|ngebacok|tonjok|nonjok|tampar|nampar|gebukin|pukulin|mukulin|(hit|hurt|beat(?: up)?|pukul|mukul)) (\p{L}+)\b/giu;
+
+/** "I'm scared of Tom", "takut sama Budi". People are scared of spiders as well, but those are not written like that. */
 const SCARED_OF =
-	/\b((?:scared|afraid|terrified|frightened) of|takut (?:sama|ama|dengan|ke)) (\p{L}+)\b/iu;
+	/\b((?:scared|afraid|terrified|frightened) of|takut (?:ama|dengan|sama|ke)) (\p{L}+)\b/iu;
 
 /** Somebody else, by name: "Rani bilang mau mati", "Jake overdosed last night". */
 const SAID_BY =
-	/(?<![\p{L}'])(\p{Lu}\p{L}+)(?= (?:bilang|cerita|ngomong|curhat|nulis|ngechat|chat|overdos\w+|OD|nyilet|(?:just |has |had )?(?:took|taken|cut|wants to|tried to|threatened to|is (?:going to|suicidal)|said|says|told me|texted)|(?:mau|pengen|ingin|coba|nyoba|udah|abis|barusan) (?:mati|bunuh diri|nyilet|minum|nelen|loncat|gantung)|(?:minum|nelen|gantung|loncat|lompat))\b)/u;
+	/(?<![\p{L}'])(\p{Lu}\p{L}+)(?= (?:bilang|cerita|ngomong|curhat|nulis|ngechat|chat|overdos\w+|OD|nyilet|nyayat|dipukul\w*|(?:kemarin |tadi |semalam )?(?:mau|coba|nyoba) (?:bunuh diri|gantung diri|loncat)|(?:just |has |had )?(?:took|taken|cut|wants to|tried to|threatened to|is (?:going to|suicidal)|said|says|told me|texted)|(?:mau|pengen|coba|nyoba|udah|abis|barusan|ingin) (?:nelen|minum|mati|nyilet|bunuh diri|gantung|loncat)|(?:minum|nelen|gantung|lompat|loncat))\b)/u;
 
 /** "My husband Mark says …" */
 const WHO_IS = new RegExp(
@@ -209,8 +211,13 @@ const DONE_IN_ENGLISH = new RegExp(
 	'giu'
 );
 
+/** "Di-kick dari grup": out of a chat or a game, and nobody is hurt. */
+const REMOVED =
+	/\bdi[- ]?(?:kick|tendang)(?: \w+)? (?=dari (?:gr[uo]u?p|gc|wag|game|gim|room|server|discord|lobby|party|tim|team|kelas|kantor|kerjaan)\b)/giu;
+
 export function asMeant(written: string): string {
 	const sentence = written
+		.replace(REMOVED, 'dikeluarkan ')
 		.replace(MINE_APART, '$1ku')
 		.replace(TOUCHED_ID, 'aku diraba')
 		.replace(MY_BODY_ID, '$1aku')
@@ -226,15 +233,20 @@ export function asMeant(written: string): string {
 			NAMED.some(({ nobody, besides }) => nobody.test(name) || besides.test(name)) ||
 			isKnown(name)
 				? name
-				: /\b(?:bilang|cerita|ngomong|curhat|nulis|nyilet|mau|pengen|minum|nelen|aku|dia)\b/.test(
+				: /\b(?:bilang|cerita|ngomong|curhat|nulis|nyilet|mau|pengen|minum|nelen|aku|dia|lagi|coba|nyoba|bunuh|gantung|di\w+|\w+nya)\b/.test(
 							whole
 					  )
 					? 'dia'
 					: 'he'
 		)
 		.replace(SCARED_OF, (words, of: string, name: string) =>
-			!NAMES.test(name) ? words : `${of} ${/^takut/i.test(of) ? 'dia' : 'him'}`
+			!isPerson(name) ? words : `${of} ${/^takut/i.test(of) ? 'dia' : 'him'}`
 		)
+		.replace(DONE_TO, (words, deed: string, orThing: string | undefined, name: string) => {
+			if (orThing ? !NAMES.test(name) : !isPerson(name)) return words;
+			if (/ up$/i.test(deed)) return 'beat him up';
+			return `${deed} ${/^(?:s?tab|kill|murder|ch|str|pun|sl|h|beat)/i.test(deed) ? 'him' : 'dia'}`;
+		})
 		.replace(APART, 'di')
 		.replace(LEFT_OUT_ID, '$1aku ')
 		.replace(LEFT_OUT_EN, '$1$3$5I was $2$4$6')

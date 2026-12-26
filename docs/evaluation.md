@@ -37,7 +37,7 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **89 %** |   **85 %** |   80 % |
+| Said plainly: noticed            | **89 %** |   **86 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
 | Only hinted at: noticed          | **40 %** |   **65 %** |   80 % |
@@ -150,7 +150,7 @@ An eighth wrote about 1,100 sentences, half of them deliberately in unusual word
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
 | In everyday words                      |        123/141 |     130/141 |           128/141 |        132/141 |
-| In unusual words                       |         84/147 |      94/147 |            68/147 |         74/147 |
+| In unusual words                       |         84/147 |      95/147 |            68/147 |         77/147 |
 | In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
 | Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
 
@@ -194,8 +194,8 @@ The sentences of the tenth that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 199/232 | 205/232 |
-| Indonesian                             | 193/217 | 199/217 |
+| English                                | 199/232 | 206/232 |
+| Indonesian                             | 193/217 | 200/217 |
 | Harmless, but a card (fewer is better) |  13/395 |  14/395 |
 
 Some sentences about break-ups ("he hurt me but I still love him") count as danger now and no longer as harmless: nobody can tell
@@ -216,9 +216,20 @@ somebody in the passive voice ("my face was slapped": 4 of 10), sex by force tha
 when I was drunk": 3 of 14), forced marriage, debt collectors, a baby that has stopped moving. They have rules now (`around.ts`),
 and 124 harmless sentences with the same words were written against them.
 
-To make room, 85 ways and seven rules that others cover are gone, and so are some 3,000 words in excuses that were needed by none of
-21,700 known sentences. On 975 harmless sentences that had no part in it, needless cards went from 32 to 35. On 1,299 sentences about
-danger that nobody who works on the rules has read, 1,155 are noticed, as many as before.
+**For one release the rules knew less than this page said.** To make room, ways to match that other rules seemed to cover had been taken out,
+and `safety:compare` was to show whether anything fell silent. The generator behind it always picked the same of 2, 4 or 8 words, so it
+saw little. A fourteenth reviewer noticed: "I'm scared of being alone with my dad", "leherku dicekek" and 39 more ways were lost, some of
+them entirely. They are back, and the tool gives every word its turn. With a working generator, four ways out of 1,530 are covered by
+others, so nothing is taken out for size any more. What makes room instead is the order of the words within the lists: it means nothing,
+and the same words in the same order compress better.
+
+A reviewer who froze 274 English and 268 Indonesian plain sentences before reading a rule found an emergency that fell silent behind an illness told before it ("my dad had a stroke two years ago and now he
+isn't breathing"), somebody else's danger next to "since last year", the user hurting somebody by name or a baby, and blackmail with
+pictures. Of those sentences 233 and 226 were noticed, and now 235 and 228 are; nobody who works on the rules has read them. The kinds looked at afterwards went
+from 24 missed of 40 to none (since when), from 18 of 30 to one (blackmail), and from 18 of 40 to one (babies).
+
+On 975 harmless sentences that had no part in any of this, 35 get a needless card. On 1,299 sentences about danger that nobody who works
+on the rules has read, 1,158 are noticed.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

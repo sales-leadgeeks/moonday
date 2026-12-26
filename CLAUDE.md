@@ -200,7 +200,7 @@ Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for t
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
 The crisis rules (`src/lib/safety/`) are as large as a page, so the browser loads them once a page is at rest: components ask
-`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`. The rules of a language are in `en/` and `id/`; `crisis.ts` cuts the sentence before a rule may look for an excuse, `as-meant.ts` puts back what people leave out, and `rule.ts` explains the notation. Never narrow what a rule matches to avoid a false alarm. What lasts between visits goes through
+`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`. The rules of a language are in `en/` and `id/`; `crisis.ts` cuts the sentence before a rule may look for an excuse, `as-meant.ts` puts back what people leave out, and `rule.ts` explains the notation. Never narrow what a rule matches to avoid a false alarm, nor take one out for size; `safety:compare` shows what falls silent. What lasts between visits goes through
 `src/lib/device-storage.ts`, because storage may be switched off.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never

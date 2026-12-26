@@ -29,7 +29,7 @@ export const crisisReplyGuidance = (category: CrisisCategory) =>
 	`[Safety Reply Guidance]\n${SITUATION[category]} ${HOW_TO_REPLY}`;
 
 const FOLLOW_UP_GUIDANCE = `[Safety Reply Guidance]
-A little earlier in this conversation the user said something that may mean somebody is in danger. Stay calm, warm and plain, and do not go back to jokes or teasing. If it fits, ask gently how safe things are right now. Do not repeat advice word for word, do not lecture and do not diagnose.`;
+A little earlier in this conversation the user said something that may mean somebody is in danger. Stay calm, warm and plain, and do not go back to jokes or teasing. If it fits, ask gently how safe things are right now. Do not repeat advice word for word, do not lecture and do not diagnose. Never name methods or doses.`;
 
 /** How many of the user's messages back a reply still takes it into account. */
 const REMEMBERED_MESSAGES = 5;

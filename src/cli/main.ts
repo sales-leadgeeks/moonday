@@ -175,11 +175,16 @@ async function repl(options: CliOptions): Promise<number> {
 	// data, and an interactive prompt cannot share the stream with it.
 	if (!process.stdin.isTTY) {
 		// Read all the same: whoever writes that they are in danger gets more than this error (`supportAfterFailure`).
+		const enough = new AbortController();
 		const read = gatherExplicitContext({
 			stdin: process.stdin,
 			budget: await contextBudgetFor(options)
 		});
-		await Promise.race([read.catch(() => {}), setTimeout(PIPE_WAIT_MS)]);
+		await Promise.race([
+			read.catch(() => {}),
+			setTimeout(PIPE_WAIT_MS, null, { signal: enough.signal }).catch(() => {})
+		]);
+		enough.abort();
 		process.stdin.destroy();
 		throw new CliUsageError(
 			'Piped input needs a question.\nExample: journalctl -u api -n 100 | moonday "find the likely failure"'

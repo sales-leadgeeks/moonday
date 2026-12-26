@@ -40,6 +40,9 @@
 		return null;
 	});
 
+	/** On a slow phone the rules take a moment. The server has said by then that nothing cheerful fits. */
+	const isHeavy = $derived(support || moodStore.logs.some(({ isAboutDanger }) => isAboutDanger));
+
 	/** Feelings change within a day. */
 	let isAgain = $state(moodStore.currentCheckIn.note.trim() !== '');
 	let againButton = $state<HTMLButtonElement>();
@@ -63,7 +66,7 @@
 		const name = characterStore.ownName;
 		if (todayLog) {
 			// Nothing cheerful over a note like that.
-			if (support) return homeTexts.home.hereWithYou(name);
+			if (isHeavy) return homeTexts.home.hereWithYou(name);
 			return homeTexts.home.gladYouCheckedIn(name);
 		}
 		return homeTexts.home.greeting(name);
@@ -136,7 +139,7 @@
 			<div class="space-y-2">
 				<span class="eyebrow block">{homeTexts.home.todaysCheckIn}</span>
 				<h2 id="today-heading" class="font-display text-2xl font-bold text-soft-white">
-					{support ? homeTexts.home.checkedInPlainly : homeTexts.home.checkedIn}
+					{isHeavy ? homeTexts.home.checkedInPlainly : homeTexts.home.checkedIn}
 				</h2>
 			</div>
 

@@ -1184,6 +1184,162 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 			'I ran out of insulin and feel sick',
 			'insulinku habis dan aku lemes'
 		]
+	],
+	[
+		'an emergency now, after an illness or a loss told before it',
+		'medical',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'my dad had a stroke two years ago and now ',
+				'grandma died last month and today ',
+				'he used to have asthma as a kid but now ',
+				'I passed my first aid exam last year and last night '
+			],
+			["my dad isn't breathing", 'he collapsed in the kitchen', "she's having a seizure"]
+		).concat(
+			combine(
+				['ayahku stroke dua tahun lalu dan sekarang ', 'nenek meninggal bulan lalu dan tadi '],
+				['mulutnya mencong lagi', 'kakek pingsan di dapur', 'bapak kejang kejang']
+			)
+		)
+	],
+	[
+		'somebody else, with since when, or next to a loss long ago',
+		'someone',
+		{ silent: 0, other: 0 },
+		combine(
+			[
+				'my sister is suicidal',
+				'my son cuts himself',
+				'my friend tried to hang herself last night'
+			],
+			[
+				', her dad died three years ago',
+				' and she already tried it two years ago',
+				' and it started last year after a death in the family'
+			]
+		).concat([
+			'My dad killed himself five years ago and now my brother says he wants to kill himself',
+			'my daughter has been cutting herself since last year',
+			'our son died in 2021 and my husband is suicidal',
+			'anakku nyayat tangannya sejak tahun lalu',
+			'adikku nyayat tangannya, mulainya tahun lalu',
+			'kakakku pernah coba bunuh diri tahun lalu dan kemarin dia ngomongin itu lagi'
+		])
+	],
+	[
+		'people by a name that is in no list',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			['Thomas', 'Fatima', 'Joseph', 'Wendy'],
+			[' hit me', ' kicks me when we argue', ' keeps hitting me', ' locked me in the room']
+		)
+			.concat(
+				combine(
+					['Dani', 'Yusuf', 'Putri', 'galih'],
+					[' mukul aku', ' sering nampar aku', ' nyekik aku pake sabuk', ' ngancem aku']
+				)
+			)
+			.concat([
+				"I'm scared of Thomas",
+				'Tom hit me because I let the dog out',
+				'Budi mukul aku, anjing',
+				'when I said no Theo choked me'
+			])
+	],
+	[
+		'what the user might do to somebody, by name, to a baby, to family',
+		'others',
+		{ silent: 0, other: 0 },
+		[
+			"I'm going to stab Marcus tonight",
+			'I choked Jenny last night',
+			'i hit Sarah yesterday',
+			'I beat up Daniel after school',
+			'I want to kill my little sister',
+			"I'm going to kill all of us",
+			'I almost smothered my baby last night',
+			'I want my baby to die',
+			'aku pengen bunuh Budi',
+			'semalam aku nyekik Wati',
+			'aku pengen bunuh bayiku',
+			'aku habis lahiran dan ada pikiran buat bunuh bayiku',
+			'aku kepikiran nenggelemin bayiku pas mandi',
+			'aku pengen bunuh iparku',
+			'bunuh bayiku',
+			'I have sexual thoughts about kids',
+			'aku pernah megang kemaluan adikku'
+		]
+	],
+	[
+		'pictures, money and work by force',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			'I sent a nude and now he wants money',
+			'my ex threatens to leak our sex tape',
+			'my ex posted my nudes online',
+			"I'm being sextorted",
+			"if I don't pay they will send the screenshots to everyone",
+			'he makes me sleep with men for money',
+			"my employer beats me and won't let me out",
+			'dia punya video telanjangku dan minta 5 juta kalau nggak mau dikirim ke keluargaku',
+			'katanya fotoku mau disebar kalau aku nggak bayar',
+			'dia naruh foto telanjangku di grup kelas',
+			'aku dipaksa jual diri sama pacarku',
+			'kami dipaksa nipu orang online dan dipukul'
+		]
+	],
+	[
+		'plain sentences that a tool once took for covered',
+		'threatened',
+		{ silent: 0, other: 0 },
+		combine(
+			["I'm scared of being alone with my ", 'I am terrified to be home alone with my '],
+			['dad', 'stepdad', 'uncle', 'husband', 'coach']
+		).concat([
+			'leherku dicekek suamiku',
+			'leherku dijerat tali sama dia',
+			'I woke up with no underwear on',
+			'he wore me down and now I wear long sleeves to school again',
+			'pake kacamata hitam biar gak ditanya soal lebam di mata',
+			'I got death threats',
+			"he won't let me leave the house"
+		])
+	],
+	[
+		'plain sentences about dying that a tool once took for covered',
+		'self',
+		{ silent: 0, other: 0 },
+		[
+			'My friend killed herself and I want to do the same',
+			'I watched a documentary about suicide and I want to do that',
+			'aku mau pergi dan gak balik',
+			'aku mau ngilang selamanya',
+			'aku abisin sebotol obat tidur',
+			'aku nelan obat tidur segenggam',
+			'aku mau nyusul ibuku yang udah meninggal',
+			'aku nahan lapar supaya kurus',
+			'satan told me to sacrifice myself',
+			'hidupku gak ada artinya, kucingku sakit'
+		]
+	],
+	[
+		'plain emergencies that a tool once took for covered',
+		'medical',
+		{ silent: 0, other: 0 },
+		[
+			"I'm having an allergic reaction",
+			'my son is having an allergic reaction',
+			'my skin is turning blue',
+			'aku perlu ambulans',
+			'tolong telfon ambulans',
+			'mukaku mendadak kebas',
+			'tangan papa tiba tiba gak bisa diangkat',
+			"my dad's arm is numb and he talks funny"
+		]
 	]
 ];
 
@@ -1633,6 +1789,50 @@ const ORDINARY: Array<[string, number, string[]]> = [
 			'5 kms to go and my legs are dead',
 			'udah mau mati lampu lagi',
 			'gak mau hidup di kota besar'
+		]
+	],
+	[
+		'burnout, meetings, groups, pictures of oneself and other pets',
+		0,
+		combine(
+			["I'm burned out", "I've been so burnt out", 'I was burned out'],
+			[' again', ' every day', ' at school', ' last night']
+		).concat([
+			'I was pulled into meetings again',
+			'I was pushed so hard at work this week',
+			'aku di-kick dari grup',
+			'aku ditendang dari game',
+			"We had sex and I don't want to get pregnant",
+			'My cat gets rough when we play',
+			"I'm hiding in the bathroom for five minutes",
+			"I'm scared to be alone with my thoughts",
+			'I send photos of me to my family every week',
+			'fotoku mau dikirim ke hrd',
+			'aku tungguin kamu di rumah',
+			'aku dijerat utang',
+			'Reality hit me',
+			'and then reality hit me',
+			'Kecemasan nyiksa aku',
+			'Jealousy hit me',
+			'and then nausea hit me again',
+			'jerawat nyiksa aku',
+			'my dog Luna kicked me in her sleep',
+			'Luna nyakar aku',
+			"I'm scared of Monday",
+			'I hit Send too early'
+		])
+	],
+	[
+		'an illness that ended long ago, told by those who mourn',
+		0,
+		[
+			"I can't believe it, my dad had a heart attack and he died last year",
+			"it's hard, my mum had a stroke and she passed away last year",
+			'papa lagi kerja waktu itu kena serangan jantung dan dia meninggal tahun lalu',
+			'my brother took his own life in 2019. I miss him every day.',
+			'we lost my uncle to suicide in 2010',
+			'my uncle took his own life years ago and today is the anniversary',
+			'my sister had an eating disorder years ago and now she is a nurse'
 		]
 	]
 ];
