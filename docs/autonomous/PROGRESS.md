@@ -24,6 +24,9 @@ commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a
   button for the history, once; not reproduced in 63 repeats, 48 of them with eight browsers at a time.
 - 2026-12-26: `e2e/journal.spec.ts` ("words written on two devices") failed once in a full run: an entry stood at "Saving…" for five
   seconds, while two halves of the suite ran side by side. Not reproduced in 52 repeats.
+- 2026-12-26: `e2e/recovery.spec.ts` ("a reply in one conversation does not act in another") failed once in a full run: the page counted the
+  reply as ended and it was not in the database yet. The server had logged nothing. Not reproduced in 52 repeats, 40 of them with eight
+  browsers at a time.
 - Bun 1.3.5 itself crashes now and then when it starts (`trap invalid opcode` in the kernel's log, always at the same address):
   four times in some thousand starts on 2026-12-25, once in the middle of a unit test that starts `bun`. Not reproduced in 180
   repeats of the same command.
@@ -660,6 +663,16 @@ commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a
     conversation of a local model that is gone said that no service is set up.
   - Some 25 smaller ones, all fixed but two: the migration role on the staging host needs a user of its own there, and a reply made
     again after a reload has lost the picture it was about.
+- [x] 7.2 Before audit twelve, the plainest sentences one by one: who does it, what is done, to which part of the body. "He pulled my hair" and "he
+      grabbed my throat" had never been noticed, nor "suaminya mukul dia", nor most ways to say in Indonesian that somebody follows one.
+      `safety.grid.test.ts` holds 40 such lists. Things, work and feelings are people far less often ("the invoices hit me").
+  - "Jake wants to die" got the card for the user's own wish. The language of such a sentence comes from its verb now.
+  - An excuse such as "fell" also answered to "feel", because the second reading writes every doubled letter once (`rule.ts`).
+  - A name between the wrong quotes had made parts of two rules silent. ESLint refuses it now (`no-template-curly-in-string`).
+  - Room for all of it came from the order of whatever stands between bars, at any depth, and of the rules in their lists: more than 3 KB, with the
+    same patterns. `/` and `_` are new signs in the notation; all patterns were the same after them.
+  - With more rules the first card after opening a page had come later and later (4.2 s here, 18 s on a slow phone). It is 2.1 and 10 now:
+    repetitions are written so that a browser does not write them out, and what reads a text as it is written is prepared first.
 - [ ] 7.2 Audit twelve, then thirteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 

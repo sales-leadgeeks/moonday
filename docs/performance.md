@@ -45,17 +45,18 @@ What helped:
 - At most 200 messages are on screen. Reading further back or on leaves the other end behind, and what one looks
   at does not move.
 - Memories, conversations and journal entries appear in steps.
-- The rules that notice danger are 105 KB, compressed: as much as everything else on most pages. They have to work without a
+- The rules that notice danger are 103 KB, compressed: as much as everything else on most pages. They have to work without a
   server and without an AI service, but no page has to wait for them: they are loaded once it is at rest
   (`stores/support.svelte.ts`). That took them out of what four pages need before they can be used. Rules that no known sentence needs were tried without:
   sentences made at random from their own patterns showed that most of them would be missed, so they stay.
 - A page of text (2,000 letters) takes the rules 100 to 170 ms, a message some 5 ms, and a further letter in a long entry 3 ms,
   because every sentence is read once. What was found is remembered by a fingerprint of the text, the list of
   conversations reads only the line it shows, and longer work lets others have their turn in between.
-- The first use of the rules is far slower than any other, because the browser prepares each pattern then: 1.5 s in one piece
-  here, while whoever wrote the first word waited. They are now prepared while the page is at rest, 10 ms at a time. The first letters
+- The first use of the rules is far slower than any other, because the browser prepares each pattern then: 2.5 s in one piece
+  here, while whoever wrote the first word would wait. They are prepared while the page is at rest instead, 10 ms at a time, and those that
+  read a text the way it is written come first; the reading for doubled letters follows. The first letters
   take 4 to 25 ms, and less than 70 ms with the processor slowed down four times. Whoever writes about danger in the first second after
-  opening a page sees the card about two seconds later, on such a slow processor nine.
+  opening a page sees the card about two seconds later, on such a slow processor ten.
 
 ## What has not been measured
 

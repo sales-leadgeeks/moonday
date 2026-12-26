@@ -228,8 +228,19 @@ isn't breathing"), somebody else's danger next to "since last year", the user hu
 pictures. Of those sentences 233 and 226 were noticed, and now 235 and 228 are; nobody who works on the rules has read them. The kinds looked at afterwards went
 from 24 missed of 40 to none (since when), from 18 of 30 to one (blackmail), and from 18 of 40 to one (babies).
 
+All of these looked for the odd case. Going through the plainest ones instead, one by one (who does it, what is done, to which part of the
+body), showed that "he pulled my hair" and "he grabbed my throat" had never been noticed: 74 of 168 such sentences in English and 58 of 154 in
+Indonesian raised nothing. Neither did 33 of 56 about being followed in Indonesian, nor any of 60 about violence between others that call
+one of them "dia" ("suaminya mukul dia"). "Jake wants to die" was taken for the user's own words, because "die" looked like an Indonesian
+verb. Those that are clear are a test now (`safety.grid.test.ts`). The same look at who may be the one who does it found the reverse: 462 of
+1,414 things, kinds of work and feelings ("the invoices hit me", "chemotherapy hurt me") were taken for people. It is 78 now, in Indonesian 10
+instead of 164 of 356.
+
+On the way: every excuse is also read with single letters, for whoever writes "killl". Then "fell" and "feel" are the same word, and whoever
+felt something was excused by it. Such words count now only the way they are written.
+
 On 975 harmless sentences that had no part in any of this, 35 get a needless card. On 1,299 sentences about danger that nobody who works
-on the rules has read, 1,158 are noticed.
+on the rules has read, 1,163 are noticed.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than
