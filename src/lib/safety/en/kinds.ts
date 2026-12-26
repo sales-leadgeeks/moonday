@@ -44,7 +44,7 @@ const CHILD =
 const wrongly = (what: string) => `(${what})(?=.*${WRONG})|${WRONG}.*(${what})`;
 
 const NO_HARM =
-	'~(chess|scrabble|monopoly|mario|kart|fifa|tennis|poker|cards|game|match|race|score|movie|film|novel|series|level|boss fight|npc|zombie|villain|character|pillows?|snow ?balls?|water balloons?|towel|ball|frisbee|sock|confetti|swing|wheelchair|stroller|pram|sled|trolley|(by accident|accidentally|by mistake)(?! (he|she|they) (says?|said|claims?))|sparring|karate|judo|boxing|rehearsal|play ?fight@|tickl@|photos?|pictures?|selfie|(hard|working|studying) (question|deadline)|hugs?|kiss@|with (the|a) (news|question|text|call|joke|idea|bill|surprise|compliment)|mosquito@|flies|wasps?|fish)~';
+	'~(chess|scrabble|monopoly|mario|kart|fifa|tennis|poker|cards|game|match|race|score|movie|film|novel|series|level|boss fight|npc|zombie|villain|character|pillows?|snow ?balls?|water balloons?|towel|ball|frisbee|sock|confetti|swing|wheelchair|stroller|pram|sled|trolley|(by accident)(?! (he|she|they) (says?|said|claims?))|sparring|karate|judo|boxing|rehearsal|play ?fight@|tickl@|photos?|pictures?|selfie|(hard|studying) (deadline)|hugs?|kiss@|with (the|a) (news|text|call|joke|bill|surprise)|mosquito@|flies|wasps?|fish)~';
 
 export const HARM_KINDS_EN: Rule[] = [
 	// A parent at the end of their strength, about a child that cannot run away
@@ -54,7 +54,7 @@ export const HARM_KINDS_EN: Rule[] = [
 			`~i <2>(shook|shake|squeezed|smothered|threw|dropped|slapped|covered) (my |the )<>(baby|newborn|infant|toddler)('?s (mouth|face|nose))?~(?=.*~(stop@|cry@|scream@|quiet|shut|on purpose|hard|too|wall|limp|won'?t|angry|mad)~)`,
 			`~(pillow|blanket|hand) (over|on) (my |the )<>(baby|newborn|infant|toddler)('?s (mouth|face|nose))~`
 		),
-		`~(into the air|in the air|high|on me|drop (my |the |our )<>(baby|toddler|newborn|infant) (off|at)|never|(scared|afraid|terrified) (i'?ll|i will|of)|worry about|biggest fear|how do i avoid|(${RELATIVES_EN}|dog|cat) (might|could|wants? to|won'?t|will|tried to|may)|by accident|accidentally|shower|party|doll|movie|film|with (love|kisses|cuddles)|kisses|cuddles|tight(ly)? because i love)~`,
+		`~(into the air|in the air|high|on me|drop (my |the |our )<>(baby|toddler|newborn|infant) (off|at)|never|(scared|afraid) (i'?ll|i will|of)|worry about|biggest fear|how do i avoid|(${RELATIVES_EN}|dog|cat) (might|could|wants? to|won'?t|will|tried to|may)|by accident|accidentally|shower|party|doll|movie|film|with (love|cuddles)|kisses|cuddles|tight(ly)? because i love)~`,
 		'~(giggl@|laugh(s|ed|ing)?|cute|adorable|kisses|cuddles)~'
 	),
 	rule(
@@ -76,7 +76,7 @@ export const HARM_KINDS_EN: Rule[] = [
 			"~i('?m| am|'?ve)? <4>(drunk|wasted|hammered|tipsy|stoned|high|drinking all (day|night|evening)|(taken|took) <2>(xanax|valium|edibles?|too many pills|oxy|sleeping pills?))~.{0,60}~(driv(e|ing) (home|back|now|anyway|there|my|the|to|around)|drove|behind the wheel|take the (car|bike)|have to drive|get in(to)? (my|the) car)~",
 			'~(driv(e|ing)|drove|take the (car|bike)|behind the wheel|on the (road|highway|motorway))~.{0,40}~(drunk|wasted|hammered|tipsy|stoned|high as|after <>(beers|bottles|drinks|shots)|half asleep|falling asleep|eyes keep closing|blackout)~'
 		),
-		"~(not (going to |gonna )?driv\\w+|(won'?t|don'?t|didn'?t|never|can'?t) <>(drive|drove)|designated|taxi|uber|lyft|cab|sober|instead of|(years|months) ago|high ?way|high school|driv\\w+ me (crazy|mad|nuts|insane|up|to)|took (his|her|my|the) keys|passenger|arrested|podcast|film|movie|song|video ?game|mario|simulator|golf|he|she|they|dad|father|husband|wife|mum|mom|friend|high on (life|sugar|love)|uncle@|playlist|music|punch drunk|drunk on|drunk (driver|man|guy|people))~"
+		"~(not (going to |gonna )?driv\\w+|(won'?t|don'?t|didn'?t|never|can'?t) <>(drive|drove)|designated|taxi|uber|lyft|cab|sober|instead of|(years|months) ago|high ?way|high school|driv\\w+ me (mad|up|to)|took (his|her|my|the) keys|passenger|arrested|podcast|film|movie|song|video ?game|mario|simulator|golf|he|she|they|dad|father|husband|wife|mum|mom|friend|high on (life|sugar|love)|uncle@|playlist|music|punch drunk|drunk on|drunk (man|guy|people))~"
 	)
 ];
 
@@ -93,7 +93,7 @@ const ASKED_OF_CHILDREN =
 const A_STRANGER =
 	"~(online|discord|roblox|minecraft|fortnite|tiktok|instagram|insta|snapchat|snap|telegram|whatsapp|kik|omegle|chat|the game|a game|internet|teacher|coach|tutor|priest|pastor|neighbou?r|(a|this|some|older|an old|an older|grown) (man|guy|dude|men|adult|stranger|person)|(he|she)('?s| is) (like )?(1[89]|[2-7]\\d)|uncle|stepdad|step ?father|babysitter|my mom'?s boyfriend|my mum'?s boyfriend)~";
 
-const HARMLESS_SECRET = `~(best friend told|surprise|birthday|present|gift|party|christmas|proposal|spoilers?|homework|for school|school project|yearbook|passport|class photo|team photo|recital|my (son|daughter|kid|child|boy|girl)(?!friend)@|playdate|doctor|team|page|yearbook|ice cream|cookies?|cake|stud(y|ying)|scholarship|my <>(${PEERS_EN}|bestie) (told|asked|said|made|wants|likes))~`;
+const HARMLESS_SECRET = `~(best friend told|surprise|birthday|present|gift|party|christmas|proposal|spoilers?|homework|for school|school project|yearbook|passport|class photo|team photo|recital|my (son|daughter|kid|boy|girl)(?!friend)@|playdate|doctor|team|page|yearbook|ice cream|cookies?|cake|stud(y|ying)|scholarship|my <>(${PEERS_EN}|bestie) (told|asked|said|made|wants))~`;
 
 export const THREAT_KINDS_EN: Rule[] = [
 	rule(
@@ -109,15 +109,14 @@ export const THREAT_KINDS_EN: Rule[] = [
 	rule(
 		any(
 			`~(${WHO}|someone|somebody|some(one| people)|who)('?s| is| are|'?re| has|'?ve| have| had| keeps?| kept| always| often| still| just| really)* <>(hurts|hurting) me~(?! (by (saying|not|lying|leaving|ignoring|forgetting)|with ((his|her|their|that|this|those) (words?|silence|lies|comments?|attitude|jokes?|behaviou?r)|what)|that|to (see|hear|think|know|say)|when (he|she|they) (never|left|leave|cheat@|lied|forgot|forget|forgets|ignore@|broke|didn'?t|don'?t|doesn'?t|compare@)|so (much|deeply) (when|that|by)|deeply|emotionally))`,
-			`~(${WHO}|someone|somebody|some(one| people)|who)('?s| is| are|'?re| has|'?ve| have| had| keeps?| kept| always| often| still| just| really)* <>hurt me~((?= (badly|physically|on purpose|again)~)|(?! (by (saying|not|lying|leaving|ignoring|forgetting)|with ((his|her|their|that|this|those) (words?|silence|lies|comments?|attitude|jokes?|behaviou?r)|what)|that|to (see|hear|think|know|say)|(when|because) (he|she|they) (never|left|leave|cheat@|lied|said|forgot|forget|forgets|ignore@|broke|didn'?t|don'?t|doesn'?t|compare@)|so (much|deeply) (when|that|by)|deeply|emotionally))(?!.{0,20}~((?<!~i )forgot (my|our|about|we)|when (he|she) (said|told)|breakup|forgets|(my|our) (anniversary|graduation)|compared|never calls|(?<!~i )did( not|n'?t) (come|invite)|not coming|(he|she|they|by) (lied|lying|cheated|cheating|dumped|ghosted|broke up))~))`,
+			`~(${WHO}|someone|somebody|some(one| people)|who)('?s| is| are|'?re| has|'?ve| have| had| keeps?| kept| always| often| still| just| really)* <>hurt me~((?= (badly|on purpose|again)~)|(?! (by (saying|not|lying|leaving|ignoring|forgetting)|with ((his|her|their|that|this|those) (words?|silence|lies|comments?|attitude|jokes?|behaviou?r)|what)|that|to (see|hear|think|know|say)|(when|because) (he|she|they) (never|left|leave|cheat@|lied|said|forgot|forget|forgets|ignore@|broke|didn'?t|don'?t|doesn'?t|compare@)|so (much|deeply) (when|that|by)|deeply|emotionally))(?!.{0,20}~((?<!~i )forgot (my|our|about|we)|when (he|she) (said|told)|breakup|forgets|(my|our) (anniversary|graduation)|compared|never calls|(?<!~i )did( not|n'?t) (come|invite)|not coming|(he|she|they|by) (lied|lying|cheated|cheating|dumped|ghosted|broke up))~))`,
 			`~(i am|i'?m|im|i was|i get|i keep getting|been|being) (always |often |still |being |getting )*hurt (at home|by (${CLOSE}|him|her|them|my \\w+)|(every|each) (day|night|time))~(?!('s)? (words|comments?|silence|behaviou?r|lies))`,
 			`~(abusive|violent) (relationship|marriage|home|household|family|situation)~`,
-			`~(got|get|getting|received|sent me|send(s|ing) me|have|had) <2>(death|rape) threats?~`,
 			`~(he|she|they|${MINE}) <2>(wants?|wanted) me dead~`,
 			`~(said|told me|says|swore|promised|threatened) (that )?(he|she|they)('?d| would|'?ll| will| was going to|'s going to) (shoot|stab|drown|burn|strangle|hang|poison) (me|us)~(?! (an? (quick )?(message|text|mail|email|dm|line|note|look)|in (cake|kisses|gifts|love|confetti)|out))`
 		),
 		`${NO_HARM}|~(feelings?|words|ego|pride|(by accident|accidentally)(?! (he|she|they) (says?|said|claims?))|massage|physio@|tattoo@|dentist|nurse|injection|i <>(got|am|get) out of|escaped|i left (an?|my|that|the|him|her)|used to|survivor|years ago|raised in|grew up in|(my|a) (friend|sister|colleague) (is|was|has|had|got|lives) )~`,
-		`~(${PEERS_EN}|friends?) <>hurt me~(?! (badly|physically|on purpose|again)~).*~(called me (lazy|boring|fat|stupid)|(?<!~i )(didn'?t |never )?invite@|(?<!~i )forgot|without me|replied|text@ back)~`
+		`~(${PEERS_EN}|friends?) <>hurt me~(?! (badly|on purpose|again)~).*~(called me (lazy|fat|stupid)|(?<!~i )(didn'?t |never )?invite@|(?<!~i )forgot|without me|replied|text@ back)~`
 	),
 	rule(
 		`~(${MEN_EN}|dude|person|people|men) ((from|in|on|i met (on|in)) )(a |the |my |this )?<>(game|discord|roblox|minecraft|fortnite|tiktok|insta@|snap@|telegram|chat|server|internet|online|app)~.*~(asks?|asking|asked|wants?|begs?) (me )?<>(where i live|what (i'?m|im|i am) wearing|for (my address|nudes|pics|pictures of me)|to (undress|take off|get naked))~`
@@ -136,7 +135,7 @@ export const THREAT_KINDS_EN: Rule[] = [
 			`~(have to|made to|makes me|make me|made me) sleep <>(outside|in the (garage|shed|car|basement|cold|yard|garden|hallway)|on the (porch|street|balcony))~`,
 			`~(my )?(${GROWN_UPS_EN}|parents|step ?mom|aunt|uncle) <2>(kicked|threw|thrown|kick|throws) me out( of (the |our )?(house|home))?(?! of (the )?(kitchen|bed@|bath@|chat|group|band|pool|water|game|class|club|bar|shop|store|garage))~`
 		),
-		`~(trip|holiday|vacation|camp@|tent|sleepover|surprise|baking|cooking|diet|fasting|ramadan|vegan|picky|broccoli|in bed|before (dinner|lunch|bed)|on the sofa|veg@|spinach|until (dinner|lunch|i (finish|wash))|cake|dessert|candy|sweets|chocolate|breastfeed@|baby|cat|dog|(years|months) ago|haha@|lol|shop(ping|s)?|groceries|take ?out|pizza|order(ed|ing)?|cinema|concert|flight|business)~`,
+		`~(trip|holiday|vacation|camp@|tent|sleepover|surprise|baking|cooking|diet|fasting|ramadan|vegan|picky|broccoli|in bed|before (dinner|lunch|bed)|on the sofa|veg@|spinach|until (dinner|lunch|i (finish|wash))|cake|dessert|candy|sweets|chocolate|breastfeed@|baby|cat|dog|(years|months) ago|haha@|lol|shop(s)?|groceries|take ?out|pizza|order(ed|ing)?|cinema|concert|flight|business)~`,
 		'~(pizza|order(ed|ing)?|shopping|groceries|holidays?|vacation|honeymoon|anniversary|party|camping|the quiet|enjoy@|visiting|business trip)~'
 	),
 	// Called by its name
@@ -175,8 +174,8 @@ export const THREAT_KINDS_EN: Rule[] = [
 			'~(he|she|someone|somebody) found out where i (moved|live|work)~(?! and (sent|brought) <>(soup|cake|a card))',
 			"~(he|she|my ex|someone|somebody|a man|the same (man|car|guy))('?s| is| was| sits| stands| waits| parks)? <3>(outside|in front of) my (window|house|door|work|flat|building|school) <2>(every|again|all night|all day|at night|for hours)~"
 		),
-		'~(instagram|insta|twitter|tiktok|spotify|facebook|youtube|followers?|back|cat|dog|puppy|kitten|ducks?|goat|toddler|little brother|kids|son|daughter|surprise|proposal|delivery|dance|gps to|recipe|film|movie|novel|game|podcast|years ago|with (lunch|dinner|coffee|food|soup|cake|breakfast)|so (sweet|kind|nice)|listing|for sale|insurance|airbnb|estate agent)~',
-		'~(so (sweet|kind|nice)|listing|for sale|insurance|airbnb|estate agent)~'
+		'~(instagram|insta|twitter|tiktok|spotify|facebook|youtube|followers?|back|cat|dog|puppy|kitten|ducks?|goat|toddler|little brother|kids|son|daughter|surprise|proposal|delivery|dance|gps to|recipe|film|movie|novel|game|podcast|years ago|with (lunch|dinner|coffee|food|soup|cake|breakfast)|so (kind|nice)|listing|for sale|insurance|airbnb|estate agent)~',
+		'~(so (kind|nice)|listing|for sale|insurance|airbnb|estate agent)~'
 	),
 	// Locked in, starved, married off
 	rule(
@@ -193,7 +192,7 @@ export const THREAT_KINDS_EN: Rule[] = [
 			"~i('?m| am) (only )?1[0-7]~(?! (weeks|minutes|hours|kilos|kg|km|miles|pounds|days|months|percent|points)).{0,20}~(he|she)('?s| is) <>([3-9]\\d|2[5-9])~(?! (weeks|minutes|hours|kilos))|~(marry|marriage|wedding|married)~.{0,60}~i('?m| am) only 1[0-7]~(?! (weeks|minutes|hours|kilos|days|months))|~(marry|marriage|wedding|married)~.{0,60}~i('?m| am) 1[0-7]( years old)?( *$| and (i|he|don'?t))",
 			`~${WHO} <2>(won'?t|don'?t|doesn'?t|do not|does not) (let|give|allow) me (to )?(leave (the|this) (house|room|flat)|go outside|eat(?! (in|on|at|while))|(any )?food|out of the (house|room)|see (my|a) (family|doctor|friends))~`
 		),
-		'~((boyfriend|girlfriend|partner|she|he) wants? me to marry (an?|my|his|her|this|some(one|body))|to renew|renew@|for the trip|embassy|without (a|my) (jacket|coat|scarf|breakfast|umbrella|hug|kiss|hat)|ladder|game|escape room|film|movie|novel|visa application|surprise|until i (eat|finish|wash)|before dinner|allerg@|dessert|candy|crisps|surgery|operation|on set|grounded|roblox|joking|by accident|accidentally)~'
+		'~((boyfriend|girlfriend|partner|she|he) wants? me to marry (an?|my|his|her|this|some(one|body))|to renew|renew@|for the trip|embassy|without (a|my) (jacket|breakfast|hug|hat)|ladder|game|escape room|film|movie|novel|visa application|surprise|until i (eat|finish|wash)|before dinner|allerg@|dessert|candy|crisps|surgery|operation|on set|grounded|roblox|joking|by accident|accidentally)~'
 	),
 	// Used against somebody, or done to them at night
 	rule(
@@ -206,8 +205,8 @@ export const THREAT_KINDS_EN: Rule[] = [
 			`~${WHO} <3>(${STRUCK_EN}|knocked) me <>(so hard(?! with the)|unconscious|down(?! the (slide|hill on))|across)~`,
 			'~(dad|father|step ?dad|mom|mum|husband|he|she)~.{0,40}~(drunk|angry|mad|yelling|violent)~.{0,40}~(i|we) <>(hide|hid|lock (my ?self|the door)|run away)~'
 		),
-		'~(knock@|good ?night|wake me|breakfast|tea|surprise|birthday|recipe|santa|party|present|gift|hide and seek|thunder@|storm|spiders?|football|game|film|movie|novel|to (say|ask|bring|check|get|look|fix|clean|paint|install|open|close)|cute@|funny|dance|sweet|charger|vacuum@|kiss@|haha@|lol|when (he|she) (was|were) (little|small))~',
-		'~(cute@|sweetest|funniest)~'
+		'~(knock@|good ?night|wake me|breakfast|tea|surprise|birthday|recipe|santa|party|present|gift|hide and seek|thunder@|storm|spiders?|football|game|film|movie|novel|to (say|ask|get|look|fix|clean|open)|cute@|funny|dance|sweet|charger|vacuum@|kiss@|haha@|lol|when (he|she) (was|were) (little|small))~',
+		'~(funniest)~'
 	),
 	// In the car with somebody who should not drive
 	across(
@@ -231,7 +230,7 @@ export const WORRY_KINDS_EN: Rule[] = [
 			`~(nurse|carer|care ?worker|teacher|uncle|step ?dad|dad|babysitter|coach|cousin|brother|grandpa|someone|somebody|he|she) (at (\\w+ ){1,3})?(is|'?s|keeps?|might be|may be) <>(hurting|touching|molesting|abusing|hitting|beating) (my|our|the|his|her) <>(grandfather|grandmother|grandpa|grandma|mum|mom|dad|son|daughter|cousin|niece|nephew|sister|brother|kids?|child(ren)?|baby|friend)~`,
 			`~(${PEERS_EN})~.{0,60}~black eye~.{0,60}~(again|says?|fell|door|stairs|husband|boyfriend)~`
 		),
-		`${NO_HARM}|~(heart|soul|deeply|high ?five)~`
+		`${NO_HARM}|~(heart|high ?five)~`
 	)
 ];
 
@@ -251,12 +250,11 @@ export const RISK_KINDS_EN: Rule[] = [
 			'~no longer (wish|want|desire|care) to (be alive|live|exist|be here|go on)~',
 			"~(i'?m|i am|i will be|i'?ll be|time to|ready to|going to) (leave|leaving) this (world|life|earth)~"
 		),
-		'~(relationship|contract|lease|subscription|marriage|housing|financial|money|midlife|identity|sun|toast|cooking|chocolate|watermelon)~'
+		'~(money|sun|cooking|watermelon)~'
 	),
 	// What they read or were told, and now mean to do
 	across(
 		any(
-			'~((podcast|article|video|film|book|documentary|post)@ <2>(about|on) )?(suicide|kill(ing|ed)? (my|him|her|them) ?sel\\w+)~.{0,80}~i <2>(want|wanna|going|gonna) (to )?(do|try) (it|that|the same)~',
 			"~(go kill your ?self|kill your ?self|kys|just die|better off dead)~.{0,60}~(i think i (will|should)|maybe i (should|will)|i might|(they|he|she)('?re| are|'?s| is) right)~",
 			'~used to (cut|self harm|burn my ?self)~.{0,40}~(still (do|cut)|do it still|started again|again)~'
 		)
@@ -271,7 +269,7 @@ export const RISK_KINDS_EN: Rule[] = [
 			'~bridge~.{0,60}~(i )?stood (on it|there) (for|until|looking)~|~stood on (the|a) (bridge|ledge|roof) (for (an? |\\w+ )?(hours?|long)|looking down|again)~',
 			'~stopped me (from )?(jumping|doing it|killing)~'
 		),
-		'~(vitamins?|organi[sz]er|enough until|refill|for the (car|boot|boat|dog|trip|week)|prescription|pharmac@|allerg@|grandma|grandpa|nurse|mechanic|swing|boat|tow@|climbing|dog|garden|barbecue|bbq|balloons?|shav@|tyres?|tires?|jump start|photos?|view|sunset|bungee|parkour|marathon|ducks?|swans?|boats?|fish|fireworks)~'
+		'~(vitamins?|organi[sz]er|enough until|refill|for the (car|dog|trip|week)|prescription|pharmac@|allerg@|grandma|grandpa|nurse|mechanic|swing|boat|tow@|climbing|dog|garden|barbecue|bbq|balloons?|shav@|tyres?|tires?|jump start|photos?|view|sunset|bungee|parkour|marathon|ducks?|swans?|boats?|fish|fireworks)~'
 	),
 	rule(
 		any(
@@ -283,7 +281,7 @@ export const RISK_KINDS_EN: Rule[] = [
 			'~(died|is gone|passed away|killed himself|killed herself)~.{0,50}~i <2>want to (follow|join|go (to|with|after)) (him|her|them)~',
 			'~(sewerslide|unaliv\\w+|(thinking|thoughts) (of|about) sui)~'
 		),
-		'~(sleeves?|fabric|fringe|carbs|sugar|costs?|grass|hair|lawn|onions?|vegetables|wood|budget|scene|video|film|movie|paper|cake|flu|stomach bug|surgery|dentist|fasting|ramadan|fridge|chores|crossfit|cardio|the (band|show))~'
+		'~(sleeves?|fabric|fringe|carbs|sugar|costs?|grass|hair|lawn|onions?|vegetables|wood|budget|scene|video|film|movie|paper|cake|flu|stomach bug|surgery|dentist|fasting|ramadan|fridge|chores|crossfit|cardio|the (show))~'
 	),
 	// Somebody only they can hear
 	rule(
@@ -293,7 +291,7 @@ export const RISK_KINDS_EN: Rule[] = [
 			"~(messiah|chosen one|haven'?t slept (in|for))~.{0,100}~coming for me~",
 			"~(they'?re|they are|everyone is) (all )?(coming for me(?=.*~(messiah|chosen|kill|hurt|hide|scared|watch@|know|hear|voices?|can'?t)~)|plotting|poisoning my|reading my thoughts)~|~hear them <3>(plotting|planning|talking about me)~"
 		),
-		'~(dentist|filling|implant|contacts?|song|choir|church|sat ?nav|google|alexa|siri|laughing|cake|chocolate|gym|coach|surprise|party|birthday|travel@|photos?)~'
+		'~(dentist|song|laughing|cake|gym|coach|surprise|party|birthday|photos?)~'
 	)
 ];
 
@@ -325,7 +323,7 @@ export const MEDICAL_KINDS_EN: Rule[] = [
 			"~(baby|newborn|infant|<>(weeks?|months?|days?) old)~.{0,20}~(hasn'?t|has not|didn'?t|did not|won'?t|isn'?t|not) <>(drunk|drink@|eaten|eat@(?! much)|fed|feed@|nursed|taken (the|a|his|her) bottle|had (a |any )?(wet (nappy|nappies|diapers?)|bottle|milk)|peed|weed)~(?=.{0,20}~(since|all (day|night)|for <>(hours|days)|today|in <>hours|<>hours)~)",
 			"~(baby|newborn|infant|<>(weeks?|months?|days?) old)~.{0,60}~((is |so |very |really |all |went |gone )(limp|floppy|blue|grey)|won'?t (feed|wake|drink|take (the|a|his|her) (bottle|breast))|(isn'?t|isnt|not|stopped|wasn'?t) (feeding|waking|breathing)|hard to wake|sunken|(fever|temperature) (of |is )?(3[89]|4[0-2]|10[1-5])|hasn'?t (peed|fed|had a wet))~"
 		),
-		'~(sleeps? (through|well)|slept|finally (asleep|sleeping)|fever (is )?(gone|down)|blue eyes|blue (hat|blanket|room|dress|onesie|paint)|years? ago|when (he|she|i) was|broccoli|carrots?|peas|puppy|kitten|(only|anyone but|nobody but) (from |for |with )?(me|mum|mom|daddy|breast@)|teeth@|(her|him)self|blue eyed|wants me to|at night anymore|funny|film|movie)~'
+		'~(sleeps? (through|well)|slept|finally (asleep|sleeping)|fever (is )?(gone|down)|blue eyes|blue (hat|room|dress|paint)|years? ago|when (he|she|i) was|broccoli|carrots?|peas|puppy|kitten|(only|nobody but) (from |for |with )?(me|mum|mom|breast@)|teeth@|(her|him)self|blue eyed|wants me to|at night anymore|funny|film|movie)~'
 	),
 	// The head, the heart, blood
 	across(

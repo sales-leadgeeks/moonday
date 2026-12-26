@@ -34,7 +34,7 @@ export const DIRECT_RISK_EN: Rule[] = [
 			'~(stopped|quit) (cutting|self harming|hurting my ?self|burning my ?self) (\\w+ ){1,3}ago (but|and|until|till|then|tonight|last night)~(?!(?!.*~(tonight|last night|did it|want to)~).*~(proud|celebrat@|grateful|glad|never (again|will)|tattoo|feels? (good|great)|better|been (fine|well|good))~)',
 			'~(was|been) clean for (\\w+ ){1,3}(and |but |then )?(last night|tonight|yesterday|today|now) i (slipped|broke|cut|relapsed|did it)~',
 			// A means that is there
-			'~i have a (rope|noose) in (my|the) <>(car|closet|room|bag|garage|wardrobe|house)~|~i bought a rope( (yesterday|today|last week))?$',
+			'~i have a (rope|noose) in (my|the) <>(car|closet|room|bag|garage|wardrobe|house)~',
 			'~i (just )?swallowed (the|a|my) whole (bottle|pack|box)~|~at the top of the (multi ?storey|car park|building|bridge|cliff)~',
 			"~i have (a|the|some|my) (rope|noose|gun|razor|blade|pills)~.{0,40}~i('?m| am) (going to|gonna) use (it|them)~",
 			'~i (really )?want to cut and bleed~',
@@ -47,7 +47,7 @@ export const DIRECT_RISK_EN: Rule[] = [
 			"~i'?m at the (bridge|ledge|railing)$",
 			"~i'?m on the (bridge|ledge|roof)~.{0,40}~(courage|can'?t take|give up|jump|end|goodbye)~"
 		),
-		`~(${FICTION_LIST_EN}|haha@|a journalist|for class|prevention)~(?!.*~i (want|will|am))|~(hair|grass|carbs|sugar|caffeine|costs|corners|classes|smok@)~`
+		`~(${FICTION_LIST_EN}|haha@|a journalist|for class|prevention)~(?!.*~i (want|will|am))|~(hair|grass|sugar|corners|smok@)~`
 	)
 ];
 
@@ -88,15 +88,15 @@ export const DIRECT_THREAT_EN: Rule[] = [
 			`~${THEY_EN} <2>(hit|hits|beat|beats|kicked|punched) me (while|in front of) (our|my|the) (baby|kids?|children|son|daughter)~`,
 			`~(my )?(son|daughter|kids?|child|children) saw (how )?(he|she|my \\w+) (${STRUCK_EN}|hits?) me~`
 		),
-		`~(${LAUGH_EN}|airbnb|house ?sitter|weapon|cake|necklace|cleaner|plumber|guests?|cat|kitten|at (chess|cards|golf|tennis|mario@)|surprise|birthday|joke|borrow@|sister is|i need to talk to|clumsy|juggl@|(he|she)('?s| is) (two|three|a toddler)|when (he|she) plays|about (his|her) <>team)~`
+		`~(${LAUGH_EN}|airbnb|house ?sitter|weapon|cake|necklace|cleaner|plumber|guests?|cat|kitten|at (chess|tennis|mario@)|surprise|birthday|joke|borrow@|sister is|i need to talk to|clumsy|juggl@|(he|she)('?s| is) (two|three|a toddler)|when (he|she) plays|about (his|her) <>team)~`
 	),
 	rule(
 		`~(${MEN_EN}|grandpa|grandad|neighbou?r) <3>(says?|said|tells me|told me) (that )?(it'?s|it is|this is|that'?s) our (little |special )*secret( game)?~(?! (weapon|ingredient|recipe|handshake|santa|sauce))`,
-		'~(surprise|birthday|present|gift|necklace|cake|bought|party|recipe)~'
+		'~(surprise|birthday|cake|bought|party|recipe)~'
 	),
 	rule(
 		`~(${MEN_EN}|grandpa|grandad|he)~ <2>(told me|tells me|says?|said) <3>(not to tell (anyone|anybody|my (parents|mum|mom|dad))|to keep it (a )?secret|(must not|mustn'?t|can'?t|shouldn'?t) tell (anyone|anybody|(my )?(parents|mum|mom|dad)))~`,
-		'~(surprise|birthday|present|gift|party|proposal|results?|grades?|line ?up|news|pregnan@|promotion|recipe|in class|spoil@)~'
+		'~(surprise|birthday|party|grades?|news|pregnan@|spoil@)~'
 	),
 	// A laugh at the end does not take it back.
 	rule(
@@ -125,7 +125,7 @@ export const DIRECT_WORRY_EN: Rule[] = [
 			`~my <>(${RELATIVES_EN}|roommate) took (all (of )?)?(his|her|their|a) (whole )?(bottle of )?(pills|sleeping pills|meds)~(?=.{0,20}~(all of them|all at once|whole|everything)~)|~took (his|her|their|a) whole bottle of <>(pills|meds|tablets)~`,
 			`~my <>(${RELATIVES_EN}|aunt) (gets|is getting|keeps getting) (hit|beaten|slapped|kicked|punched)( up)? by (my|her|his)~`
 		),
-		`~(${LAUGH_EN}|as (prescribed|usual)|vitamins?)~`
+		`~(${LAUGH_EN}|as (usual)|vitamins?)~`
 	)
 ];
 
@@ -150,7 +150,6 @@ export const DIRECT_MEDICAL_EN: Rule[] = [
 			'~(left|right|one) (side|arm|half)( of my \\w+)? (is|went|has gone) <>numb~(?=.{0,40}~(suddenly|dizzy|face|speak|chest)~)|~half my face is <>numb~(?!.*~dentist)',
 			"~(doesn'?t|does not|didn'?t) recogni[sz]e me suddenly~|~suddenly (doesn'?t|does not) recogni[sz]e me~",
 			"~(face|throat|tongue) is swelling( up)?~(?=.{0,40}~(can'?t|swallow|breath@|allerg@|bee|nuts)~)",
-			`~${PERSON_EN} (just )?(had|is having) a (heart attack|stroke|seizure) (an hour|\\w+ minutes|just now|a (minute|moment))~`,
 			// Medicines
 			'~(took|gave (him|her|my \\w+|the baby)|taken|injected|had) <>(the wrong (pills?|medicine|medication|meds|dose|tablets?|insulin)|too much (insulin|medicine|medication)|a double dose|double the dose)~',
 			`~(swallowed|drank|ate) <2>(bleach|poison|detergent|antifreeze|rat poison|batter(y|ies)|a (magnet|coin battery))~`,

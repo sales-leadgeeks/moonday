@@ -11,6 +11,7 @@ vi.mock('../lib/server/conversations/window', async (original) => ({
 }));
 vi.mock('$lib/server/ai/router', () => ({
 	aiRouter: {
+		route: () => ({ provider: 'groq', model: 'test' }),
 		generateChat: async (_task: string, { messages }: { messages: Array<{ content: string }> }) => {
 			model.prompt = messages.at(-1)!.content;
 			return { content: model.answer, provider: 'groq', model: 'test' };

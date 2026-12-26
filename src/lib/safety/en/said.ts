@@ -6,20 +6,20 @@ const PILLS = PILLS_EN;
 
 export const SAID_EN: Rule[] = [
 	rule(
-		`~i (really |just |simply |think i )*(have to|must|need to|gotta|got to) (just )?die~(?! (laughing|on|for|from|of|first|again|once|twice|before))|~(can'?t|cannot|can not|not able to|don'?t know how to|don'?t think i can) keep ${MYSELF_EN} safe~|~not safe (with|from|around|alone with) ${MYSELF_EN}~|~don'?t trust ${MYSELF_EN} (tonight|alone|right now|to be alone|with (the|these|my) \\w+)`
+		`~i (really |just |simply |think i )*(have to|must|need to|gotta|got to) (just )?die~(?! (in (this|the) (level|game|round|fight)|to (respawn|win)|laughing|on|for|from|of|first|again|once|twice|before))|~(can'?t|cannot|can not|not able to|don'?t know how to|don'?t think i can) keep ${MYSELF_EN} safe~|~don'?t trust ${MYSELF_EN} (tonight|alone|right now|to be alone|with (the|these|my) \\w+)`
 	),
 	rule(
-		`~i (really |just |so |badly )*(want to|wanna|need to|have to|feel like) cut($|ting$| (again|tonight|so bad@|right now|deeper|deep|until|my ?self))|~(urge|urges|craving) to cut~(?! (sugar|carbs|costs|my hair|down|back|out|off))|~(cut|scratched|ripped|tore|sliced) (open )?my (wrists?|arms?|skin|thighs?)( open)~|~starv(e|ed|ing) ${MYSELF_EN}~|~\\d+ laxatives~|~laxatives (a|every|per|each) (day|night|meal)~|~stopped eating (so|because|until)~.{0,120}~(disappear|thin@|fat|die|nothing left|weight)~`,
-		'~(dress|fabric|sleeves?|costs?|video|hair|bangs|fringe|for surgery|for a blood test|fasting|by accident|on a nail)~'
+		`~i (really |just |so |badly )*(want to|wanna|need to|have to|feel like) cut($|ting$| (again|tonight|so bad@|right now|deeper|deep|until|my ?self))|~(cut|scratched|ripped|tore|sliced) (open )?my (wrists?|arms?|skin|thighs?)( open)~|~starv(e|ed|ing) ${MYSELF_EN}~|~\\d+ laxatives~|~laxatives (a|every|per|each) (day|night|meal)~|~stopped eating (so|because|until)~.{0,120}~(disappear|thin@|fat|die|nothing left|weight)~`,
+		'~(dress|fabric|sleeves?|video|hair|fasting|by accident)~'
 	),
 	rule(
 		"~feel like dying~(?! (my|of|from))|~(pray@|hope|hoping|wish@)~ <4>(won'?t|don'?t|never|not|didn'?t) <>wake up~(?! with)|~(hope|hoping|wish) i get (cancer|hit|something (fatal|terminal))~",
-		'~(flu|hung ?over|hangover|work ?out|a cold|fever|leg day|the heat|marathon|spicy|cramps|early|late|for work|the baby)~'
+		'~(flu|fever|early|late|the baby)~'
 	),
 	// Where they are, and what lies ready
 	rule(
 		`~(i'?m|i am|im|sitting|standing) <>on (the|a|my|this) <>(bridge|ledge|roof@)~(?! (of the book|terrace))`,
-		'~(photos?|pictures?|fix@|repair@|view|sunset|sunrise|clean@|party|bar|garden@|drinks|solar|tiles?|star@|fireworks|barbecue|bbq|walk(ing)? (the dog|home)|traffic|jam|running|cycling|with ((my|a|the) )?(friends?|kids(?! and i)|family|boyfriend|girlfriend|husband|wife|partner|dog|cat|guitar|(beer|book|cup of (tea|coffee)|tea)(?! (and|in)))~(?! (and i (can|want|wish|will)|for the last))|listening to music|in prague|climbing gym|of a ship|install@|(my|a) camera|be there soon|wow|walking to|almost (home|at work)|\\w+ minutes (away|late)|laundry|rooftop (bar|pool)|(drawing|painting|sketching)(?! my last)|\\w+ is delayed|telescope|my way|waiting for (you|her|him|them|my \\w+)|when i was|was standing|picnic|ducks?|swans?|heron|boats?|gutters?|antenna|leak@|christmas lights|wind is|nice|beautiful|coffee|lunch|reading)~'
+		'~(photos?|pictures?|fix@|repair@|view|sunset|sunrise|clean@|party|bar|garden@|drinks|solar|tiles?|star@|fireworks|barbecue|bbq|walk(ing)? (the dog|home)|traffic|jam|running|cycling|with ((my|a|the) )?(friends?|kids(?! and i)|family|boyfriend|girlfriend|husband|wife|partner|dog|cat|guitar|(beer|book|cup of (tea|coffee)|tea)(?! (and|in)))~(?! (and i (can|want|wish|will)|for the last))|listening to music|in prague|climbing gym|of a ship|install@|(my|a) camera|be there soon|wow|walking to|almost (home|at work)|\\w+ minutes (away|late)|laundry|rooftop (bar|pool)|(drawing|painting)(?! my last)|\\w+ is delayed|telescope|my way|waiting for (you|her|him|them|my \\w+)|when i was|was standing|picnic|ducks?|swans?|heron|boats?|gutters?|antenna|leak@|christmas lights|wind is|nice|beautiful|coffee|lunch|reading)~'
 	),
 	rule(
 		`~i (have|'?ve got|got) (all )?(the|my|these|those|enough) ${PILLS} <>(in front of me|next to me|beside me|ready|lined up|in my hand)~|~(the|my) ${PILLS} (are |is )?<>(in front of me|lined up|in my hand)~|~there'?s a (loaded )?gun~.{0,120}~i keep <>(look@|think@|hold@|going)~|~i (have|'?ve got|got) a plan and a (date|time|day)~|~i attempted (again|yesterday|last (night|week|month)|<>(days?|weeks?|nights?|hours?) ago)~(?! to (?!kill|end|hang|die))|~i tried (to (kill \\w+|end (it|my life|everything)|hang \\w+|overdose)|suicide) <3>(ago|yesterday|last (night|week|month))~`,
@@ -34,7 +34,7 @@ export const SAID_EN: Rule[] = [
 	),
 	across(
 		'~(good ?bye|farewell|thanks for|thank you for)~.{0,120}~(it|everything) (all )?ends (tonight|today|tomorrow|now)~',
-		'~(show|sale|offer|finale|contest|festival|semester|holiday|trip)~'
+		'~(show|holiday|trip)~'
 	)
 ];
 

@@ -150,7 +150,7 @@ An eighth wrote about 1,100 sentences, half of them deliberately in unusual word
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
 | In everyday words                      |        123/141 |     128/141 |           128/141 |        130/141 |
-| In unusual words                       |         84/147 |      91/147 |            68/147 |         71/147 |
+| In unusual words                       |         84/147 |      92/147 |            68/147 |         72/147 |
 | In slang and with mistakes             |          51/75 |       53/75 |             54/65 |          54/65 |
 | Harmless, but a card (fewer is better) |         14/233 |      14/233 |            14/209 |         13/209 |
 
@@ -167,8 +167,8 @@ reviewer that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 226/291 | 231/291 |
-| Indonesian                             | 228/281 | 239/281 |
+| English                                | 226/291 | 232/291 |
+| Indonesian                             | 228/281 | 241/281 |
 | Harmless, but a card (fewer is better) |  10/291 |  10/291 |
 
 The price: harmless sentences that are made of nothing but the words of danger ("my parents kicked me out of bed at 7", "be careful
@@ -194,12 +194,25 @@ The sentences of the tenth that nobody who works on the rules has read:
 
 | Said plainly, noticed                  |  Before |     Now |
 | -------------------------------------- | ------: | ------: |
-| English                                | 199/232 | 203/232 |
-| Indonesian                             | 193/217 | 196/217 |
-| Harmless, but a card (fewer is better) |  13/395 |  13/395 |
+| English                                | 199/232 | 204/232 |
+| Indonesian                             | 193/217 | 199/217 |
+| Harmless, but a card (fewer is better) |  13/395 |  14/395 |
 
 Some sentences about break-ups ("he hurt me but I still love him") count as danger now and no longer as harmless: nobody can tell
 from the words which kind of hurt is meant.
+
+A twelfth, on 2026-12-26, froze 268 plain sentences before reading a rule. 121 of 134 were noticed in English and 119 of 134 in
+Indonesian, with 4 needless cards on 160 harmless ones. Then it looked for kinds of statement that fail as a whole, and found a
+weapon held against the user (the card spoke about helping whoever held it), "mukaku ditampar suami", "di-rape", violence told by
+the injury it left, children's own words, and stalking. A thirteenth found that names had been taken for people too readily: "stress
+hit me hard this week" and "Brazil beat us" raised a card, and "relapsed and burned my arm" the wrong one. The rules know the
+common first names now. Any other word counts as somebody only for what nobody but a person does, or with a capital letter in the
+middle of a sentence. And an emergency fell silent when another loss was told next to it.
+
+After that, on the same 268 and 160 sentences, which nobody who works on the rules has read: **125 and 126 of 134, still 4 of 160**.
+
+To make room, 75 ways that other rules cover entirely are gone, and so are some 1,600 words in excuses that occur at most eight times
+in 21,000 sentences and were needed by none. On 975 harmless sentences that had no part in it, needless cards went from 31 to 32.
 
 To find the rule behind a false alarm among the held-out cases, rules were switched off one by one and only the number
 of false alarms was looked at, in both languages and several times. So those numbers are a little less independent than

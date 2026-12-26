@@ -13,6 +13,8 @@
 	import MemoryCard from '$lib/components/memories/MemoryCard.svelte';
 	import MemoryForm from '$lib/components/memories/MemoryForm.svelte';
 	import SimilarMemories from '$lib/components/memories/SimilarMemories.svelte';
+	import SupportNotice from '$lib/components/SupportNotice.svelte';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { MEMORY_TYPE_ORDER, memoryTypeLabel } from '$lib/memory/labels';
 	import { isOngoingType } from '$lib/types/memory';
 	import { Plus } from 'lucide-svelte';
@@ -67,7 +69,10 @@
 	let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
 	async function focusMemory(id: string) {
-		const position = memoryStore.list.findIndex((memory) => memory.id === id);
+		const find = () => memoryStore.list.findIndex((memory) => memory.id === id);
+		// What is here may be from before it was added on another device.
+		if (find() === -1) await memoryStore.loadMemories();
+		const position = find();
 		if (position === -1) {
 			focusStatus = memoryTexts.memories.noLongerSaved;
 			return;
@@ -261,7 +266,7 @@
 	<p role="status" class="text-sm text-slate-gray empty:hidden">{focusStatus ?? ''}</p>
 
 	<!-- Filter and Search Toolbar -->
-	<div class="ambient-panel space-y-4 rounded-3xl p-5 shadow-xl md:p-6">
+	<div class="ambient-panel rounded-3xl p-5 shadow-xl md:p-6">
 		<div class="flex flex-col items-center justify-between gap-4 md:flex-row">
 			<!-- Search Bar -->
 			<div class="relative w-full md:flex-1">
@@ -307,6 +312,7 @@
 				</select>
 			</div>
 		</div>
+		<SupportNotice support={supportFor(searchQuery)} class="mt-4" />
 	</div>
 
 	{#if recentlyDeleted}

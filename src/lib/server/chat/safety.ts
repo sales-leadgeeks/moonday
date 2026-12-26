@@ -1,4 +1,5 @@
-import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
+import { createHash } from 'node:crypto';
+import { detectCrisisSignals, prepareRules, type CrisisCategory } from '../../safety/crisis';
 import { beginningAndEnd } from '../../safety/support';
 import { detectResponseLanguage } from '../prompts';
 import type { ChatTurnSafety } from './events';
@@ -68,10 +69,40 @@ export function withSafetyGuidance(
 
 type Said = { id?: string; role: string; content: string };
 
+/** With every reply the last messages are looked at again. What is kept is a fingerprint, and not a word of them. */
+const lookedAt = new Map<string, boolean>();
+const MOST_LOOKED_AT = 500;
+function rulesFind(content: string): boolean {
+	const fingerprint = createHash('sha256').update(content).digest('base64');
+	let found = lookedAt.get(fingerprint);
+	if (found === undefined) {
+		found = detectCrisisSignals(beginningAndEnd(content)) !== null;
+		if (lookedAt.size >= MOST_LOOKED_AT) lookedAt.delete(lookedAt.keys().next().value!);
+		lookedAt.set(fingerprint, found);
+	}
+	return found;
+}
+
 /** Whether something the user said may have been about danger, going by the rules or by what the AI service noticed. */
 export const isAboutDanger = ({ id, role, content }: Said): boolean =>
-	role === 'user' &&
-	Boolean((id && judgementOf(id)) || detectCrisisSignals(beginningAndEnd(content)));
+	role === 'user' && Boolean((id && judgementOf(id)) || rulesFind(content));
+
+/** For the start of the server, step by step: whoever writes first would wait for it otherwise. */
+export async function warmUpRules(): Promise<void> {
+	const pause = () => new Promise((resolve) => setImmediate(resolve));
+	let steps = 0;
+	const rules = prepareRules();
+	while (!rules.next().done) if (++steps % 20 === 0) await pause();
+	for (let round = 0; round < 5; round++) {
+		for (const words of [
+			'It was a long day, and I went home.',
+			'Harinya panjang, lalu aku pulang.'
+		]) {
+			detectCrisisSignals(`${words} ${round}`);
+			await pause();
+		}
+	}
+}
 
 /**
  * Whether one of the last messages was about danger. "Which tablets work fastest?" after it is no research question,

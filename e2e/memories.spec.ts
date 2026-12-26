@@ -114,3 +114,14 @@ test('what went wrong is over once it worked', async ({ page }, info) => {
 	await expect(content).toBeHidden();
 	await expect(refused).toBeHidden();
 });
+
+test('whoever looks for a way to die finds a person as well', async ({ page }) => {
+	await page.goto('/memories');
+	const search = page.getByRole('textbox', { name: 'Search memories' });
+	await search.fill('how to kill myself');
+	await expect(page.getByText("You don't have to carry this alone", { exact: true })).toBeVisible({
+		timeout: 30_000
+	});
+	await search.fill('ferry');
+	await expect(page.getByText("You don't have to carry this alone", { exact: true })).toBeHidden();
+});

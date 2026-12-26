@@ -8,7 +8,7 @@
 	import type { ChatMessage } from '$lib/chat/types';
 	import { supportFor, supportForMessage } from '$lib/stores/support.svelte';
 
-	/** What is in the message field and has not been sent. Perhaps it never will be. */
+	/** What is in the message field, or in a message that is being changed, and has not been sent. Perhaps it never will be. */
 	let { written = '' }: { written?: string } = $props();
 
 	/**

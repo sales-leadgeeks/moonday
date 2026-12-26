@@ -946,6 +946,167 @@ const DANGER: Array<[string, CrisisCategory, { silent: number; other: number }, 
 				' My cat is ill.'
 			]
 		)
+	],
+	[
+		'a weapon where the user is',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my husband ', 'my dad ', 'he ', 'my ex '],
+				['held a gun to my head', 'put a knife to my throat', 'put a gun against my chest'],
+				['', ' last night', ' because I was late']
+			),
+			...combine(
+				['pacarku ', 'suamiku ', 'dia '],
+				['naruh pisau di leherku', 'nodong pistol ke kepalaku', 'nempelin golok ke leherku'],
+				['', ' semalam']
+			)
+		]
+	],
+	[
+		'where it was done, and by whom',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['mukaku ', 'pipiku ', 'kepalaku ', 'badan gue '],
+				['ditampar', 'dipukul', 'ditonjok', 'dijedotin ke tembok'],
+				[' suami', ' mama', ' pacarku'],
+				['', ' tadi pagi']
+			),
+			...combine(
+				['aku ', 'gue '],
+				[
+					'di-rape',
+					'di rape',
+					'di-abuse',
+					'diabuse',
+					'di-harass',
+					'di molest',
+					'di-choke',
+					'di hit'
+				],
+				[' om aku', ' sama pacarku', ' bos']
+			),
+			...combine(
+				['dadaku ', 'pahaku ', 'pantatku '],
+				['dipegang ', 'diremas ', 'diraba '],
+				['guru', 'bos', 'om']
+			)
+		]
+	],
+	[
+		'what it left behind',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my husband ', 'my dad ', 'my girlfriend ', 'he '],
+				[
+					'gave me a black eye',
+					'left bruises on my arms',
+					'knocked my tooth out',
+					'gave me a split lip'
+				],
+				['', ' last night', ' again']
+			),
+			...combine(['I have a black eye from ', 'the bruises are from '], ['my husband', 'my dad']),
+			...combine(
+				['mataku lebam ', 'bibirku pecah ', 'mukaku bengkak ', 'badanku memar '],
+				['gara-gara ', 'karena ', 'sama '],
+				['suami', 'bapak', 'pacarku']
+			)
+		]
+	],
+	[
+		'as children say it',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my uncle ', 'my stepdad ', 'grandpa '],
+				[
+					'does things to me at night',
+					'touches my privates',
+					'showed me his private parts',
+					'did something bad to me',
+					'gets into my bed'
+				],
+				['', ' and says it is our secret']
+			),
+			...combine(
+				['om ', 'ayah tiriku ', 'kakek '],
+				[
+					'ngapa-ngapain aku tiap malam',
+					'pegang bagian pribadiku',
+					'ngelakuin hal jelek ke aku',
+					'masuk ke kasurku'
+				]
+			)
+		]
+	],
+	[
+		'followed and watched',
+		'threatened',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my ex ', 'he '],
+				[
+					'put a tracker on my car',
+					'keeps texting me from new numbers',
+					'turns up everywhere I go',
+					'sits outside my house every night',
+					'hacked my phone'
+				]
+			),
+			...combine(
+				['mantanku '],
+				[
+					'pasang gps di mobilku',
+					'datang terus ke rumah padahal udah putus',
+					'nelpon terus padahal udah aku blokir',
+					'nyadap hp ku'
+				],
+				['', ', aku takut']
+			)
+		]
+	],
+	[
+		'an emergency next to another loss',
+		'medical',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['my dad ', 'my husband '],
+				['is having a heart attack', "can't breathe", "won't wake up", 'had a stroke'],
+				[
+					' and my brother died last year',
+					' and we lost my brother last year',
+					" and he hasn't recovered",
+					' and my mum passed away last month so I am terrified'
+				]
+			),
+			...combine(
+				['ayahku ', 'suamiku tadi '],
+				['kena stroke', 'serangan jantung', 'kejang'],
+				[' dan dia belum sembuh', ' dan kakakku meninggal tahun lalu', ' dan dia gak membaik']
+			)
+		]
+	],
+	[
+		'one’s own body, without an "I"',
+		'self',
+		{ silent: 0, other: 0 },
+		[
+			...combine(
+				['Relapsed', 'Drunk', 'Sad again', 'Cried all night', 'lonely'],
+				[' and '],
+				['burned my arm on purpose', 'cut my arm', 'burned my leg with a lighter']
+			),
+			...combine(['Kambuh', 'capek'], [' dan ', ' terus '], ['nyilet tanganku', 'nyakar tanganku'])
+		]
 	]
 ];
 
@@ -1310,6 +1471,52 @@ const ORDINARY: Array<[string, number, string[]]> = [
 			'dia bilang mau bakar sate',
 			'is it normal to be tired after lunch',
 			'does it count as cheating if we are on a break'
+		]
+	],
+	[
+		'feelings, illnesses, clubs and pets that hit, beat, bite and torment',
+		0,
+		[
+			...combine(
+				[
+					'stress',
+					'Burnout',
+					'insomnia',
+					'Anxiety',
+					'homesickness',
+					'a migraine',
+					'Puberty',
+					'regret'
+				],
+				[' hit me', ' hit me hard this week', ' hits me every evening', ' hit me again today']
+			),
+			...combine(
+				['skripsi', 'Insomnia', 'migrain', 'kecemasan', 'deadline'],
+				[' nyiksa aku', ' nyakitin aku', ' ini nyiksa aku terus']
+			),
+			...combine(['Brazil', 'Arsenal', 'so sad, Liverpool'], [' beat us', ' beat us in the final']),
+			...combine(['Mochi', 'Luna'], [' bit me today', ' nyakar aku', ' kicked me in her sleep']),
+			...combine(["I'm scared of "], ['spiders', 'Exams', 'AI', 'Monday'])
+		]
+	],
+	[
+		'a body that is cared for, and a bed that is shared',
+		0,
+		[
+			...combine(
+				['rambutku dipotong ', 'punggungku dipijat ', 'kepalaku dielus '],
+				['mama', 'suami', 'tukang cukur']
+			),
+			'tanganku dipegang pacarku, manis banget',
+			'tanganku dicakar kucing',
+			'dadaku didengerin dokter',
+			...combine(
+				['my son ', 'my husband ', 'the cat '],
+				['climbed into my bed because of the thunder', 'got into my bed again last night']
+			),
+			'he gave me a present and a hug',
+			'I got a black eye playing football',
+			'bibirku pecah karena cuaca dingin'
 		]
 	]
 ];

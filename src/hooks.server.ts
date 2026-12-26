@@ -39,6 +39,8 @@ export const init: ServerInit = async () => {
 	await assertKeyMatchesData();
 	const { lookAfterReadableRest } = await import('$lib/server/db/readable-rest');
 	runInBackground('encrypt_readable_rest', lookAfterReadableRest);
+	const { warmUpRules } = await import('$lib/server/chat/safety');
+	runInBackground('warm_up_rules', warmUpRules);
 	if (getConfig().features.vectorSearch) {
 		// In the background: the first reply must not wait for a model that takes seconds to load.
 		const { embeddingService } = await import('$lib/server/ai/embeddings');

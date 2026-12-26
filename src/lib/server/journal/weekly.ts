@@ -40,13 +40,10 @@ export function buildWeeklyDraft(source: WeeklySource) {
 	const [goal] = source.goals.filter(
 		({ title, content }) => !detectCrisisSignals(`${title}\n${content}`)
 	);
-	// Nor is a sentence about not wanting to live what helped. Then the way to a person comes before any goal.
+	// After a day that was about not wanting to live, the way to a person comes before any goal.
 	const isDark =
 		source.isDark ||
 		source.reflections.some(({ moodSummary }) => detectCrisisSignals(moodSummary ?? ''));
-	const [bright] = source.reflections.filter(
-		({ moodSummary }) => moodSummary && !detectCrisisSignals(moodSummary)
-	);
 	const advice = source.reflections[0]?.suggestedFocus;
 	const focus = isDark ? say.written.weeklyDangerFocus : goal?.content || advice;
 
@@ -55,9 +52,8 @@ export function buildWeeklyDraft(source: WeeklySource) {
 			averageMood === null
 				? say.written.weeklyNotEnough
 				: say.written.weeklyAverage(oneDecimal(averageMood), source.moods.length),
-		whatHelped:
-			bright?.moodSummary ||
-			(goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper),
+		// How a day felt is not what helped: the newest one may have been the worst.
+		whatHelped: goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper,
 		whatFeltHeavy: isDark
 			? say.written.weeklyDanger
 			: averageStress === null

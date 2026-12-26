@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { LOCAL_PROVIDER } from '../lib/config/provider-defaults';
 import {
 	formatConfiguredChatDefault,
@@ -166,10 +167,20 @@ async function oneshot(options: CliOptions): Promise<number> {
 	}
 }
 
+/** A program that starts this one may leave the pipe open and never write to it. */
+const PIPE_WAIT_MS = 2000;
+
 async function repl(options: CliOptions): Promise<number> {
 	// A pipe without a question is almost certainly a mistake: stdin is context
 	// data, and an interactive prompt cannot share the stream with it.
 	if (!process.stdin.isTTY) {
+		// Read all the same: whoever writes that they are in danger gets more than this error (`supportAfterFailure`).
+		const read = gatherExplicitContext({
+			stdin: process.stdin,
+			budget: await contextBudgetFor(options)
+		});
+		await Promise.race([read.catch(() => {}), setTimeout(PIPE_WAIT_MS)]);
+		process.stdin.destroy();
 		throw new CliUsageError(
 			'Piped input needs a question.\nExample: journalctl -u api -n 100 | moonday "find the likely failure"'
 		);

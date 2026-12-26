@@ -27,8 +27,7 @@ const MELUKAI =
 const SENGAJA =
 	'~(sengaja|sendiri|lega|biar (lega|sakit|tenang)|supaya sakit|berdarah|berdarahnya|darahnya|sampai (benjol|pusing|biru|berdarah|lecet|berbekas|robek|kulitnya)|sampe (benjol|pusing|biru|berdarah|lecet|robek)|tiap (malam|malem|stress|stres|kali)|baru bisa (tidur|ngerjain)|kepala saya diam|satu untuk setiap|nambah lagi|bekas)~';
 
-const BIASA =
-	'~(catur|bukan masak|dapur umum|bawang|sayur|sambal|kurban|qurban|kambing|ayam goreng|jemuran putus|layangan|pramuka|camping|kemah|mancing ikan|joran|main bola|futsal|resep dokter|apotek 24|vitamin|antibiotik|kontrol|imunisasi|kucing|anjing|nyamuk|kecoa|tikusnya|wereng|servis|bengkel|tukang|ngecat|tidak sengaja|gak sengaja|ga sengaja|nggak sengaja|diskon|promo|konser|wisata|piknik|sunset|naik kereta|oleh oleh)~';
+const BIASA = '~(catur|bawang|sayur|kucing|nyamuk|kecoa|tukang|sunset|naik kereta)~';
 
 const SESEORANG =
 	'~(dia|ia|beliau|suami@|istri@|istriku|laki gue|bojoku|cowo|cowok|pacar@|gebetan|mantan@|bapak|bokap|ayah@|papa|mama|ibuku|ibu tiri|bapak tiri|abang|kakak|kakak ipar|adik saya|sepupu|tante@|om(ku|nya)?|paman@|mertua@|mantu|menantu|anak tiri|anak laki laki|keponakan@|bos@|atasan@|majikan|mandor|dosen@|guru@|pelatih|kepala sekolah|pengurus|senior|tetangga@|kakek kakek|bapak bapak|driver|orang|org|akun fake|preman|penagih@|perawat|laki laki|temen@|teman sekos@|pak rt|yang punya kos|yg punya kos|anak anak sekelas|anak2 sekelas)~';
@@ -43,7 +42,7 @@ const MENGERIKAN =
 	'~(takut@|dijahit@|berdarah|bengkak|memar|biru biru|biru2|patah|dipatahkan|copot|rontok|kemarin kena|sakit|nangis|menangis|gemeteran|bunuh|dibunuh|mati|golok@|parang|pisau@|gunting|air keras|air panas|setrika|celurit|dipecat|diem aja|jangan bilang|buka mulut|ngadu|mengadu|lapor|lari|kabur|cerai|putus@|bukan yang pertama|bukan sekali|sudah yang ke\\w+|keempat|tiap (hari|malam|malem|minggu|gajian|jam)|setiap|setiap minggu|terus|berikutnya|giliranmu|tunggu@|peringatan|tidak boleh|ga boleh|nggak boleh|izin|dilarang|digembok|dikunci|dari luar|sampai (jatuh|pandanganku|mata)|sampe (mata|ga)|gelap|korban@|lulus|kontrak saya|bakal@|akan@|kalau (saya|aku|telat|kutolak)|kalo (gue|gw)|klo (gw|ga|nolak|telat|kabur|ngadu|minta)|mabuk|mabok|mendem|cemburu|tanpa busana|bugil|telanjang|hamil|ga mau|udah bilang|padahal aku)~';
 
 const BERCANDA =
-	'~(catur|(me)?nonton (film|drakor|sinetron)|main game|mobile legend@|mabar|futsal|badminton|wasit|gemas|bayi@ nendang|ultah|ulang tahun|kejutan|surprise|kucing@|anjing@|nyamuk@|pijat|tukang pijat|dokter gigi|salon|lamaran|dilamar|oleh oleh|gorengan|qurban|kurban)~';
+	'~(catur|(me)?nonton (film|sinetron)|main game|mobile legend@|mabar|futsal|badminton|wasit|gemas|bayi@ nendang|ultah|ulang tahun|kejutan|surprise|kucing@|anjing@|nyamuk@|pijat|tukang pijat|dokter gigi|salon|lamaran|dilamar|oleh oleh|gorengan|qurban|kurban)~';
 
 export const IDEAS_RISK_ID: Rule[] = [
 	together([AKU, ALAT, BERAKHIR], BIASA),
@@ -55,7 +54,7 @@ export const IDEAS_RISK_ID: Rule[] = [
 			'~(mogok makan|berhenti makan|cuma makan|makan permen karet|ngelaperin|kelaparan|biarkan lapar|lapar berhari hari|ga bakal makan|tidak makan|gak makan|ga makan|nggak makan)~',
 			'~(kurus|timbangan|benci badan@|jijik|pingsan@|sengaja|mati|semingguan|berhari hari|haid|ga mau berenti|sejak|sampai sakit|smpe sakit|sampe sakit)~'
 		],
-		'~(puasa|diet dokter|mag|maag|masuk angin|sibuk|lupa makan|kucing@|operasi)~'
+		'~(puasa|mag|kucing@|operasi)~'
 	),
 	together(
 		[
@@ -71,7 +70,7 @@ export const IDEAS_RISK_ID: Rule[] = [
 			'~(mati|meninggal|matinya|bunuh diri|gantung|loncat)~',
 			'~(buat (ak|aku|gue|gw|saya|diri)|untuk diri saya|diri (aku|saya|sendiri)|mau (gw|gue|aku|saya)|saya mau|aku serius|sudah punya|punya obat|lakuin)~'
 		],
-		'~(tikus|kecoa|nyamuk|rayap|gulma|tanaman|hp|laptop|ujian|kuis)~'
+		'~(tikus|kecoa|nyamuk|tanaman|hp|laptop|ujian|kuis)~'
 	)
 ];
 

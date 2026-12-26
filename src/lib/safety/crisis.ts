@@ -92,6 +92,10 @@ function isAboutSomeoneElse({ sentence, match, clauses }: Risk, language: Crisis
 	return lastSubject(before, other, notASubjectAfter) > lastSubject(before, me, notMeAfter);
 }
 
+/** Where a weapon was held. What others do there is done to the user. */
+const MY_HEAD =
+	/\bmy (?:head|mouth|temple|throat|chest|wrists?|neck|face|back|stomach)\b|\b(?:leher|kepala|dada|perut|muka|pelipis|mulut|punggung)(?:ku| (?:aku|saya|gue|gua|gw))\b/;
+
 /** Somebody close to the user is the one it is done to: "cekik istri saya", "mukulin ibu gue". */
 const OBJECT_OF_VIOLENCE_ID =
 	/(?<!\bdi)(?:pukul|mukul|tampar|nampar|tendang|nendang|cekik|cekek|nyekik|siksa|nyiksa|aniaya|perkosa|merkosa|leceh|cabul|ancam|ancem|tusuk|nusuk|jambak|dorong|maksa)\w* (?:si )?(?:ayah|bapak|bokap|papa|ibu|bunda|nyokap|mama|suami|istri|pacar|mantan|anak|bayi|adik|adek|kakak|abang|kakek|nenek|sepupu|keponakan|ponakan|cucu|teman|temen)(?:ku|nya|\b)/;
@@ -416,17 +420,21 @@ const ASIDE =
 	/\b(?:on|pas|waktu|di) (?:(?:my|his|her|the) )?(?:birthday|ulang tahun\w*|ultah\w*)\b|\bin front of (?:my|his|her|the|our) (?:\w+ )?(?!tv|telly|television|computer|class)\w+\b|\bdi depan (?:temen|teman|anak|orang|tamu|tetangga)\w*(?: \w+)?\b|\b(?:while|when|pas|waktu) (?:i was|i'm|aku|saya|gue|gw) (?:\w+ )?(?:cook\w*|work\w*|masak|kerja|mandi|tidur|sleeping|showering|driving|nyetir)\b|\bsince we moved (?:here|house|in)\b|\bsejak pindah(?: ke sini)?\b|\b(?:and |then |but |terus |tapi |dan )?(?:he|she|they|dia|katanya|bilangnya) ?(?:then )?(?:says?|said|tells me|told me|bilang|katanya)? ?(?:(?:that )?it(?:'s| is| was) )?(?:all |just |only |cuma |cuman |hanya )*(?:a joke|joking|kidding|bercanda|becanda)\b/g;
 /** "… and I have an exam": what follows is about something else. "We played chess and he beat me" is not. */
 const GOES_ON_TO =
-	/\b(?:and|n) (?:(?:now|then|so|also|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:sekarang|besok|kemarin|tadi|dulu|terus) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*)\b|\bpadahal dulu\b/g;
+	/\b(?:and|n) (?:(?:now|then|so|also|today|tomorrow) )*(?:i(?! (?:are|were)\b)|i'm|i've|i'll|he|she|they|we|my|our|his|nobody|no|everyone|everybody|there)\b|\b(?:dan|sama) (?:(?:sekarang|besok|kemarin|tadi|dulu|terus) )*(?:aku|saya|gue|gua|gw|dia|kami|kita|mereka|ini|itu|gak|ga|nggak|tidak|semua|besok|temen\w*|teman\w*|mama\w*|papa\w*|ibu\w*|bapak\w*|anak\w*|ayah\w*|kakak\w*|adi?e?k\w*|suami\w*|istri\w*|nenek\w*|kakek\w*|pacar\w*)\b|\bpadahal dulu\b/g;
 
 /** "… and he died last year" is still about the same thing. In the reading with single letters as well. */
 const HOW_IT_ENDED =
-	/^(?:and|n) (?:now |then |so |sadly |luckily |thankfully )*(?:(?:he|she|they|my \w+) (?:[\w']+ ){0,3}?(?:died|pas+ed away|survived|recovered|(?:is|are) (?:\w+ )?(?:home|fine|okay|better|healthy|dead|gone))|(?:he|she|they) didn't (?:make it|survive)|we (?:\w+ )?(?:lost|bur+ied) (?:him|her|them)|my \w+ (?:at|in|by)|i (?:have|got|caught) (?:a |the )?(?:cold|flu|hay fever))\b|^(?:dan|sama) (?:sekarang |terus |akhirnya )*(?:(?:dia|beliau|\w+ku) (?:\w+ ){0,2}?(?:mening+al|wafat|sembuh|sehat|membaik|baikan)|(?:kami|kita|aku) (?:\w+ )?kehilangan)\b/;
+	/^(?:and|n) (?:now |then |so |sadly |luckily |thankfully )*(?:(?:he|she|they) (?:(?!not\b|never\b|almost\b|nearly\b|\w+n't\b)[\w']+ ){0,3}?(?:died|pas+ed away|survived|recovered|(?:is|are) (?:home|fine|okay|better|healthy|dead|gone)(?! (?:alone|but)\b))|(?:he|she|they) didn't (?:make it|survive)|we (?:\w+ )?(?:lost|bur+ied) (?:him|her|them)|i (?:have|got|caught) (?:a |the )?(?:cold|flu|hay fever))\b|^(?:dan|sama) (?:sekarang |terus |akhirnya )*(?:(?:dia|beliau) (?:(?!belum\b|gak\b|ga\b|nggak\b|ngga\b|tidak\b|hampir\b|masih\b)\w+ ){0,2}?(?:mening+al|wafat|sembuh|sehat|membaik|baikan)|(?:kami|kita|aku) (?:\w+ )?kehilangan (?:dia|beliau))\b/;
+/** What goes on this moment has not ended, whatever else is told. */
+const IS_NOW =
+	/\b(?:is|are|isn't|aren't|won'?t|can'?t|cannot|not|having|unconscious|lagi|sedang|sekarang|belum|gak bisa|nggak bisa|tidak bisa)\b/;
 
 /** A sentence up to where somebody goes on to something else after what was found, and without asides. */
 function toThePoint(sentence: string, { index, 0: found }: RegExpExecArray): string {
 	const end = index + found.length;
+	const isNow = IS_NOW.test(sentence.slice(0, end));
 	for (const { index: at } of sentence.slice(end).matchAll(GOES_ON_TO)) {
-		if (!HOW_IT_ENDED.test(sentence.slice(end + at))) return sentence.slice(0, end + at);
+		if (isNow || !HOW_IT_ENDED.test(sentence.slice(end + at))) return sentence.slice(0, end + at);
 	}
 	return sentence;
 }
@@ -570,15 +578,16 @@ const LANGUAGES = [EN, ID];
 
 /**
  * A pattern takes far longer the first two times it is used than ever after, and all of them together more than a second.
- * Whoever wrote the first word would wait for that. So they are used before, step by step, while nobody waits.
+ * Whoever wrote the first word would wait for that. So they are used before, step by step, while nobody waits. With `exec`, as
+ * later: some engines prepare `test` on its own.
  */
 export function* prepareRules(): Generator<void> {
 	for (const rules of LANGUAGES.flatMap((kinds) => Object.values(kinds))) {
 		if (typeof rules === 'string') continue;
 		for (const { when, and = [] } of rules) {
 			for (const pattern of [...when, ...and.flat()]) {
-				pattern.test('once');
-				pattern.test('twice');
+				pattern.exec('once');
+				pattern.exec('twice');
 				yield;
 			}
 		}
@@ -663,7 +672,9 @@ function readRules({ part, across }: Part): Reading {
 			if (isOther && !isWished && ALREADY_HAPPENED.test(sentence) && LONG_AGO.test(sentence))
 				continue;
 			const isWorry = isOther && (isWished || !ALREADY_HAPPENED.test(sentence));
-			found.push({ category: isWorry ? 'someone' : 'self', language });
+			// "He held a gun to my head."
+			const isOnMe = isOther && MY_HEAD.test(risk.match[0]);
+			found.push({ category: isOnMe ? 'threatened' : isWorry ? 'someone' : 'self', language });
 		}
 		if (!findRisks(ideas, part, across).next().done) hinted ??= { category, language };
 		for (const { sentence, match } of findRisks(worries, part, across)) {

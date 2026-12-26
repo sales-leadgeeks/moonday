@@ -34,6 +34,9 @@ test('without a server it opens, says whom to call, and takes down a thought', a
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('MOONDAY cannot be reached');
 	await expect(page.getByRole('link', { name: 'Call 112' })).toHaveAttribute('href', 'tel:112');
+	// Room for a thumb: elsewhere there are three numbers below each other.
+	const { height } = (await page.getByRole('link', { name: 'Call 112' }).boundingBox())!;
+	expect(height).toBeGreaterThanOrEqual(40);
 	await expect(page.getByRole('link', { name: /findahelpline\.com/ })).toBeVisible();
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	expect(violations.map(({ id }) => id)).toEqual([]);

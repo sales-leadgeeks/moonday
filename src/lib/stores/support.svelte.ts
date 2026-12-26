@@ -1,4 +1,4 @@
-import { cards, type Support } from '$lib/safety/card';
+import { beginningAndEnd, cards, type Support } from '$lib/safety/card';
 import { connection } from '$lib/connection.svelte';
 import { settingsStore } from './settings.svelte';
 
@@ -78,7 +78,7 @@ const inBrowser = cards((text) => {
 		isAwaited = true;
 		void load();
 	}
-	return read && read(text);
+	return read && read(beginningAndEnd(text));
 });
 
 /** The support card that belongs to something the user wrote or is writing, in the language of the settings. */
