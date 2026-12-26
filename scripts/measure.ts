@@ -24,6 +24,7 @@ const ENTRIES = 1_000;
 const DAY = 24 * 60 * 60 * 1000;
 
 process.env.DATABASE_URL = `pglite:./${DIRECTORY}`;
+process.env.MOONDAY_FAKE_AI = '1';
 process.env.ENCRYPTION_KEY ??= 'abcdefghijklmnopqrstuvwxyz123456';
 const clean = () => {
 	rmSync(DIRECTORY, { recursive: true, force: true });
@@ -117,6 +118,15 @@ async function seed() {
 		})),
 		(chunk) => db.insert(schema.journalEntries).values(chunk)
 	);
+	// A conversation that grew has a recap by now. Without one, the first replies would wait for it.
+	const { condenseConversation } = await import('../src/lib/server/conversations/summary');
+	const { getConversation } = await import('../src/lib/server/db/queries/conversations');
+	for (let before: string | null | undefined; ;) {
+		await condenseConversation(userId, long.id);
+		const covered = (await getConversation(userId, long.id))?.summaryThroughMessageId;
+		if (covered === before) break;
+		before = covered;
+	}
 	await closeDatabase();
 	return { conversationId: long.id };
 }

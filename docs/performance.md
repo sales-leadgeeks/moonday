@@ -31,6 +31,9 @@ On 2026-12-25, in a small cloud container (PGlite, Chromium, nothing cached), be
 | Searching everything for a word that is nowhere          |          313 ms |         361 ms |
 | A backup of everything                                   |          301 ms |         312 ms |
 
+The first word is measured in a conversation that has a recap, as one that grew by itself has. Without one, for example after a large
+import, the first replies wait for it, for ten seconds at most. The rules for danger are made ready when the server starts.
+
 What helped:
 
 - The tone of a message is read while its memories and history are gathered, not before. With a real AI service

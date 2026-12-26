@@ -23,4 +23,6 @@ things in [ROADMAP.md](ROADMAP.md).
 
 - [ ] Bun 1.4, on the host and in CI at the same time. PGlite is steadier there
       ([local database](docs/local-postgres.md#limits-and-caveats)).
+- [ ] Checksums for the two files of Kokoro that `docker/kokoro/Dockerfile` downloads. They could not be fetched where this was
+      written.
 - [ ] SvelteKit 3, which ends the last advisories of `bun audit`.

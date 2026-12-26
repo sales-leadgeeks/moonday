@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to nine is fixed. Audit ten from scratch with fresh reviewers at the newest
-commit, with a separate review of `2062966..HEAD`; then audit eleven. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to ten is fixed. Audit eleven from scratch with fresh reviewers at the newest
+commit, with a separate review of `f7c4f39..HEAD`; then audit twelve. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -626,7 +626,21 @@ commit, with a separate review of `2062966..HEAD`; then audit eleven. Two in a r
   - Some 40 smaller ones, among them: old error messages go once something worked, words survive full storage while the page is
     open, tables in replies, a reply after an edit far back knows the older part, days keep what a branch copied when the original
     is deleted, a slow local model is not cut off after five minutes.
-- [ ] 7.2 Audit ten, then eleven: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit ten (2026-12-26, six fresh reviewers at `f7c4f39`, one of them for the changes alone): nothing critical, fourteen
+      major, all fixed. The reviewers for the server and the documents found nothing major.
+  - Who gets the words, three: a day went to Claude although the button said Groq; dictation on a second device went to Groq in a
+    conversation that belongs to Ollama; such a conversation went online once Ollama was gone or had never answered. There is one
+    rule now: a message stores whom it was meant for, the page names who will be asked, and that one is asked and nobody else.
+  - Danger, five: a weapon held against the user, "mukaku ditampar suami", "di-rape", violence told by its injuries, and a bad
+    day under "What may have helped" in the weekly reflection.
+  - Brought by the fixes for audit nine, three: feelings, illnesses and football clubs counted as violent people, one's own injuries
+    without an "I" got the wrong card, and an emergency fell silent next to another loss. The names have a list now, and open words
+    count only for what nobody but a person does.
+  - In the browser, three: phone numbers on the offline page ran together, signing out removed unsent words without a word, and
+    "Back" opened another conversation than the one that was left.
+  - Some 40 smaller ones. The largest: days with branches took up to 17 seconds and now 60 ms; a time zone that only the browser
+    knows no longer keeps anybody from chatting.
+- [ ] 7.2 Audit eleven, then twelve: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -765,6 +779,13 @@ commit, with a separate review of `2062966..HEAD`; then audit eleven. Two in a r
   sentence needed them; the concrete ones stayed. The size limit of the rules (105 KB) stayed as well.
 - 2026-12-26: A conversation that the local model answered last stays with it where nobody has chosen, also for the recap. The
   other way round nothing changes: whoever chooses an online service sends it the recent part, as Settings says.
+- 2026-12-26: An explicit choice of a service also counts for the reflection on a day. Without one it is the service for deeper tasks,
+  named on the page, and no other steps in for it. For moods, titles, memories and recaps the services go on sharing the work,
+  and Settings and the tour say who reads along.
+- 2026-12-26: Excuses in the crisis rules went where their words occur at most eight times in 21,000 sentences and none needed them.
+  The alternative was to raise the size limit of the rules.
+- 2026-12-26: SearXNG stays on its newest image, because only that one can still read the search engines. The checksums of the Kokoro
+  files could not be fetched here and are in `TODO.md`.
 
 ## Blocked
 

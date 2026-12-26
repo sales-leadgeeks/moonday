@@ -79,7 +79,9 @@ when Claude is available, then use the explicit fallback order.
 `getProviderForTask()` overrides the configured provider when its API key is missing, falling back in
 the order `groq → kiwi → deepseek → claude`. This means the provider actually used at runtime often
 differs from the routing table, depending on which keys are set. A local default (`ollama`) never falls back,
-and `sideTaskProvider()` keeps the jobs around a reply with it (ADR 0015).
+and `sideTaskProvider()` keeps the jobs around a reply with it (ADR 0015). A message stores whom it was meant for, and
+`chosenFor()` (`chat/who-answers.ts`) keeps its conversation there. Whoever the interface names (`settingsStore.answering`,
+`describeAiOffer().deeper`) has to be the one the server asks.
 
 The server sends nothing except through `net/outbound.ts` (`outboundFetch`) and `net/public-fetch.ts`, where
 `MOONDAY_LOCAL_ONLY` is enforced; ESLint forbids `fetch`, `node:https` and the like elsewhere on the server.
