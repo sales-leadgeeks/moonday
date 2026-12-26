@@ -10,7 +10,7 @@ import { say } from '$lib/server/messages';
 import { searchEverything } from '$lib/server/search/search';
 import { addDays, dayIn, localTimeZone, startOfDay } from '$lib/time/day';
 import { isOngoingType } from '$lib/types/memory';
-import type { SearchHit } from '$lib/types/search';
+import type { SearchHit, SearchPlace } from '$lib/types/search';
 import { CliError, CliUsageError, redactSensitiveText } from './errors';
 import { registerCleanup } from './lifecycle';
 import { whoIsHere } from './person';
@@ -180,7 +180,7 @@ export async function search(words: string[], signal?: AbortSignal): Promise<str
 	await showSupportFor(query);
 	const { id: userId } = await whoIsHere();
 	const hits: SearchHit[] = [];
-	let after: string | undefined;
+	let after: SearchPlace | undefined;
 	do {
 		const found = await searchEverything(userId, query, { after, signal });
 		hits.push(...found.hits);

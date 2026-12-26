@@ -33,13 +33,17 @@ export class DatabaseUnreachableError extends Error {
 }
 
 /** Something in front of the database, such as a tunnel, can take a connection and never answer. */
-export async function orUnreachable<T>(question: Promise<T>, limitMs: number): Promise<T> {
+export async function orUnreachable<T>(
+	question: Promise<T>,
+	limitMs: number,
+	onSilence?: () => void
+): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const limit = new Promise<never>((_, reject) => {
-		timer = setTimeout(
-			() => reject(new DatabaseUnreachableError(new Error('No answer in time.'))),
-			limitMs
-		);
+		timer = setTimeout(() => {
+			reject(new DatabaseUnreachableError(new Error('No answer in time.')));
+			onSilence?.();
+		}, limitMs);
 	});
 	return Promise.race([question, limit]).finally(() => clearTimeout(timer));
 }
@@ -88,7 +92,10 @@ const MISSING_IN_SCHEMA = new Set(['42P01', '42703']);
  * What may be printed about a failed query, or `null` when no query failed. Never the message or the
  * cause's message: both can repeat the query's parameters. The statement itself only has placeholders.
  */
-export function describeQueryError(error: unknown): string | null {
+export function describeQueryError(
+	error: unknown,
+	{ isMigrating = false }: { isMigrating?: boolean } = {}
+): string | null {
 	const links = [...errorChain(error)];
 	const failed = links.find(isQueryError) as DrizzleQueryError | undefined;
 	if (!failed) return null;
@@ -97,7 +104,8 @@ export function describeQueryError(error: unknown): string | null {
 	if (classifyDatabaseError(error) === 'unreachable') {
 		return `The database cannot be reached${suffix}.`;
 	}
-	if (typeof code === 'string' && MISSING_IN_SCHEMA.has(code)) {
+	// To somebody who does just that, the statement says more.
+	if (!isMigrating && typeof code === 'string' && MISSING_IN_SCHEMA.has(code)) {
 		return `The database is older than this version of MOONDAY${suffix}. Run \`bun run db:migrate\`.`;
 	}
 	return `A database query failed${suffix}: ${failed.query.trim().slice(0, 200)}`;

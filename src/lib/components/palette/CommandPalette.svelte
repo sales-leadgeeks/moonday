@@ -11,6 +11,7 @@
 		MAX_QUERY_LENGTH,
 		MIN_QUERY_LENGTH,
 		type SearchHit,
+		type SearchPlace,
 		type SearchResults
 	} from '$lib/types/search';
 	import { commands, matchesCommand, type Command } from './commands';
@@ -94,7 +95,7 @@
 		return () => clearTimeout(timer);
 	});
 
-	async function search(wanted: string, after?: string) {
+	async function search(wanted: string, after?: SearchPlace) {
 		request?.abort();
 		const own = (request = new AbortController());
 		phase = 'searching';
@@ -105,7 +106,10 @@
 				signal: own.signal
 			});
 			if (own.signal.aborted) return;
-			results = after ? { hits: [...hits, ...page.hits], next: page.next } : page;
+			// Something may have been written since the first page, and move the rest along.
+			const shown = new Set(after ? hits.map(({ id }) => id) : []);
+			const isNew = ({ id }: SearchHit) => !shown.has(id);
+			results = { hits: [...(after ? hits : []), ...page.hits.filter(isNew)], next: page.next };
 			phase = 'idle';
 		} catch (error) {
 			if (isAbortError(error)) return;

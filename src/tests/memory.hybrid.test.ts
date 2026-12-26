@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { databaseAvailable, deleteUsersNamed } from './helpers/database';
 
 // With vectors, made by a stand-in for the model.
@@ -49,6 +49,11 @@ describe.skipIf(!databaseAvailable)('Hybrid Memory Retrieve Engine', () => {
 			})
 			.returning();
 		testUserId = user.id;
+	});
+
+	// Nobody asks for the real one, which would be downloaded.
+	beforeEach(() => {
+		vi.spyOn(embeddingService, 'getEmbedding').mockRejectedValue(new Error('No model in a test'));
 	});
 
 	afterAll(async () => {

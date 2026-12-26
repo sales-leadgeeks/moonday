@@ -21,8 +21,10 @@ export type RestoreMode = 'merge' | 'replace';
 export type RestoreCounts = {
 	inBackup: number;
 	added: number;
-	/** In the backup, but the user already has it or its counterpart, so theirs stays. */
+	/** In the backup, and here already with the same words. */
 	kept: number;
+	/** In the backup, but gone from here or changed since. Adding leaves it as it is; only replacing brings it back. */
+	different: number;
 	/** The user's current data that `replace` removes. */
 	removed: number;
 };

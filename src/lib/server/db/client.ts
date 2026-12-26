@@ -57,7 +57,15 @@ const ANSWERS_WITHIN_MS = 15_000;
  * embedded one is always there, and may have a long restore to finish first.
  */
 export const withinReach = <T>(question: Promise<T>): Promise<T> =>
-	databaseKind === 'postgres' ? orUnreachable(question, ANSWERS_WITHIN_MS) : question;
+	databaseKind === 'postgres' ? orUnreachable(question, ANSWERS_WITHIN_MS, renewOnce) : question;
+
+let renewedAt = -Infinity;
+/** A tunnel that forgot its connections says so to nobody. Those who wait together get new ones together. */
+function renewOnce(): void {
+	if (performance.now() - renewedAt < ANSWERS_WITHIN_MS) return;
+	renewedAt = performance.now();
+	handle.renew?.();
+}
 
 /** Where the files are ours: whether the disk has so little left that writing `more` bytes would harm them. */
 export const isDiskFull = (more = 0): boolean => handle.isDiskFull?.(more) ?? false;

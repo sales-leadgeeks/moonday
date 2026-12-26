@@ -13,7 +13,9 @@ export const POST = userRoute(
 		onlyReads: true,
 		body: z.object({
 			query: z.string().trim().min(MIN_QUERY_LENGTH).max(MAX_QUERY_LENGTH),
-			after: z.uuid().optional()
+			after: z
+				.object({ page: z.int().min(1).max(100_000), message: z.uuid().nullable() })
+				.optional()
 		}),
 		failure: { code: 'SEARCH_FAILED', message: () => say.refusals.searchFailed }
 	},

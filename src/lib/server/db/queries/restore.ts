@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import {
 	DATA_SECTIONS,
 	PROFILE_PARTS,
@@ -43,6 +43,23 @@ const CHUNK = 500;
 function* chunks<T>(items: T[]): Generator<T[]> {
 	for (let start = 0; start < items.length; start += CHUNK) yield items.slice(start, start + CHUNK);
 }
+
+/** The columns with what somebody wrote or chose. Where they agree, nothing of the backup is missing. */
+const WORDS: Record<OwnedSection, string[]> = {
+	conversations: ['title'],
+	characters: ['name', 'description', 'systemPrompt'],
+	memories: ['type', 'title', 'content'],
+	moodLogs: ['moodLabel', 'moodScore', 'note'],
+	dailyReflections: ['moodSummary', 'emotionalSummary', 'importantEvents', 'suggestedFocus'],
+	weeklyReflections: ['summary', 'whatHelped', 'whatFeltHeavy', 'suggestedFocus', 'correction'],
+	journalEntries: ['day', 'title', 'content'],
+	dismissedPatterns: []
+};
+const isSameIn = (section: OwnedSection, one: object, other: object) =>
+	WORDS[section].every((column) => {
+		const [here, there] = [one, other].map((row) => (row as Record<string, unknown>)[column]);
+		return (here ?? null) === (there ?? null);
+	});
 
 const date = (value: string) => new Date(value);
 const dates = (row: { createdAt: string; updatedAt: string }) => ({
@@ -129,6 +146,10 @@ class Restore {
 	private readonly added = Object.fromEntries(
 		DATA_SECTIONS.map((section) => [section, 0])
 	) as SectionCounts;
+	/** What is not here as it is in the backup, and stays that way. */
+	private readonly different = Object.fromEntries(
+		DATA_SECTIONS.map((section) => [section, 0])
+	) as SectionCounts;
 	/** The messages of the backup, by their ID in it, that are in the database now. */
 	private stored: ReadonlySet<string> = new Set();
 
@@ -177,8 +198,9 @@ class Restore {
 						? backup.conversations.reduce((sum, { messages }) => sum + messages.length, 0)
 						: backup[section].length;
 				const added = this.added[section];
-				const kept = inBackup - added;
-				return [section, { inBackup, added, kept, removed: removed?.[section] ?? 0 }];
+				const different = this.different[section];
+				const kept = inBackup - added - different;
+				return [section, { inBackup, added, kept, different, removed: removed?.[section] ?? 0 }];
 			})
 		) as RestoreReport['sections'];
 		return { sections, ...about, unreadable: backup.undecryptableRows };
@@ -218,6 +240,16 @@ class Restore {
 				throw new Error('A conversation ID was taken during the restore.');
 			}
 			this.added[section] += inserted.length;
+			this.different[section] += chunk.length - inserted.length;
+		}
+		for (const chunk of chunks(rows.filter(({ id }) => ids.has(id)))) {
+			const own = chunk.map(({ id }) => ids.of(id)!);
+			const current = await this.tx.select().from(table).where(inArray(table.id, own));
+			const here = new Map(current.map((row) => [row.id, row]));
+			this.different[section] += chunk.filter((row) => {
+				const mine = here.get(ids.of(row.id)!);
+				return !mine || !isSameIn(section, mine, toValues(row));
+			}).length;
 		}
 		return ids;
 	}
@@ -295,7 +327,7 @@ class Restore {
 					.innerJoin(conversations, eq(messages.conversationId, conversations.id))
 					.where(inArray(messages.id, chunk))
 		);
-		const movedOn = await this.conversationsThatMovedOn(conversationIds, ids);
+		const { movedOn, unchanged } = await this.compareWithNow(conversationIds, ids);
 		const missing = all.filter(
 			({ message }) => !ids.has(message.id) && !movedOn.has(message.conversationId)
 		);
@@ -311,6 +343,11 @@ class Restore {
 			await new Promise((resolve) => setImmediate(resolve));
 		}
 		this.added.messages = missing.length;
+		this.different.messages = all.length - missing.length - unchanged;
+		await this.raise(
+			conversationIds,
+			new Set(missing.map(({ message }) => message.conversationId))
+		);
 		this.stored = new Set([
 			...all.map(({ message }) => message.id).filter((id) => ids.has(id)),
 			...missing.map(({ message }) => message.id)
@@ -346,11 +383,27 @@ class Restore {
 		}
 	}
 
-	/** The conversations the user still has that hold anything the backup does not know. */
-	private async conversationsThatMovedOn(
+	/** A conversation that got newer messages stands in the list where they belong. */
+	private async raise(conversationIds: IdPlan, changed: ReadonlySet<string>): Promise<void> {
+		for (const conversation of this.backup.conversations) {
+			const id = conversationIds.of(conversation.id)!;
+			if (!changed.has(id)) continue;
+			const updatedAt = date(conversation.updatedAt);
+			await this.tx
+				.update(conversations)
+				.set({ updatedAt })
+				.where(and(eq(conversations.id, id), lt(conversations.updatedAt, updatedAt)));
+		}
+	}
+
+	/**
+	 * The conversations the user still has that hold anything the backup does not know, and how many messages of the backup are
+	 * here as they were.
+	 */
+	private async compareWithNow(
 		conversationIds: IdPlan,
 		messageIds: IdPlan
-	): Promise<Set<string>> {
+	): Promise<{ movedOn: Set<string>; unchanged: number }> {
 		const kept = this.backup.conversations.filter(({ id }) => conversationIds.has(id));
 		const known = new Map(
 			kept.flatMap(({ messages }) =>
@@ -358,6 +411,7 @@ class Restore {
 			)
 		);
 		const movedOn = new Set<string>();
+		let unchanged = 0;
 		for (const chunk of chunks(kept.map(({ id }) => conversationIds.of(id)!))) {
 			const current = await this.tx
 				.select({
@@ -368,10 +422,11 @@ class Restore {
 				.from(messages)
 				.where(inArray(messages.conversationId, chunk));
 			for (const { id, conversationId, content } of current) {
-				if (known.get(id) !== content) movedOn.add(conversationId);
+				if (known.get(id) === content) unchanged++;
+				else movedOn.add(conversationId);
 			}
 		}
-		return movedOn;
+		return { movedOn, unchanged };
 	}
 
 	private async memories(conversationIds: IdPlan, messageIds: IdPlan): Promise<void> {

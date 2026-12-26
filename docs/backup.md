@@ -35,7 +35,8 @@ Choose the file on the **Privacy** page, then one of:
   messages it has lost, unless you have edited or continued it since; then it stays as it is.
 - **Replace everything.** Your current data is removed and you end up with the backup.
 
-The preview shows what will be added, kept and removed. Restoring does exactly that, or nothing at all if
+The preview shows what will be added, what is here already, and what is removed. It also names what is no longer here as in the
+file and would be left alone, such as an entry that was changed since; only "Replace everything" brings that back. Restoring does exactly that, or nothing at all if
 anything goes wrong. Files up to 128 MB are accepted. Backups from older versions stay readable; a backup
 from a newer version asks you to update first. Releases before 2026-12-24 with the embedded database wrote times in the zone of
 the machine without saying which, so times in such a file come back shifted by its distance from UTC. Updating the database

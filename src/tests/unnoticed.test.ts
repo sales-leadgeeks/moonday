@@ -31,6 +31,11 @@ import { runChatTurn } from '../lib/server/chat/turn';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { getMemorySimilarities } from '../lib/server/db/queries/memories';
 import {
+	getMessagePage,
+	getMessagesByConversationId,
+	getMessagesFrom
+} from '../lib/server/db/queries/messages';
+import {
 	conversations,
 	EMBEDDING_DIMENSION,
 	memories,
@@ -203,7 +208,24 @@ describe.skipIf(!databaseAvailable)('promises about whose words are read', () =>
 			((await (await search(apiEvent('POST', '/api/search', body))).json()) as { hits: unknown[] })
 				.hits.length;
 		expect(await find({ query: 'ferns' })).toBe(1);
-		expect(await find({ query: 'ferns', after })).toBe(0);
+		expect(await find({ query: 'ferns', after: { page: 1, message: after } })).toBe(0);
+	});
+
+	it('a conversation is read by whose it is only, whichever way', async () => {
+		const [me, other] = [await somebody(), await somebody()];
+		await says(other, 'Something of mine', new Date('2026-03-02T10:00:00Z'));
+		const [said] = await db
+			.select({ id: messages.id, conversationId: messages.conversationId })
+			.from(messages)
+			.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+			.where(eq(conversations.userId, other));
+		const read = async (userId: string) => [
+			(await getMessagesByConversationId(userId, said.conversationId)).length,
+			(await getMessagePage(userId, said.conversationId)).messages.length,
+			(await getMessagesFrom(userId, said.conversationId, said.id))?.messages.length ?? 0
+		];
+		expect(await read(other)).toEqual([1, 1, 1]);
+		expect(await read(me)).toEqual([0, 0, 0]);
 	});
 
 	it('a memory is compared with the own ones only', async () => {

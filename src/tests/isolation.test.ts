@@ -218,7 +218,10 @@ const CASES: Record<string, (theirs: Ids, mine: Ids) => Case[]> = {
 	'DELETE /api/reflections': (theirs) => [{ body: { id: theirs.day }, status: 404 }],
 	'POST /api/search': (theirs) => [
 		{ body: { query: MARK }, status: 200 },
-		{ body: { query: 'message', after: theirs.userMessage }, status: 200 }
+		{
+			body: { query: 'message', after: { page: 1, message: theirs.userMessage } },
+			status: 200
+		}
 	],
 	'GET /api/settings': () => [{ status: 200 }],
 	'PATCH /api/settings': () => [{ body: { localEmergencyNumber: '112' }, status: 200 }]

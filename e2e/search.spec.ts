@@ -71,6 +71,32 @@ test('notes and journal entries open on their day', async ({ page }) => {
 	await expect(page.getByRole('article').filter({ hasText: word })).toBeFocused();
 });
 
+test('more than fits on one page is said and found, of whatever kind', async ({ page }) => {
+	const word = uniqueWord();
+	await seedSettings(page);
+	for (let day = 1; day <= 11; day++) {
+		await page.request.post('/api/journal/entries', {
+			data: {
+				kind: 'free',
+				day: `2026-03-${String(day).padStart(2, '0')}`,
+				content: `The ${word}.`
+			}
+		});
+	}
+	await page.goto('/memories');
+	await expect(async () => {
+		await page.keyboard.press('Control+k');
+		await expect(palette(page)).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await field(page).fill(word);
+	const entries = palette(page).getByRole('option', { name: /^Journal/ });
+	await expect(entries).toHaveCount(8);
+	await expect(palette(page).getByRole('status')).toHaveText('The first 8 places. There are more.');
+	await palette(page).getByRole('option', { name: 'Look further back' }).click();
+	await expect(entries).toHaveCount(11);
+	await expect(palette(page).getByRole('status')).toHaveText('11 places found.');
+});
+
 test('commands go places, and what is not found is said', async ({ page, isMobile }) => {
 	await seedSettings(page);
 	await mockSettingsApi(page);

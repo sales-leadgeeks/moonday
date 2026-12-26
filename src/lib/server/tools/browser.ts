@@ -157,51 +157,37 @@ export async function fetchFromBrave(query: string): Promise<SearchResult[]> {
 	return [];
 }
 
-/**
- * Main webSearch dispatcher with fallback chain.
- */
+/** Asks one service after the other. `null` when none of them answered, which is not the same as finding nothing. */
+async function askSearchServices(query: string): Promise<SearchResult[] | null> {
+	const { SEARXNG_BASE_URL, TAVILY_API_KEY, BRAVE_SEARCH_API_KEY } = getRuntimeEnvironment();
+	const services = [
+		{ name: 'searxng', isSetUp: SEARXNG_BASE_URL, ask: fetchFromSearXNG },
+		{ name: 'tavily', isSetUp: TAVILY_API_KEY, ask: fetchFromTavily },
+		{ name: 'brave', isSetUp: BRAVE_SEARCH_API_KEY, ask: fetchFromBrave }
+	];
+	let isAnswered = false;
+	for (const { name, isSetUp, ask } of services) {
+		if (!isSetUp) continue;
+		try {
+			const results = await ask(query);
+			// One's own search engine asks others, and finds nothing when those refuse it.
+			if (results.length > 0 || name !== 'searxng') return results;
+			isAnswered = true;
+		} catch {
+			logWarn('web_search.provider_failed', { operation: name });
+		}
+	}
+	if (isAnswered) return [];
+	logWarn('web_search.unavailable', { operation: 'provider_chain' });
+	return null;
+}
+
 export async function webSearch(
 	query: string,
 	executionContext: ExecutionContext = DEFAULT_CHAT_EXECUTION_CONTEXT
 ): Promise<SearchResult[]> {
 	assertToolRequestAllowed(executionContext, { requiredCapabilities: ['browser'] });
-	// Priority 1: SearXNG
-	if (getRuntimeEnvironment().SEARXNG_BASE_URL) {
-		try {
-			const results = await fetchFromSearXNG(query);
-			if (results.length >= 1) {
-				return results;
-			}
-		} catch {
-			logWarn('web_search.provider_failed', { operation: 'searxng' });
-		}
-	}
-
-	// Priority 2: Tavily API
-	const tavilyKey = getRuntimeEnvironment().TAVILY_API_KEY;
-	if (tavilyKey) {
-		try {
-			const results = await fetchFromTavily(query);
-			return results;
-		} catch {
-			logWarn('web_search.provider_failed', { operation: 'tavily' });
-		}
-	}
-
-	// Priority 3: Brave API
-	const braveKey = getRuntimeEnvironment().BRAVE_SEARCH_API_KEY;
-	if (braveKey) {
-		try {
-			const results = await fetchFromBrave(query);
-			return results;
-		} catch {
-			logWarn('web_search.provider_failed', { operation: 'brave' });
-		}
-	}
-
-	// Fail-Safe
-	logWarn('web_search.unavailable', { operation: 'provider_chain' });
-	return [];
+	return (await askSearchServices(query)) ?? [];
 }
 
 const MAX_PAGE_CHARACTERS = 6_000;
@@ -294,7 +280,10 @@ export async function executeTool(
 				if (!query) {
 					throw new Error('Missing "query" parameter for web_search');
 				}
-				const results = await webSearch(query, executionContext);
+				const results = await askSearchServices(query);
+				if (!results) {
+					return '[System: No search service answered. Say that nothing could be looked up, not that nothing was found.]';
+				}
 				return toolResult('web search', JSON.stringify(results, null, 2));
 			}
 			throw new Error('Missing "query" parameter for web_search');

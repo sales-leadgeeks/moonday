@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { webSearch, fetchFromSearXNG } from '../lib/server/tools/browser';
+import { executeTool, webSearch, fetchFromSearXNG } from '../lib/server/tools/browser';
 import { createExecutionContext } from '../lib/server/capabilities';
 
 const browserContext = createExecutionContext({ capabilities: { tools: true, browser: true } });
@@ -114,5 +114,13 @@ describe('Browser Tools Search Integration', () => {
 		const results = await webSearch('unlucky query', browserContext);
 
 		expect(results).toEqual([]);
+	});
+
+	it('a search that nobody answered is not taken for one that found nothing', async () => {
+		const fetched = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Down'));
+		const search = () => executeTool('web_search', { query: 'tides' }, browserContext, new Set());
+		expect(await search()).toContain('No search service answered');
+		fetched.mockImplementation(async () => Response.json({ results: [], web: { results: [] } }));
+		expect(await search()).toContain('[]');
 	});
 });

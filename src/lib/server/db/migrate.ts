@@ -4,6 +4,7 @@ import { safeErrorMessage } from '../security/redaction';
 // No schema is passed or imported: this runner must stay free of `$env` so CI and staging
 // can run it under plain bun with no env shim.
 import { createDatabase } from './connect';
+import { describeQueryError } from './errors';
 
 export const DEFAULT_MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url));
 
@@ -77,7 +78,8 @@ export async function runMigrationCommand(
 		console.log('Database migrations completed successfully.');
 		return 0;
 	} catch (error) {
-		console.error(`Database migration failed: ${safeErrorMessage(error)}`);
+		const said = describeQueryError(error, { isMigrating: true }) ?? safeErrorMessage(error);
+		console.error(`Database migration failed: ${said}`);
 		return 1;
 	}
 }

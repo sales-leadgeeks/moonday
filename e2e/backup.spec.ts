@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { openNewConversation, savedMessages, send } from './helpers/live-chat';
 import { seedSettings } from './helpers/settings-seed';
@@ -63,6 +63,29 @@ test('an encrypted backup brings a deleted conversation back', async ({ page }, 
 			.filter({ hasText: 'The lighthouse was quiet tonight.' })
 			.last()
 	).toBeVisible();
+});
+
+test('what is no longer here as in the backup is not called "already here"', async ({
+	page
+}, testInfo) => {
+	await seedSettings(page, { proactiveCheckInsEnabled: false });
+	const content = 'Three pages about the harbour.';
+	const made = await page.request.post('/api/journal/entries', {
+		data: { kind: 'free', day: '2026-04-05', content }
+	});
+	const { id } = await made.json();
+	const file = testInfo.outputPath('before.json');
+	await writeFile(file, await (await page.request.get('/api/export')).body());
+	const changed = await page.request.put('/api/journal/entries', { data: { id, content: 'x' } });
+	expect(changed.ok()).toBe(true);
+
+	const section = await openPrivacyPage(page);
+	await section.getByLabel('Choose a backup file').setInputFiles(file);
+	await section.getByRole('button', { name: 'Preview' }).click();
+	await expect(section.getByRole('status').last()).toContainText(
+		/No longer here as in this file, and left alone: .*1 journal entr/
+	);
+	await expect(section.getByText('You already have everything')).toBeHidden();
 });
 
 test('a file that is not a backup is refused with a reason', async ({ page }) => {

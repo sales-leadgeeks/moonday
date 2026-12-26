@@ -75,7 +75,8 @@ differently from what you say, a small model that runs here still finds it; it i
 
 - **Back up.** A file from the **Privacy** page, encrypted if you like, or the whole database. `bun run drill` proves
   that a backup can be restored. See [Backups](docs/backup.md) and [Encryption](docs/encryption.md).
-- **Update.** `git pull`, `bun install`, `bun run build`, and start it again. The embedded database updates itself,
+- **Update.** Make a backup first: an older release cannot read the data any more once a newer one had it. Then `git pull`,
+  `bun install`, `bun run build`, and start it again. The embedded database updates itself,
   and encrypts what a release from before 2026-12-24 stored readable; PostgreSQL needs `bun run db:migrate` first and,
   after such a release, `bun run db:encrypt`.
 - **Let others in.** `bun run account password` gives you a password, and `MOONDAY_REQUIRE_LOGIN="true"` asks everybody

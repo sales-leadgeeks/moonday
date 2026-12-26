@@ -37,6 +37,8 @@ export interface DatabaseHandle {
 	kind: DatabaseKind;
 	close(options?: { timeout?: number }): Promise<void>;
 	migrate(migrationsFolder: string): Promise<void>;
+	/** Leaves connections that no longer answer, and asks what comes next over new ones. */
+	renew?(): void;
 	/**
 	 * Writes the files again with only what is still there. A deleted row otherwise stays in them until its place is
 	 * needed. Only where the files are ours: a PostgreSQL server looks after its own (`docs/encryption.md`).
@@ -67,17 +69,24 @@ export function createPostgresDatabase(
 	options: CreateDatabaseOptions = {}
 ): DatabaseHandle {
 	const { schema: schemaOption, quiet, max, keepServerTimeZone } = options;
-	const client = postgres(url, {
-		// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
-		connect_timeout: 10,
-		// The driver does not ask this when a proxy takes the connection and drops it because the database behind it is not
-		// up yet. It tries again at once then, until the database is there.
-		backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
-		...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
-		...(max ? { max } : {}),
-		...(quiet ? { onnotice: () => {} } : {})
+	const connect = () =>
+		postgres(url, {
+			// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
+			connect_timeout: 10,
+			// The driver does not ask this when a proxy takes the connection and drops it because the database behind it is not
+			// up yet. It tries again at once then, until the database is there.
+			backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
+			...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
+			...(max ? { max } : {}),
+			...(quiet ? { onnotice: () => {} } : {})
+		});
+	let client = connect();
+	// The queries are made once, for whichever connections there are then.
+	const current = new Proxy(client, {
+		get: (_, name) => Reflect.get(client, name) as unknown,
+		apply: (_, self, args) => Reflect.apply(client, self, args) as unknown
 	});
-	const db = schemaOption ? drizzle(client, { schema: schemaOption }) : drizzle(client);
+	const db = schemaOption ? drizzle(current, { schema: schemaOption }) : drizzle(current);
 
 	return {
 		db: db as unknown as MoondayDatabase,
@@ -87,6 +96,14 @@ export function createPostgresDatabase(
 			return [client.options.path || client.options.host].flat();
 		},
 		close: (closeOptions) => client.end(closeOptions),
+		renew: () => {
+			const silent = client;
+			client = connect();
+			// It tells the driver how times are to be read, which belongs to the connections.
+			drizzle(client);
+			// Whatever is only slow has a minute to finish.
+			void silent.end({ timeout: 60 }).catch(() => {});
+		},
 		migrate: (migrationsFolder) =>
 			migratePostgres(db as Parameters<typeof migratePostgres>[0], { migrationsFolder })
 	};

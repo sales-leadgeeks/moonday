@@ -347,8 +347,15 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		expect(report.sections.dailyReflections).toEqual({
 			inBackup: 1,
 			added: 0,
-			kept: 1,
+			kept: 0,
+			different: 1,
 			removed: 0
+		});
+		// The memory says something else now. The conversation has another title, and all its messages.
+		expect(report.sections).toMatchObject({
+			memories: { kept: 1, different: 1 },
+			conversations: { kept: 0, different: 1 },
+			messages: { kept: long.messages.length - 1, different: 0 }
 		});
 
 		const now = await collectUserExport(userId);
@@ -380,7 +387,13 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const edited = await texts();
 		const report = await restoreBackup(userId, backup, { mode: 'merge' });
 		expect(await texts()).toEqual(edited);
-		expect(report.sections.messages.added).toBe(0);
+		// The first two and the short conversation are here. The rest is not, and the page has to say so.
+		const short = backup.conversations[1].messages.length;
+		expect(report.sections.messages).toMatchObject({
+			added: 0,
+			kept: 2 + short,
+			different: long.messages.length - 2
+		});
 
 		// Another try at a reply: same question, another answer.
 		await db
@@ -393,6 +406,17 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		const continued = await texts();
 		await restoreBackup(userId, backup, { mode: 'merge' });
 		expect(await texts()).toEqual(continued);
+	});
+
+	it('puts a conversation that got newer messages where they belong in the list', async () => {
+		const userId = await createFullUser();
+		const backup = await collectUserExport(userId);
+		const [long] = backup.conversations;
+		await db.delete(messages).where(eq(messages.id, long.messages.at(-1)!.id));
+		const earlier = new Date(Date.parse(long.updatedAt) - 60_000);
+		await db.update(conversations).set({ updatedAt: earlier }).where(eq(conversations.id, long.id));
+		await restoreBackup(userId, backup, { mode: 'merge' });
+		expect((await collectUserExport(userId)).conversations[0].updatedAt).toBe(long.updatedAt);
 	});
 
 	it('brings back a memory whose message was edited away since', async () => {
@@ -582,7 +606,13 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 		await db.insert(moodLogs).values({ userId, moodLabel: 'sad', moodScore: -3 });
 
 		const report = await restoreBackup(userId, backup, { mode: 'replace' });
-		expect(report.sections.messages).toEqual({ inBackup: 13, added: 13, kept: 0, removed: 1 });
+		expect(report.sections.messages).toEqual({
+			inBackup: 13,
+			added: 13,
+			kept: 0,
+			different: 0,
+			removed: 1
+		});
 		expect(report.sections.moodLogs.removed).toBe(1);
 		const now = await collectUserExport(userId);
 		expect(now.conversations.map(({ title }) => title)).toEqual(['Harvest', null]);

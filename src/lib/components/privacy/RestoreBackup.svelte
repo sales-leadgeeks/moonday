@@ -42,7 +42,7 @@
 	let result = $state<string | null>(null);
 	let confirmOpen = $state(false);
 
-	const describe = (report: RestoreReport, count: 'added' | 'removed') =>
+	const describe = (report: RestoreReport, count: 'added' | 'removed' | 'different') =>
 		describeCounts(
 			Object.fromEntries(DATA_SECTIONS.map((section) => [section, report.sections[section][count]]))
 		);
@@ -52,7 +52,17 @@
 			preview.profile.length === 0 &&
 			describe(preview, 'added') === ''
 	);
-	const announcement = $derived(result ?? (nothingToDo ? privacyTexts.page.nothingToAdd : ''));
+	/** What the file has and this restore does not bring back. Replacing leaves nothing. */
+	const leftDifferent = (report: RestoreReport) => {
+		const what = describe(report, 'different');
+		return what && privacyTexts.page.leftDifferent(what);
+	};
+	const announcement = $derived(
+		result ??
+			(preview &&
+				(leftDifferent(preview) || (nothingToDo ? privacyTexts.page.nothingToAdd : ''))) ??
+			''
+	);
 	/** The last column says what matters for the chosen way of restoring. */
 	const lastColumn = $derived(
 		mode === 'merge'
@@ -104,7 +114,10 @@
 			file = null;
 			preview = null;
 			passphrase = '';
-			result = added ? privacyTexts.page.restored(added) : privacyTexts.page.nothingRestored;
+			const left = leftDifferent(report);
+			result = added
+				? `${privacyTexts.page.restored(added)} ${left}`
+				: left || privacyTexts.page.nothingRestored;
 		} catch (reason) {
 			error = describeError(reason, privacyTexts.page.restoreUnclear);
 		} finally {
@@ -170,27 +183,33 @@
 			<div class="overflow-x-auto rounded-xl border border-slate-gray/10">
 				<table class="w-full text-left text-xs text-pale-silver">
 					<caption class="sr-only">{privacyTexts.page.previewCaption}</caption>
-					<thead class="bg-deep-navy/35 whitespace-nowrap text-slate-gray">
+					<thead class="bg-deep-navy/35 align-bottom text-slate-gray">
 						<tr>
-							<th scope="col" class="px-3 py-2 font-semibold">{privacyTexts.page.kind}</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">
+							<th scope="col" class="px-2 py-2 font-semibold sm:px-3">{privacyTexts.page.kind}</th>
+							<th scope="col" class="px-2 py-2 text-right font-semibold sm:px-3">
 								{privacyTexts.page.inFile}
 							</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">
+							<th scope="col" class="px-2 py-2 text-right font-semibold sm:px-3">
 								{privacyTexts.page.added}
 							</th>
-							<th scope="col" class="px-3 py-2 text-right font-semibold">{lastColumn.label}</th>
+							<th scope="col" class="px-2 py-2 text-right font-semibold sm:px-3">
+								{lastColumn.label}
+							</th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each DATA_SECTIONS as section (section)}
 							<tr class="border-t border-slate-gray/10">
-								<th scope="row" class="px-3 py-2 font-medium">{sectionTexts.sections[section]}</th>
-								<td class="px-3 py-2 text-right tabular-nums">
+								<th scope="row" class="px-2 py-2 font-medium sm:px-3">
+									{sectionTexts.sections[section]}
+								</th>
+								<td class="px-2 py-2 text-right tabular-nums sm:px-3">
 									{preview.sections[section].inBackup}
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums">{preview.sections[section].added}</td>
-								<td class="px-3 py-2 text-right tabular-nums">{lastColumn.of(section)}</td>
+								<td class="px-2 py-2 text-right tabular-nums sm:px-3">
+									{preview.sections[section].added}
+								</td>
+								<td class="px-2 py-2 text-right tabular-nums sm:px-3">{lastColumn.of(section)}</td>
 							</tr>
 						{/each}
 					</tbody>

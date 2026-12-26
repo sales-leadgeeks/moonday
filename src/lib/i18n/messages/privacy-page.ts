@@ -145,6 +145,12 @@ export const privacyPage = messages({
 		id: 'Kamu sudah punya semua yang ada di cadangan ini.'
 	},
 	alreadyHere: { en: 'Already here', id: 'Sudah ada' },
+	leftDifferent: {
+		en: (what: string) =>
+			`No longer here as in this file, and left alone: ${what}. “Replace everything” brings that back, and removes what came since.`,
+		id: (what) =>
+			`Di sini sudah tidak seperti di berkas ini, dan dibiarkan: ${what}. “Ganti semuanya” mengembalikannya, dan menghapus yang datang sesudahnya.`
+	},
 	removed: { en: 'Removed', id: 'Dihapus' },
 	fileUnreadable: { en: 'This file could not be read.', id: 'Berkas ini tidak bisa dibaca.' },
 	restored: { en: (what: string) => `Restored ${what}.`, id: (what) => `Dipulihkan: ${what}.` },

@@ -12,11 +12,11 @@ import {
 	users,
 	moodLogs
 } from '../lib/server/db/schema';
-import type { SearchResults } from '../lib/types/search';
+import type { SearchPlace, SearchResults } from '../lib/types/search';
 import { GET as conversation } from '../routes/api/conversations/+server';
 import { POST } from '../routes/api/search/+server';
 
-async function search(query: string, after?: string) {
+async function search(query: string, after?: SearchPlace) {
 	const response = await POST(apiEvent('POST', '/api/search', { query, after }));
 	expect(response.status).toBe(200);
 	return (await response.json()) as SearchResults;
@@ -107,7 +107,7 @@ describe.skipIf(!databaseAvailable)('/api/search', () => {
 
 	it('goes back piece by piece and neither skips nor repeats a message', async () => {
 		const found: string[] = [];
-		let after: string | undefined;
+		let after: SearchPlace | undefined;
 		for (let page = 0; page < 5; page++) {
 			const results = await search('pebble', after);
 			expect(results.hits.every(({ kind }) => kind === 'message')).toBe(true);
@@ -117,6 +117,25 @@ describe.skipIf(!databaseAvailable)('/api/search', () => {
 		}
 		expect(found).toHaveLength(24);
 		expect(new Set(found).size).toBe(24);
+	});
+
+	it('says when there is more of any kind, and goes on with it', async () => {
+		const days = Array.from(
+			{ length: 19 },
+			(_, index) => `2026-08-${String(index + 1).padStart(2, '0')}`
+		);
+		await db
+			.insert(journalEntries)
+			.values(
+				days.map((day) => ({ userId: owner, kind: 'free' as const, day, content: 'Heron.' }))
+			);
+		await db.insert(conversations).values({ userId: owner, title: 'The heron' });
+		const pages: SearchResults[] = [];
+		do pages.push(await search('heron', pages.at(-1)?.next ?? undefined));
+		while (pages.at(-1)!.next);
+		expect(pages.map(kinds).map(({ length }) => length)).toEqual([9, 8, 3]);
+		const entries = pages.flatMap(({ hits }) => hits).filter(({ kind }) => kind === 'entry');
+		expect(entries.map(({ at }) => at)).toEqual(days.toReversed());
 	});
 
 	it('is not logged, whatever happens', async () => {

@@ -16,10 +16,13 @@ export type SearchHit = {
 	role?: 'user' | 'assistant';
 };
 
+/** Where a search goes on: how many times it did, and the last message it looked at, or `null` when it has seen them all. */
+export type SearchPlace = { page: number; message: string | null };
+
 export type SearchResults = {
 	hits: SearchHit[];
-	/** The last message that was looked at, when there are older ones that were not. */
-	next: string | null;
+	/** When there may be more, of whatever kind. */
+	next: SearchPlace | null;
 };
 
 export const MIN_QUERY_LENGTH = 2;
