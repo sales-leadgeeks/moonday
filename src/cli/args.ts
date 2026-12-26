@@ -51,7 +51,11 @@ export function formatConfiguredChatDefault(defaults: ConfiguredChatDefaults): s
 	}
 
 	const provider = defaults.configuredProvider || `${defaults.router.provider} (router route)`;
-	const model = defaults.configuredModel || '(provider default)';
+	// `DEFAULT_AI_MODEL` may still name the model of another service; then the router uses the service's own.
+	const model =
+		defaults.configuredProvider === defaults.router.provider
+			? defaults.router.model
+			: defaults.configuredModel || '(provider default)';
 	const validity = defaults.configuredProviderIsKnown ? '' : ' [invalid provider]';
 	return `${provider} / ${model}${validity}`;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayIn, isTimeZone, startOfDay } from '../lib/time/day';
+import { addDays, dayIn, isTimeZone, localTimeZone, startOfDay } from '../lib/time/day';
+import { timeZoneSchema } from '../lib/server/http/schemas';
 
 const at = (iso: string) => new Date(iso);
 
@@ -21,6 +22,8 @@ describe('days where the user is', () => {
 		['Europe/Berlin', '2026-03-30', '2026-03-29T22:00:00.000Z'],
 		['Europe/Berlin', '2026-10-25', '2026-10-24T22:00:00.000Z'],
 		['America/New_York', '2026-11-02', '2026-11-02T05:00:00.000Z'],
+		// They change two hours before midnight there, so the first look finds the old offset.
+		['America/Nuuk', '2024-03-31', '2024-03-31T01:00:00.000Z'],
 		// Clocks went from 23:59 to 01:00, so this day had no midnight.
 		['America/Sao_Paulo', '2018-11-04', '2018-11-04T03:00:00.000Z']
 	])('%s: %s begins at %s', (zone, day, start) => {
@@ -38,5 +41,12 @@ describe('days where the user is', () => {
 	it('tells a time zone from nonsense', () => {
 		expect(isTimeZone('Asia/Jakarta')).toBe(true);
 		for (const value of ['', 'Moon/Base', '../../etc']) expect(isTimeZone(value)).toBe(false);
+	});
+
+	it('answers somebody whose zone only their browser knows', () => {
+		expect(timeZoneSchema.parse('Asia/Jakarta')).toBe('Asia/Jakarta');
+		for (const unknown of ['Etc/Unknown', 'America/Not_Yet_Heard_Of', undefined]) {
+			expect(timeZoneSchema.parse(unknown)).toBe(localTimeZone());
+		}
 	});
 });

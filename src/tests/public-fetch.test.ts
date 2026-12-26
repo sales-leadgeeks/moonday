@@ -167,6 +167,22 @@ describe('fetching a page', () => {
 		server.close();
 	});
 
+	it('lets no name through that leads into the private network, without being told what is private', async () => {
+		for (const addresses of [
+			['192.168.1.5'],
+			['169.254.169.254'],
+			['::ffff:127.0.0.1'],
+			['100.100.100.100'],
+			['93.184.215.14', '10.0.0.1']
+		]) {
+			await expect(
+				fetchPublicPage('http://www.example.com/', { resolve: async () => addresses }),
+				addresses.join()
+			).rejects.toMatchObject({ reason: 'not_public' });
+		}
+		expect(requests).toEqual([]);
+	});
+
 	it('reads a page, its encoding and its compression', async () => {
 		await expect(read('/page')).resolves.toMatchObject({
 			text: '<title>Héllo</title><p>Two chunks</p>'

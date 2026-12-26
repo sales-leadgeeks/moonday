@@ -398,6 +398,9 @@ function rewriting(pg: PGliteInstance, dataDir: string) {
 		rewriteIsDue(true);
 		// The new files stand next to the old ones for a while. Without the room for it the note stays, for the next start.
 		if (leftOnDisk(dataDir) < sizeOf(dataDir) + NEEDED_ON_DISK) {
+			// At least what is written next finds room in the files, and the log takes no more than it has to.
+			await pg.exec('VACUUM');
+			await pg.exec('CHECKPOINT');
 			console.warn(
 				'PGlite: the disk is too full to clear away what was deleted. It is done at a start with more room.'
 			);
@@ -452,7 +455,7 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		});
 		await pg.waitReady;
 		await pg.exec('CREATE EXTENSION IF NOT EXISTS vector');
-		// PGlite starts in the machine's zone; that stays available as the setting's `reset_val`.
+		// Earlier versions of PGlite started in the machine's zone, which stays available as the setting's `reset_val`.
 		await pg.exec("SET TIME ZONE 'UTC'");
 		return { pg, modules, lockPath, releaseOnExit, migration: null, closing: null };
 	} catch (error) {

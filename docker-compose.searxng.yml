@@ -1,5 +1,6 @@
 services:
   searxng:
+    # Not pinned: search engines change their pages, and only the newest SearXNG can still read them.
     image: docker.io/searxng/searxng:latest
     ports:
       - '127.0.0.1:8080:8080'

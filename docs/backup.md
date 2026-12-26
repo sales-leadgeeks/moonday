@@ -47,20 +47,31 @@ A backup of the database also covers what this file does not: accounts and provi
 something together with the `ENCRYPTION_KEY` it was written under, and the key must not be kept next to it. See
 [encryption.md](encryption.md).
 
-**PGlite.** Stop MOONDAY, then copy the data directory. To restore, stop MOONDAY and put the copy back.
+**PGlite.** Stop MOONDAY, then copy the data directory.
 
 ```sh
 cp -R .pglite/dev ~/moonday-backup-$(date +%Y-%m-%d)
 ```
 
-Each copy needs a name of its own: `cp -R` into a directory that exists puts the new copy inside the old one.
+Each copy needs a name of its own: `cp -R` into a directory that exists puts the new copy inside the old one. For the same reason
+the present directory has to make way when you restore. Stop MOONDAY, then:
+
+```sh
+mv .pglite/dev .pglite/dev-before-restore
+cp -R ~/moonday-backup-2026-12-24 .pglite/dev
+```
 
 **PostgreSQL.** MOONDAY can keep running. The first line reads the address of the database from `.env`.
 
 ```sh
 set -a; . ./.env; set +a
+umask 077
 pg_dump --format=custom --file=moonday.dump "$DATABASE_URL"
 ```
+
+`umask 077` keeps the file to yourself: dates, scores and labels in it can be read without the key. If others can log in to the
+machine, leave the password out of these addresses and put it into
+[`~/.pgpass`](https://www.postgresql.org/docs/current/libpq-pgpass.html), because everybody there can see how a program was started.
 
 To restore, create an empty database, load the dump, bring it up to the installed version, and only then point
 `DATABASE_URL` at it:

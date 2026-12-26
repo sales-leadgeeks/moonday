@@ -145,7 +145,7 @@ describe('API contract', () => {
 		['/api/journal/calendar', '?month=0001-01'],
 		['/api/journal/calendar', '?month=9999-12'],
 		['/api/journal/calendar', '?month=2026-13'],
-		['/api/journal/calendar', '?month=2026-10&timeZone=Mars/Olympus']
+		['/api/journal/calendar', `?month=2026-10&timeZone=${'x'.repeat(65)}`]
 	])('rejects the query of GET %s%s', async (path, query) => {
 		const route = routes.find(
 			(candidate) => candidate.method === 'GET' && candidate.path === path

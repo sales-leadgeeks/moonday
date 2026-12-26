@@ -101,6 +101,14 @@ describe('CLI argument parsing', () => {
 		expect(formatConfiguredChatDefault(defaults)).toBe('groq / openai/gpt-oss-20b');
 	});
 
+	it('does not name the model of another service', () => {
+		const defaults = inspectConfiguredChatDefaults(
+			{ provider: 'ollama', model: 'qwen3:8b' },
+			{ DEFAULT_AI_PROVIDER: 'ollama', DEFAULT_AI_MODEL: 'openai/gpt-oss-20b' }
+		);
+		expect(formatConfiguredChatDefault(defaults)).toBe('ollama / qwen3:8b');
+	});
+
 	it('marks an invalid configured provider without pretending it is usable', () => {
 		const defaults = inspectConfiguredChatDefaults(
 			{ provider: 'deepseek', model: 'deepseek-chat' },

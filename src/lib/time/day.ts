@@ -3,9 +3,6 @@
  * its own: "today" ends at the user's midnight.
  */
 
-/** Where this browser is. */
-export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
 export function isTimeZone(value: string): boolean {
 	try {
 		new Intl.DateTimeFormat('en', { timeZone: value });
@@ -13,6 +10,12 @@ export function isTimeZone(value: string): boolean {
 	} catch {
 		return false;
 	}
+}
+
+/** Where this browser is. Some say `Etc/Unknown`, which they do not know themselves. */
+export function localTimeZone(): string {
+	const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+	return timeZone && isTimeZone(timeZone) ? timeZone : 'UTC';
 }
 
 /** Making one takes much longer than using it, and some pages ask for thousands of days. Swedish dates are ISO dates. */

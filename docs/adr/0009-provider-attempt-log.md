@@ -29,4 +29,5 @@ rule that matters to the user is unchanged: a partial reply is never stored.
   share of requests answered as a fallback.
 - A crash between storing a reply and logging the attempt loses that log row, which is acceptable for
   statistics.
-- Deleting a user's data does not touch these rows, because nothing in them belongs to a user.
+- Deleting one person's data does not touch these rows, because nothing in them belongs to anybody. Once nobody is left, they go
+  as well.

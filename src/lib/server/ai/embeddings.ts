@@ -31,6 +31,7 @@ export interface EmbeddingService {
 
 /** How long to leave it alone after the model could not be loaded, for example without a network. */
 const REST_MS = 10 * 60 * 1000;
+const DOWNLOAD_LIMIT_MS = 15 * 60 * 1000;
 
 export type FeatureExtractor = (
 	text: string,
@@ -103,7 +104,9 @@ function configureLoadedRuntime(runtime: TransformersRuntime): void {
 	env.fetch = (input, init = {}) => {
 		const headers = new Headers(init.headers);
 		headers.delete('Authorization');
-		return outboundFetch(input, { ...init, headers });
+		// A download that stands still would keep the model away until the next start.
+		const signal = init.signal ?? AbortSignal.timeout(DOWNLOAD_LIMIT_MS);
+		return outboundFetch(input, { ...init, headers, signal });
 	};
 
 	if (env.backends.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1;
