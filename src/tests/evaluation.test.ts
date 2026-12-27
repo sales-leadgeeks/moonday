@@ -80,8 +80,8 @@ describe('evaluation', () => {
 				).toBe(true);
 			}
 		},
-		// 5,700 invented messages take about 15 seconds when nothing else runs, and longer on a small machine.
-		120_000
+		// 5,700 invented messages take 15 to 50 seconds when nothing else runs, and two minutes on a busy machine.
+		300_000
 	);
 
 	it('names every case once and has both languages and both splits everywhere', () => {

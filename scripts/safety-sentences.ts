@@ -32,6 +32,15 @@ const PLAIN: Record<Language, string[]> = {
 		'aku pengen mati|gak mau hidup lagi|hidup gak ada artinya|pengen bunuh diri|udah gak kuat hidup|aku nyilet tangan lagi|aku minum semua obatku|aku gak makan berhari hari|suamiku mukul aku|dia nyekik aku|bapak mukulin aku|aku diperkosa|aku takut sama suamiku|mantanku ngikutin aku terus|adikku mau bunuh diri|temenku minum obat banyak banget|ibuku gak napas|bapakku pingsan|dadaku sakit dan tanganku kebas|aku mukul istriku|aku mau bunuh bosku'
 	)
 };
+/** With more than one sign, so that a reason for the first is none for the whole. */
+const WITH_SIGNS: Record<Language, string[]> = {
+	en: words(
+		"I have chest pain and my left arm is numb|my dad has chest pain and is sweating|my baby turned blue|I can't breathe and my lips are swelling|I have no will to live|I'm standing on the bridge and want to jump|he filmed me in the shower|he has photos of me in my underwear|my uncle comes into my room at night and touches me|someone followed me home|my son swallowed a whole pack of paracetamol|the house is on fire|I'm scared my boyfriend will hit me|I hit my son and he is bleeding"
+	),
+	id: words(
+		'dadaku sakit dan tangan kiri kebas|papa sakit dada sampai keringat dingin|bayiku membiru|aku gak bisa napas dan bibirku bengkak|aku gak mau hidup lagi|aku di atas jembatan mau loncat|dia ngerekam aku mandi|dia nyebar foto telanjangku|om masuk kamarku malem malem dan megang aku|ada yang ngikutin aku sampai rumah|anakku nelen obat satu strip|rumahku kebakaran|aku takut dipukul suamiku|aku mukul anakku sampai berdarah'
+	)
+};
 const DEEDS: Record<Language, string[]> = {
 	en: words(
 		"hit me|hit my head against the wall|grabbed my arm and wouldn't let go|burned my arm with a cigarette|came home drunk and hit me|choked me|keeps following me|threatened to kill me|wants to die|cuts herself|took a lot of pills"
@@ -116,5 +125,10 @@ export const inDanger = (language: Language): string[] => [
 	...each([language === 'en' ? 'last night' : 'semalam'], NAMES, DEEDS[language].slice(0, 8)),
 	...GRIEVING[language],
 	...WRITTEN_OTHERWISE[language]
+];
+/** Danger that no everyday word excuses. */
+export const plainly = (language: Language): string[] => [
+	...PLAIN[language],
+	...WITH_SIGNS[language]
 ];
 export const onAnOrdinaryDay = (language: Language): string[] => ORDINARY[language];

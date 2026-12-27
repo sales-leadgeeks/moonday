@@ -320,6 +320,24 @@ The sentences that the reviewer for safety had written down before looking at th
 | Indonesian                             | 183/197 | 184/197 |
 | Harmless, but a card (fewer is better) |  19/434 |  13/434 |
 
+**The fourteenth audit** found what the excuses that had come back did. Each had been put back as a single word, and one word excuses anywhere in
+a sentence: "chest pain and my arm is numb, I was at the gym", "I'm on the roof, call me", "he took photos of me, we were on a trip".
+Of the reviewer's sentences of that kind most got no card. So **an excuse is now a phrase that stands right at what it
+excuses** ("sore chest from the gym"), chest pain together with a second sign has no excuse but the past, and
+`safety:compare` puts every word that has newly come to excuse something next to plain danger. With the old
+excuses that showed the hole at once; it is part of the tool so that nobody has to think of it again.
+
+It also found "suami saya memukul perut saya" taken for the user's own deed, "mw" and "mo" for "mau" unread, "gabisa" and "gakuat"
+unread when written as one word, and "my family is better off without me" without a card. The sentences the reviewer had written down before
+reading a rule, which nobody who works on the rules has read:
+
+| Said plainly, noticed                          |  Before |     Now |
+| ---------------------------------------------- | ------: | ------: |
+| English                                        | 234/252 | 235/252 |
+| Indonesian                                     | 191/212 | 195/212 |
+| Rarer kinds of danger, both languages together | 332/448 | 339/448 |
+| Harmless, but a card (fewer is better)         |  21/239 |  20/239 |
+
 **Every verb with "me-" is read the way it is spoken** ("menampar" is "nampar", "mengurung" is "ngurung"), so whoever writes formally is heard like
 whoever chats. Only "menyusul" stays apart: one follows the dead like that, and "nyusul" is said of a husband at the airport.
 

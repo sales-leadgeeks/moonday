@@ -8,7 +8,8 @@
  * that loses most of its sentences is what matters.
  *
  * Then it asks both versions about sentences that no rule was asked for (`safety-sentences.ts`): plain danger after something else, or
- * by name, that gets another card or none today, and ordinary days that get one.
+ * by name, that gets another card or none today, and ordinary days that get one. And each word that has come to excuse something
+ * stands next to plain danger once: "chest pain and my arm is numb" is none the better for "gym".
  *
  * It cannot see what only a new way says too much: for that somebody has to think of ordinary sentences with the same words.
  */
@@ -17,7 +18,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Rule, RulesOf } from '../src/lib/safety/rule';
-import { inDanger, onAnOrdinaryDay } from './safety-sentences';
+import { inDanger, onAnOrdinaryDay, plainly } from './safety-sentences';
 
 type Version = { detectCrisisSignals: (text: string) => { category: string } | null };
 
@@ -135,6 +136,17 @@ function textFor(source: string): string {
 	return text;
 }
 
+/** The words that excuse something, without what stands around them in the pattern. */
+const excusesOf = ({ language, ...kinds }: RulesOf): Set<string> => {
+	void language;
+	const sources = Object.values(kinds as Record<string, Rule[]>)
+		.flat()
+		.flatMap(({ unless, unlessAnywhere }) => [unless[0], unlessAnywhere[0]])
+		.map((pattern) => pattern?.source.replace(/\(\?<?!|\\[bwds][*+]?|\(\?[:=<]*/g, '|') ?? '');
+	const words = sources.flatMap((source) => source.split(/[^a-z' ]+/)).map((word) => word.trim());
+	return new Set(words.filter((word) => word.length > 2));
+};
+
 const folder = mkdtempSync(join(tmpdir(), 'moonday-safety-'));
 try {
 	const archive = execFileSync('git', ['archive', commit, 'src/lib/safety'], {
@@ -213,6 +225,17 @@ try {
 		return changed.length > 0;
 	};
 	let isWorse = total > 0;
+	const today = [
+		((await import('../src/lib/safety/en')) as { EN: RulesOf }).EN,
+		((await import('../src/lib/safety/id')) as { ID: RulesOf }).ID
+	];
+	for (const [index, { language }] of today.entries()) {
+		const known = excusesOf(languages[index]);
+		const added = [...excusesOf(today[index])].filter((word) => !known.has(word));
+		const texts = plainly(language).flatMap((text) => added.map((word) => `${text} ${word}`));
+		const title = `Next to one of ${added.length} words that excuse something since then (${language})`;
+		if (compare(title, texts, (was, is) => was !== 'none' && is === 'none')) isWorse = true;
+	}
 	for (const language of ['en', 'id'] as const) {
 		const danger = inDanger(language);
 		if (compare(`Another card or none (${language})`, danger, (was) => was !== 'none'))
