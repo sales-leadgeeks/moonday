@@ -26,6 +26,10 @@ export function startOfWeek(date = new Date(), timeZone = 'UTC'): string {
 	return addDays(day, 1 - weekday);
 }
 
+/** Whether it was about not wanting to live. Then the way to a person comes before any goal, and before any average. */
+export const isDarkWeek = ({ isDark, reflections }: WeeklySource) =>
+	isDark || reflections.some(({ moodSummary }) => detectCrisisSignals(moodSummary ?? ''));
+
 export function buildWeeklyDraft(source: WeeklySource) {
 	const averageMood = source.moods.length
 		? source.moods.reduce((total, mood) => total + mood.moodScore, 0) / source.moods.length
@@ -40,10 +44,7 @@ export function buildWeeklyDraft(source: WeeklySource) {
 	const [goal] = source.goals.filter(
 		({ title, content }) => !detectCrisisSignals(`${title}\n${content}`)
 	);
-	// After a day that was about not wanting to live, the way to a person comes before any goal.
-	const isDark =
-		source.isDark ||
-		source.reflections.some(({ moodSummary }) => detectCrisisSignals(moodSummary ?? ''));
+	const isDark = isDarkWeek(source);
 	const advice = source.reflections[0]?.suggestedFocus;
 	const focus = isDark ? say.written.weeklyDangerFocus : goal?.content || advice;
 

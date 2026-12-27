@@ -7,7 +7,8 @@ import { userRoute } from '$lib/server/http';
 import { timeZoneSchema } from '$lib/server/http/schemas';
 import { loadEmotionWeekSummary } from '$lib/server/journal/emotion-week';
 import { writeWeeklyNarrative } from '$lib/server/journal/narrative';
-import { startOfWeek } from '$lib/server/journal/weekly';
+import { isDarkWeek, startOfWeek } from '$lib/server/journal/weekly';
+import { loadWeeklySources } from '$lib/server/journal/weekly-sources';
 
 export const POST = userRoute(
 	{
@@ -17,11 +18,13 @@ export const POST = userRoute(
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.weekNotLoaded }
 	},
 	async ({ user, query: { timeZone, provider } }) => {
-		const summary = await loadEmotionWeekSummary(
-			user.id,
-			startOfWeek(new Date(), timeZone),
-			timeZone
-		);
+		const weekStart = startOfWeek(new Date(), timeZone);
+		// Whoever has only the numbers would write a warm paragraph about a week that was anything but.
+		if (isDarkWeek(await loadWeeklySources(user.id, weekStart, timeZone))) {
+			const narrative = `${say.written.weeklyDanger} ${say.written.weeklyDangerFocus}`;
+			return json({ weekStart, narrative, source: 'deterministic' });
+		}
+		const summary = await loadEmotionWeekSummary(user.id, weekStart, timeZone);
 		// The page names who gets the numbers, before the button is pressed: that one, and nobody in their place.
 		const usual = summary.isKeptLocal ? LOCAL_PROVIDER : describeAiOffer().deeper;
 		const narrative = await writeWeeklyNarrative(summary, provider ?? usual ?? undefined);

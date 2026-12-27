@@ -52,6 +52,7 @@
 	let emotionSummary = $state<EmotionSummaryData | null>(null);
 	let deeperNarrative = $state<{ text: string; source: 'ai' | 'deterministic' } | null>(null);
 	let narrativeLoading = $state(false);
+	let isDark = $state(false);
 	let phase = $state<'loading' | 'ready' | 'failed'>('loading');
 
 	/** The week ends at the user's midnight. */
@@ -66,11 +67,13 @@
 				reflection: typeof weekly;
 				draft: typeof weeklyDraft;
 				emotionSummary?: EmotionSummaryData | null;
+				timeline?: { isDark: boolean };
 			}>(path('/api/journal/weekly'));
 			weekly = week.reflection;
 			weeklyDraft = week.draft;
 			weekStart = week.weekStart;
 			emotionSummary = week.emotionSummary ?? null;
+			isDark = week.timeline?.isDark ?? false;
 			phase = 'ready';
 		} catch {
 			phase = 'failed';
@@ -254,6 +257,13 @@
 	{:else if phase === 'ready'}
 		<p class="mt-4 text-sm text-slate-gray">
 			{journalTexts.journal.noWeekly}
+		</p>
+	{/if}
+	<!-- Also next to a reflection that was written before those words. -->
+	{#if isDark && weeklyDraft && weekly?.whatFeltHeavy !== weeklyDraft.whatFeltHeavy}
+		<p class="mt-2 text-sm text-pale-silver">
+			{weeklyDraft.whatFeltHeavy}
+			{weeklyDraft.suggestedFocus}
 		</p>
 	{/if}
 

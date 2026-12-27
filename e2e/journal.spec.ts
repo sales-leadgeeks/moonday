@@ -299,6 +299,35 @@ test('a day brings together how it felt, what was said and what was written', as
 	await expect(entry).toBeVisible();
 });
 
+test('a week with the darkest words shows the way to a person, whatever was written about it before', async ({
+	page
+}) => {
+	const reflection = {
+		id: '10000000-0000-4000-8000-000000000001',
+		weekStart: '2026-07-20',
+		summary: 'Average mood 3.5 from four check-ins.',
+		whatHelped: 'Walks in the evening.',
+		whatFeltHeavy: 'Little stress.',
+		suggestedFocus: 'Another walk.',
+		correction: null,
+		status: 'active'
+	};
+	const heavy = 'Something you noted this week sounded very heavy.';
+	const draft = { ...reflection, whatFeltHeavy: heavy, suggestedFocus: 'See findahelpline.com.' };
+	const week = { weekStart: '2026-07-20', timeline: { isDark: true }, emotionSummary: null, draft };
+	for (const written of [null, reflection, { ...draft }]) {
+		await page.unroute('**/api/journal/weekly?**').catch(() => {});
+		await page.route('**/api/journal/weekly?**', (route) =>
+			route.fulfill({ json: { ...week, reflection: written } })
+		);
+		await page.goto('/journal');
+		// Once, not twice.
+		await expect(page.getByText(heavy)).toHaveCount(1);
+		await expect(page.getByText('findahelpline.com')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Emotional weather this week' })).toHaveCount(0);
+	}
+});
+
 test('MOONDAY reflects on a day only when asked, and says who reads it', async ({ page }) => {
 	const requests: string[] = [];
 	page.on('request', (request) => {

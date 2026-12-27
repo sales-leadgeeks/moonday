@@ -182,6 +182,28 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 		expect(generateChat).not.toHaveBeenCalled();
 	});
 
+	it('shows no weather in a week that was about not wanting to live, and asks nobody about it', async () => {
+		const [note] = await db
+			.insert(moodLogs)
+			.values({
+				userId,
+				moodLabel: 'calm',
+				moodScore: 2,
+				note: 'I am going to kill myself on Friday'
+			})
+			.returning();
+		try {
+			const body = await getSummary();
+			expect(body.emotionSummary).toBeNull();
+			const narrative = await requestNarrative();
+			expect(narrative).toMatchObject({ source: 'deterministic' });
+			expect(narrative.narrative).toContain('findahelpline.com');
+			expect(generateChat).not.toHaveBeenCalled();
+		} finally {
+			await db.delete(moodLogs).where(eq(moodLogs.id, note.id));
+		}
+	});
+
 	it('narrative falls back to the deterministic text when the AI call throws', async () => {
 		generateChat.mockRejectedValueOnce(new Error('No AI provider is available.'));
 		const body = await requestNarrative();

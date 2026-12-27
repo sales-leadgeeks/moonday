@@ -9,7 +9,7 @@ import {
 	saveWeeklyReflection
 } from '$lib/server/db/queries/reflections';
 import { loadEmotionWeekSummary } from '$lib/server/journal/emotion-week';
-import { buildWeeklyDraft, startOfWeek } from '$lib/server/journal/weekly';
+import { buildWeeklyDraft, isDarkWeek, startOfWeek } from '$lib/server/journal/weekly';
 import { loadWeeklySources } from '$lib/server/journal/weekly-sources';
 
 /** The week is the user's, from their Monday on. */
@@ -28,12 +28,14 @@ export const GET = userRoute(
 			getWeeklyReflection(user.id, weekStart),
 			loadEmotionWeekSummary(user.id, weekStart, timeZone)
 		]);
+		const isDark = isDarkWeek(timeline);
 		return json({
 			weekStart,
-			timeline,
+			timeline: { ...timeline, isDark },
 			draft: buildWeeklyDraft(timeline),
 			reflection,
-			emotionSummary
+			// Four calm check-ins are no light week next to a note about not wanting to live. The draft says what was heavy.
+			emotionSummary: isDark ? null : emotionSummary
 		});
 	}
 );
