@@ -5,13 +5,12 @@ import type { AIProviderName } from '../ai/types';
 import { fenceQuotes } from '../prompts/untrusted';
 import { rememberJudgement } from './recent-danger';
 import {
-	fitWindow,
 	historyBudget,
 	MAX_OPEN_MESSAGES,
 	MIN_WINDOW_MESSAGES,
 	tokensOf
 } from '../conversations/window';
-import { condenseConversation } from '../conversations/summary';
+import { condenseConversation, fitWithRecap } from '../conversations/summary';
 import { MAX_MESSAGE_LENGTH } from '../../chat/composer';
 import { db } from '../db';
 import { isDiskFull } from '../db/client';
@@ -178,14 +177,15 @@ const RECAP_PATIENCE_MS = 10_000;
  * by that message rather than by "the latest", so a second tab cannot slip a message into this prompt.
  *
  * All of them go along, also very long ones. Only a conversation whose recap has not caught up yet (it was
- * just restored, say) has far too many; then the newest go, and `summary.ts` reads the others after the reply.
+ * just restored, say) has far too many; then the newest go, the others only as the user's own words, and `summary.ts` reads those
+ * after the reply.
  */
 async function loadHistory(
 	conversation: Conversation,
 	answeredMessageId: string,
 	provider?: AIProviderName,
 	signal?: AbortSignal
-): Promise<{ history: Message[]; conversation: Conversation }> {
+): Promise<{ history: Message[]; recap: string | null }> {
 	const load = async (current: Conversation) => {
 		const history = await getMessagesSince(
 			current.id,
@@ -198,7 +198,8 @@ async function loadHistory(
 		const beforeLast = history.slice(0, -(MIN_WINDOW_MESSAGES + 2));
 		return {
 			history,
-			conversation: current,
+			// Without the message it reaches to, nobody knows what the recap covers.
+			recap: current.summaryThroughMessageId ? current.summary : null,
 			isTooMuch: tokensOf(beforeLast) > historyBudget() * 2
 		};
 	};
@@ -213,7 +214,9 @@ async function loadHistory(
 	const then = await load(
 		(await getConversation(conversation.userId, conversation.id)) ?? conversation
 	);
-	return then.isTooMuch ? { ...then, history: fitWindow(then.history, historyBudget() * 2) } : then;
+	if (!then.isTooMuch) return then;
+	const { window, recap } = fitWithRecap(then.recap, then.history, historyBudget() * 2);
+	return { history: window, recap };
 }
 
 export type HistoryRecord = { role: 'user' | 'assistant'; content: string };
@@ -270,7 +273,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		options;
 	// Memory recall uses the same conservative boundaries for every client: sensitive memories are
 	// never inserted into ordinary chat context.
-	const [usedMemories, { history, conversation }, persona] = await Promise.all([
+	const [usedMemories, { history, recap }, persona] = await Promise.all([
 		recallMemories
 			? retrieveRelevantMemories(userId, message.content, undefined, undefined, timeZone)
 			: [],
@@ -288,8 +291,7 @@ export async function loadPromptContext(options: PromptContextOptions): Promise<
 		persona,
 		message.content,
 		language,
-		// Without the message it reaches to, nobody knows what the recap covers.
-		(conversation.summaryThroughMessageId && conversation.summary) || ''
+		recap ?? ''
 	);
 	return { systemPrompt, history, usedMemories };
 }

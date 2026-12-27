@@ -1,7 +1,19 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { parseEnv } from 'node:util';
 import { expect, test } from '@playwright/test';
+
+/** What stands on the wire. Every client that knows HTTP hides a body that should not be there. */
+const rawAnswer = (port: number, firstLine: string) =>
+	new Promise<string>((resolve, reject) => {
+		let answer = '';
+		connect(port, '127.0.0.1')
+			.on('data', (chunk) => (answer += chunk))
+			.on('error', reject)
+			.on('close', () => resolve(answer))
+			.write(`${firstLine}\r\nHost: 127.0.0.1:${port}\r\nConnection: close\r\n\r\n`);
+	});
 
 /** `bun run setup` copies `.env.example` and fills in the key, and that is all most people ever set. */
 test('starts with nothing but the settings of .env.example and a key', async ({
@@ -38,6 +50,13 @@ test('starts with nothing but the settings of .env.example and a key', async ({
 				{ timeout: 30_000 }
 			)
 			.toBe(200);
+
+		// Whoever only asks what there is gets no body, or it would be taken for the next answer on the same connection.
+		for (const path of ['/manifest.webmanifest', '/login', '/api/health/live']) {
+			const answer = await rawAnswer(Number(port), `HEAD ${path} HTTP/1.1`);
+			expect(answer, path).toMatch(/^HTTP\/1\.1 \d{3} /);
+			expect(answer.slice(answer.indexOf('\r\n\r\n') + 4), path).toBe('');
+		}
 	} finally {
 		server.kill();
 	}

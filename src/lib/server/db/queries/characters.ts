@@ -73,17 +73,28 @@ export async function createCharacter(
 	return toCharacter(row);
 }
 
+/** `check` sees what stands there now, and throws when that is not to be replaced. */
 export async function updateCharacter(
 	userId: string,
 	id: string,
-	input: CharacterInput
+	input: CharacterInput,
+	check: (before: Character) => void
 ): Promise<Character | null> {
-	const [row] = await db
-		.update(characterProfiles)
-		.set({ ...toColumns(input), updatedAt: new Date() })
-		.where(owned(userId, id))
-		.returning();
-	return row ? toCharacter(row) : null;
+	return db.transaction(async (tx) => {
+		const [before] = await tx
+			.select()
+			.from(characterProfiles)
+			.where(owned(userId, id))
+			.for('update');
+		if (!before) return null;
+		check(toCharacter(before));
+		const [row] = await tx
+			.update(characterProfiles)
+			.set({ ...toColumns(input), updatedAt: new Date() })
+			.where(owned(userId, id))
+			.returning();
+		return toCharacter(row);
+	});
 }
 
 /** Conversations it took part in stay and go on with the default character. */

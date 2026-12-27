@@ -57,6 +57,27 @@ test('a character is made from another one, heard, chosen, talked to, changed an
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await openSection();
 	await expect(page.getByText('Speaks like the sea')).toBeVisible();
+
+	// Changed on a phone, while this page stays open.
+	const own = (await (await page.request.get('/api/characters')).json()) as Array<
+		Record<string, unknown> & { name: string }
+	>;
+	const data = { ...own.find((one) => one.name === name), description: 'Speaks like the wind' };
+	expect((await page.request.put('/api/characters', { data })).ok()).toBe(true);
+	await page.getByRole('link', { name: `Edit ${name}` }).click();
+	await expect(page.getByLabel('In a sentence')).toHaveValue('Speaks like the wind');
+	await page.getByLabel('In a sentence').fill('Speaks like the rain');
+	data.description = 'Speaks like the snow';
+	expect((await page.request.put('/api/characters', { data })).ok()).toBe(true);
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByRole('alert')).toContainText('This character was changed since');
+	await expect(page.getByLabel('In a sentence')).toHaveValue('Speaks like the rain');
+	await page.goto('/settings');
+	await page
+		.getByRole('button', { name: 'Leave' })
+		.click({ timeout: 2_000 })
+		.catch(() => {});
+	await openSection();
 	await page.getByRole('button', { name: `Delete ${name}` }).click();
 	await page.getByRole('button', { name: 'Delete', exact: true }).click();
 	await expect(page.getByRole('link', { name: `Edit ${name}` })).toBeHidden();

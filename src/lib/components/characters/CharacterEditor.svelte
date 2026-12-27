@@ -89,7 +89,7 @@
 		error = null;
 		try {
 			const sent = JSON.stringify(draft);
-			const saved = await characterStore.save(draft, id);
+			const saved = await characterStore.save(draft, id, JSON.parse(stored) as CharacterDraft);
 			stored = sent;
 			if (!id) characterStore.chooseCharacter(saved.id);
 			uiStore.setNotice(

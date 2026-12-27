@@ -92,6 +92,10 @@ describe('backup file', () => {
 		expect(backup.conversations[0]).toMatchObject({ memoryExtractionEnabled: true });
 		expect(backup.conversations[0].messages[0]).toMatchObject({ content: 'Hello', rating: null });
 		expect(backup.memories[0]).toMatchObject({ title: 'Tea', sourceMessageId: null });
+		// The first version took any word for the kind of a memory, and one of them is no reason to refuse everything.
+		const [memory] = VERSION_1.memories;
+		const other = readBackup({ ...VERSION_1, memories: [{ ...memory, type: 'fun_fact' }] });
+		expect(other.memories[0].type).toBe('core_memory');
 	});
 
 	it.each([

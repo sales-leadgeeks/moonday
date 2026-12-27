@@ -89,6 +89,9 @@ describe('private staging deployment artifacts', () => {
 
 	it('compares the schema with the release that is running, not with the commit before', () => {
 		const deploy = repositoryFile('deploy/moonday-staging-deploy');
+		expect(deploy).toMatch(
+			/-z "\$backup_reference" \]\] && migrations_differ "\$running_target" "\$temporary_root"; then\n\tdie /
+		);
 		const [compare] = /^migrations_differ\(\) \{[\s\S]*?^\}/m.exec(deploy)!;
 		const root = mkdtempSync(join(tmpdir(), 'moonday-releases-'));
 		const release = (name: string, files: Record<string, string>) => {

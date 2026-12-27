@@ -260,18 +260,33 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		expect(after.summaryThroughMessageId).not.toBe(summaryThroughMessageId);
 	});
 
-	it('waits when no service answers, and uses the user’s own words when it gets too much', async () => {
+	it('waits when no service answers, and uses the user’s own words once the conversation was refused', async () => {
 		requests().mockRejectedValue(new Error('unavailable'));
-		const patient = await conversationWith(28);
-		await condenseConversation(patient.userId, patient.id);
-		expect((await load(patient.userId, patient.id)).summary).toBeNull();
+		const { userId, id } = await conversationWith(60);
+		// Whatever is stored now is never read again, so nothing is.
+		await condenseConversation(userId, id);
+		expect((await load(userId, id)).summary).toBeNull();
 
-		const full = await conversationWith(60);
-		await condenseConversation(full.userId, full.id);
-		const { summary } = await load(full.userId, full.id);
+		// As it is, no service takes it. A shorter one is better than none.
+		await condenseConversation(userId, id, undefined, { wasTooMuch: true });
+		const { summary } = await load(userId, id);
 		expect(summary).toContain('Thought');
 		expect(summary!.length).toBeLessThanOrEqual(2000);
-		expect(tokensOf(await open(full.userId, full.id))).toBeLessThanOrEqual(historyBudget() / 2);
+		expect(tokensOf(await open(userId, id))).toBeLessThanOrEqual(historyBudget() / 2);
+	});
+
+	it('keeps what it told when only the user’s own words are added', async () => {
+		const { userId, id, rows } = await conversationWith(60);
+		const told = `Their sister Rana is coming on Friday. ${'She likes the sea. '.repeat(90)}`;
+		await db
+			.update(conversations)
+			.set({ summary: told, summaryThroughMessageId: rows[1].id })
+			.where(eq(conversations.id, id));
+		requests().mockRejectedValue(new Error('unavailable'));
+		await condenseConversation(userId, id, undefined, { wasTooMuch: true });
+		const { summary } = await load(userId, id);
+		expect(summary).toContain('Rana');
+		expect(summary).toContain('Thought');
 	});
 
 	it('is not stored when the conversation changed while it was written', async () => {
@@ -345,8 +360,11 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		const slow = await conversationWith(60);
 		await condenseConversation(slow.userId, slow.id, undefined, { patienceMs: 50 });
 		expect(asked).toHaveBeenCalledTimes(1);
-		// The rest is told in the user's own words, so nothing is left out.
-		expect((await load(slow.userId, slow.id)).summary).toContain('Thought');
+		// It has not read them, so it does not say it has.
+		expect((await load(slow.userId, slow.id)).summary).toBeNull();
+		// Nobody waits for the same a second time.
+		await condenseConversation(slow.userId, slow.id, undefined, { patienceMs: 50 });
+		expect(asked).toHaveBeenCalledTimes(1);
 
 		const stopped = await conversationWith(60);
 		const stop = new AbortController();
@@ -357,6 +375,36 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		stop.abort();
 		await working;
 		expect((await load(stopped.userId, stopped.id)).summary).toBeNull();
+	});
+
+	it('forgets nothing when it takes too long, and tells the reply what it can', async () => {
+		const { userId, id } = await conversationWith(120);
+		const generate = aiRouter.generateChat.bind(aiRouter);
+		let isSlow = true;
+		const asked = requests().mockImplementation((task, options) =>
+			task === 'conversation_summary' && isSlow
+				? Promise.reject(new DOMException('', 'TimeoutError'))
+				: generate(task, options)
+		);
+		const send = async () => {
+			asked.mockClear();
+			const body = { stream: false, conversationId: id, message: 'Are you there?' };
+			expect((await chat(apiEvent('POST', '/api/chat', body))).status).toBe(200);
+			const [, reply] = asked.mock.calls.find(([task]) => task === 'daily_chat')!;
+			const [system, ...history] = reply.messages.map(({ content }) => content);
+			await settleBackground();
+			return { system, first: Number(/^Thought (\d+) /.exec(history[0])?.[1] ?? NaN) };
+		};
+		const { system, first } = await send();
+		// The newest go along word for word, and those before them as the user's own words, as far as there is room.
+		expect(first).toBeGreaterThan(20);
+		expect(system).toContain(`Thought ${first - 2 + (first % 2)} `);
+		expect((await load(userId, id)).summary).toBeNull();
+
+		isSlow = false;
+		await send();
+		expect((await load(userId, id)).summary).toContain('Thought 0');
+		expect((await send()).system).toContain('Thought 0');
 	});
 
 	it('goes along with a message, and is dropped when an edit reaches into it', async () => {

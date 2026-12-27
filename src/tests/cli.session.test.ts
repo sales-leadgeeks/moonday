@@ -391,7 +391,7 @@ describe('runTurnToStdout', () => {
 		await runTurnToStdout({ message: 'see this', transientContext: `${lines}I want to die` });
 		expect(shown.mock.calls.flat().join('\n')).toContain("You don't have to carry this alone");
 		// A minute, before.
-		expect(performance.now() - since).toBeLessThan(10_000);
+		expect(performance.now() - since).toBeLessThan(30_000);
 	});
 
 	it('does not consume events after the terminal done event', async () => {

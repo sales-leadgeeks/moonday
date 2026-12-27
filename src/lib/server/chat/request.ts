@@ -99,7 +99,10 @@ export function providerFor(
 		: (request.provider ?? config.ai.defaultProvider);
 	if (chosen === LOCAL_PROVIDER) return LOCAL_PROVIDER;
 	if (request.videos.length) return 'kiwi';
-	if (request.images.length) return chosen === 'kiwi' ? 'kiwi' : 'claude';
+	if (request.images.length) {
+		const { claude, kiwi } = config.ai.providers;
+		return chosen === 'kiwi' || (kiwi.enabled && !claude.enabled) ? 'kiwi' : 'claude';
+	}
 	return request.provider;
 }
 

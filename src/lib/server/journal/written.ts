@@ -57,9 +57,10 @@ export async function wroteAboutDanger(
 }
 
 /**
- * Far more than anybody writes in a week. The rules read each of them once, some milliseconds each, and remember the answer.
+ * More than most people write in a week. The rules read each of them once, some milliseconds each, and remember the answer; after a
+ * restart the first page of the day waits for that.
  */
-const A_LOT = 1_000;
+const A_LOT = 500;
 
 /** Whether the user has said something about danger in any conversation since then. */
 export const saidSomethingDark = async (userId: string, since: Date): Promise<boolean> =>

@@ -30,4 +30,17 @@ describe('who gets a message', () => {
 		).not.toThrow();
 		expect(providerFor(request({}), online)).toBeUndefined();
 	});
+
+	it('is Kiwi for a photo when only that one can see, whoever is the default', () => {
+		for (const keys of [{ KIWI_API_KEY: 'c' }, { KIWI_API_KEY: 'c', GROQ_API_KEY: 'a' }]) {
+			const config = loadConfig({ ...keys, DEFAULT_AI_PROVIDER: 'groq' });
+			for (const provider of [undefined, 'groq']) {
+				const photo = request({ images: [image], provider });
+				expect(providerFor(photo, config)).toBe('kiwi');
+				expect(() => assertMediaSupported(photo, config)).not.toThrow();
+			}
+		}
+		const without = loadConfig({ GROQ_API_KEY: 'a' });
+		expect(() => assertMediaSupported(request({ images: [image] }), without)).toThrow('Kiwi');
+	});
 });

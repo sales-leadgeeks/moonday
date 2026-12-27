@@ -60,10 +60,9 @@ export class CharacterStore {
 				this.loadFailed = false;
 				if (!this.find(this.activeId)) this.activeId = DEFAULT_CHARACTER_KEY;
 			})
-			.catch(() => {
-				this.loadFailed = true;
-				this.loading = null;
-			});
+			.catch(() => void (this.loadFailed = true))
+			// The next page asks again: one may have been made or changed on another device.
+			.finally(() => (this.loading = null));
 		return this.loading;
 	}
 
@@ -96,10 +95,11 @@ export class CharacterStore {
 		if (this.find(id) || !this.isLoaded) this.activeId = id;
 	}
 
-	async save(draft: CharacterDraft, id?: string): Promise<Character> {
+	/** `insteadOf` is what the form began with. The server refuses when something else stands there by now. */
+	async save(draft: CharacterDraft, id?: string, insteadOf?: CharacterDraft): Promise<Character> {
 		const saved = await apiJson<Character>('/api/characters', {
 			method: id ? 'PUT' : 'POST',
-			body: id ? { id, ...draft } : draft
+			body: id ? { id, ...draft, insteadOf } : draft
 		});
 		this.own = id
 			? this.own.map((character) => (character.id === id ? saved : character))

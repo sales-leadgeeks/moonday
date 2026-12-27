@@ -25,7 +25,18 @@ if (!existsSync(new URL('./build/index.js', import.meta.url))) {
 const { server } = await import('./build/index.js');
 // Files are sent before the program itself sees a request. Without this, any website could load an icon from here, and
 // know that somebody uses a companion like this one.
-server.server.prependListener('request', (_request, response) => {
+server.server.prependListener('request', (request, response) => {
+	if (request.method === 'HEAD') {
+		// Bun would send the body along, and whoever keeps the connection open takes it for the next answer.
+		const end = response.end.bind(response);
+		response.write = () => true;
+		response.end = (...given) => {
+			end(given.findLast((one) => typeof one === 'function'));
+			// Nor does it hang up after an answer without one, when it was asked to.
+			if (request.headers.connection?.toLowerCase() === 'close') request.socket.end();
+			return response;
+		};
+	}
 	response.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 	response.setHeader('X-Content-Type-Options', 'nosniff');
 	response.setHeader('X-Frame-Options', 'DENY');

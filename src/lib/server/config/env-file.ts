@@ -20,7 +20,8 @@ function readEnvFiles(directory: string, environment: Environment): Record<strin
 	if (files.length === 0) return null;
 	const found: Record<string, string> = Object.assign(
 		{},
-		...files.map((path) => parseEnv(readFileSync(path, 'utf8')))
+		// Some editors begin a file with a mark that nobody sees, and the first name in it would be another one.
+		...files.map((path) => parseEnv(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')))
 	);
 	// One may name another, `${LIKE_THIS}`, as Bun reads them too.
 	const filled = (value: string) =>

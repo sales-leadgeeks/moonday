@@ -6,6 +6,7 @@ import { PROVIDER_FALLBACK_ORDER, type MoondayConfig } from '$lib/server/config'
 import { LOCAL_PROVIDER } from '../lib/config/provider-defaults';
 import { PROVIDER_NAMES, type CliOptions } from './args';
 import { CliUsageError, redactSensitiveText } from './errors';
+import { forTerminal } from './terminal';
 
 export type DoctorProviderName = (typeof PROVIDER_NAMES)[number];
 export type DoctorConfig = MoondayConfig;
@@ -51,7 +52,8 @@ export class DoctorCancelledError extends Error {
 }
 
 function safeText(value: string): string {
-	return redactSensitiveText(value.replace(/\s+/g, ' ').trim());
+	// The names of models and the text of errors come from a service.
+	return redactSensitiveText(forTerminal(value).replace(/\s+/g, ' ').trim());
 }
 
 function readDoctorValue(

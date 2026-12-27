@@ -104,6 +104,14 @@ describe.skipIf(!databaseAvailable)('characters', () => {
 
 		const changed = await call(PUT, 'PUT', { ...sailor, id, name: 'Young Sailor' });
 		expect(changed.body.name).toBe('Young Sailor');
+		// Another device still shows the first one, and must not take the new name away unseen.
+		const outdated = { ...sailor, id, guide: 'Shorter.', insteadOf: sailor };
+		expect(await call(PUT, 'PUT', outdated)).toMatchObject({
+			status: 409,
+			body: { error: { code: 'CHARACTER_CHANGED' } }
+		});
+		const insteadOf = { ...sailor, name: 'Young Sailor' };
+		expect((await call(PUT, 'PUT', { ...outdated, insteadOf })).body.guide).toBe('Shorter.');
 		const raw = JSON.stringify(
 			await db.execute(`select * from character_profiles where id = '${id}'`)
 		);

@@ -1,4 +1,5 @@
 import { say } from '$lib/server/messages';
+import { isDeepStrictEqual } from 'node:util';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { CHARACTER_LIMITS } from '$lib/characters/types';
@@ -44,11 +45,16 @@ export const PUT = userRoute(
 	{
 		operation: 'characters.update',
 		rateLimit: 'write',
-		body: characterSchema.extend({ id: z.uuid() }),
+		body: characterSchema.extend({ id: z.uuid(), insteadOf: characterSchema.optional() }),
 		failure: { code: 'DATABASE_ERROR', message: () => say.refusals.characterNotSaved }
 	},
-	async ({ user, body: { id, ...input } }) => {
-		const character = await updateCharacter(user.id, id, input);
+	async ({ user, body: { id, insteadOf, ...input } }) => {
+		const character = await updateCharacter(user.id, id, input, (before) => {
+			const { data: now } = characterSchema.safeParse(before);
+			if (insteadOf && now && !isDeepStrictEqual(now, insteadOf)) {
+				throw new ApiError(409, 'CHARACTER_CHANGED', say.refusals.characterChanged);
+			}
+		});
 		if (!character) throw notFound('character');
 		return json(character);
 	}

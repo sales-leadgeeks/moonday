@@ -66,6 +66,11 @@ describe('where words may go', () => {
 		expect(placesInEnvFile(folder, {}).GROQ_API_KEY).toBe('last');
 	});
 
+	it('is read when an editor has put an invisible mark at its beginning', () => {
+		writeFileSync(join(folder, '.env'), '\uFEFFMOONDAY_LOCAL_ONLY=true\nGROQ_API_KEY=a\n');
+		expect(placesInEnvFile(folder, {}).MOONDAY_LOCAL_ONLY).toBe('true');
+	});
+
 	it('is a warning when the shell brings another database or key', () => {
 		const other = { ...shell, DATABASE_URL: 'postgres://else', ENCRYPTION_KEY: 'x'.repeat(32) };
 		expect(overruledByShell(folder, other)).toEqual([]);

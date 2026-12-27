@@ -94,7 +94,11 @@ const conversationSchema = z.object({
 
 const memorySchema = z.object({
 	id,
-	type: z.enum(MEMORY_TYPES),
+	/** An early version took any word over its API. What it was called is no reason to refuse a whole backup. */
+	type: z
+		.string()
+		.max(100)
+		.transform((type) => MEMORY_TYPES.find((known) => known === type) ?? 'core_memory'),
 	title: text,
 	content: text,
 	importance: z.number().int().min(1).max(10),

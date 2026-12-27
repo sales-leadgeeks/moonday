@@ -73,13 +73,32 @@ async function askForRecap(
 	return compact(content, MAX_RECAP_LENGTH);
 }
 
-/** Without an AI service: the user's own words, shortened. The newest matter most, so the start gives way. */
+/** The end of a text that is too long. */
+const endOf = (text: string, limit: number) =>
+	text.length <= limit ? text : `…${text.slice(-limit + 1)}`;
+
+/**
+ * Without an AI service: the user's own words, shortened. The newest matter most, so their start gives way. What the recap told
+ * already stands nowhere else, and stays.
+ */
 function recapInOwnWords(earlier: string | null, records: readonly Message[]): string {
 	const said = records
 		.filter(({ role, content }) => role === 'user' && content.trim())
-		.map(({ content }) => compact(content, 160));
-	const recap = [earlier ?? '', ...said].filter(Boolean).join(' · ');
-	return recap.length <= MAX_RECAP_LENGTH ? recap : `…${recap.slice(-MAX_RECAP_LENGTH + 1)}`;
+		.map(({ content }) => compact(content, 160))
+		.join(' · ');
+	const room = Math.max(MAX_RECAP_LENGTH - (earlier?.length ?? 0), MAX_RECAP_LENGTH / 2);
+	const recap = [earlier ?? '', endOf(said, room)].filter(Boolean).join(' · ');
+	return endOf(recap, 2 * MAX_RECAP_LENGTH);
+}
+
+/**
+ * What goes along when the recap has not caught up: the newest messages that fit, and those before them in the user's own words.
+ * It is for this once and is not stored. The recap still has to read them.
+ */
+export function fitWithRecap(earlier: string | null, open: Message[], budget: number) {
+	const window = fitWindow(open, budget);
+	const before = open.slice(0, open.length - window.length);
+	return { window, recap: before.length ? recapInOwnWords(earlier, before) : earlier };
 }
 
 /** Stores a recap unless the conversation went another way while it was written. Tells whether it did. */
@@ -109,6 +128,8 @@ async function storeRecap(before: Conversation, summary: string, through: Messag
 }
 
 const inProgress = new Set<string>();
+/** Where somebody has waited for nothing. They do so once, until the recap has got on. */
+const waitedInVain = new Set<string>();
 /** What was too much for a service, by conversation. Until the next start; then a refusal says it again. */
 const wasRefused = new Map<string, number>();
 const MANY = 1_000;
@@ -123,7 +144,7 @@ const LAST_EXCHANGE = 3;
  * at once as a reply takes in, and reaches exactly as far as it has read. So nothing is ever left out in
  * between, however long the way is.
  *
- * `patienceMs`: somebody waits for this. After that long, the rest is told in the user's own words, which takes no time.
+ * `patienceMs`: somebody waits for this, for so long at most. The run after the reply goes on with it.
  * `wasTooMuch`: a service has just refused the conversation as too long, whatever the settings say.
  */
 export async function condenseConversation(
@@ -137,14 +158,14 @@ export async function condenseConversation(
 	}: { wasTooMuch?: boolean; signal?: AbortSignal; patienceMs?: number } = {}
 ): Promise<void> {
 	if (inProgress.has(conversationId)) return;
+	if (patienceMs !== undefined && waitedInVain.has(conversationId)) return;
 	inProgress.add(conversationId);
 	try {
 		const limits = [signal, patienceMs === undefined ? undefined : AbortSignal.timeout(patienceMs)];
 		const limit = AbortSignal.any(limits.filter((one) => one !== undefined));
 		let isAnswering = true;
 		for (let step = 0; step < MAX_STEPS; step++) {
-			// Whoever pressed "Stop" waits for nothing more.
-			if (signal?.aborted) return;
+			if (limit.aborted) return;
 			const conversation = await getConversation(userId, conversationId);
 			if (!conversation) return;
 			const { summaryThroughMessageId: covered } = conversation;
@@ -184,15 +205,22 @@ export async function condenseConversation(
 						{ provider, signal: limit }
 					);
 				} catch {
+					// Whoever pressed "Stop" waits for nothing more.
 					if (signal?.aborted) return;
+					if (patienceMs !== undefined) {
+						if (waitedInVain.size >= MANY) waitedInVain.clear();
+						waitedInVain.add(conversationId);
+					}
 					logWarn('conversation.recap_unavailable', { operation: 'condense' });
-					// Next time, unless it would by then be too much to send along.
-					if (size <= budget * 1.5 && !isTooMany) return;
+					// Next time: a stored recap is never made again, and this one would tell of the end only. Unless a service refuses
+					// the conversation as it is, because then there is no answer at all.
+					if (!wasTooMuch) return;
 					isAnswering = false;
 				}
 			}
 			recap ??= recapInOwnWords(earlier, next);
 			if (!(await storeRecap(conversation, recap, last))) return;
+			waitedInVain.delete(conversationId);
 		}
 	} finally {
 		inProgress.delete(conversationId);
@@ -220,10 +248,11 @@ export async function recapConversation(
 	}
 	if (!earlier && !open.some(({ role }) => role === 'user')) return null;
 	try {
+		const { window, recap } = fitWithRecap(earlier, open, historyBudget() * 2);
 		return await askForRecap(
 			'Write a short recap of the whole conversation for the user to read, in four sentences at most. Address them as "you".',
-			earlier,
-			fitWindow(open, historyBudget() * 2),
+			recap,
+			window,
 			options
 		);
 	} catch (error) {

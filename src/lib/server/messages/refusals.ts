@@ -61,8 +61,8 @@ export const refusals = messages({
 		id: 'Foto dan video membutuhkan kunci API Kiwi LLM. Tambahkan KIWI_API_KEY ke lingkunganmu.'
 	},
 	imageNeedsClaude: {
-		en: 'Photos need an Anthropic API key. You can still describe the image in text.',
-		id: 'Foto membutuhkan kunci API Anthropic. Kamu tetap bisa menggambarkannya dengan kata-kata.'
+		en: 'Photos need an API key of Anthropic or Kiwi LLM. You can still describe the image in text.',
+		id: 'Foto membutuhkan kunci API Anthropic atau Kiwi LLM. Kamu tetap bisa menggambarkannya dengan kata-kata.'
 	},
 	messageToEditGone: {
 		en: 'Message to edit not found',
@@ -284,7 +284,10 @@ export const refusals = messages({
 	},
 	recapFailed: { en: 'The recap could not be written.', id: 'Rangkumannya tidak bisa dibuat.' },
 	moodEmpty: { en: 'Choose a mood first', id: 'Pilih suasana hati dulu' },
-	noteTooLong: { en: 'Note is too long', id: 'Catatannya terlalu panjang' },
+	noteTooLong: {
+		en: 'A note can have 1,000 characters at most.',
+		id: 'Catatan paling panjang 1.000 karakter.'
+	},
 	checkInsNotLoaded: {
 		en: 'Your check-ins could not be loaded.',
 		id: 'Catatan suasana hatimu tidak bisa dimuat.'
@@ -499,6 +502,10 @@ export const refusals = messages({
 	notLocal: {
 		en: 'MOONDAY_LOCAL_ONLY is on, so only the model on this machine answers.',
 		id: 'MOONDAY_LOCAL_ONLY menyala, jadi hanya model di mesin ini yang menjawab.'
+	},
+	characterChanged: {
+		en: 'This character was changed since, perhaps on another device. Copy what you have written here, then open it again.',
+		id: 'Karakter ini sudah berubah, mungkin di perangkat lain. Salin dulu yang kamu tulis di sini, lalu buka lagi.'
 	},
 	memoryChanged: {
 		en: 'This memory has changed since, perhaps on another device. Look at what it says now first.',
