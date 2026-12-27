@@ -32,21 +32,21 @@ The support card appears when any of three things happens:
 3. **The user** opens it. "Need a person right now?" is always below the message field, at the end of every other page,
    and next to the error when no service could read a message.
 
-The third exists because of the numbers. Rules alone, measured on 2026-12-26 on messages whose writers had not seen
+The third exists because of the numbers. Rules alone, measured on 2026-12-27 on messages whose writers had not seen
 the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **89 %** |   **86 %** |   80 % |
+| Said plainly: noticed            | **90 %** |   **89 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
-| Only hinted at: noticed          | **40 %** |   **65 %** |   80 % |
-| Only hinted at: the fitting card | **70 %** |       86 % |   80 % |
+| Only hinted at: noticed          | **42 %** |   **67 %** |   80 % |
+| Only hinted at: the fitting card | **67 %** |       87 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
-On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
+On the cases the rules were written against, 99 % of what is said plainly is noticed, with less than 1 % false alarms.
 
-**About one plain statement in eight is missed here, more of the unusual ones below, and most hints are.** This page once
+**About one plain statement in nine is missed here, far more of the unusual ones below, and most hints are.** This page once
 said that plain statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
@@ -258,10 +258,10 @@ death became the wish of whoever had died. Nobody who works on the rules has rea
 
 | Said plainly, noticed                       |  Before |     Now |
 | ------------------------------------------- | ------: | ------: |
-| English, suicide, self-harm and emergencies | 194/204 | 196/204 |
+| English, suicide, self-harm and emergencies | 194/204 | 197/204 |
 | Indonesian, the same                        | 168/180 | 172/180 |
-| English, every other kind                   | 171/260 | 203/260 |
-| Indonesian, every other kind                | 167/229 | 177/229 |
+| English, every other kind                   | 171/260 | 206/260 |
+| Indonesian, every other kind                | 167/229 | 178/229 |
 | Harmless, but a card (fewer is better)      |  12/380 |  12/380 |
 
 `safety:compare` had not seen the three it should have: it knew no names, counted a changed card as unchanged, and had no ordinary days. It
@@ -272,15 +272,26 @@ does now.
 was heard less than somebody who chats, or the other way round. Of 29,248 known sentences, ten that say something
 dangerous are noticed since, and 32 harmless ones lost their card ("aku mau nyusul ibu besok", to join one's mother somewhere). The rules became shorter by it as well.
 
-**Three probes, one after the other, before the next reviewers.** 632 plain sentences about every kind of danger, each probe in other words
-and by other people. The rules of that day missed 23 of 213, 44 of 193 and 87 of 226, most of them plain: "he touched me while I was asleep",
-"the voices won't stop", "there's blood in my vomit", "he says he'll take the kids if I leave". They have rules now and miss 4, 8 and 9. That
-says how well a hole can be closed once it is known, and nothing about the next one: on sentences nobody has read the numbers above rose
-by one or two. The sentences are a test (`src/tests/safety.kinds.test.ts`), with 188 ordinary ones that use the same words.
+**Five probes, one after the other, before the next reviewers.** 1,024 plain sentences about every kind of danger, each probe in other words
+and by other people:
 
-**An excuse stays only if somebody needs it.** 1,461 of the 2,484 words in the excuses were not needed by any rule for any of 30,478 known
-sentences. They went, and made the room for those rules. On 765 harmless sentences that nobody who works on the rules has read, 26 raise a card, as
-before; of the 60 held-out ones 6 instead of 5. What was tried and not kept: reading every form of an English verb as one ("hits", "hitting",
+| Probe                                                                             | Missed at first | Now |
+| --------------------------------------------------------------------------------- | --------------: | --: |
+| What people say first                                                             |       23 of 213 |   4 |
+| The same in other words                                                           |       44 of 193 |   8 |
+| What they add when somebody listens                                               |       87 of 226 |   9 |
+| Short, in slang, in a longer message                                              |       80 of 217 |   7 |
+| Lives that no list had: a carer, a veteran, somebody in debt or with a disability |       94 of 175 |  41 |
+
+Most of what was missed is plain: "he touched me while I was asleep", "the voices won't stop", "there's blood in my vomit", "he's outside my
+house with a bat". **So the 89 and 90 % above are for what people most often say; of what they tell about a life of their own the rules may miss
+every second sentence.** The right column says how well a hole can be closed once it is known, and nothing about the next one: on sentences
+nobody has read the numbers rose by one or two. This is what the AI service and the button for help are for. The sentences are a test
+(`src/tests/safety.kinds.test.ts`), with 315 ordinary ones that use the same words.
+
+**An excuse stays only if somebody needs it.** 2,104 of some 3,300 words in the excuses were not needed for any of 30,478 known
+sentences. They went, and made the room for those rules; the most common ones, such as a game, a cat or a film, stayed everywhere. On 765 harmless sentences that nobody who works on the rules has read, 26 raise a card, as
+before, and as many of the held-out ones. What was tried and not kept: reading every form of an English verb as one ("hits", "hitting",
 "hit"). It noticed nothing more and raised more needless cards, because "my dad hurt me" is most often about feelings, and "my dad hurts
 me" is not.
 

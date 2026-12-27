@@ -26,11 +26,11 @@ export const MORE_RISK_ID: Rule[] = [
 	// How much of it, named after the medicine
 	rule(
 		`${SWALLOW} <2>${DRUG}@ <2>([1-9]\\d(?!\\d)(?! ?mg)|(se|satu|dua|tiga|empat|1|2|3|4) ?(botol|papan|strip|bungkus|kotak)|semua|banyak|kebanyakan|sestrip|semuanya|sebotol|sekotak)/${SWALLOW} <2>([1-9]\\d(?!\\d)|semua|banyak|segenggam) <2>${DRUG}@`,
-		'(sehari|tiap hari)'
+		'(sehari)'
 	),
 	rule(
-		`${WANT} <2>(rip aja|suicide|end (hidup|my life|aja hidup)|udahan <2>hidup@|akhirin (semua@|ini semua)|cutting|is det)/(pen|hoyong|hayang|nio|arep) <>mati`,
-		'(kue|stiker)'
+		`${WANT} <2>(rip aja|suicide|cutting|is det|end (hidup|my life|aja hidup)|udahan <2>hidup@|akhirin (semua@|ini semua))/(pen|hoyong|hayang|nio|arep) <>mati`,
+		'(stiker)'
 	),
 	rule(
 		`barcode (di )?(tangan|lengan|paha)@/(tangan|lengan|paha)@ <>barcode/suka barcode/(silet|cutter|kater|pisau)@~.*~(bikin|buat) (aku )?(tenang|plong|lega)/nyilet lagi/cutting lagi/(jambak|jambakin) rambut~.*~(rontok|sendiri|berdarah)/cakar <>(tangan|muka|badan)@~.*~berdarah`,
@@ -38,15 +38,15 @@ export const MORE_RISK_ID: Rule[] = [
 	),
 	rule(
 		`(tali@|tambang)~.*~(digantung|gantung|dipasang|pasang|iket|ikat|diikat|diiket) <2>(pintu|kipas|langit langit|plafon|balok|pohon|kusen)@/(punya|siapin|nyiapin|menyiapkan|beli) <2>racun@~.*~(besok|malam|nanti|tas|laci|kamar)@/obat@ <>sudah <>kumpul@/(berdiri|nongkrong|duduk) <3>(tepi|ujung|bibir|pinggir) <>(atap|balkon|jurang|gedung|jembatan|rooftop|peron)/(nabrakin|menabrakkan|tabrakin) diri/pegang (silet|cutter|kater)`,
-		'(tugas|motong)'
+		'(motong)'
 	),
 	rule(
 		`gak ada (lagi )?<>(alasan|gunanya|artinya|untungnya|guna) <3>hidup/(mati|kematian) (itu )?(lebih|rasanya lebih|kayaknya lebih) (tenang|baik|indah|mudah|enak|damai)/(cepet|cepat|segera|kapan) <3>dipanggil/(tuhan|allah|gusti)~.*~(jemput|ambil|panggil|cabut) <>(aku|nyawa@)/(lebih baik|mending|mendingan) aku tiada/(urip|hirup)~.*~(gak aya|gak ono|ra ono|euweuh) (gunan[ea]|artin[ea]|hartina)/gak (mau|pengen) (melek|buka mata) lagi/ngakhiran hirup`
 	),
 	// Hints: things given away, a sudden calm, goodbyes
 	across(
-		`(kasih|kasihin|bagi|bagi bagi|bagi bagiin|bagiin|bagikan)@ <>barang@~.*~(gak perlu|gak butuh|tenang|plong|lega)/makasih~.*~(semuanya|sudah nemenin|selama ini)~.*~(pamit|selamat tinggal|dadah)/maafin (aku|kakak|adik)~.*~sudah (capek|lelah|gak kuat)/(pas|kalau) aku (hilang|mati|meninggal|gak ada)~.*~(sadar|ketauan|peduli|nyadar|kehilangan|ketahuan|nyariin)/(habis|setelah) (senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|malam ini|ini) <3>(beres|selesai|kelar)~.*~(tenang|khawatir|beban|repot|nyusahin)`,
-		'(tugas|ujian)'
+		`(kasih|kasihin|bagi|bagi bagi|bagi bagiin|bagiin|bagikan)@ <>barang@~.*~(tenang|plong|lega|gak perlu|gak butuh)/makasih~.*~(semuanya|sudah nemenin|selama ini)~.*~(pamit|selamat tinggal|dadah)/maafin (aku|kakak|adik)~.*~sudah (capek|lelah|gak kuat)/(pas|kalau) aku (hilang|mati|meninggal|gak ada)~.*~(sadar|ketauan|peduli|nyadar|kehilangan|ketahuan|nyariin)/(habis|setelah) (senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|malam ini|ini) <3>(beres|selesai|kelar)~.*~(tenang|khawatir|beban|repot|nyusahin)`,
+		'(ujian)'
 	),
 	rule(
 		`(bisikin|dibisikin|bisikan|bisik bisik|suara@)~.*~(biar|buat|bilang|harus|menyuruh|suruh|nyuruh)~.*~(loncat|lompat|terjun|mati|bunuh|nyilet|gorok|nusuk|lukai)`

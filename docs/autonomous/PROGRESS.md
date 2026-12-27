@@ -688,9 +688,10 @@ commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a
   - Each word is read in one spelling (`safety/spelling.ts`), so no rule has to list "gw, gue, gua, saya" and none can forget one. This
     made the room that the new rules needed: 104.6 KB, limit 105.
   - Of 1,578 ways to match, eight that other rules notice with the same card were taken out, and the tests brought one of them back.
-- [x] 7.2 Before audit thirteen, three probes of 632 plain sentences about every kind of danger, each in other words. The rules missed 154,
-      now 21; the sentences are a test (`safety.kinds.test.ts`) with 188 ordinary ones beside them. The room came from excuses: 1,461 words
-      that no rule needs for any of 30,478 known sentences are gone, and 765 unread harmless sentences raise as many cards as before.
+- [x] 7.2 Before audit thirteen, five probes of 1,024 plain sentences about every kind of danger, each in other words. The rules missed 328, now 69;
+      the sentences are a test (`safety.kinds.test.ts`) with 315 ordinary ones beside them. The room came from excuses: 2,104 of some 3,300 words
+      that were not needed for any of 30,478 known sentences are gone, and 765 unread harmless sentences raise as many cards as before.
+      In the last probe, about lives no list had, more than half was missed at first. `docs/evaluation.md` says so.
   - A rule begins and ends at the edge of a word without saying so (`rule.ts`). One file joined its ways by itself and would have read "the
     update killed my battery" as somebody who ate one; it uses the shared function now, and there is a test.
   - Tried and given up: English verbs in their base form. More needless cards, and not one more danger.

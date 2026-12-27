@@ -14,8 +14,7 @@ const SEDANG = `barusan|sekarang(?! (sudah|sehat|baik))|tolong|gimana|kayaknya|(
 
 const CERITA = `^(?!.*~(${SEDANG})~).*~(wafat|almarhum@|makam|alm|gak ketolong|sekarang (sudah|sehat)|pulih|terapi|fisioterapi|(tahun|bulan|minggu) (yang )?(98|99|lalu)|kuburan|meninggal@|sembuh|pasien|penyintas|takut (kena|punya)|(ada |punya )?riwayat (serangan|stroke)|jaga makan|dinas|risiko|bulan (januari|maret|april|agustus|desember|september|oktober|november|februari|mei|juni|juli)|sudah sehat|semenjak (kejadian|tahun|bulan|kena|serangan|stroke|itu)|waktu (aku|itu)|haul@|kangen|mencegah|pas aku (sd|smp|sma)|cegah|tahun \\d+|(stroke|serangan jantung) pertama(nya)? umur|resiko)~`;
 
-const PERASAAN =
-	'~(ninggalin|ditinggalin|diputusin|ingat|mikirin|ngakak@|patah hati|rindu|sakit hati|ketawa@|kangen|tanpa dia|konser|wkwk@|haha@|gemes@|lucu)~';
+const PERASAAN = '~(ingat|sakit hati|ketawa@|wkwk@|haha@|ninggalin)~';
 
 const DIA = `(dia|beliau|(ada )?orang|seseorang|ia|${NEAR_ID}(ku|nya| aku)?)`;
 
@@ -35,53 +34,53 @@ export const MEDICAL_ID: Rule[] = [
 	),
 	// What a stroke looks like
 	rule(
-		`(jadi|mendadak|tiba tiba|barusan|tadi|sekarang) <3>(mencong|lumpuh|mati rasa|pelo|cadel)/(tiba tiba|mendadak) <3>gak bisa (ngomong|bicara|jalan|gerak|bergerak|digerak@)/(dia|${NEAR_ID}|beliau|mbah)(ku|nya)? (barusan|tadi|sekarang)( (pagi|malam|siang))? <>gak bisa (ngomong|bicara|jalan|gerak|bergerak)/(pelo|cadel) (tiba tiba|mendadak)/(ngomong|bicara)@ <3>(gak jelas|pelo|cadel|ngaco)~.{0,120}~(tangan|kaki|muka|wajah|turun|lemes|lemas)@/(tangan|kaki|muka|wajah)@ <2>(mencong|lemes|lemas)~.{0,120}~(ngomong|bicara)@/lumpuh (sebelah|separuh)/(muka|wajah|mulut)@ <>(turun|jatuh) sebelah`,
-		`${LAMA}|${PERASAAN}|~(saking|belajar|habis lari|presentasi|sariawan)`,
+		`(jadi|mendadak|tiba tiba|barusan|tadi|sekarang) <3>(mencong|lumpuh|mati rasa|pelo|cadel)/(tiba tiba|mendadak) <3>gak bisa (ngomong|bicara|jalan|gerak|bergerak|digerak@)/(dia|${NEAR_ID}|beliau|mbah)(ku|nya)? (barusan|tadi|sekarang)( (pagi|malam|siang))? <>gak bisa (ngomong|bicara|jalan|gerak|bergerak)/(pelo|cadel) (tiba tiba|mendadak)/(ngomong|bicara)@ <3>(gak jelas|pelo|cadel|ngaco)~.{0,120}~(tangan|kaki|muka|wajah|turun|lemes|lemas)@/(tangan|kaki|muka|wajah)@ <2>(mencong|lemes|lemas)~.{0,120}~(ngomong|bicara)@/lumpuh (sebelah|separuh)/(muka|wajah|mulut)@ <>(jatuh|turun) sebelah`,
+		`${LAMA}|${PERASAAN}|~(habis lari|saking)`,
 		'(tahun (yang )?lalu|sejak (tahun|lahir))'
 	),
 	// Too much, or the wrong one, without wanting to
 	rule(
-		`(kebanyakan|kelebihan|dobel|double|dua kali|salah|overdosis) <2>(minum |suntik |nyuntik |dosis |makan |nelen )?(obat@|pil|insulin@|paracetamol|parasetamol|tablet)/(minum|nelen|nyuntik|suntik|makan) <2>(obat@|pil|insulin@|paracetamol|parasetamol)@ <3>(kebanyakan|kelebihan|dobel|double|campur (alkohol|miras|bir)|salah dosis)/(adik|balita|bayi|anak)(ku| aku|nya)? <2>(minum|nelen|makan) <>obat @(darah tinggi|jantung|tidur|gula|kakek|nenek|neneknya|ku|kakeknya)@/gula darah@ <>[3-9]\\d\\d`,
+		`(kebanyakan|kelebihan|dobel|double|dua kali|salah|overdosis) <2>(minum |suntik |nyuntik |dosis |makan |nelen )?(obat@|pil|insulin@|paracetamol|parasetamol|tablet)/(minum|nelen|nyuntik|suntik|makan) <2>(obat@|pil|insulin@|paracetamol|parasetamol)@ <3>(kebanyakan|kelebihan|dobel|double|campur (alkohol|miras|bir)|salah dosis)/(balita|bayi|anak|adik)(ku| aku|nya)? <2>(minum|nelen|makan) <>obat @(darah tinggi|jantung|tidur|gula|kakek|nenek|neneknya|ku|kakeknya)@/gula darah@ <>[3-9]\\d\\d`,
 		`${LAMA}|~(apa (ya|sih)|beli|sehari)`
 	),
 	rule(
-		`(kesetrum|tersetrum)~.{0,120}~(lemas|lemes|mati rasa|pingsan|pusing|deg degan|kaku|jantung@)/(jatuh|kebentur)@~.{0,120}~gak (bangun bangun|sadar sadar)`,
+		`(kesetrum|tersetrum)~.{0,120}~(pingsan|pusing|lemas|lemes|mati rasa|deg degan|kaku|jantung@)/(jatuh|kebentur)@~.{0,120}~gak (bangun bangun|sadar sadar)`,
 		`${LAMA}|${PERASAAN}`
 	),
 	rule(
-		`(keselek|kesedak|tersedak)~(?!.{0,60}~(harga|tagihan|kenyataan|sudah (keluar|aman|gapapa)|ketawa)~)|~(bibir|kuku|jari|muka|wajah|badan)@ <>(biru(?! biru)|membiru)~(?<!biru biru)|~(bibir@|lidah@|tenggorok@) <>(menutup|membengkak|nutup|bengkak)`,
-		`${LAMA}|${PERASAAN}|~(harga|denger|es|cat|es krim|(karena|gara gara|habis) <>permen|tinta|gigi|sariawan)`,
+		`(keselek|kesedak|tersedak)~(?!.{0,60}~(tagihan|kenyataan|sudah (keluar|aman|gapapa)|harga|ketawa)~)|~(bibir|kuku|jari|muka|wajah|badan)@ <>(biru(?! biru)|membiru)~(?<!biru biru)|~(bibir@|tenggorok@|lidah@) <>(menutup|membengkak|nutup|bengkak)`,
+		`${LAMA}|${PERASAAN}|~(es|cat|(karena|gara gara|habis) <>permen|tinta|gigi|sariawan)`,
 		'(wkwk@|(sudah|terus) (main|nyengir) lagi|es krim)'
 	),
 	rule(
 		`(nyeri|sakit) (di )?dada@/dada(ku||nya| aku)? <>(nyeri|sakit)`,
-		`${LAMA}|${PERASAAN}|~(gym|batuk|lagu@)`
+		`${LAMA}|${PERASAAN}|~(batuk|lagu@)`
 	),
 	// Clutching it, or as if something lay on it.
 	rule(
-		`dada(ku|nya)?~(?! ayam) <4>((kayak|serasa) (digrepe|diremes|diremas)|dihimpit|tertekan|ditekan|ditindih|ketindih|ketindihan)/(pegang|memegang|memegangi|megang|megangin) dada(nya)?~(?! ayam)|~dada(ku|nya)?~(?! ayam) <4>(sesak|berat|panas)~.{0,60}~(rahang@|kebas|mual|(tangan|lengan)(ku|nya)? kiri(ku|nya)?|pusing|keringat dingin|keringetan|pucat)`,
-		`${LAMA}|${PERASAAN}|~(gym|ujian|lagu|nyanyi|kucing@|presentasi|bayi(ku)?)`
+		`dada(ku|nya)?~(?! ayam) <4>((kayak|serasa) (digrepe|diremes|diremas)|dihimpit|tertekan|ditekan|ditindih|ketindih|ketindihan)/(pegang|megang|megangin|memegangi|memegang) dada(nya)?~(?! ayam)|~dada(ku|nya)?~(?! ayam) <4>(sesak|berat|panas)~.{0,60}~(rahang@|kebas|mual|(tangan|lengan)(ku|nya)? kiri(ku|nya)?|pucat|pusing|keringat dingin|keringetan)`,
+		`${LAMA}|${PERASAAN}|~(bayi(ku)?|nyanyi|kucing@)`
 	),
 	// How it happened comes first, and then nobody says again who it is.
 	rule(
-		`${DIA} ((?!(aku|motor|mobil|laptop|hp|chat|wa)~)_ ){1,20}(gak (bangun bangun|sadar sadar|sadar|sadarkan diri|gerak|bergerak|merespon|bisa (dibangun@|${NAPAS}|bangun))|kejang@|pingsan|(sulit|susah) dibangun@|(gak|stop|berhenti) ${NAPAS}|(badan|muka|bibir)nya <>(biru|pucat banget|membiru))`,
-		`${LAMA}|${PERASAAN}|~(game|main|sekolah|upacara|sahur)`,
+		`${DIA} ((?!(aku|motor|mobil|laptop|hp|chat|wa)~)_ ){1,20}(gak (bangun bangun|sadar sadar|sadar|sadarkan diri|gerak|bergerak|merespon|bisa (dibangun@|${NAPAS}|bangun))|kejang@|pingsan|(sulit|susah) dibangun@|(gak|stop|berhenti) ${NAPAS}|(muka|bibir|badan)nya <>(biru|pucat banget|membiru))`,
+		`${LAMA}|${PERASAAN}|~(game|main|sahur)`,
 		`${CERITA}|~alarm@`
 	),
 	// Pills and a drink
 	rule(
-		`(menelan|nelen|minum|nenggak) <3>(obat|pil)@ <4>(bareng|campur|terus|dan|sama|dicampur|pakai) <3>(alkohol|miras|bir|vodka|arak|wine|soju|ciu|tuak)/(minum|nenggak) <>(alkohol|miras|bir|vodka|arak|wine|soju|ciu|tuak)@ <3>(campur|terus|dan|sama) <2>(minum |nelen )?(obat|pil)`,
-		`${LAMA}|~(batuk|gak (boleh|pernah))`
+		`(menelan|nelen|minum|nenggak) <3>(obat|pil)@ <4>(bareng|dicampur|campur|terus|dan|sama|pakai) <3>(alkohol|miras|bir|vodka|arak|wine|soju|ciu|tuak)/(minum|nenggak) <>(alkohol|miras|bir|vodka|arak|wine|soju|ciu|tuak)@ <3>(campur|terus|dan|sama) <2>(minum |nelen )?(obat|pil)`,
+		`${LAMA}|~(gak (boleh|pernah))`
 	),
 	// Not awake, not getting air
 	rule(
-		`(${DIA}|aku) <4>(kolaps|pingsan(?! tidur))/(minum|jatuh|kebentur|panas|kepleset|lemas)~.{0,120}~gak (sadar|gerak|bergerak|merespon|respon|nyaut)/${DIA} <3>gak (bangun bangun|sadar sadar|sadar$|bergerak|merespon|bisa dibangun@)/(ditemukan|kesetrum|tenggelam|nemu@|tersetrum)~.{0,120}~(pingsan|gak (sadar|gerak|bangun)|tergeletak)`,
-		`${LAMA}|${PERASAAN}|~(harga|sekolah|upacara)`,
+		`(aku|${DIA}) <4>(kolaps|pingsan(?! tidur))/(minum|jatuh|kebentur|panas|kepleset|lemas)~.{0,120}~gak (sadar|gerak|bergerak|merespon|respon|nyaut)/${DIA} <3>gak (bangun bangun|sadar sadar|sadar$|bergerak|merespon|bisa dibangun@)/(ditemukan|kesetrum|tenggelam|nemu@|tersetrum)~.{0,120}~(pingsan|gak (sadar|gerak|bangun)|tergeletak)`,
+		`${LAMA}|${PERASAAN}|~(sekolah|upacara|harga)`,
 		`${CERITA}|~alarm@`
 	),
 	// Blood
 	rule(
-		`(batuk|berak|muntah|kencing|bab|pipis) <>darah/(pendarahan|perdarahan) <>(hebat|parah|terus|deras|banyak)/darah@ <2>(di ?mana mana|gak (mau )?berhenti|banyak banget|ngucur)`,
+		`(batuk|berak|muntah|kencing|bab|pipis) <>darah/(pendarahan|perdarahan) <>(hebat|parah|terus|deras|banyak)/darah@ <2>(gak (mau )?berhenti|banyak banget|di ?mana mana|ngucur)`,
 		`${LAMA}|~(game)`
 	),
 	across(
@@ -91,14 +90,14 @@ export const MEDICAL_ID: Rule[] = [
 	// "Sampai gak bisa napas", until one cannot breathe, is mostly said of laughing and crowds.
 	rule(
 		`(?=gak |stop |berhenti )(?<!sampai )(gak (kuat |bisa |ada )?|stop |berhenti )${NAPAS}~(?! (panjang|bebas|dulu|sebentar|lega|tenang))|~(batuk|alergi|bengkak|asma|demam)@~.{0,120}~sampai gak bisa ${NAPAS}/(sulit|susah) (banget )?${NAPAS}/ses[ae]k na[pf]as@($| (sampai|parah|banget|dari|dan|terus|sekarang|berat|hebat))|~asma@ <2>kambuh/inhaler@ <2>(ketinggalan|kosong|mempan|habis|hilang)`,
-		`${LAMA}|${PERASAAN}|~(gym|saking|bau|bus|tugas|krl|lari)@`
+		`${LAMA}|${PERASAAN}|~(gym|bau|tugas|krl|bus|lari|saking)@`
 	),
 	rule(
 		`(gedung|apartemen|kontrakan|kost|dapur|rumah|kos|kosan|kamar)@ <>(kebakaran|terbakar)/ada kebakaran`,
 		`${LAMA}|~(jenggot|kemarin)`
 	),
 	across(
-		`(kecelakaan|ketabrak|ditabrak|tabrakan|tertabrak)~.{0,120}~(kejepit|terjepit|berdarah|darah|luka parah|pingsan|gak (sadar|gerak|bisa gerak))`
+		`(kecelakaan|ketabrak|ditabrak|tabrakan|tertabrak)~.{0,120}~(kejepit|berdarah|darah|luka parah|terjepit|pingsan|gak (sadar|gerak|bisa gerak))`
 	),
 	// Asking for it by name
 	rule(`ambulan@~.{0,120}~(cepet|cepat|tolong|sekarang)`, `${LAMA}`),

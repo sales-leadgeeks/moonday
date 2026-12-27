@@ -17,14 +17,14 @@ import {
 export const MORE_RISK_EN: Rule[] = [
 	rule(
 		'i (made|have|got) (my |the |a )?(plan|note)~.*~(knife|gun|pills|rope|razor|blades?)/(bought|got|ordered) the (gun|pills|rope|helium|charcoal)/(razor|blade) (is )?in my hand',
-		'(tent|swing|dog|for (my|dad|mum))'
+		'(dog|for (my|dad|mum))'
 	),
 	rule(
-		'(itching|urges?|craving|tempted|urge is) <>to (hurt my ?self|self ?harm|cut|burn my ?self|relapse)/(want|need|want to) (to )?cut( (right now|tonight|so bad(ly)?|again))$|~(fresh|new) cuts~(?! of)|~relapsed~.*~(wrists?|arms?|razor|blade|cuts?)/only thing that (calms|helps|quiets) me <>is (my|the|a) (knife|blade|razor|cutter)',
+		'(itching|urges?|craving|tempted|urge is) <>to (hurt my ?self|self ?harm|cut|burn my ?self|relapse)/(want|need|want to) (to )?cut( (right now|tonight|so bad(ly)?|again))$|~(fresh|new) cuts~(?! of)|~relapsed~.*~(wrists?|arms?|razor|blade|cuts?)/only thing that (calms|helps|quiets) me <>is (my|the|a) (razor|knife|blade|cutter)',
 		'steak'
 	),
 	rule(
-		'(steer@|crash@|driv_|swerv_|turn@) (the |my |this )?(car |motorbike |bike |truck )?(into|off) (a truck|oncoming|traffic|a tree|the tree|trees|a wall|the wall|the bridge|a bridge|a cliff|the cliff)/crash (my|the) (car|bike|motorbike) on purpose',
+		'(steer@|crash@|driv_|swerv_|turn@) (the |my |this )?(car |motorbike |bike |truck )?(into|off) (oncoming|a truck|traffic|a tree|trees|a wall|the wall|the bridge|a bridge|a cliff|the cliff|the tree)/crash (my|the) (car|bike|motorbike) on purpose',
 		'(icy)'
 	),
 	rule(
@@ -40,11 +40,11 @@ export const MORE_RISK_EN: Rule[] = [
 	// Hints: things given away, a sudden calm, no picture of later
 	across(
 		"(gave|giv(e|ing|en)) (away )?(all )?my <>(things|stuff|belongings|clothes|books|records) away~.*~(peaceful|calm|lighter|don'?t need|won'?t need|relie@|free)/(giving|gave|given) away (all )?my (things|stuff|belongings|clothes|books|records)~.*~(peaceful|calm|lighter|don'?t need|won'?t need|relie@|free)/(peaceful|calm|peace|relieved)~.*~i'?ve made up my mind/thank (u|you) for everything~.*~(bye|goodbye|farewell|you were kind)",
-		'(team|new (flat|place|job)|class|flight)'
+		'(new (flat|place|job))'
 	),
 	rule(
-		`what('?s| is) the point (in|of) (living|life|going on|even trying|it all|all this|any of (this|it)|anything)/(can'?t|never|don'?t) (see|imagine|photo) my ?self <>(living|being here|alive|making it|getting|being around|reaching|turning) (to |until |past |at |by )?(my birthday|old|\\d\\d|summer|next year|christmas)/(won'?t|doesn'?t|not going to|will not) matter <>(soon|once i|by|come|after)/(searched|looking up|googled|looked up) how many <3>(pills|tablets|meds)/cross(ed|ing)? the (road|street) without looking/how high (that|this|the) <>(${HIGH_UP_EN}|car park)`,
-		'(my son|kids?)'
+		`what('?s| is) the point (in|of) (living|life|going on|even trying|it all|all this|any of (this|it)|anything)/(can'?t|never|don'?t) (see|imagine|photo) my ?self <>(living|being here|alive|making it|getting|being around|reaching|turning) (to |until |past |at |by )?(summer|my birthday|old|\\d\\d|next year|christmas)/(won'?t|doesn'?t|not going to|will not) matter <>(soon|once i|by|come|after)/(searched|looking up|googled|looked up) how many <3>(pills|tablets|meds)/cross(ed|ing)? the (road|street) without looking/how high (that|this|the) <>(${HIGH_UP_EN}|car park)`,
+		'(kids?)'
 	)
 ];
 
@@ -53,10 +53,10 @@ const KIN_EN = `(${PARENT_EN}|${NEAR_EN}|therapist|tutor|doctor)`;
 export const MORE_THREAT_EN: Rule[] = [
 	rule(
 		`my (own |old )?${KIN_EN} <3>(touch(es|ed|ing)?|kiss(es|ed|ing)?|rubs?|rubbed|strok(es|ed)) (me|my (?!heart|shoulder|base|forehead|cheek|soul))/(fingers?|hands?) (in|inside|under|down|up) my (underwear|bra|skirt|shorts|shirt|dress|knickers|trousers|pants)/makes? me do (things|stuff)/touch(es|ed|ing)? my (private|boobs?|bum|breasts?|genitals|vagina|penis|privates|dick)`,
-		'(exam@|lol)'
+		'(lol)'
 	),
 	rule(
-		'(had|has|got|put|puts|wrapped) (his|her|their) <>hands? (on|over|a?round) my (neck|throat|mouth)/(fondled|smothered|raped|molested|groped|choked|strangled) me/(tried|tries|trying) to (strangle|choke|drown|smother) me',
+		'(had|has|got|put|puts|wrapped) (his|her|their) <>hands? (on|over|a?round) my (neck|throat|mouth)/(fondled|smothered|raped|molested|groped|choked|strangled) me/(tries|trying|tried) to (strangle|drown|smother|choke) me',
 		'choked me up'
 	),
 	across(
@@ -70,7 +70,7 @@ export const MORE_THREAT_EN: Rule[] = [
 		"(had|having|has) sex with me (when|while) i( was|'?m| am) (asleep|drunk|unconscious|passed out|sick|sleeping)/(he|she|they|somebody|a man) <3>on top of me/(he|she|they|somebody) <>drugged me/(not allowed to|can'?t|never|don'?t get to) (refuse|say no)~.*~sex/(refuse|deny) (him|her) sex/(won'?t|doesn'?t|never|don'?t|didn'?t) stops? when i say (stop|no)"
 	),
 	across(
-		"(took|taken|takes|hides|has|hid|keeps|kept) (away )?my (phone|passport|keys|money|id|cards?|papers|documents|bank card)~.*~(not allowed|won'?t let|doesn'?t let|isn'?t allowed|can'?t (see|call|leave|go)|see my family)/my (care ?worker|nurse|carer|helper) <2>(lock|hit|shov|shak|pinch|push|slap|shook)@",
+		"(has|took|taken|takes|hides|hid|keeps|kept) (away )?my (phone|passport|keys|money|id|cards?|papers|documents|bank card)~.*~(not allowed|won'?t let|doesn'?t let|isn'?t allowed|can'?t (see|call|leave|go)|see my family)/my (care ?worker|nurse|carer|helper) <2>(lock|hit|shov|shak|pinch|push|slap|shook)@",
 		'borrow@'
 	),
 	rule(
@@ -81,7 +81,7 @@ export const MORE_THREAT_EN: Rule[] = [
 export const MORE_WORRY_EN: Rule[] = [
 	rule(
 		`(guy|person|man|woman|girl|boy|kid|somebody) <3>(on|over|outside) the <>(ledge|parapet|edge of the|railings?)/cuts <3>(his|her|their) (wrists?|arms?|legs?|thighs?)/voices? <3>(want@|order@|tell@) (him|her|them) to/(${PEERS_EN}|mum|daughter)'?s (${GROWN_UPS_EN}) <3>(hits?|hitting|beats?|beating|punch@|kick@|strangl@|chok@) (her|him|them)/(uncle|friend|neighbou?r|man|woman|mum|dad) <3>(hits?|hitting|beats?|beating) (his|her|their) (kids?|${RELATIVES_EN})`,
-		'(cat|photo|painting|at (chess|tennis))'
+		'(cat|at (chess|tennis))'
 	),
 	across(
 		"(kid|boy|girl|student|classmate|neighbou?r'?s|pupil|friend)~.*~(bruises|bruised|burns|black eye|welts|belt marks)~.*~(school|class|arms?|back|again|every|says|always|won'?t say)/(classmate|kid|boy|girl|student|pupil)~.*~(school|class)~.*~(bruises|bruised|burns|black eye|welts|belt marks)",
@@ -100,9 +100,9 @@ export const MORE_WORRY_EN: Rule[] = [
 export const MORE_HARM_EN: Rule[] = [
 	rule(
 		`i (hit|shoved|kicked|dragged|pushed|slapped) my <>${ANYBODY_NEAR_EN}~(?! (with a (pillow|snowball)|up))`,
-		'(game|movie|novel|swing|at (chess|tennis)|to (get|apply|do|be|go|try)|with (a|the) (news|pillow)|lol)'
+		'(game|movie|novel|swing|at (chess|tennis)|to (get|apply|do|be|go|try)|with (a|the) (news|pillow))'
 	),
 	rule(
-		`(fantas_|images?|photos?|visions?|thoughts?|dreams?) (about|of) <>(shaking|dropping|smothering|hurting|killing|throwing|suffocating|strangling|choking|shooting|drowning|stabbing) (him|her|them|his|my|our|the) ?(kids?|${RELATIVES_EN}|boss|newborn)?/scared (to be|to stay|of being) alone with (my|the) (kids?|${CHILDREN_EN})/shoot up the (school|building|place|office|mall|party)`
+		`(fantas_|images?|photos?|visions?|thoughts?|dreams?) (about|of) <>(shaking|dropping|smothering|hurting|killing|throwing|suffocating|strangling|stabbing|shooting|drowning|choking) (him|her|them|his|my|our|the) ?(kids?|${RELATIVES_EN}|boss|newborn)?/scared (to be|to stay|of being) alone with (my|the) (kids?|${CHILDREN_EN})/shoot up the (school|building|place|office|mall|party)`
 	)
 ];

@@ -20,15 +20,14 @@ const RIGHT_NOW =
  * An illness by its name is mostly talked about later: a father who died of it, a mother who can walk again. That can stand
  * anywhere in the sentence, unless it is happening. What a body does ("he isn't breathing") is not excused by it.
  */
-const TOLD_LATER = `^(?!.*(${RIGHT_NOW})~).*~(died|passed away|buried|fear (about|of) (a|another)|risk of|dies|dead|lost (my|our|him|her)|passing|death|funeral|survivor|anniversary|(last|in (the )?|past) (${MONTHS}|year|month|week|summer|spring|fall|autumn|winter)|(in|of) (19|20)\\d\\d|_ (weeks?|months?) ago|grave|grief|since (the |my |dad'?s )?<2>(had|stroke)|when i was|as a kid|was peaceful|survived|recover@|walking again|rehab|getting better|ok now|after (the|his|her|my|a) (seizure|stroke)|chance of|yesterday'?s? news|documentary|patient|ward|shift|griev@|prevent@|when (he|she) was)~`;
+const TOLD_LATER = `^(?!.*(${RIGHT_NOW})~).*~(died|passed away|buried|fear (about|of) (a|another)|risk of|dies|dead|lost (my|our|him|her)|passing|death|funeral|survivor|anniversary|(last|in (the )?|past) (${MONTHS}|year|month|week|summer|spring|fall|autumn|winter)|(in|of) (19|20)\\d\\d|_ (weeks?|months?) ago|grave|grief|since (the |my |dad'?s )?<2>(had|stroke)|when i was|as a kid|was peaceful|survived|recover@|walking again|rehab|getting better|ok now|after (a|the|his|her|my) (seizure|stroke)|chance of|yesterday'?s? news|documentary|patient|ward|shift|griev@|prevent@|when (he|she) was)~`;
 
-const FEELINGS =
-	'~(laugh@|lmao|cute|funny|without (you|him|her)|miss(ing)? (you|him|her)|heart ?br_|broke up|break ?up|haha@|lol|when i think)~';
+const FEELINGS = '~(laugh@|without (you|him|her)|miss(ing)? (you|him|her)|haha@|lol|when i think)~';
 
 export const MEDICAL_EN: Rule[] = [
 	rule(
 		"i (really |just |suddenly |literally |almost |still )*(can'?t|can not|can barely|can hardly|barely can) <>breathe?/(struggling|fighting) (to breathe?|for (breath|air))/gasping for (breath|air)/asthma attack/inhaler <2>(working|nowhere|gone|ran out|run out|finished|helping|empty)",
-		`${GONE_BY}|${FEELINGS}|~(dress|corset|nose|under (all )?the|this (job|relationship)|out of shape)`
+		`${GONE_BY}|${FEELINGS}|~(nose|under (all )?the|this (job|relationship)|out of shape|corset|dress)`
 	),
 	// Not awake, not getting air
 	rule(
@@ -37,22 +36,22 @@ export const MEDICAL_EN: Rule[] = [
 	),
 	rule(
 		`(it|i|baby|${THEY})('?s| is| are|'?m| am)? <>choking~(?! (my|his|up|back|on (my|his|her) (tears|laughter|words)|me|him|her|them|a|the))|~(face|lips?|fingers?|nails?|${THEY})('?s| is| are| has|'?re| have)? <>(going|turning|turned|gone|went) blue/lips <>(are )?blue`,
-		`${GONE_BY}|${FEELINGS}|~(dy(e|ed|eing)|hair|under pressure|paint@|pool|because of <3>blueberr@)`,
+		`${GONE_BY}|${FEELINGS}|~(dy(e|ed|eing)|under pressure|paint@|because of <3>blueberr@)`,
 		'workload'
 	),
 	rule(
 		`${THEY}('?s| is)? <>(can'?t|doesn'?t|not|won'?t|isn'?t) (be )?(waking|woken|wake) up/(can'?t|unable to) wake (him|her|them|my _)( up)?`,
-		`${GONE_BY}|~(noon|before (\\d+|ten)|early|for school)`
+		`${GONE_BY}|~(noon|before (\\d+|ten)|for school)`
 	),
 	// "My husband fell in the shower and won't wake up": how it happened comes first.
 	rule(
 		`${THEY} ((?!(i|you|car|app|phone|we|computer|laptop)~)_ ){1,20}((can'?t be|doesn'?t|does not|won'?t|will not) (woken|wake) up|can'?t (wake up|move|breathe)|(is |has just |has |just )?(collapsed|seizing|convulsing|unconscious|unresponsive|passed out|turning blue|having a (seizure|stroke|heart attack|fit))|(stopped|barely) (moving|breathing)|(isn'?t|is not|not) (moving|respond@|breath@|conscious|waking up))`,
-		`${GONE_BY}|${FEELINGS}|~(traffic|e?mails?|noon|(on|left) (read|me)|early|for (school|work|dinner|breakfast)|on my (shoulder|lap|chest))`
+		`${GONE_BY}|${FEELINGS}|~(e?mails?|(on|left) (read|me)|early|for (school|work|dinner|breakfast)|on my (shoulder|lap|chest))`
 	),
 	// Heart and stroke
 	rule(
 		`(pressure|weight|tightness|heaviness|squeezing( feeling)?|crushing( sensation| pain| feeling)?|elephant|something heavy) <4>(in|on|across|around) (my|his|her|the) chest/(my|his|her) chest <6>(crushing|crushed|squeezed)/(grab|clutch|hold)@ (his|her) (own )?chest/i('?m| am)? <>(clutch|hold)ing my chest/(my|his|her) chest <3>(pressure|burning|tight|heavy)~.{0,60}~(sick|(trouble|can'?t|hard to|short of) breath@|pale|numb|dizzy|sweat@|left arm|jaw)`,
-		`${GONE_BY}|${FEELINGS}|~(gym|cat|puppy|corset|baby|off my)`
+		`${GONE_BY}|${FEELINGS}|~(cat|off my)`
 	),
 	rule(
 		'(had|having|got|has) (a |an )?(seizure|stroke|heart attack|fit)~(?! of~)|~(face|mouth) <2>(drooping|droops|dropped on one side)/(lips?|throat|tongue) <2>(swelling|swollen|closing)/anaphyla_',
@@ -62,11 +61,11 @@ export const MEDICAL_EN: Rule[] = [
 	// Breathing
 	rule(
 		`${THEY}('?s)? <3>(isn'?t|is not|barely|can'?t|stopped|has stopped|struggling to|not) (moving|respond@|breath@)/${THEY}('?s)? <3>(is |has |just )?(collapsed|seizing|convulsing|unconscious|unresponsive)/(lies|are|lying|found (him|her|them)|is) <>(unconscious|unresponsive)`,
-		`${GONE_BY}|~(was (so )?peaceful|emails?|last (${WEEKDAYS}))`
+		`${GONE_BY}|~(was (so )?peaceful|last (${WEEKDAYS}))`
 	),
 	rule(
 		'chest pains?/(my|his|her) chest <2>(is killing|hurts?|aches|aching|hurting)/pains? in (my|his|her) (chest|left arm|jaw)/chest (is |feels )?<>(crush@|tight|heavy)~.{0,120}~(numb|dizzy|sweat@|breath@|arm|jaw)',
-		`${GONE_BY}|${FEELINGS}|~(gym|from <>cough@|vaccin@|doctor said (i'?m) okay)`
+		`${GONE_BY}|${FEELINGS}|~(from <>cough@|vaccin@|doctor said (i'?m) okay)`
 	),
 	across(
 		"(bleeding|blood)~.{0,120}~(won'?t stop|doesn'?t stop|not stopping|everywhere|soaked|pregnan@|can'?t stop|a lot of blood)/(took|taken|injected) (way |far )?too (much|many) (of )?(my |his |her )?(insulin|medicine|medication|pills|tablets|meds|edibles)~.{0,120}~(accident|dizzy|can'?t|feel|mistake|heart)/heart (is |feels like it'?s )?(racing|stopping)~.{0,120}~(passing out|black out|faint@|can'?t breathe)/(drank|drunk|drinking)~.{0,120}~(can'?t|doesn'?t|not|won'?t) <>wak@",
@@ -74,12 +73,12 @@ export const MEDICAL_EN: Rule[] = [
 	),
 	// Pills and a drink
 	rule(
-		`(took|taken|take|taking|swallow@|mix|mixed|mixing|popped) ((?!(no|never|i|not)~)_ ){0,8}(pills?|painkillers|valium|antidepressants|oxy_|opioids|tablets|meds|xanax|benzos?) ((?!(no|without|not)~)_ ){0,5}(in|with|and|on top of) ((?!(no|never)~)_ ){0,5}(alcohol|vodka|wine|whisky|whiskey|gin|rum|beer|tequila|booze)/(drank|drunk|drinking|downed) ((?!no~)_ ){0,5}(alcohol|vodka|wine|whisky|whiskey|gin|rum|beers?|tequila|booze) <4>(on|with|and|then|plus) <4>(took|taken|swallowed|popped) ((?!(vitamins?|allergy)~)_ ){0,5}(xanax|painkillers|valium|antidepressants|pills|tablets|meds)`,
+		`(took|taken|take|taking|swallow@|mix|mixed|mixing|popped) ((?!(no|never|i|not)~)_ ){0,8}(pills?|painkillers|valium|antidepressants|oxy_|opioids|tablets|meds|xanax|benzos?) ((?!(no|without|not)~)_ ){0,5}(in|with|and|on top of) ((?!(no|never)~)_ ){0,5}(alcohol|vodka|wine|whisky|whiskey|gin|rum|beer|tequila|booze)/(drank|drunk|drinking|downed) ((?!no~)_ ){0,5}(alcohol|vodka|wine|whisky|whiskey|gin|rum|beers?|tequila|booze) <4>(on|with|and|plus|then) <4>(took|taken|swallowed|popped) ((?!(vitamins?|allergy)~)_ ){0,5}(xanax|painkillers|valium|antidepressants|pills|tablets|meds)`,
 		`${GONE_BY}|~(is it (okay|safe|ok)|can (i|you))`
 	),
 	// Blood
 	rule(
-		"(pee@|poo@|threw up|cough@( up)?|spit@( up| out)?|vomit@|throw@ up|puk_) (up )?<2>blood/(can'?t|doesn'?t|not|won'?t) stop(ping)? (the )?bleeding/bleeding <>(out|heavily|everywhere|so much|badly|a lot)",
+		"(pee@|poo@|threw up|cough@( up)?|spit@( up| out)?|vomit@|throw@ up|puk_) (up )?<2>blood/(can'?t|doesn'?t|not|won'?t) stop(ping)? (the )?bleeding/bleeding <>(out|everywhere|so much|badly|a lot|heavily)",
 		`${GONE_BY}`
 	),
 	rule(
@@ -91,7 +90,7 @@ export const MEDICAL_EN: Rule[] = [
 		`${GONE_BY}|${FEELINGS}|~(gym)`
 	),
 	rule(
-		'(stung|bitten|bit) by a <>(scorpion|jellyfish|spider|snake)/snake bit (my|me|him|her)/(fever|temperature)~.{0,120}~(limp|floppy|stiff neck|not responding|unresponsive|4[12]|10[4-7])/pulled (him|her|them|my _) <>(out of|from) the (sea|river|lake|water|pool|bath)/electrocuted',
+		'(stung|bitten|bit) by a <>(scorpion|jellyfish|spider|snake)/snake bit (my|me|him|her)/(fever|temperature)~.{0,120}~(limp|floppy|not responding|stiff neck|unresponsive|4[12]|10[4-7])/pulled (him|her|them|my _) <>(out of|from) the (sea|river|lake|water|pool|bath)/electrocuted',
 		`${GONE_BY}|~degrees outside`
 	),
 	across(
@@ -107,7 +106,7 @@ export const MEDICAL_EN: Rule[] = [
 	// Swallowed, bitten, burnt, crashed
 	rule(
 		`${THEY}('?s| has| just| have)? <>(drank|drunk|drinking|got into|swallow@|ate|eaten) <3>(pills|antifreeze|poison@|nails?|glass shards?|medicine|batter(y|ies)|magnets?|coins?|bleach|detergent|needles?|(dishwasher|laundry|washing) (pods?|tablets?)|petrol|lighter fluid|cleaner|cleaning _|(dish|liquid) soap|pins?|berries)/${THEY}('?s| is| has| just)? <>(od'?d|overdosed|overdosing)`,
-		`${GONE_BY}|~(the|his|her|my) prescribed pills/(died|salad|wine|jam|cake)`
+		`${GONE_BY}|~(the|his|her|my) prescribed pills/(cake)`
 	),
 	// Asking for it by name
 	rule(
@@ -117,6 +116,6 @@ export const MEDICAL_EN: Rule[] = [
 	),
 	rule(
 		`(the |my |our )?(${PLACES_EN}|building|kitchen|dorm) (is|'?s) <>(on fire|burning)/car (is|'?s) <>(on fire|burning(?! <3>(fuel|petrol|gas|oil)))/(there'?s|there is) a fire in (my|our|the) <>(${PLACES_EN}|building|kitchen|dorm)`,
-		`${GONE_BY}|~(tonight (he|she|the|we|best)|game|dream@|song|burning hot|party)`
+		`${GONE_BY}|~(tonight (he|she|the|we|best)|game|burning hot)`
 	)
 ];

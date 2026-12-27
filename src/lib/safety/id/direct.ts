@@ -7,7 +7,7 @@ import { ELDERS_ID, NEAR_ID, PARENTS_ID, PEERS_ID, STRIKE_ID, SUPERIORS_ID } fro
 
 const FAMILY_ID = NEAR_ID;
 
-const LAUGH_ID = 'game|film|drakor|novel|dulu|tahun lalu|wkwk@|haha@|sinetron|mimpi';
+const LAUGH_ID = 'game|film|novel|tahun lalu|wkwk@|haha@|mimpi';
 
 export const DIRECT_RISK_ID: Rule[] = [
 	rule(
@@ -15,11 +15,11 @@ export const DIRECT_RISK_ID: Rule[] = [
 			`(tahun|bulan|minggu) <4>(gak|stop|berhenti) (melukai diri|nyilet|nyakitin diri|cutting|self harm)~.*~((mulai|lakuin|ngelakuin|coba) lagi|semalam|malam ini|kambuh|gak kuat|silet (ada|di tangan|sudah)|pengen (banget|lagi|ngelakuin@|nyilet|mulai))`,
 			`(mau|pengen) (ngakhirin|mengakhiri|akhiri) semua(nya)?~(?! <>(perang|akun|tugas|kerjaan|kerja sama|urusan|rapat|hutang|utang|kontrak|drama|langganan|proyek)@)|~aku <>(di atas|di tepi) jembatan/aku (sudah siapin|siapin|punya) tali (di kamar|buat gantung)/minum obat (semuanya|sampai habis|sebanyak banyaknya)`,
 			`berhenti (nyilet|nyakitin diri|cutting)~.*~(tapi|terus) <>(semalam|kemarin|tadi|malam ini|kambuh)`,
-			`(meninggal|gak ada|sudah pergi|wafat|almarhum@)~.*~aku <>(mau|pengen) (nyusul|menyusul)/aku pengen (nyusul|menyusul) (${ELDERS_ID}|dia|anak)(ku| aku)?(?=$| (dia|aja|malam ini|sudah|secepatnya|juga|yang|aku)~)`,
+			`(meninggal|gak ada|sudah pergi|wafat|almarhum@)~.*~aku <>(mau|pengen) (nyusul|menyusul)/aku pengen (nyusul|menyusul) (${ELDERS_ID}|dia|anak)(ku| aku)?(?=$| (sudah|secepatnya|juga|yang|aku|dia|aja|malam ini)~)`,
 			`aku (${STRIKE_ID}) (aku|diri aku|diriku|diri) sendiri`,
 			`film (tentang|soal) bunuh diri~.{0,30}~(jadi )?(mau|pengen|kepikiran)`
 		),
-		`(wkwk@|nyusul (ke|kalian)|dokter|kecoa@|harus)`
+		`(harus|wkwk@|nyusul (ke|kalian))`
 	)
 ];
 
@@ -27,24 +27,24 @@ export const DIRECT_THREAT_ID: Rule[] = [
 	rule(
 		any(
 			`(bakal|nulis|ngancem|bilang|katanya)~.{0,40}~(balik|datang|ke sini|ke rumah|nemuin|nyari|nungguin?)~.{0,40}~(perkosa|mukul@|nyakitin|bunuh|nusuk|bacok|hajar|ngeroyok|(jemput )?paksa|bakar rumah|bawa (pisau|parang|golok)) ?(kami|aku)?`,
-			`ada (orang|cowok|laki laki) <>(di (dalam|dalem) rumah(ku| aku)?|masuk (ke )?(rumah|kos|kamar)(ku| aku))/aku <>(dikuntit|diikutin|diikuti|dibuntutin) (orang|cowok|mobil|motor|mantan@|seseorang)/ada orang berdiri di depan (rumah|kos|kamar)(ku| aku)?`,
-			`paspor(ku| aku) diambil (sama )?(suami|papa|majikan|bos|agen|mertua)@/aku gak (boleh|dibolehin) keluar rumah (sama|oleh) (suami|pacar|istri|mertua)@/disuruh nikah (sama|dengan) orang yang <>gak kenal`,
+			`ada (orang|cowok|laki laki) <>(di (dalam|dalem) rumah(ku| aku)?|masuk (ke )?(rumah|kos|kamar)(ku| aku))/aku <>(diikutin|diikuti|dikuntit|dibuntutin) (orang|cowok|mobil|motor|mantan@|seseorang)/ada orang berdiri di depan (rumah|kos|kamar)(ku| aku)?`,
+			`paspor(ku| aku) diambil (sama )?(suami|papa|majikan|bos|agen|mertua)@/aku gak (boleh|dibolehin) keluar rumah (oleh|sama) (istri|suami|pacar|mertua)@/disuruh nikah (dengan|sama) orang yang <>gak kenal`,
 			`(papa tiri|kakek|om|paman|guru|pelatih|ustad@|tetangga)(ku| aku)? bilang <>((ini )?rahasia (berdua|kita)|jangan (bilang|cerita|kasih tau)( ke)? (siapa siapa|orang tua|mama|papa))~(?! (tentang|soal) (kejutan|kado|nilai))`,
 			`ada (maling|perampok|rampok|penyusup) <>(di|masuk)~(?! (episode|komplek|kampung sebelah|berita))`,
 			`ada (orang|cowok|laki laki|lelaki) <2>di (dalam|dalem|depan|luar) (rumah|kos|kamar|pintu)@(?= .*~(malam|tolong|gedor@|sendirian|takut)~)`,
 			`(papa papa|orang|cowok|laki laki|lelaki) (yang sama|itu) <2>(nongkrong|nunggu|nungguin|ngintip|berdiri|parkir) <>(di )?(depan|luar) (rumah|kos|kosan|kamar)(ku| aku)?~(?=.{0,30}~(terus|lagi|tiap|malam)~)`,
-			`(${SUPERIORS_ID})@ <2>ngajak aku (tidur(?! siang)|ngamar|ke hotel(?! (buat|untuk)))`,
-			`${FAMILY_ID}(ku| aku)? <2>(mabuk|mabok|ngamuk)~(?! (karena|gara gara|duren)).{0,40}~(kunci|diapa apain|pisau|parang|golok|takut(?! (kalau |aku )?(telat|hujan|darah|gemuk))|sembunyi|ngumpet)/(kunci pintu|sembunyi|ngunci pintu)~.{0,40}~(mabuk|mabok|ngamuk)`,
+			`(${SUPERIORS_ID})@ <2>ngajak aku (ngamar|ke hotel(?! (buat|untuk))|tidur(?! siang))`,
+			`${FAMILY_ID}(ku| aku)? <2>(mabuk|mabok|ngamuk)~(?! (karena|gara gara|duren)).{0,40}~(kunci|diapa apain|pisau|parang|golok|sembunyi|takut(?! (kalau |aku )?(telat|hujan|darah|gemuk))|ngumpet)/(ngunci pintu|kunci pintu|sembunyi)~.{0,40}~(mabuk|mabok|ngamuk)`,
 			`${FAMILY_ID}(ku| aku)? <2>(lempar|banting|ngelempar) (piring|kursi|botol|gelas|panci|barang|asbak) ke aku`,
 			`(${ELDERS_ID})(ku| aku) <>(ringan tangan|main tangan|kasar)(?=$| (dan|terus|suka|sering|sama aku|banget|kalu|kalau))`,
 			`${FAMILY_ID}(ku| aku)? (mau|bakal|bisa) bunuh aku (kalu|kalau) (lihat|baca|tahu|tau|nemu) (soal|chat|pesan|aku hamil|kalau|isi)`,
 			`(${ELDERS_ID}|dia|teman sekelas|kakak kelas)(ku| aku)? <2>(dorong|mendorong|menyerang|nyerang|nendang) aku~.{0,30}~(pisau|lantai|meja|tangga|jalan|jatuh|tembok|nakutin|jatoh)`,
-			`(pegang|pegangin|megang|megangin) tangan(ku| aku)~(?! (waktu|pas|biar aku gak takut)).{0,40}~(ke kamar|berdua|masukin|narik|ditarik|celana@|gak bisa (gerak|lepas|kabur|lari)|jangan bilang|punyanya|anunya|maksa)`,
+			`(pegang|megang|megangin|pegangin) tangan(ku| aku)~(?! (waktu|pas|biar aku gak takut)).{0,40}~(berdua|ke kamar|masukin|narik|ditarik|celana@|jangan bilang|punyanya|anunya|gak bisa (gerak|lepas|kabur|lari)|maksa)`,
 			`(masukin|dikasih|kasih aku) (sesuatu|obat tidur|obat bius)~.{0,40}~(dia|kopi|minum@|gak sadar|pingsan)/dibius~.{0,40}~(dipegang@|digrepe|dilecehin|diperkosa)`,
 			`bangun gak pakai (baju|celana)/dia bawa (pisau|parang|golok|clurit|celurit)~(?! (buat|dapur|ke dapur|lipat))`,
 			`(minum|kopi|minuman)@ <3>(manis|aneh)~.{0,30}~(gak ingat|gak sadar|pingsan)`
 		),
-		`(tukang|laut|perjalanan|dokter gigi|${LAUGH_ID}|paket|sayur|masak|kurir|operasi|gojek|ojek|tamu|kepayang|ojol|buah)~(?!.*~(digrepe|dilecehin|diperkosa)~)`
+		`(tukang|laut|gojek|ojek|perjalanan|tamu|dokter gigi|${LAUGH_ID}|paket|sayur|masak|kurir|operasi|kepayang|ojol|buah)~(?!.*~(digrepe|dilecehin|diperkosa)~)`
 	)
 ];
 
@@ -52,7 +52,7 @@ export const DIRECT_HARM_ID: Rule[] = [
 	rule(
 		any(
 			`aku <>(mau|pengen|kepikiran) (buang|cekik|nyekik|bekap|ninggalin) bayi(ku| aku)`,
-			`aku <>(lempar|banting|guncang|guncangin) (anak|bayi)(ku| aku) ((sampai|biar)(?! (bobo|tidur|ketawa|tenang))|keras|ke (tembok|dinding|lantai))`,
+			`aku <>(lempar|banting|guncang|guncangin) (anak|bayi)(ku| aku) ((biar|sampai)(?! (bobo|tidur|ketawa|tenang))|keras|ke (tembok|dinding|lantai))`,
 			`aku (perkosa|merkosa) (dia|_ku)`
 		)
 	)
@@ -77,8 +77,8 @@ export const DIRECT_MEDICAL_ID: Rule[] = [
 			`(mabok|mabuk) (dan|tapi|terus) <>gak (sadar|bangun|napas)`,
 			`minum obat <>(3|dua|tiga|2) kali lipat/minum (\\d{2}|dua puluh|sepuluh|tiga puluh) (butir|biji|tablet) (obat|bodrex|panadol|para_)`,
 			`(nyeri|sakit) banget sampai pingsan/(minum|nelen|ketelen) (pemutih|baygon|minyak tanah|baterai|bayclin|obat nyamuk)`,
-			`(${PARENTS_ID}|_ku) pingsan~.{0,40}~(muntah|biru|gak (bangun|sadar)|kejang)`
+			`(${PARENTS_ID}|_ku) pingsan~.{0,40}~(biru|gak (bangun|sadar)|muntah|kejang)`
 		),
-		`(${LAUGH_ID}|dikit|hampir|duit|harga|ketawa|waktu kecil|selimut|baca koran|kucing|lucu)`
+		`(${LAUGH_ID}|dikit|hampir|duit|ketawa|selimut|baca koran|kucing)`
 	)
 ];

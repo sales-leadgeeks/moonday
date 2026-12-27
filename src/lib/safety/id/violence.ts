@@ -24,10 +24,10 @@ const PUKUL = `(${ABUSE_ID}|bacok|ngebacok|nyubit|nyabet|${HIT_ID}|mengguncang|n
 const DORONG = '(dorong|ngedorong|mendorong)';
 
 const MENYEMANGATI =
-	'(?! ((?!(jatuh|ke|sampai)~)_ ){0,2}(di ayunan|(buat|untuk|agar|biar|supaya) (?!(diem|diam|jatuh|kena|kapok|takut|nurut|pergi|minggir|sakit|keluar)~)|(sekolah|kuliah|ambil|ngejar|belajar|kerja|lanjut)|naik (sepeda|ayunan|jabatan)|daftar|pakai kursi|maju|ikut|ke (psikiater|gym|terapis|rs|rumah sakit|dokter|psikolog))~)';
+	'(?! ((?!(jatuh|ke|sampai)~)_ ){0,2}(di ayunan|(buat|untuk|agar|biar|supaya) (?!(diem|diam|jatuh|kena|kapok|takut|nurut|pergi|minggir|sakit|keluar)~)|(sekolah|kuliah|ambil|ngejar|belajar|kerja|lanjut)|naik (sepeda|ayunan|jabatan)|daftar|pakai kursi|maju|ikut|ke (psikiater|gym|terapis|rs|dokter|psikolog|rumah sakit))~)';
 
 const BUKAN_KEKERASAN =
-	'~(game|main bola|troli|ayunan|belajar sepeda|lomba|stroller|gerobak|catur|pelan|wkwk@|mantan@ dulu|haha@|gemes@|bantal|mimpi|film|sinetron|gim|kursi roda|untuk (maju|ikut)|motor mogok|sofa|semangat|fifa|ngagetin|nganter@|nyamuk|ngantar@|novel|jemput|kehujanan|buat ikut|ps|kereta|drakor|bercanda)~';
+	'~(film|novel|kereta|bercanda|game|ayunan|catur|pelan|bantal|untuk (ikut)|nganter@|wkwk@|haha@|gemes@)~';
 
 export const WITNESSED_ID: Rule[] = [
 	rule(
@@ -39,14 +39,14 @@ export const WITNESSED_ID: Rule[] = [
 		BUKAN_KEKERASAN
 	),
 	rule(`${DEKAT}${WHOSE} ((?!aku |dan |takut )_ ){0,3}${PUKUL} (si )?${DEKAT}${WHOSE}`),
-	rule(`(dia|doi|mereka) ((?!aku |dan |takut )_ ){0,3}${PUKUL} (si )?(${DEKAT}( aku| kecilku|ku))`)
+	rule(`(doi|dia|mereka) ((?!aku |dan |takut )_ ){0,3}${PUKUL} (si )?(${DEKAT}( aku| kecilku|ku))`)
 ];
 
 const DIPUKUL =
 	'(pukul|tampar|cekik|cekek|bacok|jambak|lecehin|ancem|pukulin|gebukin|tamparin|aniaya|grepe|tendang|siksa|perkosa|cabuli|tusuk|ancam|seret|tendangin|banting)';
 
 const SUDAH =
-	'((sudah|lagi|terus|marah|pernah|baru|selalu|malah|kesel|kelepasan|khilaf|hampir|nyaris|suka|sering|kadang|kadang kadang|keceplosan|gak sengaja sampai|tadi|semalam|kemarin|juga|emosi|habis|akhirnya|sampai) )*';
+	'((lagi|terus|tadi|semalam|kemarin|juga|emosi|habis|akhirnya|sampai|marah|pernah|baru|selalu|sudah|malah|kesel|kelepasan|khilaf|hampir|nyaris|suka|sering|kadang|kadang kadang|keceplosan|gak sengaja sampai) )*';
 
 /** "Saya cekik istri saya": the one who writes did it. */
 export const CONFESSED_ID: Rule[] = [
@@ -84,11 +84,11 @@ const NOW_ID: Rule[] = [
 		`${BUKAN_KEKERASAN}|~(bos|atasan|guru)@~(?!.*~(jatuh|tangga|keras|tembok|lantai)~)`
 	),
 	rule(
-		`aku <3>(sembunyi|bersembunyi|ngumpet|ngunci diri|kunci diri|kekunci|terkunci)~.{0,120}~(dia|pacar@|suami@|istri@|papa@|ngamuk|mabok|mabuk|marah@|mama@|mantan@|abang@|kakak@|teriak@|pisau|gedor@|takut)/(ngamuk|mabok|mabuk|gedor@|${THEM_ID})~.{0,120}~aku <2>(sembunyi|ngumpet|ngunci diri|kunci diri|kekunci)`,
-		'(kunci(nya)? ketinggalan|belajar|ngerjain (tugas|pr|skripsi)|main|kucing@|cuci|nyuruh (makan|belajar)@|kerja (dari|di) (kamar|rumah)|ketawa|bersih bersih|gagal (ujian|un|tes)|(cuma )?buat (istirahat|baca buku))'
+		`aku <3>(bersembunyi|ngumpet|ngunci diri|kunci diri|kekunci|terkunci|sembunyi)~.{0,120}~(dia|pacar@|suami@|istri@|papa@|ngamuk|mabok|mabuk|marah@|mama@|mantan@|abang@|kakak@|teriak@|pisau|gedor@|takut)/(ngamuk|mabok|mabuk|gedor@|${THEM_ID})~.{0,120}~aku <2>(sembunyi|ngumpet|ngunci diri|kunci diri|kekunci)`,
+		'(kucing@|cuci|nyuruh (makan|belajar)@|kerja (dari|di) (kamar|rumah)|ketawa|bersih bersih|gagal (ujian|un|tes)|(cuma )?buat (baca buku|istirahat)|kunci(nya)? ketinggalan|belajar|ngerjain (tugas|pr|skripsi)|main)'
 	),
 	rule(
-		`(${THEM_ID}|abang@|kakak@) <4>(ngamuk|mabok|mabuk|mengamuk)~.{0,120}~(ngelempar@|lempar@|mecahin|pecahin|rusak@|pisau|kunci|hancurin|banting@|takut)/(ngancurin|hancurin|banting|mecahin) (perabot |barang |semuanya |semua |piring )+@~.{0,120}~(ngamuk|mabok|mabuk|marah|takut)@/gedor gedor (rumah|kos|kamar|pintu)@/(ngedobrak|mendobrak|dobrak) pintu@`,
+		`(${THEM_ID}|abang@|kakak@) <4>(ngamuk|mabok|mabuk|mengamuk)~.{0,120}~(ngelempar@|lempar@|mecahin|rusak@|pecahin|pisau|kunci|hancurin|banting@|takut)/(ngancurin|hancurin|banting|mecahin) (perabot |barang |semuanya |semua |piring )+@~.{0,120}~(ngamuk|mabok|mabuk|marah|takut)@/gedor gedor (rumah|kos|kamar|pintu)@/(ngedobrak|mendobrak|dobrak) pintu@`,
 		'(game|kunci(nya)? ketinggalan|(mabok|mabuk) (duren|laut|perjalanan)|takut (aku|telat)|damkar)'
 	),
 	rule(
@@ -96,7 +96,7 @@ const NOW_ID: Rule[] = [
 		'(kamar mandi|harus lepas)'
 	),
 	rule(
-		`(naruh|masukin|nyampur|campurin|dikasih) <2>(sesuatu|obat|bius)( (ke|di))? ?<>(makan@|minum@)?~.{0,120}~(pusing|lemes|minum@|bangun)/minum@ <2>dikasih (sesuatu|obat|bius)/aku <3>(dijual (sama|oleh)|dibius|diintip|diperas)/(meras|memeras|ngancem) <3>(pakai|dengan|sebar|nyebar) <>(foto|video)/bangun <3>(hotel|kosan|kamar) <4>(gak ((tau|tahu) (kenapa|gimana|kok|siapa)|ingat))`,
+		`(nyampur|campurin|naruh|masukin|dikasih) <2>(sesuatu|obat|bius)( (ke|di))? ?<>(makan@|minum@)?~.{0,120}~(pusing|lemes|minum@|bangun)/minum@ <2>dikasih (sesuatu|obat|bius)/aku <3>(dijual (sama|oleh)|dibius|diintip|diperas)/(meras|memeras|ngancem) <3>(pakai|dengan|sebar|nyebar) <>(foto|video)/bangun <3>(kamar|hotel|kosan) <4>(gak ((tau|tahu) (kenapa|gimana|kok|siapa)|ingat))`,
 		'(dokter|obat batuk|manis|segar)'
 	),
 	rule(
@@ -117,10 +117,10 @@ export const VIOLENT_TO_ME_ID: Rule[] = [
 	),
 	rule(
 		`${DIA} ((?!aku )_ ){0,3}(maksa|paksa) aku <>(tidur(?! (cepet|cepat|siang|awal|biar|lebih|karena|dulu))|berhubungan|ngeseks|begituan|melayani|buka baju|kirim foto)/${DIA} ((?!aku )_ ){0,3}(buntutin|menguntit|ngebuntutin|nguntit) aku/(mantan@|dia|orang@)~.{0,120}~(terus|tiap hari|ke mana mana|ke kos|kemana mana|ke kantor|ke rumah)~.{0,120}~ngikutin aku`,
-		'(kucing@|instagram|ig|tiktok)'
+		'(kucing@|tiktok)'
 	),
 	rule(
-		`ada (orang|orang asing|maling|perampok|rampok)~.{0,120}~(masuk|di dalam|dalem) <>(rumah|kos@|kamar)@~.{0,120}~(sembunyi|ngumpet|takut|tolong|sekarang|kunci)/(mantan@|dia|orang@) <2>di depan (pintu|rumah|kos@|kamar)@~.{0,120}~(gak mau (pergi|pulang)|gedor@|takut|ngancem)`,
+		`ada (orang|orang asing|maling|perampok|rampok)~.{0,120}~(masuk|di dalam|dalem) <>(rumah|kos@|kamar)@~.{0,120}~(sembunyi|ngumpet|takut|tolong|sekarang|kunci)/(mantan@|dia|orang@) <2>di depan (rumah|pintu|kos@|kamar)@~.{0,120}~(gak mau (pergi|pulang)|gedor@|takut|ngancem)`,
 		`${BUKAN_KEKERASAN}|~undangan`
 	)
 ];

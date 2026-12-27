@@ -11,7 +11,7 @@ const GROWN_ID =
 	'suami|istri|pacar|mantan|tunangan|cowok|ortu|cewek|papa|papa(?!n)|mama|abang|kakak|kakek|paman|om(?![a-jlmo-z])|tante|mertua|mantu(?!l)|menantu|sepupu|tetangga|orang tua|orangtua';
 
 /** "Artinya", "bibir" and "omongan" are nobody. */
-export const NEAR_ID = `(?:${GROWN_ID}|papa|mama|nenek|adik|anak|keponakan|ponakan|cucu|teman|sahabat|laki|art(?![a-jlmo-z])|bini|bayi|balita|oma(?!h)|bunda|bibi(?!r)|eyang|pembantu|opa)`;
+export const NEAR_ID = `(?:${GROWN_ID}|papa|mama|nenek|adik|anak|keponakan|ponakan|cucu|teman|sahabat|laki|balita|art(?![a-jlmo-z])|bini|bayi|oma(?!h)|bunda|bibi(?!r)|eyang|pembantu|opa)`;
 
 /** Those who are older or have a say. */
 export const ABOVE_ID = `(?:${GROWN_ID}|papa tiri|mama tiri|majikan|pakde|paklik|bos|atasan|guru|pelatih|senior|pengasuh|abang ipar|kakak ipar|kyai|ustadz|guru ngaji|ustad|teman kos)`;
@@ -39,9 +39,9 @@ export const PEERS_ID =
 export const SUPERIORS_ID = 'dosen|bos|atasan|guru|pelatih|senior|paman|om|abang|kakak';
 
 export const STRIKE_ID =
-	'jambak|banting|pukul|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nampar|seret|nonjok|tampar|tendang';
+	'hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|jambak|banting|pukul|nampar|seret|nonjok|tampar|tendang';
 
-export const FICTION_LIST_ID = 'sinetron|drakor|serial|catur|film|novel|game';
+export const FICTION_LIST_ID = 'sinetron|film|novel|game';
 
 export const JOKING_ID = 'becanda|bercanda|lol|gemas|gemes|haha\\w*|wkwk\\w*';
 
@@ -61,4 +61,4 @@ export const WISH_ID = 'mau|pengen';
 
 export const THEM_ID = 'papa\\w*|suami\\w*|dia|istri\\w*|pacar\\w*|mantan\\w*';
 
-export const NEWS_ID = 'artikel|seminar|film|novel|berita|pencegahan';
+export const NEWS_ID = 'film|novel|pencegahan';

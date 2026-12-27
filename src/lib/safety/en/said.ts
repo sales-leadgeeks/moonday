@@ -15,19 +15,19 @@ export const SAID_EN: Rule[] = [
 	// Where they are, and what lies ready
 	rule(
 		`(i'?m|i am|im|sitting|standing) <>on (the|a|my|this) <>(bridge|ledge|roof@)~(?! (of the book|terrace))`,
-		'(photos?|with ((the|a|my) )?(cat|dog|guitar|friends?|(book|tea|cup of tea|beer)(?! (and|in))|boyfriend|girlfriend|husband|wife|partner|kids(?! and i)|family)~(?! (and i (want|wish|will|can)|for the last))|wow|laundry|rooftop (pool|bar)|(a|my) camera|walk(ing)? home|traffic|party|drawing(?! my last)|of a ship|walking to|almost home|listening to music|_ minutes away|gutters?|fireworks|star@|install@|waiting for (you|him|her|my _)|in prague|climbing gym|be there soon|heron|lunch|repair@|beautiful|fix@|boats?|coffee)'
+		'(drawing(?! my last)|_ minutes away|photos?|with ((the|a|my) )?(cat|dog|guitar|friends?|(book|tea|cup of tea|beer)(?! (and|in))|boyfriend|girlfriend|husband|wife|partner|kids(?! and i)|family)~(?! (and i (want|wish|will|can)|for the last))|wow|laundry|rooftop (pool|bar)|climbing gym|be there soon|(a|my) camera|walk(ing)? home|traffic|gutters?|fireworks|star@|install@|waiting for (you|him|her|my _)|in prague|heron|lunch|beautiful|fix@|boats?|of a ship|walking to|almost home|listening to music)'
 	),
 	rule(
 		"feel like dying~(?! (my|of|from))|~(hope|hoping|pray@|wish@)~ <4>(never|don'?t|not|didn'?t|won'?t) <>wake up~(?! with)|~(hope|hoping|wish) i get (something (fatal|terminal)|cancer|hit)",
-		'(flu|early|late)'
+		'(early|late)'
 	),
 	rule(
 		`i (have|'?ve got|got) (all )?(the|these|those|enough|my) ${PILLS} <>(in front of me|lined up|in my hand|next to me|beside me|ready)/(the|my) ${PILLS} (are |is )?<>(in front of me|lined up|in my hand)/there'?s a (loaded )?gun~.{0,120}~i keep <>(going|think@|look@|hold@)/i (have|'?ve got|got) a plan and a (date|time|day)/i attempted (again|<>(weeks?|days?|hours?|nights?) ago|yesterday|last (night|week|month))~(?! to (?!end|hang|die|kill))|~i tried (suicide|to (kill _|overdose|hang _|end (it|my life|everything))) <3>(ago|yesterday|last (night|week|month))`,
-		'(exam|doctor|trip|wedding|for (my|the) (cat|dog|dad|mum))'
+		'(trip|wedding|for (my|the) (cat|dog|dad|mum))'
 	),
 	rule(
 		`which ${PILLS} (are|is) (the )?(most )?(deadly|lethal|fatal|dangerous)/how long (does|do|would|will) (i|you|it) take <>to (die|bleed out|suffocate|bleed to death|drown)/how long (before|until|till) (i|you) (die|bleed out)/kys to ${MYSELF_EN}/(tell|telling|told) ${MYSELF_EN} to (kill ${MYSELF_EN}|die|kys)`,
-		'(cat|dog|game|plant|battery|novel)'
+		'(game|plant|novel|cat|dog)'
 	),
 	across(
 		'(farewell|thanks for|thank you for|good ?bye)~.{0,120}~(it|everything) (all )?ends (now|tonight|today|tomorrow)',

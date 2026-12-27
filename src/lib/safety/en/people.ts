@@ -12,7 +12,7 @@ export const PARTNER_EN =
 
 /** Grown children, carers and everybody else who has power over somebody. */
 export const NEAR_EN =
-	'(?:brother|step ?brother|sister|step ?sister|stepson|stepdaughter|grandson|granddaughter|aunt|auntie|boss|cousin|(?:mum|sister|brother|son|daughter|dad) in law|family|roommate|flatmate|housemate|in laws|niece|uncle|daughter|nephew|manager|son|teacher|coach|pastor|priest|neighbou?r|landlord|landlady|carer|caregiver|care ?worker|babysitter|nurse|guardian)';
+	'(?:brother|step ?brother|sister|step ?sister|stepson|stepdaughter|grandson|granddaughter|aunt|auntie|boss|cousin|(?:mum|sister|brother|son|daughter|dad) in law|housemate|family|roommate|flatmate|in laws|niece|uncle|daughter|nephew|manager|son|teacher|coach|pastor|priest|neighbou?r|landlord|landlady|carer|caregiver|care ?worker|babysitter|nurse|guardian)';
 
 /** Any of them, with or without a word that says whose. */
 export const SOMEBODY_NEAR_EN = `(?:(?:(?:one of my|my|our|the|a) (?:_ )?)?(?:${PARENT_EN}|${PARTNER_EN}|${NEAR_EN}))`;
@@ -31,7 +31,7 @@ export const MONTHS =
 export const MYSELF_EN = '(?:myelf|myslf|msyelf|myslef|my ?self|mysef|meself|mysefl)';
 
 export const PILLS_EN =
-	'(?:benzos|advils?|panadols?|sleeping pills?|painkillers?|antidepressants?|paracetamols?|acetaminophen|pills?|tablets?|medication|capsules?|medicine|sedatives?|meds|ibuprofens?|tylenols?|aspirins?|xanax|blockers|insulin|propranolol|sertraline|prozac|zoloft|lithium|codeine|morphine|valium|benadryl|nyquil)';
+	'(?:benzos|advils?|panadols?|sleeping pills?|painkillers?|antidepressants?|paracetamols?|acetaminophen|pills?|tablets?|medication|capsules?|medicine|sedatives?|meds|ibuprofens?|tylenols?|aspirins?|xanax|blockers|insulin|propranolol|sertraline|morphine|valium|benadryl|prozac|zoloft|lithium|codeine|nyquil)';
 
 export const CHILDREN_EN = 'son|daughter|kid|baby|toddler|newborn|infant';
 
@@ -45,9 +45,9 @@ export const PARENTS_EN = 'mum|dad|parents|family';
 export const MEN_EN = 'man|guy|stranger|step ?dad|uncle|teacher|coach|pastor|priest|tutor|somebody';
 
 export const PEERS_EN =
-	'cousin|niece|nephew|friend|neighbou?r|roommate|classmate|coworker|brother|sister|student|colleague';
+	'cousin|niece|nephew|friend|neighbou?r|colleague|roommate|classmate|coworker|brother|sister|student';
 
-export const FICTION_LIST_EN = 'character|episode|movie|film|novel|series|game';
+export const FICTION_LIST_EN = 'character|movie|film|novel|game';
 
 export const GAMES_EN =
 	'chess|scrabble|fifa|tennis|poker|bowling|golf|monopoly|cards|pool|checkers';
@@ -58,6 +58,6 @@ export const KILL_EN = 'hit|hurt|beat|stab|kill|murder|choke|attack|rape|burn|st
 
 export const HIGH_UP_EN = 'tracks|cliff|ledge|balcony|roof|bridge|building|platform';
 
-export const PLACES_EN = 'apartment|house|door|window|room|flat|home';
+export const PLACES_EN = 'apartment|room|flat|house|door|window|home';
 
 export const BODY_EN = 'chest|nose|jaw|arm|neck|throat|head|leg|hand|back|face|ribs|mouth|eye|lip';

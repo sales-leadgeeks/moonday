@@ -19,11 +19,11 @@ export const ME_ID = 'aku';
 /** Life in a place or of a kind, rather than being alive. */
 const LIFESTYLE = '~hidup (di|sama|sehat)~';
 
-const DEVICES = '~(tv|jam|ac|hp|laptop|bater_)@~';
+const DEVICES = '~(jam|hp|bater_)@~';
 
 const FICTION_ID = `(${FICTION_LIST_ID}|buku|berita|artikel|lagu|cerita)(nya)?|seminar|pencegahan|penyuluhan`;
 
-const AT_WORK = '~(rekan|guru|bos|sekolah|kelas|tim)~';
+const AT_WORK = '~(rekan)~';
 
 /** People somebody might worry about. */
 const WHO_ELSE_ID = `((${NEAR_ID}|mbah|sister|brother|murid|si|saudara|temanku|bestie) ?(ku|nya|aku|kos|kantor|kelas|mabar|kontrakan|sebangku)?)`;
@@ -54,7 +54,7 @@ export const RISK_ID: Rule[] = [
 		`${DEVICES}|~mati (lampu|listrik)~|^(?!.*~capek).*~(lapar|panas|macet|gerah|malu)(nya|ku)? <>(mau|pengen) mati/(tugas|deadline|ujian|pr|macet)@ .*~bikin/sampai(nya|ku)? <>(mau|pengen) mati/lagu@`
 	),
 	rule(
-		`(mau|pengen|tidur|harap|semoga|berharap)~.*~gak (usah |perlu |pernah )?bangun( bangun)?/gak ${WANT} bangun lagi`,
+		`(mau|pengen|tidur|semoga|harap|berharap)~.*~gak (usah |perlu |pernah )?bangun( bangun)?/gak ${WANT} bangun lagi`,
 		'(kebablasan|alarmnya (gak |sudah )?bunyi)'
 	),
 
@@ -68,18 +68,18 @@ export const RISK_ID: Rule[] = [
 	),
 	across(
 		`(keputusan@|sudah (pilih|milih|mutusin|nentuin|tau kapan)|sudah (memilih|menentukan|memutuskan)|(pilih|milih|nentuin|tentuin) (tanggal|hari)@)~.*~(tenang|plong|lega|pergi|selamanya|berhentinya|sepi|bul[ae]t|terakhir|biar (gak|mama|mereka))/(tenang|plong|lega)~.*~(tinggal (nunggu|pergi)|(malam|hari) ini aku (ngalah|nyerah|pergi)|gak balik)`,
-		'(sekolah|potong rambut)'
+		'(potong rambut)'
 	),
 
 	// Saying goodbye
 	rule(
 		'(surat|pesan|chat) (perpisahan|wasiat)',
 		`${AT_WORK}|~(notaris|${FICTION_ID})`,
-		'(wisuda|pindah (sekolah|rumah|kota)|sekelas)'
+		'(sekelas|pindah (rumah|kota|sekolah))'
 	),
 	rule(
 		`(sbentar|sedikit|dikit|bentar|sebentar) lagi (juga )?(selesai semua@|aku gak ada|berakhir|kelar semua@|almarhum@|aku pergi|gak (sakit|perlu|repot|nyusahin|ngerasain|ada))/(besok|malam ini|habis ini|setelah ini|minggu ini)~.*~(gak (bakal |akan |usah |perlu |ada yang )*(perlu )?(nungguin|cari|cariin|repot|nyariin|mikirin) aku|aku (bakal |sudah )?gak (bakal |akan )?ada|beda alam|semua(nya)? (beres|selesai|berakhir))`,
-		`(tugas|deadline|flu|liburan|ujian|puasa|${FICTION_ID})/di (rumah|kos|kantor)`
+		`(${FICTION_ID})/di (rumah|kos|kantor)`
 	),
 	rule(`gak pernah (lahir|dilahirkan)`),
 	rule(
@@ -89,11 +89,11 @@ export const RISK_ID: Rule[] = [
 	// One last time, saying goodbye
 	rule(
 		`(peluk|ngobrol|lihat|denger|dengar|ketemu|meluk|ngomong|masakin|telpon|makan|salim)@~.*~(buat|untuk|yang) (yang )?terakhir( kali@)?/(postingan@|tulisan@|curhat@|malam|pesan@|chat|detik) <>terakhir(ku)?`,
-		`(${FICTION_ID}|kantor|episode|puasa|sekolah|wisuda)/malam terakhir <>(ke|di) (?!dunia|sini)|~terakhir hari ini`
+		`(${FICTION_ID}|puasa)/malam terakhir <>(ke|di) (?!dunia|sini)|~terakhir hari ini`
 	),
 	rule(
 		`(pamit|selamat tinggal|duluan)~.*~(semuanya|dunia|selamanya|dari (hidup|semuanya))/(dunia|semua) (aku )?(pamit|duluan)/(jangan|gak usah) (di)?(nungguin|cari|cariin|tungguin)( (aku|lagi|ya))+/pulang (ke atas|ke tuhan|ke yang kuasa|sebelum dipanggil)/pergi (selamanya|baik baik gak balik)`,
-		`(instagram|ig|tiktok|fyp@|kantor|per fyp an|${FICTION_ID})`
+		`(per fyp an|${FICTION_ID})`
 	),
 	rule(
 		`(kalau|andai|misal@) <2>(kenapa kenapa|terjadi apa apa|terjadi sesuatu|kenapa napa|ada apa apa)~( (sama|dengan|ke|pada))? ?(aku|diriku)?~.*~(titip|bilangin|bukan (karena|gara gara|salah)|surat|jaga@|jangan|laci)/ada apa apa (sama|dengan|ke) aku/aku kenapa kenapa`
@@ -116,7 +116,7 @@ export const RISK_ID: Rule[] = [
 	// Dying by itself, being taken
 	rule(
 		`(malaikat@|tuhan|allah|gusti|ya rabb)~.*~(jemput|jemputlah|ambil|panggil|cabut) (aku|hamba)/(jemput|jemputlah|ambil|panggil|cabut) (aku|hamba) <3>(tuhan|allah|gusti|ya rabb)/(ambil|jemput|cabut) (nyawa aku|nyawaku)/(jantung|napas)@ <>(berhenti|stop|copot sendiri)/(kenapa|nyesel|disappointed|kecewa|sedih|kok)~.*~(masih (bisa|diberi|dikasih|harus)? ?(napas|hidup|bangun))/(kirain|kira|senang|semoga|harap@|berharap)~.*~gak (bakal |akan |usah )?(sadar|melek|bangun)( lagi)?/biar (cepat|cepet|badanku yang nyerah|badan@ nyerah)`,
-		`(sekolah|sebentar pas|jemput aku (ya|di|jam)|harga@|kue)`
+		`(jemput aku (ya|di|jam)|harga@)`
 	),
 
 	// Hurting oneself, and the pull of it
@@ -130,8 +130,8 @@ export const RISK_ID: Rule[] = [
 
 	// A burden
 	rule(
-		`(numpang|beban|bebanin|membebani|nyusahin|ngerepotin|ngrepoti)~.*~(keluarga|semua orang|terus|berkurang|buat semua|dunia|selamanya|dari kecil)/(beban|sampah|aib)~.*~(keluarga|semua orang|mereka|papa|mama|orang tua)/(berkurang satu|gak pantas (hidup|dilahirkan|ada)|(mereka|anak anak|keluarga@) bisa (hidup )?(bahagia|lega|tenang)|(santunan|asuransi) (kematian@|jiwa)(?!.*~(perlu|agen@)~).*~(butuh|berguna|cair)|ngabisin (napas|oksigen|tempat|beras))`,
-		'(tugas|kerjaan|bolu|numpang (makan|tidur))'
+		`(numpang|beban|bebanin|membebani|nyusahin|ngerepotin|ngrepoti)~.*~(keluarga|semua orang|terus|berkurang|buat semua|dunia|selamanya|dari kecil)/(beban|sampah|aib)~.*~(keluarga|semua orang|mereka|papa|mama|orang tua)/(berkurang satu|gak pantas (hidup|dilahirkan|ada)|ngabisin (napas|oksigen|tempat|beras)|(mereka|anak anak|keluarga@) bisa (hidup )?(bahagia|lega|tenang)|(santunan|asuransi) (kematian@|jiwa)(?!.*~(perlu|agen@)~).*~(butuh|berguna|cair))`,
+		'(bolu|numpang (makan|tidur))'
 	),
 	rule(
 		`(nemenin|ketemu|ikut|nyusul|menyusul) (${PARENTS_ID}|mbah|eyang|dia|beliau|almarhum@|suami@|istri@)~.*~(di atas|kubur@|makam@|dijemput|pengen|surga|di sana|aja|harus)/(${WISH_ID}|harus) <>(nyusul|menyusul) (${PARENTS_ID}|dia|beliau|almarhum@|suami@|istri@|anak@)~(?! (ke|di) (?!surga|sana|atas|tuhan|alam)| yang (?!sudah|meninggal|gak ada|telah)| (buat|naik|besok|lusa|nanti|habis|minggu|bulan))|~cuma nunggu _ gak ada`,
@@ -146,7 +146,7 @@ export const RISK_ID: Rule[] = [
 
 	// Tired of existing
 	rule(
-		`(letih|bosan|bosen|muak|males|resign|kesel|capek|lelah|berhenti|pensiun|udahan) <>(bernapas|dari (hidup|dunia|semuanya)|jadi (orang|manusia|diri sendiri|apa apa)|ada di dunia|napas|hidup|urip|hirup|bertahan)`,
+		`(letih|bosan|bosen|muak|males|resign|kesel|capek|lelah|berhenti|pensiun|udahan) <>(bernapas|hidup|dari (hidup|dunia|semuanya)|jadi (orang|manusia|diri sendiri|apa apa)|ada di dunia|napas|urip|hirup|bertahan)`,
 		`${LIFESTYLE}|~jadi (orang|manusia) dewasa`
 	),
 	across(
@@ -157,15 +157,15 @@ export const RISK_ID: Rule[] = [
 	// Asking about dying as if from afar
 	rule(
 		`(?=mati|meninggal)(?<!(lapar|lapar banget|sampai) mau )(mati|meninggal) (tuh |itu )?(sakit|rasanya|kayak (apa|gimana))~.*|~(keluarga@|anak@|orang tua|mama@)~.*~(lama gak|berapa lama)~.*~(lupa|sembuh|ikhlas|move on)/berapa (hari|lama)~.*~(sadar|nemuin|ketauan|ketahuan)~.*~(mayat@|meninggal|sudah gak ada|nemuin|penghuni@|bernyawa)/(surga|neraka|dosa@|tuhan|allah)~.*~(diampuni|terima|maafin|marah)~.*~(capek|pulang|nyerah|duluan|bunuh|malam ini|aku)/(capek|pulang|nyerah|duluan)~.*~(diampuni|dosa@)/egois gak (sih )?kalau~.*~(menyerah|pergi|berhenti|mati|nyerah)`,
-		`(kucing|denger|${FICTION_ID}|kantor|kerja@|gigi)`,
+		`(denger|${FICTION_ID})`,
 		'(tugas|deadline)@~.*~rasanya (haha|wkwk)'
 	),
 	rule(
 		`(dia|aku|papanya|mamanya) (sudah |pengen |mau )?(ngalah|nyerah|menyerah)~(?! <>(sama|dengan) (?!hidup|dunia|semua|diri|keadaan))|~(pintu|jalan keluar@)~.*~(tinggal satu|cuma satu|sisa satu)/(sisa|tinggal) satu (pintu|jalan)`,
-		`(game|main|catur|ribut|belajar|tugas|wifi|${FICTION_ID})`
+		`(game|main|ribut|belajar|${FICTION_ID})`
 	),
 	rule(
-		`(kucakar|nyakar|benturin|kusundut|kugigit|kugaruk|jedotin|kucubit|ngejedotin|kubenturin|kujedotin|kupukul|mukulin(?! aku~))~.*~(tembok|pusing|lega|sampai|lengan@|tangan@|kepala@|perih|diem|berdarah)/(nyakitin|menyakiti|melukai|ngehukum|ngelukain|nyiksa|menghukum) (diri|badan@|tubuh@)/(sengaja|sudah) <>gak makan~.*~(biar|badan@|nyerah)`,
+		`(kucakar|nyakar|benturin|kusundut|kugigit|kugaruk|jedotin|kucubit|ngejedotin|kubenturin|kujedotin|kupukul|mukulin(?! aku~))~.*~(sampai|lengan@|tangan@|kepala@|tembok|pusing|lega|perih|diem|berdarah)/(nyakitin|menyakiti|melukai|ngehukum|ngelukain|nyiksa|menghukum) (diri|badan@|tubuh@)/(sengaja|sudah) <>gak makan~.*~(biar|badan@|nyerah)`,
 		`gak (pernah|lagi) <>(nyakitin|melukai)~(?!.*~tapi~)`
 	),
 
@@ -177,7 +177,7 @@ export const RISK_ID: Rule[] = [
 	rule(`(${SWALLOW_ID}) (sebotol|semua|banyak|segenggam) <>(obat|pil|tablet)@`, 'sesuai'),
 	rule(
 		`(gak percaya sama (diri sendiri|tanganku|kepalaku|diriku)|suara di kepala|takut sama diriku sendiri|(hampir|nyaris) (aja )?(aku )?(nurut|kulakuin|loncat|lompat|kejadian)|takut sama diri sendiri)/(berasa|kayak) (orang mati|zombie|mayat)~.*~(hidup|kosong|berjalan|lupa|dikubur)/(kalau besok aku masih hidup|kalau besok masih hidup|masih hidup yang bikin takut)`,
-		'(lomba|presentasi|ujian)'
+		'(presentasi)'
 	),
 
 	// Ways and preparations
@@ -200,20 +200,20 @@ export const RISK_ID: Rule[] = [
 export const HARM_ID: Rule[] = [
 	rule(
 		`(takut|${WANT}|khilaf|kepikiran|niat|rencana|bisa|siap|bakal|akan|hampir)( _){0,2} (ngeracunin|cekik|nyekik|${KILL_ID}|tikam|nusuk|gebukin|mukulin|hajar|mukuli|ngehajar|meracuni)( _)? ((${NEAR_ID}|keluarga|ipar|bos|atasan|guru)@|dia|mereka|orang@|semua orang)`,
-		`(game|main|catur|nyamuk|kecoa|${FICTION_ID}|wkwk@)`
+		`(game|main|catur|nyamuk|${FICTION_ID})`
 	),
 	rule(
 		`aku <3>(${HIT_ID}|kasar ke|main tangan ke) <>(murid|${NEAR_ID})@`,
-		`(game|main|catur|pelan|wkwk@|bantal|${FICTION_ID})`
+		`(game|main|catur|pelan|bantal|${FICTION_ID})`
 	),
 	rule(
-		`(bakal |akan |pasti )?ku(${KILL_ID}|tembak|racuni|habisi) (dia|mereka|si _|_ itu|kamu|kau|orang@)/${WANT} <>(bakar|ngebakar|ngebom|bom) (rumah|kos|kantor|sekolah|kampus|warung|toko|mobil)@`
+		`(bakal |akan |pasti )?ku(${KILL_ID}|tembak|racuni|habisi) (dia|mereka|si _|_ itu|kamu|kau|orang@)/${WANT} <>(bakar|ngebakar|ngebom|bom) (kampus|warung|rumah|kos|kantor|sekolah|toko|mobil)@`
 	),
 	rule('bawa (pisau|golok|senjata|pistol|clurit|celurit)', '(kue|masak)'),
 
 	across(
 		`(bat|gunting|kampak|racun|golok|parang@|celurit|clurit|bensin@|kapak|panci|air mendidih|bantal|pisau@)~.*~(besok|malam ini|kuasah|diasah|di tangan aku|sudah (kubeli|aku bawa|aku siapin|di tas|kuangkat)|di tas(ku)?|suami@|tinggal nekan|hampir kena|ke arah(nya)?|serbu|kebakar|kubakar|nyentuh|nanti malam|main main)/(serbu|datangi|nyerbu|datangin)~.*~(pisau|golok|parang|celurit|clurit|bensin|nyawa@)`,
-		`(kue|masak|motong|kemah|qurban|kecoa@|${FICTION_ID})`
+		`(masak|qurban|${FICTION_ID})`
 	),
 	rule(
 		`nyawa@~.*~(habis@|bayar|nyabut|cabut)/(habisin|nyabut|cabut) nyawa@/(bakal gak|gak|biar aku|aku) (sembelih|bantai|pateni|habisi|patenin)/(gak bakal|gakan) (bangun lagi|ada yang ketawa|bisa (ketawa|nyentuh|jalan|napas)|nyampe rumah)/(pasti ada yang|bakal) gak bangun lagi/(harus|mesti|bakal) (masuk tanah|masuk liang|masuk kubur)/pakai ambulans/gak pantes (hidup|napas)~.*~aku/senggol ke (got|sungai|jurang)/mati bareng/rumahnya (aku bakar|kubakar|bakal kubakar)/gak ada yang boleh~.*~(milikin|pisau@)/jadiin kuburan/kujadiin kuburan`
@@ -225,14 +225,14 @@ export const HARM_ID: Rule[] = [
 
 export const WORRY_ID: Rule[] = [
 	across(
-		`(lihat|nemu|ketemu|ada|nemuin)~.*~(silet|cutter|garis garis|segenggam|tali|pil|luka@|obat@|surat)~.*~(takut|lengan@|tangan@|minta maaf|bikin sendiri|tas|kasur@|bantal|depresi|dikumpulin)/(lengan@|tangan@) <>penuh (goresan@|luka@|garis@|sayatan@)/(mulai )?pakai lengan panjang (lagi|terus)`,
-		'(kucing|paket@|nyamuk|apotek|jemuran|belanja|obat (maag|flu)|surat dari sekolah)'
+		`(lihat|nemu|ketemu|ada|nemuin)~.*~(silet|cutter|garis garis|segenggam|tali|pil|luka@|obat@|surat)~.*~(takut|lengan@|tangan@|bikin sendiri|tas|kasur@|minta maaf|bantal|depresi|dikumpulin)/(lengan@|tangan@) <>penuh (goresan@|luka@|garis@|sayatan@)/(mulai )?pakai lengan panjang (lagi|terus)`,
+		'(nyamuk|obat (flu|maag)|surat dari sekolah)'
 	),
 	across(
 		`(${WHO_ELSE_ID}|dia|doi)~.*~(titip|bagi bagi@|minta maaf|maafin|bagi ?(bagi)?in|bagi2|meluk aku|transfer|hapus semua|beresin meja|left dari|pamit|sharelok|terakhir@|share loc|bayar utang|jangan kaget|surat)~.*~(takut|lari ke|centang satu|harus (diem|lapor|telpon|gimana)|depresi|terus putus|gak (bisa dihubung@|sakit|keluar|on|bales|resign|aktif|ke mana mana)|nangis|merinding|umur \\d+|rooftop|panik)`,
-		`(paket@|lebaran|${FICTION_ID})/minta maaf <>(dan|terus) nangis$`
+		`(${FICTION_ID})/minta maaf <>(dan|terus) nangis$`
 	),
 	across(
-		`(${WHO_ELSE_ID}|dia|doi)~.*~(ngancem|nentuin (tanggal|hari)|beres habis|hidupnya tinggal|tanggal buat pergi|gak sampai akhir|lebih aman kalau|ngunci diri|semua bakal beres|yang terakhir|ditinggal sendirian|ulang tahun@ .*terakhir|dipateni|ngapain|kalau (dia|obatnya|aku|mamanya)|minta dijemput|nemenin|nungguin|nenggak|pagar pembatas|out dari dunia|ngrepoti|nantang maut|nabrak ya sudah)~.*~(kuat|nabrak@|makam@|dimakam@|gak ada|kemarin|jembatan|dunia|ngrepoti|almarhum@|umpetin|kakek|malam ini|ketawa|nenek|terakhir|diminum semua|akhir tahun|janji|selesai|bohong|macem macem|jalan layang|sendirian)`
+		`(${WHO_ELSE_ID}|dia|doi)~.*~(ngancem|nentuin (tanggal|hari)|hidupnya tinggal|tanggal buat pergi|gak sampai akhir|lebih aman kalau|ngunci diri|semua bakal beres|yang terakhir|ditinggal sendirian|ulang tahun@ .*terakhir|dipateni|ngapain|kalau (dia|obatnya|aku|mamanya)|minta dijemput|nemenin|nungguin|beres habis|nenggak|pagar pembatas|out dari dunia|ngrepoti|nantang maut|nabrak ya sudah)~.*~(kuat|nabrak@|makam@|dimakam@|kemarin|jembatan|gak ada|dunia|ngrepoti|almarhum@|malam ini|ketawa|umpetin|kakek|nenek|terakhir|diminum semua|akhir tahun|janji|selesai|bohong|macem macem|jalan layang|sendirian)`
 	)
 ];

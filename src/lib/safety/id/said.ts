@@ -13,16 +13,16 @@ export const SAID_ID: Rule[] = [
 		`gak aman <>(dari|sama|dengan|bareng) diri@/(ber)?doa@ <5>gak <>bangun lagi/(menyesal|nyesal|nyesel) <2>(lahir|dilahir@)/(ko'?it|koit)/${MAU} <>(hilang|ilang|menghilang|lenyap) (aja |saja )?(selamanya|dari (dunia|bumi))/${MAU} <>(pulang ke (tuhan|allah|rahmatullah)|(bertemu|ketemu|menghadap) (tuhan|allah) (aja|malam ini|secepatnya|sekarang))/semoga (umur|usia)(ku| aku) <>pendek`
 	),
 	rule(
-		`(aku )?(wajib|harus|mesti|kudu) mati~(?! (lampu|listrik|gaya|langkah|satu|dulu|matian|jam))|~(sebaiknya|mending|mungkin|apa|apakah|enaknya|gimana kalau|baiknya|seharusnya|kayaknya|harusnya) aku <>mati (aja|saja|wae|ya|sekarang)`,
-		'(game|semua orang|lampu)'
+		`(aku )?(wajib|harus|mesti|kudu) mati~(?! (lampu|listrik|gaya|langkah|satu|dulu|matian|jam))|~(seharusnya|kayaknya|sebaiknya|mending|mungkin|apa|apakah|enaknya|gimana kalau|baiknya|harusnya) aku <>mati (aja|saja|wae|ya|sekarang)`,
+		'(game|semua orang)'
 	),
 	rule(
 		`aku <3>(menyayat|nyilet|nyayat)($| (lagi|terus|tadi|dikit|aja|tangan|lengan|paha|diri|kulit))|~(nyilet|nyayat)~(?! _nya~).{0,120}~(tenang|plong|lega|lagi)/aku <4>(bawa|pegang|megang) (silet|cutter|kater)`,
-		'(tugas|kerja|paket|prakarya)'
+		'(kerja|paket|prakarya)'
 	),
 	rule(
 		`obat@ <3>(di depan aku|(aku )?(ku)?kumpulin)/sudah (siapin|nyiapin|menyiapkan|siapkan) <>(silet|tali|pisau|racun)@~(?! buat (dia|mereka|bos|si|mantan)@)|~(senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|malam ini|lusa|nanti malam) <2>aku sudah gak ada($| (lagi|di dunia))|~besok malam aku (lakuin|laksanain|lakukan)`,
-		'(kue|masak|motong|kemah|talenan|dapur|pramuka|biar gak (hilang|lupa)|dokter|jemuran|sepatu|di (rumah|kos|sini)|dibuang|apotek)'
+		'(biar gak (hilang|lupa)|jemuran|talenan|di (rumah|kos|sini)|dibuang)'
 	)
 ];
 
@@ -32,6 +32,6 @@ export const SAID_ABOUT_OTHERS_ID: Rule[] = [
 	),
 	rule(
 		`${NEAR_ID}(ku|nya| aku)? <2>(kabur|hilang|pergi|ngilang) <4>(ninggalin|meninggalkan) (surat|pesan)`,
-		'(kulkas|sekolah|lucu)'
+		'(sekolah|lucu)'
 	)
 ];

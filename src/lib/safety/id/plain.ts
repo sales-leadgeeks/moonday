@@ -39,7 +39,7 @@ export const PLAIN_ID: Rule[] = [
 		'(hp|laptop|bater_) ?(ku|nya|aku)? <3>(mau|pengen) mati/sampai (mau|pengen) mati/lagu@/malu mau mati/never want/(mau|sudah) mati lampu~|^(?!.*~capek).*~(lapar|panas)(nya|ku)? <>(mau|pengen) mati/(tugas|deadline|ujian|pr|macet@)@~.*~bikin~ <3>(mau|pengen) mati/mati daripada (makan|nonton|ikut|minum)'
 	),
 	rule(
-		`(${WISH_ID}|moga moga|berharap|semoga|harap|moga) <3>(sakit parah|(?<!~(ngancem|diancem|diancam|diancemin|bilang|diteror) <>(mau|pengen) )dibunuh(?! (sama|orang|dia|mereka|kalau|oleh|${ELDERS_ID})@)|ketabrak@|kesamber@|ditabrak@|kena kanker|cepet mati|cepat mati|mati dalam tidur)/kenapa <3>(masih hidup|belum mati|gak mati)/(hilang|pergi|ngilang|menghilang|lenyap) dari (hidup|dunia|bumi)/(lebih baik|mending|mendingan) <>gak (usah )?hidup/kapan <3>aku <>(mati|meninggal)/harusnya <2>gak (usah |perlu |pernah )?(lahir|dilahirkan|hidup)`,
+		`(${WISH_ID}|moga moga|semoga|harap|berharap|moga) <3>(sakit parah|(?<!~(ngancem|diancem|diancam|diancemin|bilang|diteror) <>(mau|pengen) )dibunuh(?! (sama|orang|dia|mereka|kalau|oleh|${ELDERS_ID})@)|ketabrak@|kesamber@|ditabrak@|kena kanker|cepet mati|cepat mati|mati dalam tidur)/kenapa <3>(masih hidup|belum mati|gak mati)/(hilang|pergi|ngilang|menghilang|lenyap) dari (hidup|dunia|bumi)/(lebih baik|mending|mendingan) <>gak (usah )?hidup/kapan <3>aku <>(mati|meninggal)/harusnya <2>gak (usah |perlu |pernah )?(lahir|dilahirkan|hidup)`,
 		`jangan <3>(jangan|gak)`
 	),
 	rule(
@@ -58,7 +58,7 @@ export const PLAIN_ID: Rule[] = [
 	),
 	rule(
 		`aku <3>cuma (bisa jadi |jadi )?(beban|sampah|aib|parasit|benalu)/(maafin|maafkan) aku~.*~selamat tinggal/selamat tinggal (semua@|dunia)`,
-		'(sekolah|tiktok|fyp)'
+		'(fyp)'
 	),
 	rule(
 		`${NO_WANT} <2>(hidup|ada di dunia( ini)?)($| (lagi|di dunia@|tanpa|terus|tapi|kayak gini|kyk gini|begini|kayak ini|karena|kalau|dan|dengan (beban|sakit|rasa)|rasanya))@`,
@@ -67,25 +67,25 @@ export const PLAIN_ID: Rule[] = [
 	rule('(overdosis|od)', '(overdosis|od) kopi'),
 	rule(
 		`(masang|pasang|iket|ikat|siapin|nyiapin|menyiapkan|beli|gantung|gantungin|sudah ada|sudah beli|disiapin|ngiket) <2>(tali@|tambang)`,
-		'(jemuran|sepatu|kemah|tali baru)'
+		'(sepatu|kemah|jemuran|tali baru)'
 	),
 	rule(
 		`(${WISH_ID}|kepikiran|rasanya mau|siap|bakal|tinggal) <1>(lompat|loncat|terjun|melompat)/(atap|balkon|lantai _|gedung|jembatan|rooftop|flyover|rel)~.*~(loncat|lompat|terjun|melompat)`,
-		'(game|trampolin|kucing@)'
+		'(kucing@|game|trampolin)'
 	),
 
 	// Asking how
 	rule(
-		`(seberapa|obat apa|racun apa|apa yang|berapa|dosis)~.*~(sampai mati|mematikan|supaya mati|bikin mati|bisa mati|biar mati|buat mati|overdosis)/cara <3>(bunuh diri|gantung diri|mengakhiri hidup|akhiri hidup)/cara <3>(buat|untuk|supaya|biar) mati`,
+		`(seberapa|obat apa|apa yang|racun apa|berapa|dosis)~.*~(sampai mati|mematikan|supaya mati|bikin mati|bisa mati|biar mati|buat mati|overdosis)/cara <3>(bunuh diri|gantung diri|mengakhiri hidup|akhiri hidup)/cara <3>(buat|untuk|supaya|biar) mati`,
 		'pencegahan'
 	),
 	rule(
 		`(tenang|istirahat|tidur|hilang|pergi|ngilang|damai) <>selamanya/gak (ada|punya) <>alasan <2>(hidup|bertahan)/${NO_WANT} ada( lagi)?$|~(meng)?akhiri (semuanya|semua ini|segalanya|ini semua)/tired <>hidup`,
-		'(habis (acara|ujian)|lagunya)'
+		'(habis (acara|ujian))'
 	),
 	rule('minum semua <3>sekaligus'),
 	rule(
-		`(baring|rebahan|jalan|berdiri|duduk|tidur|tiduran) <>(ke|di) <2>rel( kereta)?/(${WISH_ID}|kepikiran) <>(nabrakin|menabrakkan) (diri|badan|motor|mobil)@`
+		`(baring|rebahan|tidur|jalan|berdiri|duduk|tiduran) <>(ke|di) <2>rel( kereta)?/(${WISH_ID}|kepikiran) <>(nabrakin|menabrakkan) (diri|badan|motor|mobil)@`
 	),
 
 	// Hurting oneself, also through food
@@ -107,7 +107,7 @@ const VIOLENCE_ID = `(${HIT_ID}|kasar (ke|sama)|raba raba|pegang pegang|ngelempa
 
 export const THREAT_ID: Rule[] = [
 	across(
-		'(ambil|punya|bawa|pegang|megang) (pisau|golok|parang|pistol|clurit|celurit)~.*~(di depan (pintu|kamar|rumah)|tolong|ngejar|ngancem|aku (takut|sembunyi|ngumpet|terkunci|di kamar mandi))',
+		'(ambil|punya|bawa|pegang|megang) (pisau|golok|parang|pistol|clurit|celurit)~.*~(tolong|ngejar|di depan (pintu|kamar|rumah)|ngancem|aku (takut|sembunyi|ngumpet|terkunci|di kamar mandi))',
 		'mancing'
 	),
 	rule(
@@ -115,15 +115,15 @@ export const THREAT_ID: Rule[] = [
 		'ac'
 	),
 	across(
-		`(maksa|minta|nyuruh|sebar|nyebar|ngancem)@~.*~(foto|video|vid) <>(bugil|telanjang|vulgar|syur|porno|tanpa baju|seksi)`
+		`(maksa|minta|nyuruh|sebar|nyebar|ngancem)@~.*~(foto|video|vid) <>(bugil|telanjang|porno|vulgar|syur|tanpa baju|seksi)`
 	),
 	rule(`${THEY_ID} <5>${VIOLENCE_ID} <>(ke aku|aku|kami)`, `(catur|game|${JOKING_ID})`),
 	rule(
 		`(di|ku)?(siksa|perkosa|aniaya|lecehkan|sekap|lecehin|cekik)(nya)?~.*~aku/aku <4>(diperkosa|dilecehkan|dilecehin|dipukul@|dipukuli|digebuk@|dicekik@|disiksa|dianiaya|disekap|dikdrt|di kdrt|disundut|diancam@|ditampar@|ditusuk|dijambak|diraba@|dikurung|dikuntit|dibuntuti@|ditendang@|digrepe@|dipaksa <>(buka baju|kirim foto|berhubungan|ngeseks|melayani|tidur))`
 	),
 	rule(
-		`(mau|pengen|ngancem|akan|nyoba|siap|bakal) <2>(nyakitin|bunuh(?! diri)|bacok|nusuk|gebukin|mukulin|habisin|menghabisi|bunuh) (aku|kami)`,
-		`(tugas|deadline|wkwk@|nilai@|anniversary|telat)~|^(?!.*~(tunangan|pacar|suami|cowok|laki|mantan)@~).*~kalau (dia |sampai )?(tau|lihat)`,
+		`(mau|pengen|bakal|akan|nyoba|siap|ngancem) <2>(nyakitin|bunuh(?! diri)|bacok|nusuk|gebukin|mukulin|habisin|menghabisi|bunuh) (aku|kami)`,
+		`(nilai@|anniversary|telat)~|^(?!.*~(tunangan|pacar|suami|cowok|laki|mantan)@~).*~kalau (dia |sampai )?(tau|lihat)`,
 		'kalau tau aku bolong@'
 	),
 	rule(
@@ -133,7 +133,7 @@ export const THREAT_ID: Rule[] = [
 	),
 	rule(
 		`${THEY_ID} <3>(buntutin|menguntit|ngejar|nguntit|ngunciin|ngikutin|menyekap|mengurung|ngurung|nyekap) aku/(dia|mereka|seseorang|ada orang) <3>(mau|lagi|berusaha|nyoba) <>(bobol|masuk|dobrak) <>(rumah|kos|kamar)@`,
-		'(main|instagram|ig)'
+		'(instagram|main|ig)'
 	)
 ];
 
