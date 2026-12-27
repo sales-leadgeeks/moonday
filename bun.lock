@@ -43,6 +43,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "postgres@3.4.11": "patches/postgres@3.4.11.patch",
+  },
   "overrides": {
     "cookie": "0.7.2",
   },

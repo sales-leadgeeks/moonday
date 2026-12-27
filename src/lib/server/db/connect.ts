@@ -76,7 +76,13 @@ export function createPostgresDatabase(
 			// The driver does not ask this when a proxy takes the connection and drops it because the database behind it is not
 			// up yet. It tries again at once then, until the database is there.
 			backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),
-			...(keepServerTimeZone ? {} : { connection: { TimeZone: 'UTC' } }),
+			...(keepServerTimeZone
+				? {}
+				: {
+						connection: { TimeZone: 'UTC' },
+						// So that those of an earlier client (`renew`) do not stay open until its time is up.
+						idle_timeout: 60
+					}),
 			...(max ? { max } : {}),
 			...(quiet ? { onnotice: () => {} } : {})
 		});

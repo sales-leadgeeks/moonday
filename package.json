@@ -93,5 +93,8 @@
 		"marked": "^18.4.2",
 		"postgres": "^3.4.11",
 		"zod": "^4.6.7"
+	},
+	"patchedDependencies": {
+		"postgres@3.4.11": "patches/postgres@3.4.11.patch"
 	}
 }

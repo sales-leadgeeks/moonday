@@ -1,0 +1,52 @@
+diff --git a/src/connection.js b/src/connection.js
+index bceefe862713d30cf878bed9444be3f971a102be..7b4a786d0db856d097bb5e199113d1d8f8beea65 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -441,6 +441,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     remaining = 0
+     incomings = null
+     clearImmediate(nextWriteTimer)
++    chunk = nextWriteTimer = null
+     socket.removeListener('data', data)
+     socket.removeListener('connect', connected)
+     idleTimer.cancel()
+@@ -454,6 +455,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+       return reconnect()
+ 
+     !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    // Or the next query over this connection would get the error that ended the last one.
++    query = results = errorResponse = null
+     closedTime = performance.now()
+     hadError && options.shared.retries++
+     delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
+diff --git a/src/index.js b/src/index.js
+index 734c595ad617f740d7684e9ef5cfc4be3a3af5e3..405a3f3911396d0bcae83c20bf04eb5868044a77 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -236,13 +236,14 @@ function Postgres(a, b) {
+     const queries = Queue()
+     let savepoints = 0
+       , connection
++      , lost = null
+       , prepare = null
+ 
+     try {
+       await sql.unsafe('begin ' + options.replace(/[^a-z ]/ig, ''), [], { onexecute }).execute()
+       return await Promise.race([
+         scope(connection, fn),
+-        new Promise((_, reject) => connection.onclose = reject)
++        new Promise((_, reject) => connection.onclose = e => reject(lost = e))
+       ])
+     } catch (error) {
+       throw error
+@@ -290,6 +291,10 @@ function Postgres(a, b) {
+ 
+       function handler(q) {
+         q.catch(e => uncaughtError || (uncaughtError = e))
++        // The connection may belong to somebody else by now, or to nobody.
++        if (lost)
++          return q.reject(lost)
++
+         c.queue === full
+           ? queries.push(q)
+           : c.execute(q) || move(c, full)
