@@ -75,6 +75,10 @@ describe('where words may go', () => {
 		);
 		expect(overruledByShell(folder, other)).toEqual(['DATABASE_URL']);
 		expect(overruledByShell(folder, shell)).toEqual([]);
+		writeFileSync(join(folder, '.env'), 'DEFAULT_AI_PROVIDER=ollama\n');
+		expect(overruledByShell(folder, { DEFAULT_AI_PROVIDER: 'groq' })).toEqual([
+			'DEFAULT_AI_PROVIDER'
+		]);
 	});
 
 	it('is not opened by a protection that is empty in the shell', () => {

@@ -36,7 +36,7 @@ async function showProviders(): Promise<number> {
 		if (name === route.provider) notes.push('router route');
 		if (name === defaults.configuredProvider) notes.push('configured default');
 		console.log(
-			`${name.padEnd(10)} ${(configured ? 'key configured' : 'not configured').padEnd(17)}${notes.length ? ` ${notes.join(', ')}` : ''}`
+			`${name.padEnd(10)} ${(configured ? 'set up' : 'not set up').padEnd(12)}${notes.length ? ` ${notes.join(', ')}` : ''}`
 		);
 	}
 	console.log(

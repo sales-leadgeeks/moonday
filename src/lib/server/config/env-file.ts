@@ -62,12 +62,12 @@ export function placesInEnvFile(
 }
 
 /**
- * The database, the key and the switches that protect, where the shell has something else than the file. The shell counts for
- * these, because commands are told that way which database they are for. But it may be the database of another project.
+ * The database, the key, who answers and the switches that protect, where the shell has something else than the file. The shell
+ * counts for these, because commands are told that way which database they are for. But it may be meant for another project.
  */
 export function overruledByShell(directory: string, environment: Environment): string[] {
 	const chosen = readEnvFiles(directory, environment) ?? {};
-	return ['DATABASE_URL', 'ENCRYPTION_KEY', ...PROTECTIONS].filter(
+	return ['DATABASE_URL', 'ENCRYPTION_KEY', 'DEFAULT_AI_PROVIDER', ...PROTECTIONS].filter(
 		(name) => chosen[name] && environment[name] && chosen[name] !== environment[name]
 	);
 }

@@ -1,5 +1,6 @@
 import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import type { AIProviderName } from '../ai/types';
+import { getConfig } from '../config';
 import { isAnyKeptLocal } from '../db/queries/kept-local';
 
 /**
@@ -12,7 +13,10 @@ export async function chosenFor(
 	conversations: string | readonly string[] | undefined,
 	chosen: AIProviderName | undefined
 ): Promise<AIProviderName | undefined> {
-	if (chosen || !conversations?.length) return chosen;
+	if (chosen) return chosen;
+	// Said aloud and stored with the message, so that it stays true when somebody changes the default.
+	if (getConfig().ai.defaultProvider === LOCAL_PROVIDER) return LOCAL_PROVIDER;
+	if (!conversations?.length) return undefined;
 	const ids = typeof conversations === 'string' ? [conversations] : conversations;
 	return (await isAnyKeptLocal(userId, ids)) ? LOCAL_PROVIDER : undefined;
 }

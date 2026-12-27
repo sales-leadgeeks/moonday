@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { settingsTexts } from '$lib/i18n/settings-page';
-	import { t } from '$lib/i18n';
+	import { formatNumber, t } from '$lib/i18n';
 	import { TriangleAlert } from 'lucide-svelte';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { dictation } from '$lib/voice/dictation.svelte';
@@ -105,7 +105,9 @@
 			</label>
 			<label class="flex flex-col gap-1.5 text-xs text-slate-gray">
 				<span class="font-semibold text-pale-silver">
-					{settingsTexts.settings.pace(settingsStore.voiceRate.toFixed(1))}
+					{settingsTexts.settings.pace(
+						formatNumber(settingsStore.voiceRate, { maximumFractionDigits: 2 })
+					)}
 				</span>
 				<input
 					type="range"

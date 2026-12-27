@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
 import { insertFullUser } from './helpers/full-user';
+import { startOfWeek } from '../lib/server/journal/weekly';
+import { listDismissedPatterns } from '../lib/server/db/queries/patterns';
 
 vi.hoisted(() => {
 	process.env.MOONDAY_FAKE_AI = '1';
@@ -360,7 +362,8 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 			['/api/journal/trends', ''],
 			['/api/journal/weekly', ''],
 			['/api/insights', ''],
-			['/api/daily-continuity', '']
+			['/api/daily-continuity', ''],
+			['/api/data', '']
 		];
 		const locals = await signedIn();
 		const answers = async () => {
@@ -378,6 +381,24 @@ describe.skipIf(!databaseAvailable)('two people on one installation', () => {
 
 		// Two months in which walks and good days go together, today included: a pattern, if anybody saw it.
 		const { id: userId } = await createUser({ displayName: 'Another one' });
+		await db.insert(schema.weeklyReflections).values({
+			userId,
+			weekStart: startOfWeek(),
+			summary: 'A week of walks',
+			whatHelped: 'Walks',
+			whatFeltHeavy: 'Little',
+			suggestedFocus: 'Walk on'
+		});
+		await db.insert(schema.memories).values({
+			userId,
+			type: 'personal_goal',
+			title: 'Walk',
+			content: 'Walk every day',
+			importance: 5,
+			confidence: 0.9
+		});
+		await db.insert(schema.dismissedPatterns).values({ userId, pattern: 'topic:walk:lighter' });
+		expect(JSON.stringify(await listDismissedPatterns(mine.user))).not.toContain('topic:walk');
 		const [conversation] = await db
 			.insert(schema.conversations)
 			.values({ userId, title: 'Walks' })

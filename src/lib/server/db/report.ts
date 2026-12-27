@@ -5,6 +5,7 @@ import { feedback } from '../../i18n/messages/feedback';
 import type { ResponseFeedbackType } from '../../types/feedback';
 import { safeErrorMessage } from '../security/redaction';
 import { createDatabase } from './connect';
+import { forTerminal } from '../../../cli/terminal';
 
 /**
  * Reads back the two signals MOONDAY collects but does not show: response feedback, and how each
@@ -19,6 +20,10 @@ const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
 	throw new Error('DATABASE_URL is not set. `bun run setup` writes a .env with one.');
 }
+
+/** These may have come with somebody's backup. */
+const named = ({ provider, model }: { provider: string | null; model: string | null }) =>
+	forTerminal(`${provider ?? 'unknown'}/${model ?? 'unknown'}`);
 
 function parseDays(argv: string[]): number {
 	const flag = argv.find((arg) => arg.startsWith('--days'));
@@ -96,7 +101,7 @@ async function report() {
 		if (byProvider.length > 0) {
 			console.log('\nFeedback by provider');
 			for (const row of byProvider) {
-				const name = `${row.provider ?? 'unknown'}/${row.model ?? 'unknown'}`;
+				const name = named(row);
 				console.log(
 					`  ${name.padEnd(38)} ${String(row.total).padStart(4)} rated  ${pct(row.helpful, row.total)} helpful`
 				);
@@ -138,7 +143,7 @@ async function report() {
 				// A reply the user stopped says nothing about the provider.
 				const settled = row.requests - row.cancelled;
 				console.log(
-					`  ${`${row.provider}/${row.model}`.padEnd(38)} ${String(row.requests).padStart(4)} req  ` +
+					`  ${named(row).padEnd(38)} ${String(row.requests).padStart(4)} req  ` +
 						`${pct(row.answered, settled)} answered  median ${ms(row.medianLatency)}  ` +
 						`p95 ${ms(row.slowLatency)}  first token ${ms(row.firstToken)}`
 				);

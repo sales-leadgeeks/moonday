@@ -212,8 +212,8 @@ export const settings = messages({
 	toggleDictation: { en: 'Toggle voice dictation', id: 'Nyalakan atau matikan dikte' },
 	readAloud: { en: 'Reading aloud', id: 'Bacakan jawaban' },
 	readAloudNote: {
-		en: 'Kokoro on this machine for English, otherwise your browser’s voice',
-		id: 'Kokoro di mesin ini untuk bahasa Inggris, selain itu suara browser'
+		en: 'Kokoro for English, if it is set up, otherwise your browser’s voice',
+		id: 'Kokoro untuk bahasa Inggris kalau sudah dipasang, selain itu suara browser'
 	},
 	toggleReadAloud: { en: 'Toggle reading aloud', id: 'Nyalakan atau matikan pembacaan jawaban' },
 	browserVoice: { en: 'Browser voice', id: 'Suara browser' },

@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { classifyDatabaseError } from '$lib/server/db/errors';
 import { messages } from '$lib/server/db/schema';
 import { aiRouter } from '$lib/server/ai/router';
+import { LOCAL_PROVIDER } from '../lib/config/provider-defaults';
 import { getConfig } from '$lib/server/config';
 import type { AIProviderName } from '$lib/server/ai/types';
 import type { ExecutionContext } from '$lib/server/capabilities';
@@ -146,7 +147,7 @@ async function showProviders(session: ReplSession) {
 		if (name === defaults.configuredProvider) notes.push('configured default');
 		if (name === session.provider) notes.push('current');
 		console.log(
-			`  ${name.padEnd(10)} ${(configured ? 'key configured' : 'not configured').padEnd(17)}${notes.length ? ` ${notes.join(', ')}` : ''}`
+			`  ${name.padEnd(10)} ${(configured ? 'set up' : 'not set up').padEnd(12)}${notes.length ? ` ${notes.join(', ')}` : ''}`
 		);
 	}
 	if (!session.provider) console.log('  current    auto (router decides)');
@@ -254,7 +255,11 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 						`Unknown provider "${redactSensitiveText(arg)}". Available: ${PROVIDER_NAMES.join(', ')}.`
 					);
 				} else if (!aiRouter.isProviderAvailable(arg as AIProviderName)) {
-					console.error(`Provider "${arg}" has no API key configured.`);
+					console.error(
+						arg === LOCAL_PROVIDER
+							? 'No local model is set up. Name one in OLLAMA_MODEL (docs/local-ai.md).'
+							: `Provider "${arg}" has no API key configured.`
+					);
 				} else {
 					session.provider = arg as AIProviderName;
 					console.log(`\nProvider override set to "${arg}" for this session.\n`);

@@ -119,7 +119,12 @@ export class Speech {
 	private async synthesize(text: string, signal: AbortSignal): Promise<Clip> {
 		const response = await apiRequest('/api/speech', {
 			method: 'POST',
-			body: { text, speed: settingsStore.voiceRate, lang: 'en-us' },
+			body: {
+				text,
+				speed: settingsStore.voiceRate,
+				lang: 'en-us',
+				mustStay: settingsStore.staysHere
+			},
 			signal
 		});
 		const blob = await response.blob();

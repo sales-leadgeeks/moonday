@@ -24,10 +24,12 @@ export const POST = apiRoute(
 			text: z.string().trim().min(1).max(2_000),
 			voice: z.string().trim().min(1).max(64).optional(),
 			speed: z.number().min(0.5).max(1.5).optional(),
-			lang: z.literal('en-us')
+			lang: z.literal('en-us'),
+			/** The words are not to go anywhere else. Then a service that is not on this machine or network gets none. */
+			mustStay: z.boolean().default(false)
 		})
 	},
-	async ({ event, body }) => {
+	async ({ event, body: { mustStay, ...asked } }) => {
 		const env = getRuntimeEnvironment();
 		const timeout = AbortSignal.timeout(relayTimeoutMs(env.KOKORO_TTS_TIMEOUT_MS));
 		let response: Response;
@@ -38,12 +40,13 @@ export const POST = apiRoute(
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({
-						...body,
-						voice: body.voice || env.KOKORO_TTS_VOICE || 'af_sarah'
+						...asked,
+						voice: asked.voice || env.KOKORO_TTS_VOICE || 'af_sarah'
 					}),
 					// Interrupting playback in the browser also stops the synthesis.
 					signal: AbortSignal.any([timeout, event.request.signal])
-				}
+				},
+				{ mustBeLocal: mustStay }
 			);
 		} catch {
 			logWarn('speech.local_relay_unavailable', { route: '/api/speech', operation: 'relay' });
