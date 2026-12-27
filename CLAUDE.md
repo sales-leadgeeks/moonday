@@ -121,6 +121,9 @@ next generated migration would repeat it. Never edit an applied migration.
 
 Per-entity query modules are in `src/lib/server/db/queries/`.
 
+`patches/` changes the PostgreSQL driver (`bun patch`), which otherwise ends the server when a connection is lost inside a transaction
+(`src/tests/db.lost-connection.test.ts`).
+
 ### Memory and embeddings
 
 `src/lib/server/ai/embeddings.ts` runs `Xenova/all-MiniLM-L6-v2` in-process through the pinned
@@ -155,7 +158,8 @@ guards account management. The terminal client uses `whoIsHere()` (`src/cli/pers
 Each of these is small and single-purpose; the directory names are broader than their contents:
 
 - `conversations/summary.ts` (incremental recap) with `window.ts` (token budget): every message is in the recap
-  or goes along word for word, never neither. `continuity/daily.ts`, `journal/weekly.ts`
+  or goes along word for word, never neither. While the recap lags behind, that one reply gets the user's own words instead; nothing is stored
+  as read that was not. `continuity/daily.ts`, `journal/weekly.ts`
 - `background.ts` — work after the answer; `closeDatabase()` waits for it
 - `characters/` — `resolve.ts` turns a key or an ID into a character. Built-in ones are defined only in
   `src/lib/characters/builtin.ts`; a user's own are rows with their `user_id` (ADR 0014)

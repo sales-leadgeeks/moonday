@@ -2,7 +2,7 @@
 
 This optional service produces MOONDAY speech entirely on your machine. It uses the CPU ONNX runtime and Kokoro-82M's quantized `int8` model. No transcript, generated audio, or API key leaves the machine while it is running.
 
-The first build downloads the pinned Kokoro ONNX package and model files into the Docker image. Once built, normal container starts do not download models or call a cloud TTS provider.
+The first build downloads the Kokoro ONNX package and model files of a fixed version into the Docker image. Their contents are not compared with a checksum (`TODO.md`). Once built, normal container starts do not download models or call a cloud TTS provider.
 
 ## Start
 

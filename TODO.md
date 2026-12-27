@@ -19,10 +19,14 @@ things in [ROADMAP.md](ROADMAP.md).
 - [ ] A step in `Deploy staging` that joins the tailnet, and the changed scripts for deploying and rolling back installed on the
       host ([runbook](docs/deployment/vps-staging.md)).
 
+- [ ] A system user of its own for migrations on the host, so that the server cannot read the password that may change tables
+      ([runbook](docs/deployment/vps-staging.md)).
+
 ## Later, when there is a reason
 
 - [ ] Bun 1.4, on the host and in CI at the same time. PGlite is steadier there
       ([local database](docs/local-postgres.md#limits-and-caveats)).
 - [ ] Checksums for the two files of Kokoro that `docker/kokoro/Dockerfile` downloads. They could not be fetched where this was
       written.
+- [ ] postgres.js 4. Then `patches/` can probably go: `src/tests/db.lost-connection.test.ts` fails without it on 3.4.11.
 - [ ] SvelteKit 3, which ends the last advisories of `bun audit`.

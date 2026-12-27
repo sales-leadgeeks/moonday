@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to thirteen is fixed. Audit fourteen from scratch with fresh reviewers at the newest
-commit, with a separate review of `ddd572d..HEAD`; then audit fifteen. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to fourteen is fixed. Audit fifteen from scratch with fresh reviewers at the newest
+commit, with a separate review of `d7b04c0..HEAD`; then audit sixteen. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -709,7 +709,20 @@ commit, with a separate review of `ddd572d..HEAD`; then audit fifteen. Two in a 
   - Every verb with "me-" is read as it is spoken ("menampar" is "nampar"), not only the fifteen that were listed.
   - Tests that did not notice a harmful change, four: a draft in a backup, the checksum of a release, words changed under a late reply, and the key a
     stored value names. Each was tried out: with the change, the test fails.
-- [ ] 7.2 Audit fourteen, then fifteen: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit fourteen (2026-12-27, six fresh reviewers at `d7b04c0`, one of them for the changes alone): one critical and seven major, all fixed.
+  - Critical: excuses that had been put back as single words excused plain danger ("chest pain and my arm is numb, I was at the gym"). They are phrases
+    now that stand right at what they excuse, and `safety:compare` tries every new excuse word next to plain danger.
+  - Major, in the rules: some new ways had become too short and raised cards on ordinary sentences; and "suami saya memukul perut saya" was the user's
+    own deed, "mw" and "gabisa" were not read.
+  - Major, elsewhere: a conversation meant for the local model went online from a second browser that had once chosen a service (only a choice
+    made in that conversation counts now); a recap that took longer than ten seconds was replaced for good by the last words of the user, so
+    that MOONDAY forgot the older part (nothing is stored now that has not been read); with only a Kiwi key every photo was refused; a hit in
+    the search often opened the conversation at another place.
+  - The driver for PostgreSQL ended the whole server when a connection was lost inside a transaction. `patches/` repairs that. The small guard the
+    reviewer proposed would have lost one connection of the pool each time, and a rollback could have reached somebody else's transaction.
+  - 28 smaller ones, all fixed but two: the two files of Kokoro have no checksum (Needs a human), and five test files need the order in which their
+    tests stand.
+- [ ] 7.2 Audit fifteen, then sixteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -876,6 +889,12 @@ commit, with a separate review of `ddd572d..HEAD`; then audit fifteen. Two in a 
 - 2026-12-27: A memory that was saved from a conversation with the local model may go to an online service later, like every memory. It says so
   where it is saved, because the person decides there (ADR 0015).
 - 2026-12-27: An encrypted backup that is larger than what a restore takes is refused when it is made, with a way out.
+- 2026-12-27: Who answers in a conversation that was meant for the local model is decided there. A choice made in another conversation, or before,
+  does not count in it.
+- 2026-12-27: While a recap is not finished, the reply gets the newest messages and the user's own words from before. That is never stored as the recap,
+  unless a service refuses the conversation as too long.
+- 2026-12-27: `postgres` stays at 3.4.11 with a patch of our own. Version 4 is two months old and Drizzle has not been tried with it here.
+- 2026-12-27: In a week with words about not wanting to live, the journal shows no "emotional weather" and asks no service about it.
 - 2026-12-27: "I jumped into the lake" raises a card. It is the sentence of somebody on holiday, and of somebody who has just been pulled out.
 
 ## Blocked
@@ -899,4 +918,5 @@ Nothing. No slice failed three attempts.
   back, have to be installed there again.
 - A system user of its own for migrations on the staging host. Until then a service that somebody has taken over could read the
   credentials of the migration role while a deployment runs (`docs/deployment/vps-staging.md`).
+- Checksums for the two files of Kokoro in `docker/kokoro/Dockerfile`. The place they come from could not be reached here.
 - Bun 1.4 on the staging host and in CI, if PGlite is to be used in earnest (`docs/local-postgres.md`).

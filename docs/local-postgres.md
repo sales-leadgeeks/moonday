@@ -31,7 +31,7 @@ The Playwright end-to-end tests use `.pglite/e2e` and other directories that beg
 A PGlite directory can be open in only one process at a time; a second process would silently lose its writes. MOONDAY enforces this with a sibling lock file (`.pglite/dev.lock` for `.pglite/dev`). Stop `bun run dev` before running `db:seed`, `db:reset`, `db:report`, `db:backfill-embeddings`, or `bun run moonday`, or point the script at another directory. If the directory is busy you will see:
 
 ```text
-PGlite data directory dev is already open by process <pid> (for example `bun run dev`). Stop it first, or point DATABASE_URL at another directory.
+PGlite data directory dev is already open by process <pid> (for example `bun run dev`). Stop it first, or point DATABASE_URL at another directory. If that process has nothing to do with MOONDAY, the lock was left behind when the machine lost its power: delete dev.lock next to the data directory and retry.
 ```
 
 Stop that process and retry. A lock left behind by a crashed process is detected and taken over automatically; the takeover itself is serialised through a second file, `.pglite/dev.lock.takeover`, so two processes cannot both claim the same stale lock. If a process was killed in the middle of a takeover, the error tells you to delete that `.lock.takeover` file. If a recycled process id makes a stale lock look live, delete the `.lock` file by hand.
