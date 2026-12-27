@@ -21,6 +21,16 @@ describe('weekly journal reflection', () => {
 		expect(draft.suggestedFocus).toBe('Finish the journal timeline.');
 	});
 
+	it('holds up no goal in a week that was about not wanting to live', () => {
+		const draft = buildWeeklyDraft({
+			isDark: true,
+			moods: [],
+			goals: [{ title: 'Run five kilometres', content: 'Run five kilometres' }],
+			reflections: []
+		});
+		expect(JSON.stringify(draft)).not.toContain('kilometres');
+	});
+
 	it('calls nothing heavy that was in the middle, and says nothing about stress nobody gave', () => {
 		const heavy = (...levels: Array<number | null>) =>
 			buildWeeklyDraft({

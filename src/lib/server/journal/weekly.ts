@@ -53,7 +53,7 @@ export function buildWeeklyDraft(source: WeeklySource) {
 				? say.written.weeklyNotEnough
 				: say.written.weeklyAverage(oneDecimal(averageMood), source.moods.length),
 		// How a day felt is not what helped: the newest one may have been the worst.
-		whatHelped: goal ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper,
+		whatHelped: goal && !isDark ? say.written.weeklyGoal(goal.title) : say.written.weeklyNoHelper,
 		whatFeltHeavy: isDark
 			? say.written.weeklyDanger
 			: averageStress === null

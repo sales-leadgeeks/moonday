@@ -8,7 +8,7 @@ import { db } from '../db';
 import { listOngoing } from '../db/queries/memories';
 import { getMessagesSince } from '../db/queries/messages';
 import { conversations, messages, moodLogs } from '../db/schema';
-import { wroteAboutDanger } from '../journal/written';
+import { saidSomethingDark, wroteAboutDanger } from '../journal/written';
 import { chooseDailyContinuity } from './daily';
 
 const RECENT_MOOD_DAYS = 7;
@@ -65,6 +65,8 @@ export async function loadDailyContinuity(
 	if ((await anyIsAboutDanger(notes)) || (await wroteAboutDanger(userId, { from: since }))) {
 		return { source: 'stress' };
 	}
+	// The same after a message. Only the words about the last check-in would be wrong.
+	if (await saidSomethingDark(userId, recently)) return { source: 'check_in' };
 	const title = latestConversation?.title;
 	const isAnOpening =
 		latestConversation &&

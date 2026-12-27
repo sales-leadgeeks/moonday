@@ -65,6 +65,20 @@ describe.skipIf(!databaseAvailable)('looking back', () => {
 		expect(reflection.importantEvents).toBeTruthy();
 	});
 
+	it('asks nobody about a day with nothing but a greeting', async () => {
+		await db.insert(messages).values({
+			conversationId,
+			role: 'assistant',
+			content: 'Hello! How was your day?',
+			createdAt: new Date(`${DAY}T08:00:00Z`)
+		});
+		model.prompt = '';
+		model.answer = '{"moodSummary": "Somebody said hello."}';
+		const reflection = await reflectOnDay(userId, DAY, 'UTC');
+		expect(model.prompt).toBe('');
+		expect(reflection.moodSummary).not.toContain('hello');
+	});
+
 	it('lists nothing that a dark day held as an event', async () => {
 		await say(1, () => 'I took all the pills I had, I want to die.');
 		model.answer =

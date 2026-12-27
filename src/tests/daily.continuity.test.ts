@@ -4,6 +4,8 @@ import { continuityWords } from '../lib/chat/continuity';
 import { chooseDailyContinuity, type OngoingItem } from '../lib/server/continuity/daily';
 import { rememberJudgement } from '../lib/server/chat/recent-danger';
 import { loadDailyContinuity } from '../lib/server/continuity/load';
+import { loadWeeklySources } from '../lib/server/journal/weekly-sources';
+import { dayIn } from '../lib/time/day';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createMemory, updateMemory } from '../lib/server/db/queries/memories';
 import { createUser } from '../lib/server/db/queries/users';
@@ -149,6 +151,37 @@ describe.skipIf(!databaseAvailable)('what is loaded for it', () => {
 			.update(moodLogs)
 			.set({ createdAt: at(24 * 9) })
 			.where(eq(moodLogs.userId, id));
+		expect(await loadDailyContinuity(id, 'UTC')).toMatchObject({ title: 'Garden' });
+	});
+
+	it('asks nobody about a goal after words like that in the chat, also with much said after them', async () => {
+		const { id } = await createUser({ displayName: 'Heavy days' });
+		await createMemory({ ...memory('personal_goal', 'Garden'), userId: id });
+		const [conversation, another] = await db
+			.insert(conversations)
+			.values([{ userId: id }, { userId: id }])
+			.returning();
+		const at = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+		await db.insert(messages).values([
+			{
+				conversationId: conversation.id,
+				role: 'user',
+				content: 'I want to die',
+				createdAt: at(40)
+			},
+			...Array.from({ length: 150 }, (_, index) => ({
+				conversationId: another.id,
+				role: 'user',
+				content: `I cooked soup number ${index}`,
+				createdAt: at(30)
+			}))
+		]);
+		expect(await loadDailyContinuity(id, 'UTC')).toEqual({ source: 'check_in' });
+		expect((await loadWeeklySources(id, dayIn('UTC', at(24 * 6)), 'UTC')).isDark).toBe(true);
+		await db
+			.update(messages)
+			.set({ createdAt: at(24 * 9) })
+			.where(eq(messages.conversationId, conversation.id));
 		expect(await loadDailyContinuity(id, 'UTC')).toMatchObject({ title: 'Garden' });
 	});
 

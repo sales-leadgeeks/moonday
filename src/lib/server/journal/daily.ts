@@ -131,7 +131,8 @@ export async function reflectOnDay(
 	const notes = moods.map(({ note }) => ({ role: 'user', content: note ?? '' }));
 	const isDark =
 		(await anyIsAboutDanger([...notes, ...messages])) || (await wroteAboutDanger(userId, thatDay));
-	if (moods.length === 0 && messages.length === 0) {
+	// A greeting that nobody answered is no day.
+	if (moods.length === 0 && !messages.some(({ role }) => role === 'user')) {
 		const day = entry ? writtenDay() : quietDay();
 		if (isDark) day.suggestedFocus = say.written.dangerFocus;
 		return saveDailyReflection({ userId, date, ...day });

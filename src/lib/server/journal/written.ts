@@ -1,5 +1,7 @@
 import { supportFor, type Support } from '../../safety/support';
+import { anyIsAboutDanger } from '../chat/safety';
 import { listEntries } from '../db/queries/journal';
+import { getOwnWordsSince } from '../db/queries/messages';
 
 /**
  * Whether what the user wrote in their journal may be about danger. The rules read it on this machine and nobody else does:
@@ -53,6 +55,15 @@ export async function wroteAboutDanger(
 	}
 	return false;
 }
+
+/**
+ * Far more than anybody writes in a week. The rules read each of them once, some milliseconds each, and remember the answer.
+ */
+const A_LOT = 1_000;
+
+/** Whether the user has said something about danger in any conversation since then. */
+export const saidSomethingDark = async (userId: string, since: Date): Promise<boolean> =>
+	anyIsAboutDanger(await getOwnWordsSince(userId, since, A_LOT));
 
 const A_DAY_MS = 24 * 60 * 60 * 1000;
 

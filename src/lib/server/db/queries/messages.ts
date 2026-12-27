@@ -233,6 +233,24 @@ export async function getMessagesFrom(
 	};
 }
 
+/** What the user has written since then, in all conversations, the newest first. */
+export async function getOwnWordsSince(userId: string, start: Date, limit: number) {
+	return db
+		.select({ id: messages.id, role: messages.role, content: messages.content })
+		.from(messages)
+		.innerJoin(conversations, eq(messages.conversationId, conversations.id))
+		.where(
+			and(
+				eq(conversations.userId, userId),
+				eq(messages.role, 'user'),
+				isNoCopy(),
+				gte(messages.createdAt, start)
+			)
+		)
+		.orderBy(desc(messages.createdAt))
+		.limit(limit);
+}
+
 /** Every message of the user's conversations in `[start, end]`, oldest first. */
 export async function getUserMessagesInRange(userId: string, start: Date, end: Date) {
 	return db
