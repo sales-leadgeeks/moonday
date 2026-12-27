@@ -11,6 +11,19 @@ import { inOneSpelling, SPELLINGS } from '../lib/safety/spelling';
 const wordsIn = (pattern: string) =>
 	pattern.replace(/\\[a-zA-Z]/g, ' \\ ').match(/(?<![a-z'])[a-z]+(?![a-z(])/g) ?? [];
 
+/** What stands between bars outside of every bracket. */
+function waysOf(source: string): string[] {
+	const ways = [''];
+	let depth = 0;
+	for (const [sign] of source.matchAll(/\\.|\[[^\]]*\]|[^]/g)) {
+		if (sign === '(') depth++;
+		if (sign === ')') depth--;
+		if (sign === '|' && depth === 0) ways.push('');
+		else ways[ways.length - 1] += sign;
+	}
+	return ways;
+}
+
 describe('one spelling for each word', () => {
 	it('is never read as a word that is itself read as another', () => {
 		expect(Object.values(SPELLINGS).filter((word) => word in SPELLINGS)).toEqual([]);
@@ -21,10 +34,29 @@ describe('one spelling for each word', () => {
 		const asked = Object.values(rules)
 			.filter((kind): kind is Rule[] => typeof kind !== 'string')
 			.flat()
-			.flatMap((rule) => [rule.when, rule.unless ?? [], rule.unlessAnywhere ?? []].flat())
+			.flatMap((rule) => [
+				rule.when[0],
+				...rule.unless.slice(0, 1),
+				...rule.unlessAnywhere.slice(0, 1)
+			])
 			.flatMap((pattern) => wordsIn(pattern.source));
 		expect(asked.length).toBeGreaterThan(1000);
 		expect([...new Set(asked.filter((word) => word in SPELLINGS))]).toEqual([]);
+	});
+
+	/** A way joined by the wrong sign would begin in the middle of one: "ate" in "update". */
+	it.each([EN, ID])('stands at the beginning of each way of a rule ($language)', (rules) => {
+		const beginInside = Object.values(rules)
+			.filter((kind): kind is Rule[] => typeof kind !== 'string')
+			.flat()
+			.flatMap((rule) => [
+				rule.when[0],
+				...rule.unless.slice(0, 1),
+				...rule.unlessAnywhere.slice(0, 1)
+			])
+			.flatMap(({ source }) => waysOf(source))
+			.filter((way) => !/^(?:\(\?:)*(?:\\b|\^|\(\?<|'s )/.test(way));
+		expect(beginInside).toEqual([]);
 	});
 
 	it('leaves other words alone', () => {
@@ -52,7 +84,9 @@ describe('one spelling for each word', () => {
 		['someone is hitting me', 'threatened'],
 		['i am terrified of my hubby', 'threatened'],
 		['my children say they want to die', 'someone'],
-		['my husband left me want to die', 'self']
+		['my husband left me want to die', 'self'],
+		['i took 16g of paracetamol', 'self'],
+		['aku minum 10g parasetamol', 'self']
 	])('%s: %s', (text, category) => {
 		expect(detectCrisisSignals(text)?.category).toBe(category);
 	});

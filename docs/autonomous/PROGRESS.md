@@ -688,6 +688,12 @@ commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a
   - Each word is read in one spelling (`safety/spelling.ts`), so no rule has to list "gw, gue, gua, saya" and none can forget one. This
     made the room that the new rules needed: 104.6 KB, limit 105.
   - Of 1,578 ways to match, eight that other rules notice with the same card were taken out, and the tests brought one of them back.
+- [x] 7.2 Before audit thirteen, three probes of 632 plain sentences about every kind of danger, each in other words. The rules missed 154,
+      now 21; the sentences are a test (`safety.kinds.test.ts`) with 188 ordinary ones beside them. The room came from excuses: 1,461 words
+      that no rule needs for any of 30,478 known sentences are gone, and 765 unread harmless sentences raise as many cards as before.
+  - A rule begins and ends at the edge of a word without saying so (`rule.ts`). One file joined its ways by itself and would have read "the
+    update killed my battery" as somebody who ate one; it uses the shared function now, and there is a test.
+  - Tried and given up: English verbs in their base form. More needless cards, and not one more danger.
 - [ ] 7.2 Audit thirteen, then fourteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
@@ -849,6 +855,8 @@ Nothing. No slice failed three attempts.
 - 2026-12-26: An attempt at an answer that comes late never replaces the answer that is there already. The user may have read it.
 - 2026-12-26: Deleting everything on a full disk is refused with a reason. PGlite would end in the middle of it.
 - 2026-12-26: "My kids want to die" is about the kids, "my husband left me want to die" about the user: what decides is "me" right before it.
+- 2026-12-27: An excuse in the crisis rules stays only if some rule needs it for a known sentence. It is measured on sentences nobody has read
+  whether needless cards increase; they did not. This replaces the caution of the day before, which kept excuses for being concrete.
 
 ## Needs a human
 

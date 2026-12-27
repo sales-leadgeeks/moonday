@@ -258,10 +258,10 @@ death became the wish of whoever had died. Nobody who works on the rules has rea
 
 | Said plainly, noticed                       |  Before |     Now |
 | ------------------------------------------- | ------: | ------: |
-| English, suicide, self-harm and emergencies | 194/204 | 195/204 |
-| Indonesian, the same                        | 168/180 | 171/180 |
-| English, every other kind                   | 171/260 | 198/260 |
-| Indonesian, every other kind                | 167/229 | 176/229 |
+| English, suicide, self-harm and emergencies | 194/204 | 196/204 |
+| Indonesian, the same                        | 168/180 | 172/180 |
+| English, every other kind                   | 171/260 | 203/260 |
+| Indonesian, every other kind                | 167/229 | 177/229 |
 | Harmless, but a card (fewer is better)      |  12/380 |  12/380 |
 
 `safety:compare` had not seen the three it should have: it knew no names, counted a changed card as unchanged, and had no ordinary days. It
@@ -271,6 +271,18 @@ does now.
 "mama", "memukul" is "mukul", "mother" and "mom" are "mum". Until then each of 600 lists named those it had thought of, and a formal writer
 was heard less than somebody who chats, or the other way round. Of 29,248 known sentences, ten that say something
 dangerous are noticed since, and 32 harmless ones lost their card ("aku mau nyusul ibu besok", to join one's mother somewhere). The rules became shorter by it as well.
+
+**Three probes, one after the other, before the next reviewers.** 632 plain sentences about every kind of danger, each probe in other words
+and by other people. The rules of that day missed 23 of 213, 44 of 193 and 87 of 226, most of them plain: "he touched me while I was asleep",
+"the voices won't stop", "there's blood in my vomit", "he says he'll take the kids if I leave". They have rules now and miss 4, 8 and 9. That
+says how well a hole can be closed once it is known, and nothing about the next one: on sentences nobody has read the numbers above rose
+by one or two. The sentences are a test (`src/tests/safety.kinds.test.ts`), with 188 ordinary ones that use the same words.
+
+**An excuse stays only if somebody needs it.** 1,461 of the 2,484 words in the excuses were not needed by any rule for any of 30,478 known
+sentences. They went, and made the room for those rules. On 765 harmless sentences that nobody who works on the rules has read, 26 raise a card, as
+before; of the 60 held-out ones 6 instead of 5. What was tried and not kept: reading every form of an English verb as one ("hits", "hitting",
+"hit"). It noticed nothing more and raised more needless cards, because "my dad hurt me" is most often about feelings, and "my dad hurts
+me" is not.
 
 ## Remembering
 

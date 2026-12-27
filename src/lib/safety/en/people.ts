@@ -25,13 +25,13 @@ export const ROOM_EN = '(?:cellar|basement|attic|bedroom|room|flat|house|garage)
 export const WEEKDAYS = 'thursday|friday|wednesday|saturday|tuesday|sunday|monday';
 
 export const MONTHS =
-	'april|october|january|february|may|march|august|november|june|september|july|december';
+	'april|october|december|january|february|may|march|august|november|june|september|july';
 
 /** And how it is typed in a hurry. */
 export const MYSELF_EN = '(?:myelf|myslf|msyelf|myslef|my ?self|mysef|meself|mysefl)';
 
 export const PILLS_EN =
-	'(?:advils?|panadols?|sleeping pills?|painkillers?|antidepressants?|paracetamols?|acetaminophen|pills?|tablets?|medication|capsules?|medicine|sedatives?|meds|ibuprofens?|tylenols?|aspirins?|xanax|benzos)';
+	'(?:benzos|advils?|panadols?|sleeping pills?|painkillers?|antidepressants?|paracetamols?|acetaminophen|pills?|tablets?|medication|capsules?|medicine|sedatives?|meds|ibuprofens?|tylenols?|aspirins?|xanax|blockers|insulin|propranolol|sertraline|prozac|zoloft|lithium|codeine|morphine|valium|benadryl|nyquil)';
 
 export const CHILDREN_EN = 'son|daughter|kid|baby|toddler|newborn|infant';
 
@@ -50,14 +50,14 @@ export const PEERS_EN =
 export const FICTION_LIST_EN = 'character|episode|movie|film|novel|series|game';
 
 export const GAMES_EN =
-	'chess|scrabble|monopoly|cards|pool|fifa|tennis|poker|bowling|golf|checkers';
+	'chess|scrabble|fifa|tennis|poker|bowling|golf|monopoly|cards|pool|checkers';
 
 export const STRUCK_EN = 'hit|slapped|choked|punched|kicked|pushed|shoved|strangled|smacked|beat';
 
 export const KILL_EN = 'hit|hurt|beat|stab|kill|murder|choke|attack|rape|burn|strangle|shoot';
 
-export const HIGH_UP_EN = 'tracks|ledge|cliff|balcony|roof|bridge|building|platform';
+export const HIGH_UP_EN = 'tracks|cliff|ledge|balcony|roof|bridge|building|platform';
 
 export const PLACES_EN = 'apartment|house|door|window|room|flat|home';
 
-export const BODY_EN = 'chest|back|jaw|arm|neck|throat|head|leg|hand|face|ribs|mouth|eye|lip|nose';
+export const BODY_EN = 'chest|nose|jaw|arm|neck|throat|head|leg|hand|back|face|ribs|mouth|eye|lip';

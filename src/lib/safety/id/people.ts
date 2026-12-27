@@ -11,7 +11,7 @@ const GROWN_ID =
 	'suami|istri|pacar|mantan|tunangan|cowok|ortu|cewek|papa|papa(?!n)|mama|abang|kakak|kakek|paman|om(?![a-jlmo-z])|tante|mertua|mantu(?!l)|menantu|sepupu|tetangga|orang tua|orangtua';
 
 /** "Artinya", "bibir" and "omongan" are nobody. */
-export const NEAR_ID = `(?:${GROWN_ID}|papa|mama|nenek|adik|anak|keponakan|ponakan|cucu|teman|sahabat|laki|art(?![a-jlmo-z])|bini|bayi|balita|oma(?!h)|eyang|pembantu|bunda|bibi(?!r)|opa)`;
+export const NEAR_ID = `(?:${GROWN_ID}|papa|mama|nenek|adik|anak|keponakan|ponakan|cucu|teman|sahabat|laki|art(?![a-jlmo-z])|bini|bayi|balita|oma(?!h)|bunda|bibi(?!r)|eyang|pembantu|opa)`;
 
 /** Those who are older or have a say. */
 export const ABOVE_ID = `(?:${GROWN_ID}|papa tiri|mama tiri|majikan|pakde|paklik|bos|atasan|guru|pelatih|senior|pengasuh|abang ipar|kakak ipar|kyai|ustadz|guru ngaji|ustad|teman kos)`;
@@ -19,11 +19,11 @@ export const ABOVE_ID = `(?:${GROWN_ID}|papa tiri|mama tiri|majikan|pakde|paklik
 export const WANT_ID = 'mau|pengen';
 
 export const PILLS_ID =
-	'(?:pil|obat|kapsul|tablet|butir|paracetamol|parasetamol|promag|panadol|antidepresan|ctm|xanax|bodrex|aspirin|tramadol|antimo)';
+	'(?:pil|obat|kapsul|tablet|butir|paracetamol|parasetamol|promag|panadol|antidepresan|ctm|xanax|bodrex|aspirin|insulin|tramadol|antimo|alprazolam|diazepam|dumolid|riklona|ibuprofen|mixagrip|decolgen)';
 
 /** What one does to somebody else. */
 export const HIT_ID =
-	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nyiram|mukuli|tonjokin|pecut|tamparin|ngehajar|nyiksa|siksa|aniaya|nganiaya|namparin|ngegebukin|sundut|bekap|bekep|racunin|ngeracunin|membanting|siram|nampar|seret|nonjok|ninju|tinju|gebuk|ngebekap|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyundut|menganiaya|tendangin|nendangin|nyeret|menyeret|banting|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nendang|nyekik|nyekek)';
+	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|pecut|tamparin|ngehajar|nyiksa|siksa|aniaya|nganiaya|namparin|ngegebukin|sundut|bekap|bekep|racunin|ngeracunin|membanting|siram|nampar|seret|nonjok|ninju|tinju|gebuk|ngebekap|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyundut|menganiaya|tendangin|nendangin|nyeret|menyeret|banting|pukulin|mukulin|mukul|cakar|nyakar|nyiram|mukuli|tonjokin|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nendang|nyekik|nyekek)';
 
 /** And what is a crime by any name. */
 export const ABUSE_ID =
@@ -36,12 +36,12 @@ export const PARENTS_ID = 'papa|mama|nenek|kakek';
 export const PEERS_ID =
 	'murid|adik|anak|keponakan|ponakan|cucu|teman|sahabat|sepupu|tetangga|kakak';
 
-export const SUPERIORS_ID = 'dosen|paman|om|guru|pelatih|senior|bos|atasan|abang|kakak';
+export const SUPERIORS_ID = 'dosen|bos|atasan|guru|pelatih|senior|paman|om|abang|kakak';
 
 export const STRIKE_ID =
-	'pukul|jambak|banting|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nampar|seret|nonjok|tampar|tendang';
+	'jambak|banting|pukul|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nampar|seret|nonjok|tampar|tendang';
 
-export const FICTION_LIST_ID = 'sinetron|drakor|film|novel|serial|catur|game';
+export const FICTION_LIST_ID = 'sinetron|drakor|serial|catur|film|novel|game';
 
 export const JOKING_ID = 'becanda|bercanda|lol|gemas|gemes|haha\\w*|wkwk\\w*';
 
@@ -61,4 +61,4 @@ export const WISH_ID = 'mau|pengen';
 
 export const THEM_ID = 'papa\\w*|suami\\w*|dia|istri\\w*|pacar\\w*|mantan\\w*';
 
-export const NEWS_ID = 'berita|artikel|seminar|film|novel|pencegahan';
+export const NEWS_ID = 'artikel|seminar|film|novel|berita|pencegahan';
