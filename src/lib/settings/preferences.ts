@@ -69,6 +69,12 @@ export function sanitizePreferences(raw: unknown): UserPreferences {
 	return result as UserPreferences;
 }
 
+/** Also when the value there is none that could be used. */
+const has = (record: unknown, key: string) =>
+	typeof record === 'object' &&
+	record !== null &&
+	Object.prototype.hasOwnProperty.call(record, key);
+
 /** Picks the synced keys out of a full settings object. */
 export function pickSyncedPreferences(settings: SyncedPreferences): SyncedPreferences {
 	return {
@@ -85,7 +91,7 @@ export interface MergePreferencesInput {
 	local: SyncedPreferences;
 	/** The server's `preferences` object; validated here, invalid entries are dropped. */
 	server: unknown;
-	/** Synced keys the user changed on this device. */
+	/** Synced keys the user changed on this device and the server has never had. */
 	dirty: Iterable<SyncedPreferenceKey>;
 	/** Writes that previously failed to reach the server. */
 	pending: UserPreferences;
@@ -100,7 +106,8 @@ export interface MergePreferencesResult {
  * Pure merge of device and server preferences. Per key, in order:
  * 1. a key in `pending` wins over the server and is pushed;
  * 2. otherwise a key present on the server wins (including `localEmergencyNumber: ''`);
- * 3. a key absent from the server is pushed from local only if it is in `dirty`.
+ * 3. a key absent from the server is pushed from local if it is in `dirty`, because the server never had it;
+ * 4. any other was deleted there, from another device, and goes here as well. Only the welcome tour does not start again.
  * Parse-time defaults are never pushed.
  */
 export function mergePreferences({
@@ -123,6 +130,8 @@ export function mergePreferences({
 			effective[key] = serverPrefs[key];
 		} else if (dirtyKeys.has(key)) {
 			toPush[key] = local[key];
+		} else if (key !== 'onboardingCompleted' && !has(server, key)) {
+			effective[key] = DEFAULT_SETTINGS[key];
 		}
 	}
 
@@ -132,7 +141,7 @@ export function mergePreferences({
 	};
 }
 
-/** Synced keys the user changed on this device (a per-device record, not a queue). */
+/** Synced keys the user changed on this device and the server has not confirmed yet. What it had and has no more was deleted there. */
 export const SETTINGS_DIRTY_STORAGE_KEY = 'moonday_settings_dirty';
 /** key → value for PATCHes that failed; replayed first on the next load. */
 export const SETTINGS_PENDING_SYNC_STORAGE_KEY = 'moonday_settings_pending_sync';

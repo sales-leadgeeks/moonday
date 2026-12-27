@@ -269,6 +269,10 @@ export const chat = messages({
 		en: 'Nothing is remembered or changed unless you choose it.',
 		id: 'Tidak ada yang diingat atau diubah kecuali kamu memilihnya.'
 	},
+	memoriesTravel: {
+		en: 'This conversation stays on this machine. What you save goes along to whoever answers later, also to an online service.',
+		id: 'Percakapan ini tetap di komputer ini. Yang kamu simpan ikut ke siapa pun yang menjawab nanti, juga ke layanan online.'
+	},
 	hasThisChanged: { en: 'Has this changed?', id: 'Apakah ini sudah berubah?' },
 	knownSoFar: { en: 'Known so far:', id: 'Yang diketahui sejauh ini:' },
 	fromNowOn: { en: 'From now on:', id: 'Mulai sekarang:' },

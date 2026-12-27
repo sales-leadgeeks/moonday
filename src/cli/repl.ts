@@ -17,6 +17,7 @@ import { parseDoctorCommandArgs, renderDoctorReport, runDoctor } from './doctor'
 import {
 	formatConversationHistory,
 	formatRelativeTime,
+	isKeptLocal,
 	listRecentConversations,
 	ownEmergencyNumber,
 	resolveConversation,
@@ -32,6 +33,8 @@ import {
 
 export type ReplSession = {
 	conversationId?: string;
+	/** It was meant for the model on this machine, and stays with it when it is deleted somewhere else meanwhile. */
+	isKeptLocal?: boolean;
 	provider?: AIProviderName;
 	model?: string;
 	memory: boolean;
@@ -106,7 +109,8 @@ export class Lines {
 		while (this.waiting.length === 0) {
 			if (this.isClosed) return null;
 			this.rl.setPrompt(prompt);
-			this.rl.prompt();
+			// What is on the line already stays, with the cursor behind it.
+			this.rl.prompt(true);
 			await new Promise<void>((resolve) => (this.wake = resolve));
 		}
 		return this.waiting.shift()!;
@@ -186,6 +190,7 @@ async function showDoctor(session: ReplSession, argv: string[]) {
 export async function continueConversation(session: ReplSession, ref?: string) {
 	const conversation = await resolveConversation(ref);
 	session.conversationId = conversation.id;
+	session.isKeptLocal = await isKeptLocal(conversation.id);
 	console.log(
 		`\nContinuing: ${forTerminal(conversation.title || '(untitled)')} (${conversation.id.slice(0, 8)}, ${formatRelativeTime(conversation.updatedAt)})\n`
 	);
@@ -218,6 +223,7 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 			return true;
 		case 'new':
 			session.conversationId = undefined;
+			session.isKeptLocal = false;
 			session.initialContext = undefined;
 			session.initialExecutionContext = undefined;
 			console.log('\nStarted a new conversation.\n');
@@ -321,7 +327,7 @@ export async function startRepl(session: ReplSession): Promise<number> {
 		}
 		lastSigintAt = now;
 		console.log('\n(Ctrl+C again to exit, or Ctrl+D)');
-		rl.prompt();
+		rl.prompt(true);
 	});
 
 	printHeader(session);
@@ -365,7 +371,7 @@ export async function startRepl(session: ReplSession): Promise<number> {
 					{
 						conversationId: session.conversationId,
 						message: trimmed,
-						provider: session.provider,
+						provider: session.provider ?? (session.isKeptLocal ? LOCAL_PROVIDER : undefined),
 						model: session.model,
 						enableMemoryRetrieval: session.memory,
 						transientContext: transient?.text,
@@ -393,8 +399,13 @@ export async function startRepl(session: ReplSession): Promise<number> {
 					console.error(`(${session.initialContext.label} goes along with the next one as well)`);
 				}
 			}
-			// Another one than before, when that was deleted somewhere else meanwhile.
-			if (outcome.conversationId) session.conversationId = outcome.conversationId;
+			if (outcome.conversationId) {
+				if (session.conversationId && session.conversationId !== outcome.conversationId) {
+					console.error('(that conversation was deleted somewhere else; this is a new one)');
+				}
+				session.conversationId = outcome.conversationId;
+				session.isKeptLocal = await isKeptLocal(outcome.conversationId);
+			}
 			console.log('');
 		}
 	} catch (error) {

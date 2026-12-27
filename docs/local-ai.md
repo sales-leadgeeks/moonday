@@ -31,6 +31,9 @@ everywhere, also when no reply came, and so does a reflection on a day or a week
 new conversations on every device, make Ollama the default. If the local model is no longer set up, MOONDAY does not answer there
 until you choose somebody else.
 
+What you save as a memory is no longer part of the conversation. It goes along to whoever answers later when it fits the subject, also to an
+online service. The page says so next to a suggestion from such a conversation. To keep everything here, use the mode below.
+
 ## Nothing leaves this machine
 
 ```sh

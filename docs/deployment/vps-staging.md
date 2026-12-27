@@ -161,6 +161,9 @@ Use separate roles:
 - The runtime role is stored in `DATABASE_URL` and is read by the app service.
 - The migration role is stored in `MIGRATION_DATABASE_URL` and is read only by
   the explicit deployment migration step.
+  That step runs as the same system user as the service. While a deployment runs, a service that
+  somebody has taken over could therefore read it. A system user of its own for migrations closes
+  that; it needs a change on the host (`deploy/`, the sudoers file and the owner of the release).
 
 Tables belong to whoever creates them, which is the migration role. Before the first deployment, connect **as the
 migration role** and let the runtime role use whatever that role creates from now on:

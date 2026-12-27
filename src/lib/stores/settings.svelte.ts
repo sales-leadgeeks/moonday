@@ -21,6 +21,7 @@ import {
 	SETTINGS_DIRTY_STORAGE_KEY,
 	SETTINGS_PENDING_SYNC_STORAGE_KEY,
 	mergePreferences,
+	sanitizePreferences,
 	parseDirtyKeys,
 	parsePendingSync,
 	pickSyncedPreferences,
@@ -61,10 +62,14 @@ export class SettingsStore {
 			? LOCAL_PROVIDER
 			: this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name
 	);
-	/** Who answers in the open conversation, by name. One that was meant for the local model on another device stays with it. */
-	private asked = $derived(
-		this.choice ?? (this.openConversation?.isKeptLocal ? LOCAL_PROVIDER : this.offer.usual)
+	/**
+	 * Whom a message in the open conversation is meant for, by name. One that was meant for the local model on another device stays
+	 * with it, and the server is told so: the conversation may be gone by the time the message arrives.
+	 */
+	meantFor = $derived(
+		this.choice ?? (this.openConversation?.isKeptLocal ? LOCAL_PROVIDER : undefined)
 	);
+	private asked = $derived(this.meantFor ?? this.offer.usual);
 	/** The words are to stay with the local model, and it is no longer set up. */
 	isLocalModelGone = $derived(this.asked === LOCAL_PROVIDER && !this.find(LOCAL_PROVIDER));
 	/** Who will answer the next message, if all goes well. */
@@ -105,7 +110,7 @@ export class SettingsStore {
 	/** Resolves when the initial server sync (and any push it triggers) has settled. */
 	initialSync: Promise<void> = Promise.resolve();
 
-	/** Synced keys the user changed on this device (`moonday_settings_dirty`). */
+	/** Synced keys the user changed on this device and the server has never had (`moonday_settings_dirty`). */
 	private dirty: SyncedPreferenceKey[] = [];
 	/** Writes that have not reached the server yet (`moonday_settings_pending_sync`). */
 	private pending: UserPreferences = {};
@@ -233,6 +238,7 @@ export class SettingsStore {
 			pending: this.pending
 		});
 		this.applyPreferences(effective);
+		this.confirm(Object.keys(sanitizePreferences(server)));
 		this.ready = true;
 
 		if (Object.keys(toPush).length > 0) {
@@ -267,6 +273,7 @@ export class SettingsStore {
 			}
 			this.pending = pending as UserPreferences;
 			this.persistPending();
+			this.confirm(Object.keys(patch));
 			this.preferencesSyncState = 'synced';
 		} catch (error) {
 			this.pending = { ...this.pending, ...patch };
@@ -274,6 +281,14 @@ export class SettingsStore {
 			this.preferencesSyncState = 'error';
 			console.warn('Could not save synced settings; will retry on next load.', error);
 		}
+	}
+
+	/** The server has these now. When one is missing there later, it was deleted, and this browser must not bring it back. */
+	private confirm(keys: string[]) {
+		const left = this.dirty.filter((key) => !keys.includes(key) || key in this.pending);
+		if (left.length === this.dirty.length) return;
+		this.dirty = left;
+		this.persistDirty();
 	}
 
 	/** Records a local edit of a synced key and schedules a debounced PATCH. */

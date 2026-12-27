@@ -56,15 +56,21 @@ describe('userPreferencesSchema', () => {
 });
 
 describe('mergePreferences', () => {
-	it('empty server + no dirty keys pushes nothing', () => {
+	it('what the server had and has no more was deleted there, and goes here as well', () => {
 		const result = mergePreferences({
-			local: { ...defaults, proactiveCheckInTime: 'evening' },
+			local: {
+				...defaults,
+				proactiveCheckInTime: 'evening',
+				localEmergencyNumber: '112',
+				onboardingCompleted: true
+			},
 			server: {},
 			dirty: [],
 			pending: {}
 		});
 		expect(result.toPush).toEqual({});
-		expect(result.effective.proactiveCheckInTime).toBe('evening');
+		// Only the welcome tour does not start again.
+		expect(result.effective).toEqual({ ...defaults, onboardingCompleted: true });
 	});
 
 	it('server value overrides local', () => {

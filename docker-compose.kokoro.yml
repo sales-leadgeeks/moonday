@@ -17,6 +17,8 @@ services:
       KOKORO_MAX_TEXT_LENGTH: '2000'
       ORT_INTRA_OP_NUM_THREADS: '6'
       ORT_INTER_OP_NUM_THREADS: '1'
+      # The ONNX runtime would tell Microsoft that it runs, not what is said.
+      ORT_DISABLE_TELEMETRY: '1'
     read_only: true
     tmpfs:
       # Kokoro's phonemizer copies and loads libespeak-ng from /tmp at runtime.

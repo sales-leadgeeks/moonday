@@ -3,6 +3,7 @@ import { beginningAndEnd } from '../lib/safety/support';
 import { db } from '$lib/server/db';
 import { closeDatabase } from '$lib/server/db/client';
 import { promiseWithTimeout } from '$lib/server/ai/timeout';
+import { isAnyKeptLocal } from '$lib/server/db/queries/kept-local';
 import { getPreferences } from '$lib/server/db/queries/profiles';
 import { conversations } from '$lib/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
@@ -259,6 +260,10 @@ export async function resolveConversation(ref?: string): Promise<ConversationSum
 	const rows = ref?.trim() ? await listAllConversations() : await listRecentConversations();
 	return resolveConversationFromRows(rows, ref);
 }
+
+/** Whether a conversation stays with the model on this machine. */
+export const isKeptLocal = async (conversationId: string): Promise<boolean> =>
+	isAnyKeptLocal((await whoIsHere()).id, [conversationId]);
 
 export function formatRelativeTime(date: Date, now = new Date()): string {
 	const diffMs = now.getTime() - date.getTime();

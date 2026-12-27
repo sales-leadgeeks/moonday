@@ -6,6 +6,8 @@
 	import { catchFocus } from '$lib/focus';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { memoryStore } from '$lib/stores/memory.svelte';
+	import { settingsStore } from '$lib/stores/settings.svelte';
+	import { LOCAL_PROVIDER } from '$lib/config/provider-defaults';
 
 	/**
 	 * What MOONDAY would like to remember from the last message. A change to something it already knows shows
@@ -14,6 +16,11 @@
 	let { suggestions }: { suggestions: PendingMemory[] } = $props();
 
 	let isSaving = $state(false);
+	/** Only where an online service could answer another time. */
+	const mayTravel = $derived(
+		settingsStore.staysHere &&
+			settingsStore.offer.providers.some(({ name }) => name !== LOCAL_PROVIDER)
+	);
 
 	/** `asNew` keeps the known memory and adds this one next to it. */
 	async function save(memory: PendingMemory, options?: { asNew: boolean }) {
@@ -37,6 +44,7 @@
 		{chatTexts.chat.foundContext}
 	</h2>
 	<p class="mt-1">{chatTexts.chat.nothingWithoutYou}</p>
+	{#if mayTravel}<p class="mt-1">{chatTexts.chat.memoriesTravel}</p>{/if}
 	<ul class="mt-3 space-y-2">
 		{#each suggestions as memory (memory)}
 			<li

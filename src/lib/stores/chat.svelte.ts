@@ -643,7 +643,7 @@ export class ChatStore extends ConversationStore {
 		return {
 			conversationId,
 			characterId: characterStore.activeId,
-			provider: settingsStore.choice,
+			provider: settingsStore.meantFor,
 			language: settingsStore.responseLanguage,
 			timeZone: localTimeZone(),
 			stream: true,

@@ -133,13 +133,38 @@ describe('SettingsStore server sync', () => {
 
 		await createStore();
 		expect(patches()).toEqual([{ proactiveCheckInTime: 'evening' }]);
-		expect(stored('moonday_settings_dirty')).toEqual(['proactiveCheckInTime']);
+		// The server has it now, so it is no longer this browser's to bring back.
+		expect(stored('moonday_settings_dirty')).toEqual([]);
 
 		calls = [];
-		storage.set('moonday_settings_dirty', '[]');
 		handler = serverHandler({});
 		await createStore();
 		expect(patches()).toEqual([]);
+	});
+
+	it('does not bring back what was deleted on another device', async () => {
+		const server: Record<string, unknown> = {};
+		handler = serverHandler(server);
+		const phone = await createStore();
+		phone.setLocalEmergencyNumber('112');
+		phone.setOnboardingCompleted(true);
+		await vi.advanceTimersByTimeAsync(300);
+		await flush();
+		expect(server.localEmergencyNumber).toBe('112');
+
+		// Deleted on the PC. Then the phone, which has kept both, is opened again.
+		storage.set(
+			'moonday_settings',
+			JSON.stringify({ localEmergencyNumber: '112', onboardingCompleted: true })
+		);
+		calls = [];
+		const empty: Record<string, unknown> = {};
+		handler = serverHandler(empty);
+		const again = await createStore();
+		expect(patches()).toEqual([]);
+		expect(empty).toEqual({});
+		expect(again.localEmergencyNumber).toBe('');
+		expect(again.onboardingCompleted).toBe(true);
 	});
 
 	it('key edited while the initial GET is in flight is pending and wins over the stale response', async () => {
@@ -239,22 +264,23 @@ describe('SettingsStore server sync', () => {
 
 		const store = await createStore();
 		expect(patches()).toEqual([{ proactiveCheckInFrequency: 'weekdays' }]);
-		expect(store.proactiveCheckInTime).toBe('evening');
+		// The server had this one, and it was deleted there.
+		expect(store.proactiveCheckInTime).toBe('morning');
 
-		// A setter adds its key to dirty and sends one debounced PATCH.
+		// A setter adds its key to dirty and sends one debounced PATCH. Once the server has it, it is dirty no more.
 		calls = [];
 		store.setLocalEmergencyNumber(' 112 ');
 		store.setLocalEmergencyNumber(' 113 ');
 		store.toggleProactiveCheckIns();
 		expect(patches()).toEqual([]);
-		await vi.advanceTimersByTimeAsync(300);
-		await flush();
-		expect(patches()).toEqual([{ localEmergencyNumber: '113', proactiveCheckInsEnabled: false }]);
 		expect(stored('moonday_settings_dirty')).toEqual([
-			'proactiveCheckInFrequency',
 			'localEmergencyNumber',
 			'proactiveCheckInsEnabled'
 		]);
+		await vi.advanceTimersByTimeAsync(300);
+		await flush();
+		expect(patches()).toEqual([{ localEmergencyNumber: '113', proactiveCheckInsEnabled: false }]);
+		expect(stored('moonday_settings_dirty')).toEqual([]);
 	});
 
 	it('two devices: B with defaults does not overwrite A emergency number', async () => {
@@ -484,8 +510,9 @@ describe('SettingsStore server sync', () => {
 		// No recording leaves, and no voice is made online.
 		expect(store.canDictate).toBe(false);
 		expect(store.staysHere).toBe(true);
-		// Nobody chose in this browser, so the server goes on deciding.
+		// Nobody chose in this browser. The server is told all the same, in case the conversation is gone when the message arrives.
 		expect(store.choice).toBeUndefined();
+		expect(store.meantFor).toBe('ollama');
 
 		store.offer = { ...store.offer, providers: providers.slice(0, 2) };
 		expect(store.isLocalModelGone).toBe(true);
