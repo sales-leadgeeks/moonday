@@ -22,14 +22,27 @@ async function readPiece(piece: string, how: keyof typeof queue): Promise<void> 
 	read.set(piece, supportFor(piece));
 }
 
-/** Whole sentences, counted from where the middle begins, so that they stay the same while somebody goes on writing. */
-const PIECES = /[^]{300,}?[.!?\n]+|[^]+$/g;
+/**
+ * Whole sentences, a few at a time. Where a piece ends is decided by the sentence itself, so that a word written before them changes the
+ * piece it is in, and not all that follow.
+ */
+function* piecesOf(text: string): Generator<string> {
+	let piece = '';
+	for (const [sentence] of text.matchAll(/[^.!?\n]*(?:[.!?\n]+|$)/g)) {
+		piece += sentence;
+		if (piece.length > 1_000 || (piece.length > 200 && sentence.length % 4 === 0)) {
+			yield piece;
+			piece = '';
+		}
+	}
+	if (piece.trim()) yield piece;
+}
 
 export function supportInTheMiddle(text: string): Support | null {
 	if (text.length <= MOST_LETTERS) return null;
 	const middle = text.slice(MOST_LETTERS / 2, -MOST_LETTERS / 2);
 	let found: Support | null = null;
-	for (const [piece] of middle.matchAll(PIECES)) {
+	for (const piece of piecesOf(middle)) {
 		found ??= read.get(piece) ?? null;
 		if (asked[piece]) continue;
 		asked[piece] = true;

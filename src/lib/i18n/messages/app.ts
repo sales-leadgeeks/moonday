@@ -37,6 +37,7 @@ export const app = messages({
 	dismissNotification: { en: 'Dismiss notification', id: 'Tutup pemberitahuan' },
 	title: { en: 'MOONDAY - AI Emotional Companion', id: 'MOONDAY - Pendamping Emosional AI' },
 	skipToContent: { en: 'Skip to the content', id: 'Langsung ke isi' },
+	skipToMessage: { en: 'Skip to the message field', id: 'Langsung ke kolom pesan' },
 	mainNavigation: { en: 'Main', id: 'Utama' },
 	serverLost: {
 		en: 'MOONDAY cannot be reached right now. Leave this page open until it is back.',

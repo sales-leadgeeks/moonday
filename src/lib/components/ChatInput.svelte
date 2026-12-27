@@ -338,6 +338,7 @@
 		</div>
 
 		<textarea
+			id="message"
 			bind:this={textarea}
 			bind:value={textValue}
 			onkeydown={handleKeyDown}
@@ -349,7 +350,7 @@
 					? chatTexts.chat.askAboutIt
 					: chatTexts.chat.shareAThought}
 			rows="1"
-			class="max-h-36 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:text-slate-gray max-[19rem]:order-first max-[19rem]:basis-full short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
+			class="max-h-[min(9rem,22dvh)] min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-base leading-6 text-soft-white outline-none placeholder:whitespace-nowrap placeholder:text-slate-gray max-[19rem]:order-first max-[19rem]:basis-full short:max-h-[40dvh] short:min-h-0 short:px-1 short:py-1.5"
 		></textarea>
 
 		<div class="flex shrink-0 items-center gap-1">

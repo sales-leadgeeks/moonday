@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { composer, openNewConversation, savedMessages } from './helpers/live-chat';
+import { composer, lastBubble, openNewConversation, savedMessages } from './helpers/live-chat';
 
 /** One transparent pixel, followed by what a camera writes into a photo: where it was taken. */
 const MARK = 'PINEAPPLELIGHTHOUSE';
@@ -149,6 +149,32 @@ test('a link that was only typed is not left behind in silence', async ({ page }
 	await page.getByRole('textbox', { name: 'Link to preview' }).fill('');
 	await ask.click();
 	await expect(page.getByText('What do you think of this?').last()).toBeVisible();
+});
+
+test('what could not be sent from there stands in the conversation, and nowhere else', async ({
+	page,
+	context
+}) => {
+	const conversationId = await openNewConversation(page);
+	const choice = page.getByRole('menuitem', { name: 'Bring something you saw' });
+	await expect(async () => {
+		if (!(await choice.isVisible()))
+			await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+		await expect(choice).toBeVisible({ timeout: 1_000 });
+	}).toPass();
+	await choice.click();
+	const saw = page.getByRole('textbox', { name: 'What you saw' });
+	await saw.fill('A heron in the rain.');
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Ask MOONDAY' }).click();
+	await expect(page.getByText('Not sent', { exact: true })).toBeVisible();
+	await expect(saw).toBeHidden();
+	await context.setOffline(false);
+	await page.getByRole('button', { name: 'Send again: this message' }).click();
+	await expect(lastBubble(page)).toContainText('heron');
+	const sent = async () =>
+		(await savedMessages(page, conversationId)).filter(({ role }) => role === 'user').length;
+	await expect.poll(sent).toBe(1);
 });
 
 test('a picture that waits for its message is asked about before the page is left', async ({

@@ -14,7 +14,7 @@ describe('buildTrendSeries', () => {
 	it('keeps individual daily check-ins and labels them by time', () => {
 		const series = buildTrendSeries(logs, 'day', now);
 
-		expect(series.map((point) => point.label)).toEqual(['09:00', '13:30']);
+		expect(series.map((point) => point.label)).toEqual(['09:00 AM', '01:30 PM']);
 		expect(series.map((point) => point.score)).toEqual([2, 4]);
 	});
 

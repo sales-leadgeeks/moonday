@@ -93,6 +93,8 @@
 	// shell provides it, so exactly one animated moon is ever on screen.
 	let routeHasOwnMoon = $derived(currentPath === '/' || currentPath.startsWith('/chat'));
 	let isChatRoute = $derived(currentPath.startsWith('/chat'));
+	/** There the history comes before the message field, with three stops for each conversation. */
+	const leadsToMessage = $derived(isChatRoute && !page.error);
 
 	// One way only: dictation and speech know what they do; the moon mirrors it.
 	$effect(() => {
@@ -173,10 +175,10 @@
 	class="app-shell relative flex h-dvh flex-col overflow-hidden bg-deep-navy text-soft-white antialiased md:flex-row short:flex-row"
 >
 	<a
-		href="#content"
+		href={leadsToMessage ? '#message' : '#content'}
 		class="fixed top-2 left-2 z-50 -translate-y-20 rounded-xl bg-cyan-glow px-4 py-3 text-sm font-bold text-deep-navy focus:translate-y-0"
 	>
-		{t.app.skipToContent}
+		{leadsToMessage ? t.app.skipToMessage : t.app.skipToContent}
 	</a>
 	{#if navigating.to}
 		<div class="nav-progress" role="status" aria-label={t.app.loadingPage}></div>

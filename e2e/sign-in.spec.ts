@@ -109,6 +109,8 @@ test('two people share an installation without seeing each other', async ({
 	await signIn(memberPage, member, password);
 	// The owner knows this password, so it opens nothing yet.
 	await expect(memberPage.getByRole('heading', { name: 'One more step' })).toBeVisible();
+	// Whoever signs in with the keyboard goes on typing here.
+	await expect(memberPage.getByLabel('Your own password')).toBeFocused();
 	expect((await memberPage.request.get('/api/memories')).status()).toBe(403);
 	await memberPage.goto('/settings');
 	await expect(memberPage).toHaveURL(/\/login/);

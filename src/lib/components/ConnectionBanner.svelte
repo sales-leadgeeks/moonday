@@ -41,10 +41,10 @@
 <div role="status" class="shrink-0">
 	{#if connection.isLost}
 		<div
-			class="flex flex-wrap items-center gap-x-3 border-b border-moon-yellow/25 bg-[color-mix(in_srgb,var(--color-moon-yellow)_12%,var(--color-surface))] px-4 text-sm text-soft-white"
+			class="flex flex-wrap items-center gap-x-3 border-b border-moon-yellow/25 bg-[color-mix(in_srgb,var(--color-moon-yellow)_12%,var(--color-surface))] px-4 text-[0.8125rem] text-soft-white sm:text-sm"
 		>
 			<CloudOff size={16} class="shrink-0 text-moon-yellow" aria-hidden="true" />
-			<p class="min-w-0 flex-1 basis-52 py-2.5">
+			<p class="min-w-0 flex-1 basis-36 py-1.5 leading-snug sm:py-2.5">
 				{isKept && uiStore.keepsWords ? t.app.serverLostWriting : t.app.serverLost}
 			</p>
 			<button

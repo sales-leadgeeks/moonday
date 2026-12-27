@@ -129,8 +129,7 @@
 		await tick();
 		if (option.type === 'command') await option.command.run();
 		// The address is made by `hrefOf`, from routes of this app.
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		else await goto(hrefOf(option.hit));
+		else await goto(hrefOf(option.hit)); // eslint-disable-line svelte/no-navigation-without-resolve
 	}
 
 	function onkeydown(event: KeyboardEvent) {

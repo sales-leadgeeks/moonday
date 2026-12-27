@@ -18,6 +18,8 @@ test('starts with nothing but the settings of .env.example and a key', async ({
 			DATABASE_URL: 'pglite:memory',
 			// Not what is in the `.env` of whoever runs this.
 			MOONDAY_ENV_WINS: 'true',
+			// No test fetches the model.
+			ENABLE_VECTOR_SEARCH: 'false',
 			PORT: port
 		}
 	});

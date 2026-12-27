@@ -57,6 +57,24 @@ test('words in a form are not lost by a wrong step', async ({ page }) => {
 	await expect(page).toHaveURL(/\/journal$/);
 });
 
+test('whoever corrects what was corrected elsewhere meanwhile sees both', async ({
+	page
+}, info) => {
+	const title = `Tea ${unique(info)}`;
+	const { id } = await remember(page, title, 'Likes green tea.');
+	await page.goto('/memories');
+	const card = page.locator(`[data-memory-id="${id}"]`);
+	await card.getByRole('button', { name: /^(?:Edit|Correct)/ }).click();
+	await page.getByRole('textbox', { name: 'Content' }).fill('Likes black tea.');
+	const elsewhere = { id, title, content: 'Likes no tea at all.', insteadOf: 'Likes green tea.' };
+	expect((await page.request.put('/api/memories', { data: elsewhere })).ok()).toBe(true);
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Likes no tea at all.')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Content' })).toHaveValue('Likes black tea.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(card.getByText('Likes black tea.')).toBeVisible();
+});
+
 test('a correction that was begun stays while one looks for another memory', async ({
 	page
 }, info) => {

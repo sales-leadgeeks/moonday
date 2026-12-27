@@ -154,8 +154,11 @@ test('a blank page left open over night is about the new day', async ({ page }) 
 	await page.goto('/journal/write');
 	const day = page.getByLabel('Day', { exact: true });
 	await expect(day).toHaveValue('2026-05-10');
+	// What an entry can belong to is of its day as well.
+	const asked = page.waitForRequest(/\/api\/journal\/days\/2026-05-11/);
 	await page.clock.fastForward('10:00:00');
 	await expect(day).toHaveValue('2026-05-11');
+	await asked;
 	// Nothing says that this day has not come yet.
 	await day.fill('2026-05-11');
 	await expect(page.getByText('has not come yet')).toBeHidden();

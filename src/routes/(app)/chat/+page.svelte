@@ -48,6 +48,7 @@
 	let dailyPromptDismissed = $state(false);
 	let dailyContinuity = $state<DailyContinuity | null>(null);
 	let coViewerOpen = $state(false);
+	let isSupportPinned = $state(false);
 	/** It stays when the panel is closed. */
 	let coViewerText = $state('');
 	let multimodal = $state<MultimodalContextComposer>();
@@ -233,17 +234,20 @@
 		const payload = buildCoViewerPayload(submission);
 		if (!payload) return;
 		threadScroll.stickToBottom = true;
-		// Close only once the server accepts the send. On a rejection (e.g. no
-		// vision-capable provider for a screenshot) the composer stays open with its
-		// attachments so the user can remove one or switch provider and resend;
-		// the reason shows in the chat error banner.
-		await chatStore.sendMessage(payload.message, {
+		const isTaken = await chatStore.sendMessage(payload.message, {
 			...payload.options,
 			onAccepted: () => {
 				coViewerOpen = false;
 				coViewerText = '';
 			}
 		});
+		// On a rejection (e.g. no vision-capable provider for a screenshot) the composer stays open with its attachments, so
+		// the user can remove one or switch provider and resend; the reason shows in the chat error banner. Without a
+		// connection the words stand in the thread, "not sent", and a second copy here would only be sent twice.
+		if (isTaken && chatStore.error && chatStore.errorSource === 'connection') {
+			coViewerOpen = false;
+			coViewerText = '';
+		}
 	}
 
 	/** Whoever closed it with the keyboard goes on where they opened it. */
@@ -391,6 +395,7 @@
 				{/await}
 			{/if}
 			<PinnedSupport
+				bind:isShown={isSupportPinned}
 				written={[written, coViewerOpen ? coViewerText : '', ...changing].join('\n')}
 			/>
 			<ChatInput
@@ -416,10 +421,12 @@
 					coViewerOpen = !coViewerOpen;
 				}}
 			/>
-			<!-- In a window without height it is next to the navigation. -->
-			<p class="mt-2 text-center text-xs text-slate-gray short:hidden">
-				<SupportLink class="hover:text-pale-silver" />
-			</p>
+			<!-- In a window without height it is next to the navigation. What stands above the field leads there as well. -->
+			{#if !isSupportPinned}
+				<p class="mt-2 text-center text-xs text-slate-gray short:hidden">
+					<SupportLink class="hover:text-pale-silver" />
+				</p>
+			{/if}
 		</div>
 	</div>
 

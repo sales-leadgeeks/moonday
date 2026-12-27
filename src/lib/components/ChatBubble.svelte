@@ -204,8 +204,10 @@
 	);
 
 	// True only for the reply currently being streamed into.
-	/** A greeting answers nobody. */
-	const canReroll = $derived(chatStore.activeMessages.some(({ role }) => role === 'user'));
+	/** A greeting answers nobody, and what was never sent has no answer. */
+	const canReroll = $derived(
+		chatStore.activeMessages.some(({ role, unsent }) => role === 'user' && !unsent)
+	);
 	const isStreamingThis = $derived(isLastAssistant && chatStore.isStreamingHere);
 
 	// Parse Markdown content for assistant replies.

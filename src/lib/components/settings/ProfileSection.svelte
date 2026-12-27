@@ -429,7 +429,7 @@
 						</label>
 						<span class="text-xs font-bold text-violet-ink">{sarcasmLabel}</span>
 					</div>
-					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
+					<div class="flex items-center gap-x-3 py-1">
 						<span class="text-xs text-slate-gray">{settingsTexts.settings.levelNone}</span>
 						<input
 							type="range"
@@ -437,9 +437,9 @@
 							min="0"
 							max="5"
 							bind:value={sarcasmLevelNum}
-							class="range-dark min-w-32 flex-1"
+							class="range-dark min-w-0 flex-1"
 						/>
-						<span class="text-xs font-semibold text-slate-gray">
+						<span class="text-right text-xs font-semibold text-slate-gray">
 							{settingsTexts.settings.levelBrutal}
 						</span>
 					</div>

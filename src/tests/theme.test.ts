@@ -14,13 +14,15 @@ describe('resolveTheme', () => {
 });
 
 describe('applyTheme', () => {
-	it('sets data-theme on the document element', () => {
+	it('sets data-theme on the document element, and colours the bar around the page', () => {
+		const bar = { content: '' };
 		const doc = {
-			documentElement: { dataset: {} as Record<string, string> }
+			documentElement: { dataset: {} as Record<string, string> },
+			querySelector: () => bar
 		} as unknown as Document;
 		applyTheme(doc, 'light');
-		expect(doc.documentElement.dataset.theme).toBe('light');
+		expect([doc.documentElement.dataset.theme, bar.content]).toEqual(['light', '#f3f7f6']);
 		applyTheme(doc, 'dark');
-		expect(doc.documentElement.dataset.theme).toBe('dark');
+		expect([doc.documentElement.dataset.theme, bar.content]).toEqual(['dark', '#061716']);
 	});
 });

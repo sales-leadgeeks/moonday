@@ -85,7 +85,10 @@
 			<form
 				method="post"
 				onsubmit={choose}
-				{@attach (form) => form.querySelectorAll('input')[1]?.focus()}
+				{@attach (form) => {
+					// Until then the fields take nothing.
+					if (!isWorking) form.querySelectorAll('input')[1]?.focus();
+				}}
 				class="mt-6 space-y-4"
 			>
 				<PasswordField

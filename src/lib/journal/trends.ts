@@ -109,10 +109,7 @@ export function buildTrendSeries(
 			.map(({ log, date }) => ({
 				timestamp: date.getTime(),
 				score: log.moodScore,
-				label: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(
-					2,
-					'0'
-				)}`,
+				label: formatDate(date, { hour: '2-digit', minute: '2-digit' }),
 				count: 1,
 				moodLabel: log.moodLabel || log.label
 			}));

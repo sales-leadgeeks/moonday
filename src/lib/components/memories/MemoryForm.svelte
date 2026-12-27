@@ -25,6 +25,10 @@
 	// The form starts from what is given and then belongs to the user.
 	// svelte-ignore state_referenced_locally
 	let fields = $state<Fields>({ ...initial });
+	// svelte-ignore state_referenced_locally
+	const opened = { title: initial.title, content: initial.content };
+	/** Somebody changed it on another device while this form was open. Whoever saves now should know what they replace. */
+	const isNewer = $derived(initial.title !== opened.title || initial.content !== opened.content);
 	let error = $state<string | null>(null);
 	let isSaving = $state(false);
 	const id = $props.id();
@@ -57,6 +61,13 @@
 
 <UnsavedGuard dirty={fields.title !== initial.title || fields.content !== initial.content} />
 <form onsubmit={submit} class="space-y-4">
+	{#if isNewer}
+		<div class="rounded-xl border border-moon-yellow/25 bg-moon-yellow/8 px-3 py-2 text-sm">
+			<p class="text-xs font-semibold text-pale-silver">{memoryTexts.memories.saysNow}</p>
+			<p class="mt-1 font-semibold text-soft-white">{initial.title}</p>
+			<p class="leading-relaxed whitespace-pre-wrap text-pale-silver">{initial.content}</p>
+		</div>
+	{/if}
 	<div class="space-y-1">
 		<label for="{id}-title" class={labelClass}>{memoryTexts.memories.titleField}</label>
 		<input

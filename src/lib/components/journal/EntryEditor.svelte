@@ -63,7 +63,12 @@
 		const day = today.day;
 		untrack(() => {
 			const isBlank = !isStored && !`${fields.title}${fields.content}`.trim();
-			if (isBlank && fields.day === lastDay) fields.day = day;
+			if (isBlank && fields.day === lastDay && day !== lastDay) {
+				fields.day = day;
+				// A check-in belongs to its day, and so does what there is to choose from.
+				fields.moodLogId = null;
+				void loadDay();
+			}
 			lastDay = day;
 		});
 	});
@@ -109,13 +114,13 @@
 					uiStore.setNotice(journalTexts.journal.savedAsNew, 'info');
 					return apiJson<JournalEntry>('/api/journal/entries', {
 						method: 'POST',
-						body: { id: entryId, kind: 'free', ...body }
+						body: { id: entryId, kind, ...body }
 					});
 				});
 			} else if (content.trim() || title.trim()) {
 				saved = await apiJson<JournalEntry>('/api/journal/entries', {
 					method: 'POST',
-					body: { id: entryId, kind: 'free', ...body }
+					body: { id: entryId, kind, ...body }
 				});
 			} else {
 				forget(keptName());
@@ -140,11 +145,14 @@
 	 * while a request hangs.
 	 */
 	const keptName = () => `entry/${isStored ? entryId : 'new'}`;
-	type Kept = { id: string; basedOn?: string; fields: Fields };
+	type Kept = { id: string; kind?: JournalEntry['kind']; basedOn?: string; fields: Fields };
+	/** A guided reflection that could not be saved is finished here, and stays one. */
+	let kind: JournalEntry['kind'] = 'free';
 	function keepNewest() {
 		if (newest)
 			uiStore.keepsWords = keep(keptName(), {
 				id: entryId,
+				kind,
 				basedOn,
 				fields: newest
 			} satisfies Kept);
@@ -170,6 +178,7 @@
 	function takeBackKept() {
 		const kept = recall<Kept>(keptName());
 		if (!kept?.fields) return;
+		kind = kept.kind ?? kind;
 		if (!isStored) entryId = kept.id;
 		// If somebody went on with it elsewhere since, saving says so and the writer decides.
 		else basedOn = kept.basedOn;
@@ -220,6 +229,7 @@
 			const kept = recall<Kept>(keptName());
 			if (kept?.fields) {
 				beginAnew();
+				kind = kept.kind ?? kind;
 				fields = { ...fields, ...kept.fields };
 				phase = 'ready';
 				uiStore.setNotice(journalTexts.journal.savedAsNew, 'info');
@@ -239,6 +249,7 @@
 			const entry = await apiJson<JournalEntry>(`/api/journal/entries/${entryId}`);
 			const { title, content, day, moodLogId, conversationId, isDraft } = entry;
 			fields = { title: title ?? '', content, day, moodLogId, conversationId, isDraft };
+			kind = entry.kind;
 			linked = entry.conversation;
 			basedOn = entry.updatedAt;
 			phase = 'ready';

@@ -53,6 +53,8 @@ test('a message written offline stays on screen and is sent once when asked', as
 	await send(page, 'Written on the train.');
 	await expect(page.getByText('Not sent', { exact: true })).toBeVisible();
 	await expect(page.getByRole('alert')).toContainText('Your message is kept here');
+	// The greeting above it answers nobody.
+	await expect(page.getByRole('button', { name: 'Regenerate' })).toBeHidden();
 
 	await context.setOffline(false);
 	await page.getByRole('button', { name: 'Send again: this message' }).click();
@@ -417,6 +419,11 @@ test('a reflection that could not be saved is in the journal, also after a reloa
 	await page.getByRole('link', { name: /only in this browser so far/ }).click();
 	await expect(page.locator('textarea').first()).toHaveValue(new RegExp(words));
 	await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+	// Still what it was, and not just any entry.
+	const { json } = await page.request.get('/api/journal/entries').then(async (response) => ({
+		json: (await response.json()) as Array<{ kind: string; content: string }>
+	}));
+	expect(json.find(({ content }) => content.includes(words))?.kind).toBe('gratitude');
 });
 
 test('a server that has fallen asleep does not hold on to anybody who writes', async ({ page }) => {

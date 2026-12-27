@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { chatTexts } from '$lib/i18n/chat-page';
 	import { t } from '$lib/i18n';
+	import { connection } from '$lib/connection.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
 	import { LOCAL_PROVIDER, type ProviderName } from '$lib/config/provider-defaults';
 	import { settingsStore } from '$lib/stores/settings.svelte';
@@ -18,6 +19,16 @@
 		onRetryWithoutWebSearch: () => void;
 	} = $props();
 
+	/**
+	 * The banner at the top says it already, and the message has its own ways on. Said three times, it would leave a phone no
+	 * room for the message it is about.
+	 */
+	const isSaidAbove = $derived(
+		chatStore.errorSource === 'connection' &&
+			connection.isLost &&
+			chatStore.activeMessages.some(({ unsent }) => unsent)
+	);
+
 	const wayOnClass =
 		'min-h-11 cursor-pointer font-semibold underline underline-offset-4 hover:text-soft-white md:min-h-8';
 
@@ -31,7 +42,9 @@
 	});
 </script>
 
-{#if chatStore.error}
+{#if chatStore.error && isSaidAbove}
+	<p role="alert" class="sr-only">{chatStore.error}</p>
+{:else if chatStore.error}
 	<div
 		role="alert"
 		class="mb-3 flex max-h-[40dvh] min-h-16 items-start justify-between gap-3 overflow-y-auto rounded-xl border border-soft-red/20 bg-soft-red/10 px-3 py-2.5 text-xs text-soft-red short:mb-1 short:py-1"

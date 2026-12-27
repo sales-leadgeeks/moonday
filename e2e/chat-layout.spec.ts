@@ -147,6 +147,36 @@ for (const [name, size] of Object.entries({
 	});
 }
 
+test('a message that could not be sent can be read on a small phone, next to the way to a person', async ({
+	page,
+	context
+}) => {
+	await page.setViewportSize({ width: 375, height: 553 });
+	await openNewConversation(page);
+	await send(page, 'I want to die.');
+	await expect(page.getByRole('button', { name: 'Put this away' })).toBeVisible();
+	await context.setOffline(true);
+	await send(page, 'Is anybody there?');
+	await expect(page.getByText('Not sent', { exact: true })).toBeInViewport({ ratio: 1 });
+	const field = page.locator('#message');
+	await expect(field).toBeInViewport({ ratio: 1 });
+	const thread = await page.locator('#chat-thread').boundingBox();
+	expect(thread!.height).toBeGreaterThan(60);
+});
+
+test('the first stop of the keyboard leads past the history to the message field', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	await page.keyboard.press('Tab');
+	const skip = page.getByRole('link', { name: 'Skip to the message field' });
+	await expect(skip).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('#message')).toBeFocused();
+});
+
 for (const viewport of [
 	{ width: 320, height: 568 },
 	{ width: 412, height: 839 }

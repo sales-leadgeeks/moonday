@@ -23,6 +23,10 @@ export const memories = messages({
 	},
 	doneOn: { en: (day: string) => `Done ${day}`, id: (day) => `Selesai ${day}` },
 	savedOn: { en: (day: string) => `Saved ${day}`, id: (day) => `Disimpan ${day}` },
+	saysNow: {
+		en: 'Changed on another device meanwhile. It says now:',
+		id: 'Sementara itu diubah di perangkat lain. Isinya sekarang:'
+	},
 	notEmpty: { en: 'Title and content cannot be empty.', id: 'Judul dan isi tidak boleh kosong.' },
 	titleField: { en: 'Title', id: 'Judul' },
 	content: { en: 'Content', id: 'Isi' },

@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="%moonday.lang%">
 	<head>
+		<!-- The bar around the page; `theme.ts` keeps it up to date. -->
+		<meta name="theme-color" content="#061716" />
 		<script nonce="%sveltekit.nonce%">
 			(function () {
 				var t = 'dark';
@@ -13,10 +15,9 @@
 					t = 'dark';
 				}
 				document.documentElement.dataset.theme = t;
+				if (t === 'light') document.querySelector('meta[name=theme-color]').content = '#f3f7f6';
 			})();
 		</script>
-		<meta name="theme-color" content="#061716" media="(prefers-color-scheme: dark)" />
-		<meta name="theme-color" content="#f3f7f6" media="(prefers-color-scheme: light)" />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />

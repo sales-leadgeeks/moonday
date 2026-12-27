@@ -12,9 +12,14 @@ import {
 } from '$lib/server/db/queries/journal';
 import { ENTRY_CHANGED_CODE, ENTRY_KINDS, MAX_ENTRY_LENGTH } from '$lib/types/journal';
 
+/** Somewhere on earth it is already this day. */
+const latestDay = () => new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 const entryFields = z.object({
 	kind: z.enum(ENTRY_KINDS),
-	day: z.iso.date().refine(dayIsPlausible, { error: () => say.refusals.wrongDate }),
+	day: z.iso.date().refine((day) => dayIsPlausible(day) && day <= latestDay(), {
+		error: () => say.refusals.wrongDate
+	}),
 	title: z
 		.string()
 		.trim()

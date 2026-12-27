@@ -64,20 +64,23 @@
 		const day = dayIn(localTimeZone());
 		// Whoever says "save" wants to keep it, also when the server is gone or the session has ended. The journal lists it
 		// among what is not finished, and saves it from there.
-		keep(`entry/${entryId}`, {
+		const isKept = keep(`entry/${entryId}`, {
 			id: entryId,
+			kind: guide.kind,
 			fields: { title, content: text, day, moodLogId: null, conversationId: null, isDraft: false }
 		});
-		settled = text;
 		try {
 			await apiJson<JournalEntry>('/api/journal/entries', {
 				method: 'POST',
 				body: { id: entryId, kind: guide.kind, day, title, content: text }
 			});
 			forget(`entry/${entryId}`);
+			settled = text;
 			uiStore.setNotice(reflectTexts.reflect.saved);
 			await goto(resolve('/journal'));
 		} catch (error) {
+			// Not before: whoever has to sign in again would be taken away from the answers without a word.
+			if (isKept) settled = text;
 			uiStore.setNotice(describeError(error, reflectTexts.reflect.notSaved), 'error');
 		} finally {
 			isSaving = false;
