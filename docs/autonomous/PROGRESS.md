@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to twelve is fixed. Audit thirteen from scratch with fresh reviewers at the newest
-commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to thirteen is fixed. Audit fourteen from scratch with fresh reviewers at the newest
+commit, with a separate review of `ddd572d..HEAD`; then audit fifteen. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -695,7 +695,21 @@ commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a
   - A rule begins and ends at the edge of a word without saying so (`rule.ts`). One file joined its ways by itself and would have read "the
     update killed my battery" as somebody who ate one; it uses the shared function now, and there is a test.
   - Tried and given up: English verbs in their base form. More needless cards, and not one more danger.
-- [ ] 7.2 Audit thirteen, then fourteen: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit thirteen (2026-12-27, six fresh reviewers at `ddd572d`, one of them for the changes alone): three critical and seven major, all but one in the
+      rules that notice danger, all fixed. The reviewers for security, server, browser and documents found nothing major.
+  - Critical, by the measure that somebody in danger gets no card: somebody else's danger next to a death that is named as the reason ("my husband
+    has been suicidal since his dad died two years ago"); "bapaku", the everyday spelling of "bapakku"; and "he hits me" the way formal
+    writers put it ("dia memukulku") or with a 2 ("mukul2 aku"). The first two came with the last changes.
+  - Major: children who are called "my youngest", "my 4 year old" or "si bungsu"; "d pukul" for "di pukul"; "almarhum" next to "aku" as a wish to die; no
+    card when a classmate, coworker or patient hits somebody; an emergency behind an earlier illness when no "he" is repeated; ordinary
+    sentences that raised a card since the excuses were pruned; and, outside the rules, a question about a goal on the morning after "I want
+    to die" in the chat.
+  - 38 smaller ones, all fixed but these: the migration role on the staging host needs a user of its own there; a server whose clock is a day behind refuses journal entries; the card comes late on a slow phone when
+    a message is typed right after the page has opened; most of what an adult says to a child to win its trust is still not noticed.
+  - Every verb with "me-" is read as it is spoken ("menampar" is "nampar"), not only the fifteen that were listed.
+  - Tests that did not notice a harmful change, four: a draft in a backup, the checksum of a release, words changed under a late reply, and the key a
+    stored value names. Each was tried out: with the change, the test fails.
+- [ ] 7.2 Audit fourteen, then fifteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -846,18 +860,27 @@ commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a
   stays and is met by the order of the words within the lists, which means nothing to a rule and compresses better.
 - 2026-12-26: "My dad had a stroke and my brother died last year" goes on to raise the card for emergencies. One reviewer wants it,
   another finds it hurtful. Nothing in it says that the stroke is over, and a needless card is the smaller harm.
-
-## Blocked
-
-Nothing. No slice failed three attempts.
-
 - 2026-12-26: "Ibu", "nyokap" and "mama" are one word to the crisis rules, "saya", "gw" and "kulo" too, and so are "mother" and "mom". What is
   dangerous does not depend on how somebody calls their mother. "Bunda" stays a word of its own, because mothers call themselves that.
 - 2026-12-26: An attempt at an answer that comes late never replaces the answer that is there already. The user may have read it.
 - 2026-12-26: Deleting everything on a full disk is refused with a reason. PGlite would end in the middle of it.
 - 2026-12-26: "My kids want to die" is about the kids, "my husband left me want to die" about the user: what decides is "me" right before it.
-- 2026-12-27: An excuse in the crisis rules stays only if some rule needs it for a known sentence. It is measured on sentences nobody has read
-  whether needless cards increase; they did not. This replaces the caution of the day before, which kept excuses for being concrete.
+- 2026-12-27: No excuse is taken out because no known sentence needs it. That was done for a day and was a mistake: everyday sentences ("dadaku sakit
+  mikirin dia", somebody followed on Instagram) raised a card, and none of them had been among the known ones. The needless cards on
+  sentences nobody had read had not increased, so that measure does not see it either.
+- 2026-12-27: The crisis rules stand in one file for each kind of danger, and in an order that means nothing: the one that compresses best. That
+  made the room for the new ones, without a rule less.
+- 2026-12-27: Whoever wrote that they do not want to live, in the chat as well, is asked about no goal on the next days, and a week like that
+  holds none up. The first page asks how they are instead.
+- 2026-12-27: A preference that was removed on one device is removed on the others too, unless it was just changed there.
+- 2026-12-27: A memory that was saved from a conversation with the local model may go to an online service later, like every memory. It says so
+  where it is saved, because the person decides there (ADR 0015).
+- 2026-12-27: An encrypted backup that is larger than what a restore takes is refused when it is made, with a way out.
+- 2026-12-27: "I jumped into the lake" raises a card. It is the sentence of somebody on holiday, and of somebody who has just been pulled out.
+
+## Blocked
+
+Nothing. No slice failed three attempts.
 
 ## Needs a human
 
@@ -874,4 +897,6 @@ Nothing. No slice failed three attempts.
 - Joining the tailnet in `Deploy staging`: the workflow has no step for it, and it depends on the operator's
   Tailscale account (`docs/deployment/vps-staging.md`). Both changed host scripts, for deploying and for rolling
   back, have to be installed there again.
+- A system user of its own for migrations on the staging host. Until then a service that somebody has taken over could read the
+  credentials of the migration role while a deployment runs (`docs/deployment/vps-staging.md`).
 - Bun 1.4 on the staging host and in CI, if PGlite is to be used in earnest (`docs/local-postgres.md`).
