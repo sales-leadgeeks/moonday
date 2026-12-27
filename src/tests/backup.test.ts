@@ -272,6 +272,14 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 			checkIns: without(
 				await db.select().from(moodLogs).where(eq(moodLogs.userId, userId)).orderBy(moodLogs.id),
 				'userId'
+			),
+			entries: without(
+				await db
+					.select()
+					.from(journalEntries)
+					.where(eq(journalEntries.userId, userId))
+					.orderBy(journalEntries.id),
+				'userId'
 			)
 		};
 	};

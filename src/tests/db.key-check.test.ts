@@ -1,9 +1,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
+import { ensureBuiltinRow } from '../lib/server/characters/rows';
 import { closeDatabase, databaseKind, db } from '../lib/server/db/client';
 import { encrypt, setTestKeyOverride } from '../lib/server/db/encryption';
 import { assertKeyMatchesData, isKeyVerified } from '../lib/server/db/key-check';
+import { deleteUser } from '../lib/server/db/queries/user-data';
 import { lookAfterReadableRest } from '../lib/server/db/readable-rest';
 import { characterProfiles, moodLogs, users } from '../lib/server/db/schema';
 
@@ -70,6 +72,14 @@ describe.skipIf(!databaseAvailable)('the key and what an old release stored read
 		});
 		await lookAfterReadableRest();
 		expect(await note()).toBe('readable');
+	});
+
+	it('keeps nothing under the old key once everything was deleted', async () => {
+		setTestKeyOverride(RIGHT);
+		await ensureBuiltinRow(db, 'friendly');
+		expect(await db.$count(characterProfiles)).toBeGreaterThan(0);
+		await deleteUser(userId);
+		expect(await db.$count(characterProfiles)).toBe(0);
 	});
 
 	it('encrypts the rest in a file of its own, and leaves a server to its commands', async () => {

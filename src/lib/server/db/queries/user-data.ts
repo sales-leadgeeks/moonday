@@ -108,7 +108,11 @@ export async function deleteUser(userId: string): Promise<User | null> {
 			.for('update');
 		await tx.delete(users).where(eq(users.id, userId));
 		const [anyone] = await tx.select({ id: users.id }).from(users).limit(1);
-		if (!anyone) await tx.delete(aiProviderLogs);
+		if (!anyone) {
+			await tx.delete(aiProviderLogs);
+			// The built-in ones come back by themselves, under whichever key there is then.
+			await tx.delete(characterProfiles);
+		}
 		if (!login) return null;
 
 		const [successor] = await tx

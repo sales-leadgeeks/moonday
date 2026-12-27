@@ -6,6 +6,10 @@ export const refusals = messages({
 		id: 'Nama dan kata sandi itu tidak cocok.'
 	},
 	signInFirst: { en: 'Please sign in to continue.', id: 'Silakan masuk untuk melanjutkan.' },
+	ownPasswordFirst: {
+		en: 'Choose your own password first.',
+		id: 'Buat kata sandimu sendiri dulu.'
+	},
 	accountsOff: {
 		en: 'Accounts are only available when MOONDAY asks people to sign in.',
 		id: 'Akun hanya tersedia kalau MOONDAY meminta orang untuk masuk.'
@@ -124,9 +128,13 @@ export const refusals = messages({
 		en: 'The disk of this computer is almost full, and deleting this much needs a little room first. Nothing was deleted. Free some space and try again.',
 		id: 'Penyimpanan komputer ini hampir penuh, dan menghapus sebanyak ini perlu sedikit ruang dulu. Belum ada yang dihapus. Kosongkan sedikit ruang, lalu coba lagi.'
 	},
+	backupTooLargeToEncrypt: {
+		en: 'Encrypted, this backup would be larger than MOONDAY could restore. Download it without a passphrase and keep it in a safe place, or copy the database itself (docs/backup.md).',
+		id: 'Kalau dienkripsi, cadangan ini lebih besar daripada yang bisa dipulihkan MOONDAY. Unduh tanpa frasa sandi dan simpan di tempat yang aman, atau salin basis datanya (docs/backup.md).'
+	},
 	tooLargeForModel: {
-		en: 'This is more than the model can take at once. Try again with less, or start a new conversation.',
-		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi dengan yang lebih singkat, atau mulai percakapan baru.'
+		en: 'This is more than the model can take at once. Try again: less of what was said before goes along now. If that does not help, write less or start a new conversation.',
+		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi: sekarang lebih sedikit dari percakapan sebelumnya yang ikut dikirim. Kalau tetap tidak bisa, kurangi isinya atau mulai percakapan baru.'
 	},
 	modelUnavailable: {
 		en: 'The configured model is unavailable. Check DEFAULT_AI_MODEL in your .env file.',

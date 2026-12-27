@@ -13,6 +13,7 @@ import { getConfig } from '$lib/server/config';
 import { assertEncryptionKeys } from '$lib/server/db/encryption';
 import { getRuntimeEnvironment } from '$lib/server/config/runtime';
 import { inLocale } from '$lib/server/locale';
+import { say } from '$lib/server/messages';
 import { errorResponse, failureResponse } from '$lib/server/http/errors';
 import { logError } from '$lib/server/logging';
 import { applySecurityHeaders } from '$lib/server/security/headers';
@@ -122,8 +123,8 @@ async function turnAwayStrangers(event: RequestEvent): Promise<Response | null> 
 	if (session && event.route.id === '/api/account/password') return null;
 	if (isApi) {
 		return session
-			? errorResponse(403, 'NEW_PASSWORD_REQUIRED', 'Choose your own password first.')
-			: errorResponse(401, 'SIGN_IN_REQUIRED', 'Please sign in to continue.');
+			? errorResponse(403, 'NEW_PASSWORD_REQUIRED', say.refusals.ownPasswordFirst)
+			: errorResponse(401, 'SIGN_IN_REQUIRED', say.refusals.signInFirst);
 	}
 	const { pathname, search } = event.url;
 	throw redirect(303, `/login?${new URLSearchParams({ next: pathname + search })}`);

@@ -1,6 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { assertSafeDatabase, TEST_DB_NAME } from '../../lib/server/db/db-guard';
 import { probeDatabase } from './probe-database';
+import { emptyTheTestDatabase } from './empty-database';
 
 /**
  * Runs once in the main process, before any test file.
@@ -21,7 +22,10 @@ export default async function setup() {
 			'The database in DATABASE_URL has no tables yet. Run `MIGRATION_DATABASE_URL= bun run db:migrate` with the same DATABASE_URL first.'
 		);
 	}
-	if (found) return;
+	if (found) {
+		await emptyTheTestDatabase();
+		return;
+	}
 
 	// The default is a database in memory, which is always there. Whoever named another one wants it tested, and suites
 	// that are skipped would look like suites that passed.

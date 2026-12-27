@@ -62,13 +62,15 @@ describe('the embedding runtime itself', () => {
 
 	it('downloads without the token of another program', async () => {
 		vi.stubEnv('HF_TOKEN', 'a-token-of-somebody');
-		vi.stubEnv(EMBEDDING_CACHE_ENV, mkdtempSync(join(tmpdir(), 'moonday-no-model-')));
+		const cache = mkdtempSync(join(tmpdir(), 'moonday-no-model-'));
+		vi.stubEnv(EMBEDDING_CACHE_ENV, cache);
 		const asked: Headers[] = [];
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
 			asked.push(new Headers(init?.headers));
 			return new Response(null, { status: 404 });
 		});
 		await new HuggingFaceEmbeddingService().prepare();
+		rmSync(cache, { recursive: true, force: true });
 		expect(asked.length).toBeGreaterThan(0);
 		expect(asked.filter((headers) => headers.has('Authorization'))).toEqual([]);
 		vi.restoreAllMocks();

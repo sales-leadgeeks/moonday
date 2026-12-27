@@ -270,6 +270,16 @@ exit 0
 			expect(() => deploy(sha('a'))).toThrow(/release SHA already exists/);
 		});
 
+		it('takes no archive that is not the one it was given the checksum of', () => {
+			upload(sha('a'));
+			const checksum = at(`incoming/moonday-staging-${sha('a')}.tar.gz.sha256`);
+			writeFileSync(
+				checksum,
+				readFileSync(checksum, 'utf8').replace(/^./, (one) => (one === '0' ? '1' : '0'))
+			);
+			expect(() => deploy(sha('a'))).toThrow(/checksum verification failed/);
+		});
+
 		it('starts the release before again when the new one has died as often as systemd allows', () => {
 			upload(sha('a'));
 			deploy(sha('a'));

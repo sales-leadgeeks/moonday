@@ -9,7 +9,7 @@ import { renderExportMarkdown } from '$lib/server/backup/markdown';
 import { collectUserExport } from '$lib/server/db/queries/export';
 import { logWarn } from '$lib/server/logging';
 import { isSameOriginFetch } from '$lib/server/security/same-origin';
-import { MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
+import { MAX_BACKUP_BYTES, MIN_PASSPHRASE_LENGTH } from '$lib/types/backup';
 
 /**
  * Downloads of everything the user owns.
@@ -92,11 +92,11 @@ export const POST = apiRoute(
 	},
 	async ({ event, body: { passphrase } }) => {
 		const data = await collect(event);
-		const encrypted = await encryptBackup(JSON.stringify(data), passphrase);
-		return download(
-			JSON.stringify(encrypted),
-			'application/json',
-			`moonday-backup-${dayOf(data)}.encrypted.json`
-		);
+		const encrypted = JSON.stringify(await encryptBackup(JSON.stringify(data), passphrase));
+		// A file that no restore takes would be found out about when it is needed.
+		if (encrypted.length > MAX_BACKUP_BYTES) {
+			throw new ApiError(413, 'BACKUP_TOO_LARGE', say.refusals.backupTooLargeToEncrypt);
+		}
+		return download(encrypted, 'application/json', `moonday-backup-${dayOf(data)}.encrypted.json`);
 	}
 );

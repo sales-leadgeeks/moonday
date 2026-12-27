@@ -113,6 +113,22 @@ describe.skipIf(!databaseAvailable)('the recap of a long conversation', () => {
 		expect((await load(userId, id)).summaryThroughMessageId).toBe(before.summaryThroughMessageId);
 	});
 
+	it('remembers what was too much, and moves on before the service refuses again', async () => {
+		requests();
+		const { userId, id } = await conversationWith(6);
+		await condenseConversation(userId, id, undefined, { wasTooMuch: true });
+		await db.insert(messages).values(
+			Array.from({ length: 6 }, (_, index) => ({
+				conversationId: id,
+				role: index % 2 ? 'assistant' : 'user',
+				content: 'We walked along the river and talked about the garden. '.repeat(20),
+				createdAt: new Date(Date.now() + 1_000 * (index + 1))
+			}))
+		);
+		await condenseConversation(userId, id);
+		expect((await open(userId, id)).length).toBeLessThan(6);
+	});
+
 	it('leaves a short conversation alone', async () => {
 		const generate = requests();
 		const { userId, id } = await conversationWith(10);

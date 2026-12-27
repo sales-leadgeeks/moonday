@@ -109,6 +109,12 @@ async function storeRecap(before: Conversation, summary: string, through: Messag
 }
 
 const inProgress = new Set<string>();
+/** What was too much for a service, by conversation. Until the next start; then a refusal says it again. */
+const wasRefused = new Map<string, number>();
+const MANY = 1_000;
+/** Below this it is not the conversation that is too long. */
+const LEAST_BUDGET = 500;
+
 /** The message that was refused, the answer before it, and what that answered. */
 const LAST_EXCHANGE = 3;
 
@@ -146,7 +152,11 @@ export async function condenseConversation(
 			const size = tokensOf(open);
 			// The service takes less than the settings say. Only the last question and its answer go along then.
 			const isTight = wasTooMuch && step === 0 && open.length > LAST_EXCHANGE;
-			const budget = isTight ? Math.min(historyBudget(), size / 2) : historyBudget();
+			if (isTight) {
+				if (wasRefused.size >= MANY) wasRefused.clear();
+				wasRefused.set(conversationId, Math.max(size / 2, LEAST_BUDGET));
+			}
+			const budget = Math.min(historyBudget(), wasRefused.get(conversationId) ?? Infinity);
 			const isTooMany = open.length === MAX_OPEN_MESSAGES;
 			if (size <= budget && !isTooMany) return;
 

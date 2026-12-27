@@ -88,6 +88,8 @@ export function createPostgresDatabase(
 	});
 	const db = schemaOption ? drizzle(current, { schema: schemaOption }) : drizzle(current);
 
+	/** Those that did not answer any more, until whatever is only slow has had its time. */
+	const silent = new Map<typeof client, NodeJS.Timeout>();
 	return {
 		db: db as unknown as MoondayDatabase,
 		kind: 'postgres',
@@ -95,14 +97,24 @@ export function createPostgresDatabase(
 		get hosts() {
 			return [client.options.path || client.options.host].flat();
 		},
-		close: (closeOptions) => client.end(closeOptions),
+		close: async (closeOptions) => {
+			for (const later of silent.values()) clearTimeout(later);
+			// Those have been waited for long enough.
+			const rest = [...silent.keys()].map((one) => one.end({ timeout: 1, ...closeOptions }));
+			await Promise.all([client.end(closeOptions), ...rest]);
+		},
 		renew: () => {
-			const silent = client;
+			const before = client;
 			client = connect();
 			// It tells the driver how times are to be read, which belongs to the connections.
 			drizzle(client);
 			// Whatever is only slow has time to finish: bringing back a large backup is one transaction of some minutes.
-			void silent.end({ timeout: 600 }).catch(() => {});
+			const later = setTimeout(() => {
+				silent.delete(before);
+				void before.end({ timeout: 1 }).catch(() => {});
+			}, 600_000);
+			later.unref();
+			silent.set(before, later);
 		},
 		migrate: (migrationsFolder) =>
 			migratePostgres(db as Parameters<typeof migratePostgres>[0], { migrationsFolder })

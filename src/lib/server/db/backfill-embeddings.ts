@@ -24,10 +24,14 @@ try {
 			'ENABLE_VECTOR_SEARCH is off, so nobody would use the vectors. Turn it on first.'
 		);
 	}
-	const result = await backfillMissingMemoryEmbeddings(parseLimit(process.argv.slice(2)));
+	const limit = parseLimit(process.argv.slice(2));
+	const result = await backfillMissingMemoryEmbeddings(limit);
 	console.log(
 		`Embedding backfill complete: ${result.embedded}/${result.scanned} embedded, ${result.failed} failed.`
 	);
+	if (result.scanned === limit) {
+		console.log('There may be more. Run it again, or with `-- --limit 10000`.');
+	}
 	if (result.failed) process.exitCode = 1;
 } finally {
 	await closeDatabase();

@@ -1,3 +1,4 @@
+import { createDecipheriv } from 'node:crypto';
 import { describe, it, expect, afterEach } from 'vitest';
 import { encrypt, decrypt, setTestKeyOverride } from '../lib/server/db/encryption';
 
@@ -23,6 +24,21 @@ describe('Encryption Utilities', () => {
 			const decrypted = decrypt(ciphertext);
 			expect(decrypted).toBe(plaintext);
 		}
+	});
+
+	it('binds each value to the key it names', () => {
+		const key = 'abcdefghijklmnopqrstuvwxyz012345';
+		setTestKeyOverride(key);
+		const [iv, tag, data] = encrypt('Tide')
+			.split('.')
+			.at(-1)!
+			.split(':')
+			.map((part) => Buffer.from(part, 'base64url'));
+		const open = createDecipheriv('aes-256-gcm', Buffer.from(key), iv);
+		open.setAuthTag(tag);
+		open.update(data);
+		// Without the header, which says which key it was, nothing opens it.
+		expect(() => open.final()).toThrow();
 	});
 
 	it('should return the original string if the format is invalid (fallback decrypt)', () => {

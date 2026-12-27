@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { asc, desc, eq } from 'drizzle-orm';
 import { databaseAvailable } from './helpers/database';
 import { apiEvent } from './helpers/api-event';
@@ -71,6 +71,8 @@ const texts = (rows: Awaited<ReturnType<typeof thread>>) =>
 
 /** Everything below uses the times the database assigns, which are finer than a JavaScript date. */
 describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messages', () => {
+	// A test that fails before it puts back what it watches would leave that to the next one.
+	afterEach(() => vi.restoreAllMocks());
 	afterAll(() => closeDatabase());
 
 	it('keeps an edited message and answers its new text', async () => {
@@ -546,6 +548,19 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		});
 		await expect(late).rejects.toMatchObject({ code: 'CONVERSATION_CHANGED' });
 		expect(await thread(body.conversationId)).toHaveLength(3);
+		// Nor as another try, which may take the place of a reply that is there.
+		const again = persistCompletedAssistantTurn({
+			conversationId: body.conversationId,
+			content: 'About the old words',
+			provider: 'groq',
+			model: 'a-model',
+			emotionLabel: null,
+			moodScore: null,
+			answeredMessageId: asked.id,
+			answeredContent: 'Before',
+			replaceReplies: true
+		});
+		await expect(again).rejects.toMatchObject({ code: 'CONVERSATION_CHANGED' });
 	});
 
 	it('starts no empty conversation for an edit or a reroll in one that is gone', async () => {

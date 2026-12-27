@@ -37,7 +37,8 @@ Choose the file on the **Privacy** page, then one of:
 
 The preview shows what will be added, what is here already, and what is removed. It also names what is no longer here as in the
 file and would be left alone, such as an entry that was changed since; only "Replace everything" brings that back. Restoring does exactly that, or nothing at all if
-anything goes wrong. Files up to 128 MB are accepted. Backups from older versions stay readable; a backup
+anything goes wrong. Files up to 128 MB are accepted; an encrypted
+backup that would be larger is refused when it is made. Backups from older versions stay readable; a backup
 from a newer version asks you to update first. Releases before 2026-12-24 with the embedded database wrote times in the zone of
 the machine without saying which, so times in such a file come back shifted by its distance from UTC. Updating the database
 itself corrects them.

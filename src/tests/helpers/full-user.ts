@@ -159,6 +159,8 @@ export async function insertFullUser({
 		day: '2026-10-02',
 		title: say('Let the day go'),
 		content: say('Too many letters today.'),
+		// Not finished: as something finished it would come back changed.
+		isDraft: true,
 		moodLogId: mood.id,
 		conversationId: long.id
 	});

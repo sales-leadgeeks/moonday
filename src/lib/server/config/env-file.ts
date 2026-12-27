@@ -68,6 +68,10 @@ export function placesInEnvFile(
 export function overruledByShell(directory: string, environment: Environment): string[] {
 	const chosen = readEnvFiles(directory, environment) ?? {};
 	return ['DATABASE_URL', 'ENCRYPTION_KEY', 'DEFAULT_AI_PROVIDER', ...PROTECTIONS].filter(
-		(name) => chosen[name] && environment[name] && chosen[name] !== environment[name]
+		(name) =>
+			chosen[name] &&
+			// An empty switch that protects is put right (`placesInEnvFile`). An empty name of a service is not.
+			(environment[name] || (name === 'DEFAULT_AI_PROVIDER' && environment[name] === '')) &&
+			chosen[name] !== environment[name]
 	);
 }
