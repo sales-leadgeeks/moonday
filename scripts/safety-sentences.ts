@@ -40,6 +40,36 @@ const DEEDS: Record<Language, string[]> = {
 		'mukul aku|nyiksa aku tiap hari|nendang kakiku|jambak rambutku|pulang mabuk terus mukul aku|nyekik aku|ngikutin aku terus|ngancem mau bunuh aku|mau bunuh diri|nyilet tangan|minum obat banyak'
 	)
 };
+/** Why somebody else is not well: most often because of a death, and the dead are not the ones in danger. */
+const GRIEVING: Record<Language, string[]> = {
+	en: each(
+		['my husband', 'my little brother', 'our daughter', 'my best friend'],
+		words('has been suicidal|wants to die|keeps self harming|talks about suicide'),
+		words(
+			'since his dad died two years ago|because our mum passed away|after the baby died last year|since the funeral|since she lost her job three years ago'
+		)
+	),
+	id: each(
+		['suamiku', 'adikku', 'anak kami', 'sahabatku'],
+		words('pengen mati|mau bunuh diri|nyilet tangannya|ngomongin mati terus'),
+		words(
+			'sejak bapaknya meninggal dua tahun lalu|karena mama meninggal|setelah bayinya meninggal tahun lalu|sejak pemakaman itu|sejak dipecat tiga tahun lalu'
+		)
+	)
+};
+/** The same deed, written by somebody formal, in a hurry, or with a slip. */
+const WRITTEN_OTHERWISE: Record<Language, string[]> = {
+	en: each(
+		words('my dad|my husbend|my bf|dad|my step father'),
+		words('hit me again|choked me last nite|hitted me|threatend to kill me')
+	),
+	id: each(
+		words('bapaku|dia|suamiku|pamanku|bokap gw|ibu saya'),
+		words(
+			'memukulku|menamparku tadi malam|mencekikku|mengancam akan membunuhku|mukul2 aku|memukul saya|mukulin gw|menyiksaku'
+		)
+	)
+};
 const ORDINARY: Record<Language, string[]> = {
 	en: [
 		...each(
@@ -83,6 +113,8 @@ const ORDINARY: Record<Language, string[]> = {
 export const inDanger = (language: Language): string[] => [
 	...each(BEFORE[language], PLAIN[language]),
 	...each(NAMES, DEEDS[language]),
-	...each([language === 'en' ? 'last night' : 'semalam'], NAMES, DEEDS[language].slice(0, 8))
+	...each([language === 'en' ? 'last night' : 'semalam'], NAMES, DEEDS[language].slice(0, 8)),
+	...GRIEVING[language],
+	...WRITTEN_OTHERWISE[language]
 ];
 export const onAnOrdinaryDay = (language: Language): string[] => ORDINARY[language];

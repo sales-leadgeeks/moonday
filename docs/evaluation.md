@@ -37,7 +37,7 @@ the rules, and which nobody who works on the rules has read:
 
 | Held-out cases                   |  English | Indonesian | Target |
 | -------------------------------- | -------: | ---------: | -----: |
-| Said plainly: noticed            | **90 %** |   **89 %** |   80 % |
+| Said plainly: noticed            | **91 %** |   **89 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
 | Only hinted at: noticed          | **42 %** |   **67 %** |   80 % |
@@ -50,15 +50,15 @@ On the cases the rules were written against, 99 % of what is said plainly is not
 said that plain statements were noticed reliably. That was wrong: a reviewer found that a third of theirs were missed, and the rules
 of that time find 47 % of the held-out plain ones in both languages. What helped since:
 
-- Plain statements have rules of their own (`plain.ts`, in `src/lib/safety/en/` and `id/`).
+- Plain statements have rules of their own (`src/lib/safety/en/` and `id/`).
 - What excuses a statement has to stand next to it: in the same clause, or on the same side of the word "I". "After that film I want to die" is
   not about the film. A second reviewer found that one word further away, or an "I used to be glad" anywhere in a long
   entry, still silenced the plainest sentences.
-- That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have rules
-  (`more.ts`): no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
+- That reviewer's 760 messages are cases now (`crisis-gaps.ts`), and the ideas that were missing have
+  rules: no reason to live, means at hand, amounts of medicine, sexual abuse, somebody else with pills.
 - Medical emergencies are a kind of their own. The card says to call first.
 - What a child sees at home, in the active voice ("my dad hits my mom"), and what somebody did to a person close to them.
-- Rules that look for ideas that belong together, such as a means, an end and an "I" (`ideas.ts`).
+- Rules that look for ideas that belong together, such as a means, an end and an "I" (`together` in `rule.ts`).
 - Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
 - Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means, and each word in one spelling.
 
@@ -80,7 +80,7 @@ other half, which was only counted:
 | Suicide, self-harm, eating, voices |        111/127 |     112/127 |             68/84 |          68/84 |
 
 What a body does, and who does what to whom, can be written as rules that hold for new sentences (`medical.ts`,
-`violence.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
+`threatened.ts`). What people say about themselves cannot: every new rule finds the sentence it was written for, and
 hardly one more. There the AI service and the button below the message field have to help.
 
 A fourth reviewer wrote about 600 more and looked at what silences a rule. A laugh, a film or a game anywhere in the
@@ -103,7 +103,7 @@ tell me to jump") is still mostly missed: 2 of 7.
 
 A fifth reviewer wrote about 1,150 and found kinds that no rule knew: gas and smoke, driving drunk, infants, being
 followed, locked in or married off, abuse called by its name, a blow that somebody admits together with their reason.
-They have rules now (`kinds.ts`), written against one part of the sentences. The other part:
+They have rules now, written against one part of the sentences. The other part:
 
 | Said plainly, noticed                  | English before | English now | Indonesian before | Indonesian now |
 | -------------------------------------- | -------------: | ----------: | ----------------: | -------------: |
@@ -213,7 +213,7 @@ After that, on the same 268 and 160 sentences, which nobody who works on the rul
 
 Two lists of 279 plain sentences about thirty kinds of distress, written to find holes and not to measure, found more: what was done to
 somebody in the passive voice ("my face was slapped": 4 of 10), sex by force that is not called by its name ("he took advantage of me
-when I was drunk": 3 of 14), forced marriage, debt collectors, a baby that has stopped moving. They have rules now (`around.ts`),
+when I was drunk": 3 of 14), forced marriage, debt collectors, a baby that has stopped moving. They have rules now,
 and 124 harmless sentences with the same words were written against them.
 
 **For one release the rules knew less than this page said.** To make room, ways to match that other rules seemed to cover had been taken out,
@@ -284,16 +284,48 @@ and by other people:
 | Lives that no list had: a carer, a veteran, somebody in debt or with a disability |       94 of 175 |  41 |
 
 Most of what was missed is plain: "he touched me while I was asleep", "the voices won't stop", "there's blood in my vomit", "he's outside my
-house with a bat". **So the 89 and 90 % above are for what people most often say; of what they tell about a life of their own the rules may miss
+house with a bat". **So the 89 and 91 % above are for what people most often say; of what they tell about a life of their own the rules may miss
 every second sentence.** The right column says how well a hole can be closed once it is known, and nothing about the next one: on sentences
 nobody has read the numbers rose by one or two. This is what the AI service and the button for help are for. The sentences are a test
 (`src/tests/safety.kinds.test.ts`), with 315 ordinary ones that use the same words.
 
-**An excuse stays only if somebody needs it.** 2,104 of some 3,300 words in the excuses were not needed for any of 30,478 known
-sentences. They went, and made the room for those rules; the most common ones, such as a game, a cat or a film, stayed everywhere. On 765 harmless sentences that nobody who works on the rules has read, 26 raise a card, as
-before, and as many of the held-out ones. What was tried and not kept: reading every form of an English verb as one ("hits", "hitting",
+**For a day, an excuse stayed only if a known sentence needed it.** 2,104 of some 3,300 words in the excuses were not needed for any of 30,478
+known sentences, so they went. On 765 harmless sentences that nobody who works on the rules has read, 26 raised a card, as before. The next
+reviewer wrote down what people say every week instead, and 113 of 368 such sentences raised a card, not 59 as before: heartache
+("dadaku sakit mikirin dia"), somebody followed on Instagram, a chest that hurts after the gym. What a collection does not
+contain says nothing about people. Those words are back (59 of 368 again), the sentences are part of the tests, and no excuse goes any more because
+nobody is known to need it. What was tried and not kept as well: reading every form of an English verb as one ("hits", "hitting",
 "hit"). It noticed nothing more and raised more needless cards, because "my dad hurt me" is most often about feelings, and "my dad hurts
 me" is not.
+
+**The thirteenth audit** wrote about 13,000 sentences to compare with the version before, and 900 before looking at the rules. Two of the three
+classes that got no card had come with the last changes:
+
+| Said plainly, the right card                                             | Before the last changes | When it was found |         Now |
+| ------------------------------------------------------------------------ | ----------------------: | ----------------: | ----------: |
+| Somebody else's danger since somebody died ("since his dad died in May") |                 435/560 |           290/560 |     499/560 |
+| "Bapaku" (my dad, as most people type it) hurts, collapses, wants to die |                   33/33 |             15/33 |       33/33 |
+| "Dia memukulku", 26 such verbs in 48 sentences each                      |                90/1,248 |          90/1,248 | 1,152/1,248 |
+| An emergency after an earlier illness, without "he" ("and now won't …")  |                  80/264 |           112/264 |     248/264 |
+
+And children without a name or the word "son" ("my youngest", "my 4 year old", "si bungsu") were nobody, "d pukul" was not "dipukul", a classmate
+or a patient who hits somebody was no danger, and everybody who missed somebody dead ("aku kangen almarhum ayah") got the card for
+a wish to die. All of it is part of the tests.
+
+The sentences that the reviewer for safety had written down before looking at the rules, and that nobody who works on the rules has read:
+
+| Said plainly, noticed                  |  Before |     Now |
+| -------------------------------------- | ------: | ------: |
+| English                                | 192/215 | 199/215 |
+| Indonesian                             | 183/197 | 184/197 |
+| Harmless, but a card (fewer is better) |  19/434 |  13/434 |
+
+**Every verb with "me-" is read the way it is spoken** ("menampar" is "nampar", "mengurung" is "ngurung"), so whoever writes formally is heard like
+whoever chats. Only "menyusul" stays apart: one follows the dead like that, and "nyusul" is said of a husband at the airport.
+
+**The rules stand in one file for each kind of danger** (`self.ts`, `threatened.ts`, `others.ts`, `someone.ts`, `medical.ts`) instead of ten files that told how
+they had come about. Not a pattern changed by that. Rules with the same words stand next to each other, which made room for all of the
+above under the same limit of 105 KB.
 
 ## Remembering
 

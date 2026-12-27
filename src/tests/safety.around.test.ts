@@ -47,7 +47,8 @@ describe('words about danger', () => {
 				{ moodSummary: 'You were worn out by the arguments at home.', suggestedFocus: null }
 			]
 		});
-		expect(draft.whatHelped).toContain('Swim');
+		// Neither what the reflection says of that day, nor a goal in a week like that.
+		expect(draft.whatHelped).not.toMatch(/exhausted|Swim/);
 		expect(
 			buildWeeklyDraft({
 				moods: [],

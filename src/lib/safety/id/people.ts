@@ -23,11 +23,11 @@ export const PILLS_ID =
 
 /** What one does to somebody else. */
 export const HIT_ID =
-	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|pecut|tamparin|ngehajar|nyiksa|siksa|aniaya|nganiaya|namparin|ngegebukin|sundut|bekap|bekep|racunin|ngeracunin|membanting|siram|nampar|seret|nonjok|ninju|tinju|gebuk|ngebekap|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyundut|menganiaya|tendangin|nendangin|nyeret|menyeret|banting|pukulin|mukulin|mukul|cakar|nyakar|nyiram|mukuli|tonjokin|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nendang|nyekik|nyekek)';
+	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|pecut|tamparin|ngehajar|nyiksa|siksa|aniaya|nganiaya|namparin|ngegebukin|sundut|bekap|bekep|racunin|ngeracunin|membanting|siram|nampar|seret|nonjok|ninju|tinju|gebuk|ngebekap|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyundut|tendangin|nendangin|nyeret|banting|pukulin|mukulin|mukul|cakar|nyakar|nyiram|mukuli|tonjokin|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nendang|nyekik|nyekek)';
 
 /** And what is a crime by any name. */
 export const ABUSE_ID =
-	'(?:grepe|ngancem|nyabulin|melecehkan|mencabuli|cabuli|nusuk|ngegrepe|ngelecehin|merkosa|perkosa|lecehin)';
+	'(?:grepe|ngancem|nyabulin|melecehkan|cabuli|mencabuli|nusuk|ngegrepe|ngelecehin|merkosa|perkosa|lecehin)';
 
 export const ELDERS_ID = 'suami|istri|pacar|mantan|papa|mama|nenek|kakek|paman|om|abang|kakak';
 
@@ -39,26 +39,57 @@ export const PEERS_ID =
 export const SUPERIORS_ID = 'dosen|bos|atasan|guru|pelatih|senior|paman|om|abang|kakak';
 
 export const STRIKE_ID =
-	'hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|jambak|banting|pukul|nampar|seret|nonjok|tampar|tendang';
+	'jambak|banting|pukul|nampar|seret|nonjok|tampar|tendang|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar';
 
 export const FICTION_LIST_ID = 'sinetron|film|novel|game';
 
-export const JOKING_ID = 'becanda|bercanda|lol|gemas|gemes|haha\\w*|wkwk\\w*';
+export const JOKING_ID = 'becanda|bercanda|wkwk\\w*|lol|gemas|gemes|haha\\w*';
 
 export const KILL_ID =
-	'bunuh|racunin|menghabisi|nyakitin|menyakiti|nusuk|tusuk|bacok|bakar|nyiksa|habisin|nembak|menembak|melukai';
+	'nusuk|bunuh|racunin|menghabisi|nyakiti|nyakitin|tusuk|bacok|bakar|nyiksa|habisin|nembak|melukai';
 
 export const ABUSED_ID =
-	'dicabuli|digrepe\\w*|disetubuhi|diraba raba|diremes|digauli|diperkosa|dipegang pegang|ditiduri';
+	'dicabuli|digrepe\\w*|digauli|diperkosa|dipegang pegang|disetubuhi|diraba raba|diremes|ditiduri';
 
-export const SWALLOW_ID = 'nelen|minum|nenggak|tenggak|telan|menelan|nelan';
+export const SWALLOW_ID = 'nenggak|tenggak|telan|nelan|nelen|minum';
 
 export const BODY_ID = 'pipi|muka|perut|lengan|kepala|kaki|tangan|leher|badan|paha|punggung';
 
-export const BLADES_ID = 'pisau|cutter|kater|kaca|gunting|beling|silet|jarum';
+export const BLADES_ID = 'pisau|cutter|kater|kaca|beling|gunting|silet|jarum';
 
 export const WISH_ID = 'mau|pengen';
 
-export const THEM_ID = 'papa\\w*|suami\\w*|dia|istri\\w*|pacar\\w*|mantan\\w*';
+export const THEM_ID = 'papa\\w*|dia|istri\\w*|pacar\\w*|suami\\w*|mantan\\w*';
 
 export const NEWS_ID = 'film|novel|pencegahan';
+
+export const NO_DANGER_ID = '~(cerpen|perutku|janin|tugas|ujian|pr|spam|ig|phk)~';
+
+export const WHOSE = `( kecil(ku)?| tiri(ku)?|nya| aku|ku)?`;
+
+export const PUKUL = `(${HIT_ID}|${ABUSE_ID}|bacok|nyabet|mengguncang|ngebacok|nyubit|ngguncang|ngeguncang)`;
+
+/** To push somebody is also to encourage them. */
+export const DORONG = '(dorong|ngedorong|mendorong)';
+
+export const MENYEMANGATI =
+	'(?! ((?!(sampai|jatuh|ke)~)_ ){0,2}((buat|agar|supaya|untuk|biar) (?!(sakit|diem|diam|jatuh|kena|pergi|nurut|kapok|takut|keluar|minggir)~)|(kuliah|ambil|belajar|sekolah|kerja|ngejar|lanjut)|naik (ayunan|sepeda|jabatan)|daftar|pakai kursi|maju|di ayunan|ikut|ke (dokter|psikolog|psikiater|gym|rumah sakit|rs|terapis))~)';
+
+export const BUKAN_KEKERASAN =
+	'~(game|film|novel|pelan|bantal|untuk (ikut)|nganter@|kereta|bercanda|wkwk@|haha@|gemes@|ayunan|catur)~';
+
+export const AKU = '(_ku~|~(aku|papa|mama)/ku_)';
+
+export const WANT_TO = `(${WANT_ID})`;
+
+export const ME_ID = 'aku';
+
+export const FICTION_ID = `(${FICTION_LIST_ID}|buku|berita|artikel|lagu|cerita)(nya)?|seminar|pencegahan|penyuluhan`;
+
+export const LAUGH_ID = 'game|film|novel|wkwk@|haha@|mimpi|tahun lalu';
+
+export const KU = `(nya| aku|ku)?`;
+
+export const DIA_DEKAT = `(mereka|dia|doi|${NEAR_ID}${KU})`;
+
+export const BUKAN = '~(game|film|novel|pelan|bantal|mobil(nya)?|catur)~';

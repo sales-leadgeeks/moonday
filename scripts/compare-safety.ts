@@ -9,6 +9,8 @@
  *
  * Then it asks both versions about sentences that no rule was asked for (`safety-sentences.ts`): plain danger after something else, or
  * by name, that gets another card or none today, and ordinary days that get one.
+ *
+ * It cannot see what only a new way says too much: for that somebody has to think of ordinary sentences with the same words.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -148,6 +150,7 @@ try {
 	];
 
 	let noticed = 0;
+	let others = 0;
 	const lost: Array<{ rule: string; way: string; of: number; texts: string[] }> = [];
 	for (const { language, ...kinds } of languages) {
 		for (const [kind, rules] of Object.entries(kinds) as Array<[string, Rule[]]>) {
@@ -158,9 +161,12 @@ try {
 					for (let made = 0; made < Number(count); made++) {
 						const parts = [way, ...and.map(([idea]) => idea.source)].map(textFor);
 						const text = (parts.join(' ') + pick(ADDITIONS[language])).replace(/\s+/g, ' ').trim();
-						if (!before.detectCrisisSignals(text)) continue;
+						const was = before.detectCrisisSignals(text);
+						if (!was) continue;
 						of++;
-						if (!now.detectCrisisSignals(text)) texts.push(text);
+						const is = now.detectCrisisSignals(text);
+						if (!is) texts.push(text);
+						else if (is.category !== was.category) others++;
 					}
 					noticed += of;
 					if (texts.length) lost.push({ rule: `${language} ${kind} ${index}`, way, of, texts });
@@ -171,7 +177,7 @@ try {
 	lost.sort((a, b) => b.texts.length / b.of - a.texts.length / a.of);
 	const total = lost.reduce((sum, { texts }) => sum + texts.length, 0);
 	console.log(
-		`Noticed at ${commit}: ${noticed}. Silent today: ${total}, from ${lost.length} ways.`
+		`Noticed at ${commit}: ${noticed}. Silent today: ${total}, from ${lost.length} ways. Another card today: ${others}.`
 	);
 	for (const { rule, way, of, texts } of lost) {
 		console.log(

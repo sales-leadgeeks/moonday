@@ -54,7 +54,7 @@ const SAME: Record<string, string> = {
 	ingat: 'inget',
 	sesak: 'sesek',
 	senang: 'seneng',
-	telpon: 'telepon telfon nelpon nelfon menelepon',
+	telpon: 'telepon telfon nelpon nelfon nelepon',
 	cowok: 'cowo',
 	cewek: 'cewe',
 	mama: 'ibu ibuk emak mami mamah nyokap',
@@ -62,20 +62,13 @@ const SAME: Record<string, string> = {
 	// What somebody does, the way it is said rather than the way it is written.
 	lihat: 'liat melihat ngeliat',
 	kasih: 'ngasih',
-	maksa: 'memaksa',
-	mukul: 'memukul',
-	nampar: 'menampar',
-	nendang: 'menendang',
+	nampar: 'nabok',
 	nyekik: 'mencekik',
-	ngancem: 'ngancam mengancam',
-	ngunci: 'mengunci',
-	narik: 'menarik',
-	nyiksa: 'menyiksa',
-	nusuk: 'menusuk',
+	ngancem: 'ngancam',
+	ngikutin: 'ngikuti',
 	lempar: 'melempar',
 	ngerekam: 'merekam',
 	merkosa: 'memperkosa',
-	ngejar: 'mengejar',
 	bakar: 'membakar',
 	ngelakuin: 'melakukan',
 	bunuh: 'membunuh ngebunuh',
@@ -94,7 +87,9 @@ const SAME: Record<string, string> = {
 	stepdad: 'stepfather',
 	kid: 'child',
 	kids: 'children',
-	husband: 'hubby',
+	husband: 'hubby husbend',
+	hit: 'hitted hti',
+	beat: 'beated',
 	boyfriend: 'bf',
 	girlfriend: 'gf',
 	somebody: 'someone',
@@ -131,8 +126,31 @@ export const SPELLINGS: Record<string, string> = Object.fromEntries(
 	)
 );
 
+/**
+ * Whoever writes "menampar" says "nampar", and so with every verb that begins like this. The others are none, but for "menyusul":
+ * one follows the dead like that, and "nyusul" is said of a husband at the airport.
+ */
+const FORMAL = /^me(?=n[gy]?[aiueo]\p{L}{2}|m[aiueo]\p{L}{2})/iu;
+const NO_VERB =
+	/^(?:mening|memar|menara|menantu|menang(?!is)|memang|memo|menac|memek|memes|menit|menyusul|menopa)/i;
+/** "Anaku" is what most people type for "anakku". */
+const ONE_K = /^(anak|kakak|ad[ie]k|bapak|emak|kakek|nenek)u$/i;
+const spoken = (word: string) =>
+	NO_VERB.test(word) ? word : word.replace(FORMAL, '').replace(ONE_K, '$1ku');
+const known = (word: string) => SPELLINGS[word.toLowerCase()] ?? word;
+
+/** "Dia memukulku" and "aku memukulnya", as formal writers have it. */
+const DONE_TO =
+	/\b((?:mukul|nampar|nendang|nyekik|ngancem|ngunci|nyiksa|nusuk|merkosa|ngejar|bunuh|maksa|menghajar|menjambak|mendorong|nyakit|melecehkan|nganiaya|ngurung|nyekap|menculik|nguntit|nyentuh|neror|meraba|nodong|ngikut)(?:i|in|kan)?)(ku|nya)\b/gi;
+
 /** Before names are looked for, so that everything else stays the way it was written. */
 export const inOneSpelling = (text: string): string =>
 	text
 		.replace(/\bno ?one\b/gi, 'nobody')
-		.replace(/[\p{L}\p{N}]+/gu, (word) => SPELLINGS[word.toLowerCase()] ?? word);
+		// Said twice: "mukul2 aku", "temen2ku", "dipegang2".
+		.replace(/(?<![\p{L}\p{N}])(di)?(\p{L}{3,})2(?=\p{L}{0,3}(?![\p{L}\p{N}]))/giu, '$1$2 $2')
+		.replace(/[\p{L}\p{N}]+/gu, (word) => known(spoken(word)))
+		.replace(
+			DONE_TO,
+			(_, deed: string, whom: string) => `${deed} ${whom === 'ku' ? 'aku' : 'dia'}`
+		);

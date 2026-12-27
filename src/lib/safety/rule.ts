@@ -27,11 +27,13 @@ export const any = (...ways: string[]) => ways.join('/');
 /**
  * The rules are written so that one can read them: `~` is the edge of a word, and `/` stands between two ways to say something
  * that both begin and end with one. `_` is any word, `<3>` up to three of them in between, `<>` one that may be missing, `haha@`
- * the beginning of a word, and a bracket only groups. In which order the words of a list stand means nothing: it is the one that
+ * the beginning of a word, and a bracket only groups. `%` is a gap of up to 60 letters between two words, `%%` one of 120. In which order the words of a list stand means nothing: it is the one that
  * compresses best, because the same words in the same order take less room.
  */
 export const spelledOut = (pattern: string): string =>
 	pattern
+		.replaceAll('%%', '~.{0,120}~')
+		.replaceAll('%', '~.{0,60}~')
 		.replaceAll('/', '~|~')
 		.replaceAll('_', '\\w+')
 		.replaceAll('~', '\\b')
@@ -46,8 +48,12 @@ export const spelledOut = (pattern: string): string =>
 export const written = (pattern: string, flags?: string): RegExp =>
 	new RegExp(spelledOut(pattern), flags);
 
-/** A rule and what excuses it begin and end at the edge of a word, so none of them has to say so. */
-const whole = (pattern: string): string => spelledOut(`~${pattern}~`);
+/**
+ * A rule and what excuses it begin and end at the edge of a word, so none of them has to say so. An apostrophe may be missing
+ * ("dont"), except next to `_`: "somebody's husband" is not "his husband".
+ */
+const whole = (pattern: string): string =>
+	spelledOut(`~${pattern.replace(/(?<![_?])'(?![_?\]])/g, "'?")}~`);
 
 /** "He doesn't hit me every day": what stands in between may have an apostrophe. An excuse reaches no further for that. */
 const alsoShortened = (source: string) => source.replaceAll('\\w+ ', "[\\w']+ ");
