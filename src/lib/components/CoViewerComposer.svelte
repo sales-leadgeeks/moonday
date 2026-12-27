@@ -6,7 +6,8 @@
 	import { coViewerLettersOver, type CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import {
 		CONTEXT_IMAGE_TYPES,
-		createContextAttachments
+		createContextAttachments,
+		type ContextAttachments
 	} from '$lib/chat/context-attachments.svelte';
 	import { MAX_CONTEXT_IMAGES } from '$lib/types/multimodal';
 	import { linkHost, linkLabel } from '$lib/chat/shared-context';
@@ -15,12 +16,15 @@
 
 	let {
 		content = $bindable(''),
+		kept,
 		onSubmit,
 		onClose,
 		isWaiting = false
 	}: {
 		/** What was seen, in words. */
 		content?: string;
+		/** Where the pictures and the link stay while this is closed. */
+		kept: { attachments?: ContextAttachments };
 		/** A reply is being written, and only one is at a time. */
 		isWaiting?: boolean;
 		/**
@@ -31,7 +35,8 @@
 		onClose: () => void;
 	} = $props();
 
-	const attachments = createContextAttachments({ allowVideo: false });
+	// svelte-ignore state_referenced_locally
+	const attachments = (kept.attachments ??= createContextAttachments({ allowVideo: false }));
 	let mode = $state<CoViewerMode>('read_the_room');
 	let linkOpen = $state(false);
 	let linkWaits = $state(false);

@@ -7,6 +7,7 @@
 	import { apiJson, describeError } from '$lib/api/client';
 	import { formatDate, t } from '$lib/i18n';
 	import { keptNames, recall } from '$lib/kept';
+	import { supportFor } from '$lib/stores/support.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { JournalEntry } from '$lib/types/journal';
 	import EntryList from './EntryList.svelte';
@@ -76,8 +77,11 @@
 		});
 	}
 
+	/** As in the list of conversations, words about danger are not held up to whoever comes by. */
+	const isFitToShow = (text: string) => Boolean(text) && !supportFor(text);
 	const beginning = ({ title, content, day }: JournalEntry) =>
-		title || content.trim().slice(0, 80) || formatDate(`${day}T00:00:00`);
+		[title?.trim() ?? '', content.trim().slice(0, 80)].find(isFitToShow) ??
+		formatDate(`${day}T00:00:00`);
 </script>
 
 {#if drafts.length + kept.length > 0}
@@ -94,7 +98,9 @@
 							: resolve(`/journal/write/${words.id}`)}
 						class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-dashed border-moon-yellow/40 px-4 py-2 text-sm text-pale-silver hover:border-moon-yellow/70 hover:text-soft-white"
 					>
-						<span class="min-w-0 truncate">{words.text}</span>
+						<span class="min-w-0 truncate">
+							{isFitToShow(words.text) ? words.text : journalTexts.journal.notFinished}
+						</span>
 						<span class="text-xs text-slate-gray">{journalTexts.journal.onlyHere}</span>
 					</a>
 				</li>

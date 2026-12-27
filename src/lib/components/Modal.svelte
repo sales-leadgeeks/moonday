@@ -26,6 +26,22 @@
 	/** Whoever selects a text in it may let go of the mouse beside it. */
 	let isPressedBeside = false;
 
+	/**
+	 * A notice is drawn above this dialog and, like everything outside of it, cannot be reached: a click on it arrives at whatever
+	 * lies below. So it is taken for what it was meant, and nothing below hears of it.
+	 */
+	function meantForNotice(event: MouseEvent) {
+		const notice = document.querySelector('[data-notice]')?.getBoundingClientRect();
+		const { clientX: x, clientY: y } = event;
+		// The keyboard presses what has the focus, wherever that is.
+		if (event.type === 'click' && event.detail === 0) return;
+		if (!notice || x < notice.left || x > notice.right || y < notice.top || y > notice.bottom)
+			return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		if (event.type === 'click') uiStore.clearNotice();
+	}
+
 	$effect(() => {
 		if (!dialog) return;
 		if (open && !dialog.open) dialog.showModal();
@@ -38,6 +54,8 @@
 <dialog
 	{...rest}
 	bind:this={dialog}
+	onpointerdowncapture={meantForNotice}
+	onclickcapture={meantForNotice}
 	onpointerdown={(event) => (isPressedBeside = event.target === event.currentTarget)}
 	onclick={(event) => {
 		if (isPressedBeside && event.target === event.currentTarget) open = false;
@@ -50,7 +68,11 @@
 	}}
 	class={className}
 >
-	{#if open}{@render children()}{/if}
+	{#if open}
+		{@render children()}
+		<!-- A screen reader hears nothing from outside either. -->
+		<div role="status" class="sr-only">{uiStore.notice?.message}</div>
+	{/if}
 </dialog>
 
 <style>

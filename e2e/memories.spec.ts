@@ -75,6 +75,30 @@ test('whoever corrects what was corrected elsewhere meanwhile sees both', async 
 	await expect(card.getByText('Likes black tea.')).toBeVisible();
 });
 
+test('while a correction is on its way, nobody else is said to have made it', async ({
+	page
+}, info) => {
+	const { id } = await remember(page, `Rain ${unique(info)}`, 'Likes the rain.');
+	await page.goto('/memories');
+	await page
+		.locator(`[data-memory-id="${id}"]`)
+		.getByRole('button', { name: /^(?:Edit|Correct)/ })
+		.click();
+	await page.getByRole('textbox', { name: 'Content' }).fill('Likes the rain at night.');
+	let answer = () => {};
+	await page.route('**/api/memories', async (route) => {
+		if (route.request().method() !== 'PUT') return route.fallback();
+		await new Promise<void>((resolve) => (answer = resolve));
+		await route.fallback();
+	});
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByRole('button', { name: 'Saving' })).toBeVisible();
+	await expect(page.getByText('Changed on another device')).toHaveCount(0);
+	answer();
+	await expect(page.getByText('Likes the rain at night.')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Content' })).toHaveCount(0);
+});
+
 test('a correction that was begun stays while one looks for another memory', async ({
 	page
 }, info) => {

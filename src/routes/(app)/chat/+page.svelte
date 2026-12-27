@@ -21,6 +21,7 @@
 	import type { CoViewerSubmission } from '$lib/chat/co-viewer-payload';
 	import { MAX_CONTEXT_IMAGES } from '$lib/types/multimodal';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
+	import type { ContextAttachments } from '$lib/chat/context-attachments.svelte';
 	import type MultimodalContextComposer from '$lib/components/MultimodalContextComposer.svelte';
 	import ConversationHistory from '$lib/components/ConversationHistory.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -51,6 +52,13 @@
 	let isSupportPinned = $state(false);
 	/** It stays when the panel is closed. */
 	let coViewerText = $state('');
+	/** The pictures and the link of what was seen. The panel that asks for them is loaded with it. */
+	let coViewerKept = $state.raw<{ attachments?: ContextAttachments }>({});
+	function closeCoViewer() {
+		coViewerOpen = false;
+		coViewerText = '';
+		coViewerKept = {};
+	}
 	let multimodal = $state<MultimodalContextComposer>();
 	let multimodalOpen = $state(false);
 
@@ -236,18 +244,12 @@
 		threadScroll.stickToBottom = true;
 		const isTaken = await chatStore.sendMessage(payload.message, {
 			...payload.options,
-			onAccepted: () => {
-				coViewerOpen = false;
-				coViewerText = '';
-			}
+			onAccepted: closeCoViewer
 		});
 		// On a rejection (e.g. no vision-capable provider for a screenshot) the composer stays open with its attachments, so
 		// the user can remove one or switch provider and resend; the reason shows in the chat error banner. Without a
 		// connection the words stand in the thread, "not sent", and a second copy here would only be sent twice.
-		if (isTaken && chatStore.error && chatStore.errorSource === 'connection') {
-			coViewerOpen = false;
-			coViewerText = '';
-		}
+		if (isTaken && chatStore.error && chatStore.errorSource === 'connection') closeCoViewer();
 	}
 
 	/** Whoever closed it with the keyboard goes on where they opened it. */
@@ -316,7 +318,10 @@
 	<title>{t.app.navChat} · MOONDAY</title>
 </svelte:head>
 
-<UnsavedGuard dirty={attached !== null || (!coViewerOpen && coViewerText.trim() !== '')} />
+<UnsavedGuard
+	dirty={attached !== null ||
+		(!coViewerOpen && (coViewerText.trim() !== '' || Boolean(coViewerKept.attachments?.hasAny)))}
+/>
 <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
 	{#if historyPanelOpen}
 		<aside
@@ -386,6 +391,7 @@
 				{#await import('$lib/components/CoViewerComposer.svelte') then { default: Composer }}
 					<Composer
 						bind:content={coViewerText}
+						kept={coViewerKept}
 						onSubmit={handleCoViewerSubmit}
 						onClose={closePanel}
 						isWaiting={chatStore.isBusy}

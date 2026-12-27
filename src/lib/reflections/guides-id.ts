@@ -1,10 +1,8 @@
-import type { Guide } from './guides';
+import type { GuideQuestions } from './guides';
 
-export const GUIDES_ID: readonly Guide[] = [
+export const GUIDES_ID: readonly GuideQuestions[] = [
 	{
 		kind: 'feeling',
-		title: 'Mengurai perasaan',
-		purpose: 'Saat ada sesuatu yang terasa dan belum punya nama.',
 		steps: [
 			{
 				question: 'Apa yang terjadi, atau apa yang kamu rasakan sekarang?',
@@ -31,8 +29,6 @@ export const GUIDES_ID: readonly Guide[] = [
 	},
 	{
 		kind: 'reframe',
-		title: 'Melihat dari sisi lain',
-		purpose: 'Saat satu pikiran terus kembali dan tidak memberi ruang bagi yang lain.',
 		steps: [
 			{
 				question: 'Pikiran apa yang terus kembali?',
@@ -60,8 +56,6 @@ export const GUIDES_ID: readonly Guide[] = [
 	},
 	{
 		kind: 'conversation',
-		title: 'Menyiapkan percakapan yang sulit',
-		purpose: 'Saat ada yang perlu dikatakan dan kamu ingin menemukan kata-katanya dulu.',
 		steps: [
 			{
 				question: 'Dengan siapa, dan tentang apa?',
@@ -100,8 +94,6 @@ export const GUIDES_ID: readonly Guide[] = [
 	},
 	{
 		kind: 'gratitude',
-		title: 'Tiga hal baik',
-		purpose: 'Untuk hari yang ada isinya, dan untuk hari yang rasanya kosong.',
 		steps: [
 			{
 				question: 'Apa yang baik hari ini, sekecil apa pun?',
@@ -120,8 +112,6 @@ export const GUIDES_ID: readonly Guide[] = [
 	},
 	{
 		kind: 'evening',
-		title: 'Melepas hari ini',
-		purpose: 'Saat kepalamu masih berputar padahal harinya sudah selesai.',
 		steps: [
 			{
 				question: 'Apa yang masih berputar di kepalamu?',

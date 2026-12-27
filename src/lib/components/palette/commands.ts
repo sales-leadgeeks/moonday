@@ -17,7 +17,7 @@ import {
 	Wind
 } from 'lucide-svelte';
 import { t } from '$lib/i18n';
-import { guides } from '$lib/reflections/guides';
+import { guideNames } from '$lib/reflections/names';
 import { chatStore } from '$lib/stores/chat.svelte';
 import { settingsStore } from '$lib/stores/settings.svelte';
 import { uiStore } from '$lib/stores/ui.svelte';
@@ -100,7 +100,7 @@ export function commands(): Command[] {
 			Icon: Wind,
 			run: () => void (uiStore.breatheOpen = true)
 		},
-		...guides().map(({ kind, title, purpose }) => ({
+		...guideNames().map(({ kind, title, purpose }) => ({
 			id: `reflect-${kind}`,
 			label: title,
 			also: purpose,

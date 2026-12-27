@@ -37,8 +37,7 @@ interface ContextAttachmentOptions {
 
 /**
  * Transient image / video / link-preview context for the next chat reply.
- * Nothing here is persisted; the state lives as long as the composer that
- * created it. Uses `$state`, so call it during component initialisation.
+ * Nothing here is persisted; the state lives as long as whoever holds it. Uses `$state`, so call it during component initialisation.
  */
 export function createContextAttachments({ allowVideo = true }: ContextAttachmentOptions = {}) {
 	let images = $state<ImageAttachment[]>([]);
@@ -168,3 +167,5 @@ export function createContextAttachments({ allowVideo = true }: ContextAttachmen
 		}
 	};
 }
+
+export type ContextAttachments = ReturnType<typeof createContextAttachments>;

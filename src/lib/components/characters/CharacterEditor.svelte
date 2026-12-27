@@ -144,6 +144,7 @@
 				bind:value={draft.name}
 				maxlength={CHARACTER_LIMITS.name}
 				autocomplete="off"
+				oninput={() => (error = null)}
 				aria-invalid={error !== null && !draft.name.trim()}
 				class={inputClass}
 			/>

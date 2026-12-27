@@ -1,14 +1,12 @@
 import { currentLocale, type Locale } from '$lib/i18n';
-import type { EntryKind } from '$lib/types/journal';
 import { GUIDES_EN } from './guides-en';
 import { GUIDES_ID } from './guides-id';
+import { guideNames, type GuideKind, type GuideName } from './names';
 
 /**
  * Guided reflections: a few questions in a good order. They need no AI service, nobody reads the answers,
  * and there is no right one. Questions, not advice: MOONDAY does not treat anything.
  */
-export type GuideKind = Exclude<EntryKind, 'free'>;
-
 export type GuideStep = {
 	question: string;
 	hint: string;
@@ -21,20 +19,22 @@ export type GuideStep = {
 	inDanger?: { question: string; hint: string };
 };
 
-export type Guide = {
+export type GuideQuestions = {
 	kind: GuideKind;
-	title: string;
-	/** What it is for, in one sentence. */
-	purpose: string;
 	steps: GuideStep[];
 	/** Shown at the end, whatever the user does with it. */
 	closing: string;
 };
+export type Guide = GuideName & GuideQuestions;
 
-const GUIDES: Record<Locale, readonly Guide[]> = { en: GUIDES_EN, id: GUIDES_ID };
+const GUIDES: Record<Locale, readonly GuideQuestions[]> = { en: GUIDES_EN, id: GUIDES_ID };
 
 /** All of them in the reader's language. */
-export const guides = () => GUIDES[currentLocale()];
+export const guides = (): Guide[] =>
+	guideNames().map((name) => ({
+		...GUIDES[currentLocale()].find(({ kind }) => kind === name.kind)!,
+		...name
+	}));
 export const guideFor = (kind: string) => guides().find((guide) => guide.kind === kind);
 
 /** The questions that were answered, with the answers, as one text to keep or to talk about. */

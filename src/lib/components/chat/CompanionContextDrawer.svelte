@@ -151,6 +151,16 @@
 					</div>
 				</div>
 
+				<!-- The page with its messages is behind this. -->
+				{#if chatStore.error && chatStore.errorSource === 'action'}
+					<p
+						role="alert"
+						class="rounded-xl border border-soft-red/20 bg-soft-red/10 p-3 text-xs text-soft-red"
+					>
+						{chatStore.error}
+					</p>
+				{/if}
+
 				<!-- Per-conversation memory switch -->
 				<div
 					class="flex items-center justify-between rounded-xl border border-slate-gray/5 bg-deep-navy/55 p-3"

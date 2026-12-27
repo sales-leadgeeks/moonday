@@ -407,6 +407,36 @@ test('entries from long ago, and drafts among them, can still be reached', async
 	await expect(more).toBeHidden();
 });
 
+test('the overview does not hold up the darkest words of what is not finished', async ({
+	page
+}) => {
+	const draft = (id: number, title: string | null, content: string) => ({
+		id: `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
+		kind: 'free',
+		day: '2026-03-14',
+		title,
+		content,
+		isDraft: true,
+		mood: null,
+		conversation: null,
+		createdAt: '2026-01-01T00:00:00.000Z',
+		updatedAt: '2026-01-01T00:00:00.000Z'
+	});
+	await page.route('**/api/journal/entries?*', (route) =>
+		route.fulfill({
+			json: route.request().url().includes('drafts=true')
+				? [draft(1, null, 'I want to die'), draft(2, null, 'I want to paint the fence')]
+				: []
+		})
+	);
+	await page.goto('/journal');
+	const waiting = page.getByRole('region', { name: 'Not finished yet' });
+	await expect(waiting.getByRole('link')).toHaveCount(2);
+	await expect(waiting.getByText('I want to paint the fence')).toBeVisible();
+	await expect(waiting.getByText('I want to die')).toHaveCount(0);
+	await expect(waiting.getByRole('link', { name: /March 14|Mar 14/ })).toHaveCount(2);
+});
+
 test('in the middle of a very long entry they are, too', async ({ page }) => {
 	await page.goto('/journal/write');
 	const river = (count: number) =>

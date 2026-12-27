@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { sharingTexts } from '$lib/i18n/sharing-page';
 	import { t } from '$lib/i18n';
+	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { createContextAttachments } from '$lib/chat/context-attachments.svelte';
 	import type { ImageAttachment, UrlContext, VideoAttachment } from '$lib/types/multimodal';
 
@@ -44,6 +45,7 @@
 	}
 </script>
 
+<UnsavedGuard dirty={attachments.hasAny} />
 <div class="mb-3 rounded-2xl border border-cyan-glow/25 bg-cyan-glow/5 p-4">
 	<div class="flex items-start justify-between gap-3">
 		<div>

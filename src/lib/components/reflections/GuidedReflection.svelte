@@ -7,7 +7,8 @@
 	import { apiJson, describeError } from '$lib/api/client';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
-	import { forget, keep } from '$lib/kept';
+	import { composerDraft, forget, keep } from '$lib/kept';
+	import { tellIfCut } from '$lib/text/cut';
 	import { composeEntry, type Guide } from '$lib/reflections/guides';
 	import { supportFor } from '$lib/stores/support.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -89,7 +90,10 @@
 
 	async function talk() {
 		// Into the message field and not sent: the user reads it once more and decides.
-		chatStore.composerDraft = reflectTexts.reflect.talkAbout(text);
+		const words = reflectTexts.reflect.talkAbout(text);
+		chatStore.composerDraft = words;
+		// Should that page not come, the words are still in this browser.
+		keep(composerDraft(null), words);
 		settled = text;
 		await goto(resolve('/chat'));
 	}
@@ -156,6 +160,7 @@
 			bind:value={answers[index]}
 			rows="5"
 			maxlength="5000"
+			onpaste={tellIfCut}
 			aria-labelledby="reflection-question"
 			aria-describedby="reflection-hint"
 			class="mt-4 w-full resize-y rounded-2xl border border-slate-gray/15 bg-deep-navy p-4 text-base leading-relaxed text-soft-white focus:border-cyan-glow/40"

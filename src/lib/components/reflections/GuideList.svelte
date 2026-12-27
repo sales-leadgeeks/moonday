@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { reflectTexts } from '$lib/i18n/reflect-page';
 	import { resolve } from '$app/paths';
-	import { guides } from '$lib/reflections/guides';
+	import { guideNames } from '$lib/reflections/names';
 </script>
 
 <section aria-labelledby="guides-heading">
@@ -12,7 +12,7 @@
 		{reflectTexts.reflect.intro}
 	</p>
 	<ul class="mt-4 grid gap-3 sm:grid-cols-2">
-		{#each guides() as guide (guide.kind)}
+		{#each guideNames() as guide (guide.kind)}
 			<li>
 				<a
 					href={resolve('/(app)/journal/reflect/[kind]', { kind: guide.kind })}

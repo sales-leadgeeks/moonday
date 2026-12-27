@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { resolveRoute } from '$app/paths';
+	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import MoodIcon from './MoodIcon.svelte';
 	import { supportCardCopy, type SupportCategory, type SupportLanguage } from '$lib/safety/copy';
@@ -54,7 +55,12 @@
 								<a
 									class="inline-block py-2 underline underline-offset-2 md:py-0"
 									href={resolveRoute('/settings#safety')}
-									onclick={() => (uiStore.supportOpen = false)}
+									onclick={() => {
+										uiStore.supportOpen = false;
+										// The welcome tour makes room, and goes on once that page is left.
+										if (!settingsStore.onboardingCompleted)
+											uiStore.tour = { ...uiStore.tour, awayOn: '/settings' };
+									}}
 								>
 									{link.label}
 								</a>

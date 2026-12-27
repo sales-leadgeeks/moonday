@@ -1,10 +1,8 @@
-import type { Guide } from './guides';
+import type { GuideQuestions } from './guides';
 
-export const GUIDES_EN: readonly Guide[] = [
+export const GUIDES_EN: readonly GuideQuestions[] = [
 	{
 		kind: 'feeling',
-		title: 'Untangle a feeling',
-		purpose: 'When something is there and has no name yet.',
 		steps: [
 			{
 				question: 'What happened, or what is there right now?',
@@ -31,8 +29,6 @@ export const GUIDES_EN: readonly Guide[] = [
 	},
 	{
 		kind: 'reframe',
-		title: 'See it from another side',
-		purpose: 'When one thought keeps coming back and leaves no room for others.',
 		steps: [
 			{
 				question: 'What is the thought that keeps coming back?',
@@ -60,8 +56,6 @@ export const GUIDES_EN: readonly Guide[] = [
 	},
 	{
 		kind: 'conversation',
-		title: 'Prepare a hard conversation',
-		purpose: 'When something needs saying and you want to find the words first.',
 		steps: [
 			{
 				question: 'Who is it with, and what is it about?',
@@ -100,8 +94,6 @@ export const GUIDES_EN: readonly Guide[] = [
 	},
 	{
 		kind: 'gratitude',
-		title: 'Three good things',
-		purpose: 'For days that had something in them, and for days that seem to have had nothing.',
 		steps: [
 			{
 				question: 'What was good today, however small?',
@@ -120,8 +112,6 @@ export const GUIDES_EN: readonly Guide[] = [
 	},
 	{
 		kind: 'evening',
-		title: 'Let the day go',
-		purpose: 'When your head is still going around after the day is over.',
 		steps: [
 			{
 				question: 'What is still going around in your head?',

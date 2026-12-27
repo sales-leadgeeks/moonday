@@ -5,6 +5,7 @@
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import UnsavedGuard from '$lib/components/UnsavedGuard.svelte';
 	import { supportFor } from '$lib/stores/support.svelte';
+	import { tellIfCut } from '$lib/text/cut';
 	import type { Memory } from '$lib/stores/memory.svelte';
 
 	type Fields = Pick<Memory, 'title' | 'content' | 'type' | 'importance'>;
@@ -27,10 +28,13 @@
 	let fields = $state<Fields>({ ...initial });
 	// svelte-ignore state_referenced_locally
 	const opened = { title: initial.title, content: initial.content };
-	/** Somebody changed it on another device while this form was open. Whoever saves now should know what they replace. */
-	const isNewer = $derived(initial.title !== opened.title || initial.content !== opened.content);
-	let error = $state<string | null>(null);
+	/** Until the server has answered, `initial` shows what is being saved here. */
 	let isSaving = $state(false);
+	/** Somebody changed it on another device while this form was open. Whoever saves now should know what they replace. */
+	const isNewer = $derived(
+		!isSaving && (initial.title !== opened.title || initial.content !== opened.content)
+	);
+	let error = $state<string | null>(null);
 	const id = $props.id();
 	/** Only for what is being written now, not for an old memory that is opened. */
 	const support = $derived(
@@ -59,7 +63,11 @@
 	const labelClass = 'block text-xs uppercase font-bold text-slate-gray';
 </script>
 
-<UnsavedGuard dirty={fields.title !== initial.title || fields.content !== initial.content} />
+<UnsavedGuard
+	dirty={(['title', 'content', 'type', 'importance'] as const).some(
+		(name) => fields[name] !== initial[name]
+	)}
+/>
 <form onsubmit={submit} class="space-y-4">
 	{#if isNewer}
 		<div class="rounded-xl border border-moon-yellow/25 bg-moon-yellow/8 px-3 py-2 text-sm">
@@ -87,6 +95,7 @@
 			id="{id}-content"
 			rows="3"
 			maxlength="5000"
+			onpaste={tellIfCut}
 			bind:value={fields.content}
 			class="{inputClass} field-sizing-content max-h-[50dvh] min-h-20 resize-y"
 			aria-invalid={error !== null && !fields.content.trim()}

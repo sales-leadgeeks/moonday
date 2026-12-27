@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
-	import { resolveRoute } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { resolve, resolveRoute } from '$app/paths';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportLink from './SupportLink.svelte';
 	import MoodCheckIn from '$lib/components/MoodCheckIn.svelte';
@@ -30,6 +31,8 @@
 	let isLast = $derived(stepIndex === copy.steps.length - 1);
 
 	function complete() {
+		// The card goes with the tour. The first page has it as well, no other one does.
+		if (checkIn?.hasSupport()) void goto(resolve('/'));
 		uiStore.tour = { step: 0, awayOn: null };
 		settingsStore.setOnboardingCompleted(true);
 	}

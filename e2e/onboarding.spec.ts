@@ -79,6 +79,54 @@ test.describe('welcome tour', () => {
 		await expect(tour(page)).toHaveAccessibleName('Who reads what you write');
 	});
 
+	test('leads to the page that has the support card, when it goes away with one', async ({
+		page
+	}) => {
+		await mockSettingsApi(page, {});
+		await seedSettings(page, { onboardingCompleted: false });
+		await page.goto('/memories');
+		for (let step = 0; step < 3; step++)
+			await tour(page).getByRole('button', { name: 'Next' }).click({ timeout: 15_000 });
+		await tour(page).getByRole('button', { name: 'Add detail' }).click();
+		await tour(page).getByLabel('Note (optional)').fill('I want to die');
+		await expect(tour(page).getByRole('note', { name: 'Support options' })).toBeVisible();
+		await tour(page).getByRole('button', { name: 'Finish' }).click();
+		await expect(tour(page)).toHaveCount(0);
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByRole('note', { name: 'Support options' }).first()).toBeVisible();
+	});
+
+	test('makes room for the number that its support card asks for', async ({ page }) => {
+		await mockSettingsApi(page, {});
+		await seedSettings(page, { onboardingCompleted: false });
+		await page.goto('/');
+		await tour(page).getByRole('button', { name: 'Need a person right now?' }).click();
+		await page.getByRole('link', { name: /local emergency number/i }).click();
+		await expect(page).toHaveURL(/\/settings#safety$/);
+		await expect(tour(page)).toHaveCount(0);
+		// It goes on elsewhere, and comes when it is asked for.
+		await page.goBack();
+		await expect(tour(page)).toBeVisible();
+	});
+
+	test('stays when a notice above it is put away', async ({ page }) => {
+		await mockSettingsApi(page, {});
+		await seedSettings(page, { onboardingCompleted: false });
+		await page.goto('/');
+		for (let step = 0; step < 3; step++)
+			await tour(page).getByRole('button', { name: 'Next' }).click({ timeout: 15_000 });
+		await tour(page).getByRole('button', { name: 'I feel calm' }).click();
+		await tour(page).getByRole('button', { name: 'Save check-in' }).click();
+		const notice = page.locator('[data-notice]');
+		await expect(notice).toContainText('Check-in saved.');
+		// It is drawn above the dialog and cannot be reached, so the click arrives at what lies below.
+		const button = (await notice.locator('button').boundingBox())!;
+		await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+		await expect(notice).toHaveCount(0);
+		await expect(tour(page)).toHaveAccessibleName('Set up');
+		expect(await storedOnboardingCompleted(page)).toBe(false);
+	});
+
 	test('focuses Next, traps focus, and Escape closes and persists', async ({ page }) => {
 		await mockSettingsApi(page, {});
 		await seedSettings(page, { onboardingCompleted: false });

@@ -187,3 +187,36 @@ test('a picture that waits for its message is asked about before the page is lef
 	await page.getByRole('button', { name: 'Stay here' }).click();
 	await expect(page.getByText('An image goes with your next message.')).toBeVisible();
 });
+
+test('chosen pictures stay with a panel that is closed, and are asked about before the page is left', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	const open = async (name: string) => {
+		const choice = page.getByRole('menuitem', { name });
+		await expect(async () => {
+			if (!(await choice.isVisible()))
+				await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+			await expect(choice).toBeVisible({ timeout: 1_000 });
+		}).toPass();
+		await choice.click();
+	};
+	const beach = page.getByRole('button', { name: `Remove ${BEACH.name}` });
+	const goElsewhere = async () => {
+		await page.getByRole('link', { name: 'Journal' }).filter({ visible: true }).first().click();
+		await page.getByRole('button', { name: 'Stay here' }).click();
+	};
+	await open('Bring something you saw');
+	await page.locator('input[type="file"]').first().setInputFiles(BEACH);
+	await expect(beach).toBeVisible();
+	await page.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(beach).toHaveCount(0);
+	await goElsewhere();
+	await open('Bring something you saw');
+	await beach.click();
+	await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+	await choose(page);
+	await goElsewhere();
+	await expect(beach).toBeVisible();
+});

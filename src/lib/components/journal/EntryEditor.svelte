@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { apiJson, apiSend, ApiRequestError, describeError } from '$lib/api/client';
-	import { beforeLeaving, isLeavingForGood } from '$lib/auth/leaving';
+	import { beforeLeaving, isLeavingForGood, noteUnsaved } from '$lib/auth/leaving';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
 	import { emotionDisplay, isEmotionLabel } from '$lib/emotion/palette';
@@ -15,6 +15,7 @@
 	import { Autosave } from '$lib/journal/autosave.svelte';
 	import { supportInTheMiddle } from '$lib/journal/middle.svelte';
 	import { forget, keep, recall } from '$lib/kept';
+	import { tellIfCut } from '$lib/text/cut';
 	import { supportFor } from '$lib/stores/support.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { localTimeZone } from '$lib/time/day';
@@ -327,6 +328,9 @@
 		}
 	}
 
+	/** Whoever has to sign in again is told so, instead of being taken away from what is not saved yet. */
+	onMount(() => noteUnsaved(() => autosave.state !== 'saved'));
+
 	/** A server that has gone silent keeps nobody here. The words are in this browser. */
 	const LEAVING_MS = 4_000;
 	const waitAWhile = () =>
@@ -446,6 +450,7 @@
 					bind:value={fields.content}
 					oninput={changed}
 					maxlength={MAX_ENTRY_LENGTH}
+					onpaste={tellIfCut}
 					placeholder={journalTexts.journal.writePlaceholder}
 					class="{fieldClass} field-sizing-content min-h-[40dvh] py-3 text-base leading-relaxed"
 				></textarea>

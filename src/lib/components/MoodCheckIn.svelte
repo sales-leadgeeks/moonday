@@ -34,6 +34,9 @@
 		typed ?? (moodStore.currentCheckIn.note.trim() ? null : supportFor(savedNote))
 	);
 
+	/** Whether the support card stands here, for what is written or was just saved. */
+	export const hasSupport = () => support !== null;
+
 	function handleMoodSelect(mood: (typeof MOODS)[number]) {
 		picked = mood.label;
 		moodStore.selectMood(mood.label);
