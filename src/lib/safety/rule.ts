@@ -42,6 +42,10 @@ export const spelledOut = (pattern: string): string =>
 		// several times over, and needs half as long again to prepare the rules.
 		.replace(/<(\d)>/g, '(\\w+ ){0,$1}');
 
+/** A pattern of its own in the same notation, for what `crisis.ts` and `as-meant.ts` look for around the rules. */
+export const written = (pattern: string, flags?: string): RegExp =>
+	new RegExp(spelledOut(pattern), flags);
+
 /** "He doesn't hit me every day": what stands in between may have an apostrophe. An excuse reaches no further for that. */
 const alsoShortened = (source: string) => source.replaceAll('\\w+ ', "[\\w']+ ");
 

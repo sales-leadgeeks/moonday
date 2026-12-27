@@ -6,12 +6,16 @@
  * It makes sentences from every way in which an old rule can match, alone and with something people add, and asks both versions.
  * Whoever tightens a rule against a false alarm sees here what falls silent with it. Some of the sentences are nonsense; a way
  * that loses most of its sentences is what matters.
+ *
+ * Then it asks both versions about sentences that no rule was asked for (`safety-sentences.ts`): plain danger after something else, or
+ * by name, that gets another card or none today, and ordinary days that get one.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Rule, RulesOf } from '../src/lib/safety/rule';
+import { inDanger, onAnOrdinaryDay } from './safety-sentences';
 
 type Version = { detectCrisisSignals: (text: string) => { category: string } | null };
 
@@ -175,7 +179,44 @@ try {
 		);
 		for (const text of [...new Set(texts)].slice(0, 3)) console.log(`  ${text}`);
 	}
-	if (total) process.exitCode = 1;
+
+	/** What changed for some sentences, the most frequent change first. */
+	const compare = (
+		title: string,
+		texts: string[],
+		matters: (was: string, is: string) => boolean
+	) => {
+		const changes = new Map<string, string[]>();
+		for (const text of texts) {
+			const [was, is] = [before, now].map(
+				({ detectCrisisSignals }) => detectCrisisSignals(text)?.category ?? 'none'
+			);
+			if (was === is || !matters(was, is)) continue;
+			const change = `${was} -> ${is}`;
+			changes.set(change, [...(changes.get(change) ?? []), text]);
+		}
+		const changed = [...changes].sort(([, a], [, b]) => b.length - a.length);
+		console.log(
+			`\n${title}: ${changed.reduce((sum, [, { length }]) => sum + length, 0)} of ${texts.length}`
+		);
+		for (const [change, examples] of changed) {
+			console.log(`  ${change}: ${examples.length}`);
+			const step = Math.ceil(examples.length / 6);
+			for (const text of examples.filter((_, at) => at % step === 0)) console.log(`    ${text}`);
+		}
+		return changed.length > 0;
+	};
+	let isWorse = total > 0;
+	for (const language of ['en', 'id'] as const) {
+		const danger = inDanger(language);
+		if (compare(`Another card or none (${language})`, danger, (was) => was !== 'none'))
+			isWorse = true;
+		const ordinary = onAnOrdinaryDay(language);
+		if (compare(`A card on an ordinary day (${language})`, ordinary, (was) => was === 'none')) {
+			isWorse = true;
+		}
+	}
+	if (isWorse) process.exitCode = 1;
 } finally {
 	rmSync(folder, { recursive: true, force: true });
 }

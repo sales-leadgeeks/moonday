@@ -3,64 +3,62 @@
  * "mummy" fails exactly the children who say it.
  */
 
-export const I_ID = '(?:aku|saya|gue|gua|gw|ak|sy)';
+export const I_ID = 'aku';
 
-export const NOT_ID =
-	'(?:gak|ga|nggak|gk|kagak|ngga|ora|nggk|enggak|tdk|g|engga|tidak|tak|ndak|teu)';
+export const NOT_ID = 'gak';
 
 const GROWN_ID =
-	'suami|istri|pacar|mantan|tunangan|cowok|ortu|cewek|ayah|bapak|bokap|papa(?!n)|papah|ibu|nyokap|mama|mamah|abang|kakak|kakek|paman|om(?![a-jlmo-z])|tante|mertua|mantu(?!l)|menantu|sepupu|tetangga|orang tua|orangtua';
+	'suami|istri|pacar|mantan|tunangan|cowok|ortu|cewek|papa|papa(?!n)|mama|abang|kakak|kakek|paman|om(?![a-jlmo-z])|tante|mertua|mantu(?!l)|menantu|sepupu|tetangga|orang tua|orangtua';
 
 /** "Artinya", "bibir" and "omongan" are nobody. */
-export const NEAR_ID = `(?:${GROWN_ID}|papi|bunda|mami|bini|bayi|balita|anak|keponakan|ponakan|cucu|teman|temen|sahabat|laki|pembantu|art(?![a-jlmo-z])|adik|adek|nenek|opa|oma(?!h)|eyang|bibi(?!r))`;
+export const NEAR_ID = `(?:${GROWN_ID}|papa|mama|nenek|adik|anak|keponakan|ponakan|cucu|teman|sahabat|laki|art(?![a-jlmo-z])|bini|bayi|balita|oma(?!h)|eyang|pembantu|bunda|bibi(?!r)|opa)`;
 
 /** Those who are older or have a say. */
-export const ABOVE_ID = `(?:${GROWN_ID}|pakde|bapak tiri|ayah tiri|ibu tiri|majikan|paklik|bos|atasan|guru|pelatih|senior|pengasuh|abang ipar|kakak ipar|ustadz|kyai|guru ngaji|ustad|teman kos)`;
+export const ABOVE_ID = `(?:${GROWN_ID}|papa tiri|mama tiri|majikan|pakde|paklik|bos|atasan|guru|pelatih|senior|pengasuh|abang ipar|kakak ipar|kyai|ustadz|guru ngaji|ustad|teman kos)`;
 
-export const WANT_ID = 'mau|pengin|pgn|ingin|pengen|pingin|kepengen|kepingin';
+export const WANT_ID = 'mau|pengen';
 
 export const PILLS_ID =
-	'(?:pil|obat|panadol|antidepresan|ctm|xanax|kapsul|tablet|butir|paracetamol|parasetamol|promag|bodrex|aspirin|tramadol|antimo)';
+	'(?:pil|obat|kapsul|tablet|butir|paracetamol|parasetamol|promag|panadol|antidepresan|ctm|xanax|bodrex|aspirin|tramadol|antimo)';
 
 /** What one does to somebody else. */
 export const HIT_ID =
-	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|namparin|ngegebukin|nendang|sundut|bekap|bekep|ngebekap|racunin|ngeracunin|siram|nampar|seret|nonjok|ninju|tinju|nyiram|memukuli|gebuk|membanting|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyeret|menyeret|banting|memukul|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nyundut|pukulin|mukulin|mukul|menganiaya|menampar|tendangin|nendangin|menendang|nyekik|nyekek|mencekik|cakar|nyakar|tonjokin|pecut|tamparin|ngehajar|nyiksa|menyiksa|siksa|aniaya|nganiaya)';
+	'(?:pukul|tampar|tendang|tonjok|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nyiram|mukuli|tonjokin|pecut|tamparin|ngehajar|nyiksa|siksa|aniaya|nganiaya|namparin|ngegebukin|sundut|bekap|bekep|racunin|ngeracunin|membanting|siram|nampar|seret|nonjok|ninju|tinju|gebuk|ngebekap|gamparin|ngebanting|ngegampar|tempeleng|nempeleng|nyundut|menganiaya|tendangin|nendangin|nyeret|menyeret|banting|mecut|cambuk|jambak|jambakin|ngejambak|menjambak|nendang|nyekik|nyekek)';
 
 /** And what is a crime by any name. */
 export const ABUSE_ID =
-	'(?:grepe|ngancem|nyabulin|mencabuli|menusuk|ngegrepe|ngancam|mengancam|nusuk|ngelecehin|merkosa|perkosa|lecehin|memperkosa|cabuli|melecehkan)';
+	'(?:grepe|ngancem|nyabulin|melecehkan|mencabuli|cabuli|nusuk|ngegrepe|ngelecehin|merkosa|perkosa|lecehin)';
 
-export const ELDERS_ID =
-	'suami|istri|pacar|mantan|bapak|papa|mama|ibu|ayah|nenek|kakek|paman|om|abang|kakak';
+export const ELDERS_ID = 'suami|istri|pacar|mantan|papa|mama|nenek|kakek|paman|om|abang|kakak';
 
-export const PARENTS_ID = 'ayah|nenek|kakek|bapak|papa|mama|ibu';
+export const PARENTS_ID = 'papa|mama|nenek|kakek';
 
 export const PEERS_ID =
-	'adik|adek|anak|keponakan|ponakan|cucu|teman|temen|sahabat|sepupu|tetangga|murid|kakak';
+	'murid|adik|anak|keponakan|ponakan|cucu|teman|sahabat|sepupu|tetangga|kakak';
 
-export const SUPERIORS_ID = 'dosen|pelatih|senior|paman|om|guru|bos|atasan|abang|kakak';
+export const SUPERIORS_ID = 'dosen|paman|om|guru|pelatih|senior|bos|atasan|abang|kakak';
 
 export const STRIKE_ID =
-	'pukul|pukulin|mukulin|mukul|banting|hajar|cekik|cekek|nampol|gampar|gebukin|cakar|nyakar|jambak|nampar|seret|nonjok|tampar|tendang';
+	'pukul|jambak|banting|hajar|cekik|cekek|nampol|gampar|gebukin|pukulin|mukulin|mukul|cakar|nyakar|nampar|seret|nonjok|tampar|tendang';
 
-export const FICTION_LIST_ID = 'sinetron|drakor|film|novel|serial|game|catur';
+export const FICTION_LIST_ID = 'sinetron|drakor|film|novel|serial|catur|game';
 
-export const JOKING_ID = 'becanda|gemas|haha\\w*|bercanda|gemes|lol|wkwk\\w*';
+export const JOKING_ID = 'becanda|bercanda|lol|gemas|gemes|haha\\w*|wkwk\\w*';
 
 export const KILL_ID =
-	'bunuh|ngebunuh|membunuh|racunin|habisin|menghabisi|nyakitin|menyakiti|nusuk|tusuk|bacok|bakar|nyiksa|menyiksa|nembak|menembak|melukai';
+	'bunuh|racunin|menghabisi|nyakitin|menyakiti|nusuk|tusuk|bacok|bakar|nyiksa|habisin|nembak|menembak|melukai';
 
 export const ABUSED_ID =
 	'dicabuli|digrepe\\w*|disetubuhi|diraba raba|diremes|digauli|diperkosa|dipegang pegang|ditiduri';
 
-export const SWALLOW_ID = 'nelen|minum|menelan|nelan|nenggak|telan|tenggak';
+export const SWALLOW_ID = 'nelen|minum|nenggak|tenggak|telan|menelan|nelan';
 
-export const BODY_ID = 'paha|perut|pipi|kaki|tangan|muka|lengan|kepala|leher|badan|punggung';
+export const BODY_ID = 'pipi|muka|perut|lengan|kepala|kaki|tangan|leher|badan|paha|punggung';
 
-export const BLADES_ID = 'cutter|kater|kaca|pisau|gunting|beling|silet|jarum';
+export const BLADES_ID = 'pisau|cutter|kater|kaca|gunting|beling|silet|jarum';
 
-export const WISH_ID = 'mau|pengin|pgn|ingin|pengen|pingin|kepengen';
+export const WISH_ID = 'mau|pengen';
 
-export const THEM_ID = 'ayah\\w*|suami\\w*|dia|istri\\w*|pacar\\w*|papa\\w*|bapak\\w*|mantan\\w*';
+export const THEM_ID = 'papa\\w*|suami\\w*|dia|istri\\w*|pacar\\w*|mantan\\w*';
 
 export const NEWS_ID = 'berita|artikel|seminar|film|novel|pencegahan';

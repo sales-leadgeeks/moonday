@@ -308,6 +308,19 @@ describe.skipIf(!databaseAvailable)('chat turn service', () => {
 		expect(memoryState.extractCalls).toBe(0);
 	});
 
+	it('tells the model when what came through a pipe is about danger', async () => {
+		await collectEvents(
+			runChatTurn({
+				message: 'What do you make of this?',
+				transientContext: 'It was a long day.\nI want to die.',
+				transientContextLabel: 'stdin'
+			})
+		);
+		const { options } = routerState.calls.find(({ taskType }) => taskType === 'daily_chat')!;
+		const [system] = options.messages as Array<{ content: string }>;
+		expect(system.content).toContain('[Safety Reply Guidance]');
+	});
+
 	it('returns review-first memory suggestions without saving them', async () => {
 		routerState.emotion = { ...routerState.emotion, shouldStoreMemory: true };
 		memoryState.extractResult = [

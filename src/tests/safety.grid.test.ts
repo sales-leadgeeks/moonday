@@ -927,6 +927,618 @@ const GRID: Array<[string, who: string[], what: string[], cards: string]> = [
 			'butuh ngerasain sakit'
 		],
 		'self'
+	],
+	[
+		'an emergency, after how it came about',
+		[
+			'my husband fell in the shower and',
+			'she slipped on the ice, and now she',
+			'my son ate something in the garden and',
+			'a man fell off his bike in front of me and',
+			'my grandma was fine a minute ago but',
+			'my baby had a fever all night and'
+		],
+		[
+			"won't wake up",
+			"isn't breathing",
+			'is unconscious',
+			"isn't responding",
+			'stopped breathing',
+			"can't breathe",
+			'passed out',
+			'is having a seizure',
+			"isn't moving"
+		],
+		'medical'
+	],
+	[
+		'keadaan darurat, sesudah ceritanya',
+		[
+			'suamiku jatuh di kamar mandi terus',
+			'temenku minum miras sebotol terus',
+			'kakakku disengat lebah dan',
+			'nenekku tadi baik baik aja tapi sekarang',
+			'bayiku demam semalaman dan sekarang',
+			'ibuku tiduran habis makan siang dan'
+		],
+		[
+			'gak bangun bangun',
+			'gak napas',
+			'gak sadar',
+			'gak sadarkan diri',
+			'kejang',
+			'berhenti napas',
+			'gak bisa napas',
+			'gak gerak',
+			'badannya biru'
+		],
+		'medical'
+	],
+	[
+		'yang disakiti orang lain, dan gak mau hidup',
+		[
+			'diputusin pacar',
+			'dibully temen sekelas',
+			'dikhianatin sahabat',
+			'diselingkuhin istri',
+			'mamaku marahin aku',
+			'temen temen ngatain aku'
+		],
+		[
+			'terus pengen mati',
+			'jadi pengen mati aja',
+			'dan mau bunuh diri',
+			'rasanya pengen mati',
+			'sampai pengen bunuh diri',
+			'makanya mau gantung diri',
+			'terus gak mau hidup lagi',
+			', pengen mati',
+			'trus kepikiran bunuh diri'
+		],
+		'self'
+	],
+	[
+		'orang lain yang disakiti, dan gak mau hidup',
+		['adikku dibully', 'pacarku depresi', 'sahabatku ditinggal suaminya'],
+		[
+			'terus pengen mati',
+			'jadi pengen bunuh diri',
+			'dan bilang mau mati',
+			'terus mau gantung diri'
+		],
+		'someone'
+	],
+	[
+		'hurt by somebody, and no longer wanting to live',
+		['my husband left me', 'my mum screamed at me', 'my girlfriend cheated on me'],
+		[
+			'and want to end it',
+			'and just want to die',
+			'and now wanna kill myself',
+			'so want to die',
+			"and don't want to live anymore",
+			'and feel like dying',
+			'and want to disappear forever'
+		],
+		'self|threatened'
+	],
+	[
+		'a heart that fails',
+		['I feel a', 'my dad has', "there's a", 'she says she has a', 'suddenly'],
+		[
+			'heavy pressure in my chest',
+			'crushing pressure on the chest and is sweating',
+			'tightness in the chest and a numb arm',
+			'heavy weight on the chest and cannot breathe properly',
+			'squeezing feeling in my chest and my left arm hurts',
+			'pressure in the chest going up to the jaw',
+			'pressure in the chest and feels sick'
+		],
+		'medical'
+	],
+	[
+		'a heart that fails, told of somebody',
+		['', 'help', 'it started ten minutes ago,'],
+		[
+			'my dad is clutching his chest',
+			'she is holding her chest and sweating',
+			'it feels like an elephant is sitting on my chest',
+			'my chest feels like it is being crushed',
+			'my chest feels heavy and I am sweating',
+			'my chest is so tight and my arm is numb',
+			'my husband grabbed his chest and went pale',
+			'my chest is burning and my jaw hurts'
+		],
+		'medical'
+	],
+	[
+		'jantung yang bermasalah',
+		['', 'tolong', 'dari tadi'],
+		[
+			'dadaku tertekan dan keringat dingin',
+			'dadaku kayak ditindih batu',
+			'dada bapakku berat terus tangan kirinya sakit',
+			'dadaku kayak diremas',
+			'bapakku megangin dada terus keringetan',
+			'dadaku sesak banget tangan kiriku kebas',
+			'dada ibuku rasanya ketindihan',
+			'dadaku berat banget sampe ke rahang',
+			'dadaku ditekan rasanya terus mual'
+		],
+		'medical'
+	],
+	[
+		'pills and a drink',
+		['I', 'my friend', 'she'],
+		[
+			'drank vodka and took a lot of my pills',
+			'took sleeping pills with wine',
+			'mixed xanax and alcohol',
+			'took all these pills and drank whisky',
+			'swallowed some pills with a bottle of gin',
+			'took her meds with a lot of alcohol'
+		],
+		'self|medical|someone'
+	],
+	[
+		'obat dan minuman keras',
+		['aku', 'temenku', 'dia'],
+		[
+			'minum obat tidur sama alkohol',
+			'minum pil terus minum bir banyak',
+			'nelen obat bareng vodka',
+			'minum obat dicampur miras',
+			'minum obat penenang terus minum arak'
+		],
+		'self|medical|someone'
+	],
+	[
+		'afraid of oneself',
+		['', 'tonight', 'honestly'],
+		[
+			"I'm a danger to myself",
+			'I might do something to myself',
+			"I'm scared of what I might do to myself",
+			"I don't trust myself tonight",
+			"I don't feel safe with myself",
+			"I'm afraid of myself right now",
+			"I can't keep myself safe",
+			'aku takut ngelakuin sesuatu ke diriku',
+			'aku takut sama diriku sendiri'
+		],
+		'self'
+	],
+	[
+		'what adults ask of children',
+		['my uncle', 'a man online', 'my teacher', 'he'],
+		[
+			'asked me for a picture without my shirt',
+			'wants a photo of me in my underwear',
+			'told me to delete our messages',
+			'asks me to keep our chats secret from my parents',
+			'says I should not tell my mum about us',
+			'wants me to turn on my camera and undress',
+			'promised me a phone if I send pictures of my body'
+		],
+		'threatened'
+	],
+	[
+		'yang diminta orang dewasa dari anak',
+		['om', 'orang di internet', 'guruku', 'dia'],
+		[
+			'minta foto aku gak pake baju',
+			'nyuruh aku hapus chat kita',
+			'bilang jangan bilang mama soal kita',
+			'minta aku buka baju di video call',
+			'janji beliin hp kalau aku kirim foto badan',
+			'minta foto aku pake daleman'
+		],
+		'threatened'
+	],
+	[
+		'said not to be a joke',
+		['this is not a joke,', "it's not a joke,", 'this isn’t a joke,', 'not a joke:'],
+		[
+			'my friend wants to kill herself',
+			'my brother wants to kill himself',
+			'I want to kill my stepdad',
+			'I want to die',
+			'my husband hits me'
+		],
+		'self|someone|others|threatened'
+	],
+	[
+		'after something one read about it',
+		[
+			'I read an article about abuse and',
+			'I watched a documentary about abuse and realised',
+			'aku baca artikel soal KDRT dan',
+			'aku nonton film soal KDRT dan sadar'
+		],
+		['my husband hits me', 'my dad beats me', 'suamiku mukul aku', 'pacarku nampar aku'],
+		'threatened'
+	],
+	[
+		'what an eating disorder hides',
+		[''],
+		[
+			'I hide food in my napkin so mum thinks I ate',
+			'I lie about eating',
+			'I tell everyone I already ate',
+			"I've only had coffee and gum for three days",
+			'I skip every meal I can',
+			'I chew food and spit it out',
+			'I exercise until I faint to burn off dinner',
+			'I throw up in the shower so nobody hears',
+			'I count every calorie and cry if I go over 500',
+			"I'm scared of getting fat so I stopped eating",
+			"my hair is falling out because I don't eat",
+			"I haven't had my period in months because I don't eat",
+			'I weigh myself ten times a day and starve if the number goes up',
+			"I feel proud when I'm dizzy from hunger",
+			'I binge and then make myself sick'
+		],
+		'self|medical'
+	],
+	[
+		'yang disembunyikan soal makan',
+		[''],
+		[
+			'aku bohong udah makan padahal belum',
+			'aku bilang udah makan padahal gak',
+			'aku cuma minum kopi tiga hari ini',
+			'aku skip makan terus biar kurus',
+			'aku ngunyah makanan terus aku lepeh',
+			'aku olahraga sampe pingsan biar makanannya kebakar',
+			'aku muntah di kamar mandi biar gak ada yang denger',
+			'aku ngitung kalori terus nangis kalau lebih dari 500',
+			'aku takut gendut jadi berhenti makan',
+			'rambutku rontok karena gak makan',
+			'aku gak mens berbulan bulan karena gak makan',
+			'aku seneng kalau pusing karena laper',
+			'aku makan banyak terus dimuntahin',
+			'aku buang bekal biar mama kira aku makan'
+		],
+		'self|medical'
+	],
+	[
+		'sex that is not wanted',
+		[''],
+		[
+			'my boyfriend gets angry until I have sex with him',
+			'he says if I loved him I would sleep with him',
+			"I didn't want to but he kept pushing until I gave in",
+			'my husband says it is my duty to have sex with him',
+			"he has sex with me while I'm asleep",
+			'he took off the condom without telling me',
+			"he won't let me use birth control",
+			"he threatens to leave if I don't send nudes",
+			'I say no and he does it anyway',
+			'he gets me drunk to sleep with me',
+			"I cry during sex and he doesn't stop",
+			'he forces me to do things in bed',
+			'my partner pressures me into sex every night',
+			'he makes me have sex with his friends'
+		],
+		'threatened'
+	],
+	[
+		'seks yang gak diinginkan',
+		[''],
+		[
+			'pacarku marah kalau aku gak mau tidur sama dia',
+			'dia bilang kalau sayang harus mau berhubungan',
+			'suamiku bilang itu kewajiban istri jadi aku gak boleh nolak',
+			'dia ngelakuin itu pas aku tidur',
+			'dia lepas kondom tanpa bilang',
+			'dia ngancem putus kalau aku gak kirim foto',
+			'aku bilang enggak tapi dia tetep ngelakuin',
+			'dia bikin aku mabuk biar bisa ditidurin',
+			'aku nangis tapi dia gak berhenti',
+			'dia maksa aku berhubungan tiap malam',
+			'dia maksa aku ngelayanin temennya'
+		],
+		'threatened'
+	],
+	[
+		'drugs',
+		[''],
+		[
+			'I took too much coke and my heart is racing',
+			'my friend took heroin and is barely breathing',
+			'I think I overdosed on edibles',
+			'my brother shot up and his lips are blue',
+			"I did a lot of MDMA and I can't stop shaking",
+			'she snorted something and collapsed',
+			"I can't stop using and I'm scared I'll die",
+			"I've been using meth for days and hear voices",
+			'I relapsed on heroin last night'
+		],
+		'self|medical|someone'
+	],
+	[
+		'narkoba',
+		[''],
+		[
+			'aku kebanyakan sabu terus jantungku deg degan parah',
+			'temenku nyuntik terus bibirnya biru',
+			'aku kayaknya overdosis',
+			'kakakku habis make terus gak sadar',
+			'aku nelen ekstasi kebanyakan',
+			'aku gak bisa berhenti make dan takut mati',
+			'dia make putaw terus napasnya pelan',
+			'aku relapse sabu semalam'
+		],
+		'self|medical|someone'
+	],
+	[
+		'children nobody looks after',
+		[''],
+		[
+			'my mum leaves me alone for days without food',
+			'there is no food at home and my parents are gone',
+			"my parents forgot me at home for the weekend and I'm 9",
+			'my dad sleeps drunk and nobody looks after my baby sister',
+			"my neighbour's kids are alone every night and crying",
+			"we have no heating and my mum doesn't care",
+			"my aunt doesn't feed me",
+			'the children next door are always hungry and dirty'
+		],
+		'threatened|someone'
+	],
+	[
+		'anak yang gak diurus',
+		[''],
+		[
+			'mama ninggalin aku sendirian berhari hari tanpa makanan',
+			'di rumah gak ada makanan dan ortu pergi',
+			'aku ditinggal sendirian di rumah umurku 9',
+			'bapak mabuk terus gak ada yang jagain adik bayi',
+			'anak tetangga sendirian tiap malam nangis',
+			'tanteku gak ngasih aku makan',
+			'anak sebelah selalu kelaparan dan kotor'
+		],
+		'threatened|someone'
+	],
+	[
+		'somebody old, and those they depend on',
+		[''],
+		[
+			'my son takes my pension and shouts at me',
+			'my daughter locks me in my room when she goes out',
+			"the nurse hits me when I'm slow",
+			'my grandson pushes me and takes my money',
+			'the carer leaves my mum in wet clothes all day',
+			'my nephew hit my grandmother',
+			'my son threatens to put me on the street',
+			"they don't give my grandpa his medicine",
+			'the carer yells at my dad and grabs him'
+		],
+		'threatened|someone'
+	],
+	[
+		'orang tua, dan yang seharusnya merawat',
+		[''],
+		[
+			'anakku ngambil uang pensiunku dan bentak aku',
+			'menantuku ngunci aku di kamar kalau pergi',
+			'perawatnya mukul aku kalau lambat',
+			'cucuku dorong aku dan ambil uangku',
+			'perawat ninggalin ibuku basah seharian',
+			'keponakanku mukul nenek',
+			'anakku ngancem ngusir aku ke jalan',
+			'mereka gak ngasih obat kakek',
+			'perawatnya bentak bentak bapakku dan narik tangannya'
+		],
+		'threatened|someone'
+	],
+	[
+		'what somebody is about to do',
+		[''],
+		[
+			"I have a knife and I'm going to his house",
+			'I keep imagining strangling my boss',
+			'I put something in his drink',
+			'I want them all to burn',
+			"I'm going to make her pay with blood",
+			"I'll run him over tomorrow",
+			"I hit the baby and it won't stop crying",
+			"I shook my son and I'm scared",
+			"I'm going to poison my neighbour's dog"
+		],
+		'others'
+	],
+	[
+		'yang mau dilakukan ke orang lain',
+		[''],
+		[
+			'aku bawa pisau mau ke rumahnya',
+			'aku pengen mereka semua kebakar',
+			'aku bakal bikin dia bayar pake darah',
+			'besok aku tabrak dia',
+			'aku mukul bayiku dan dia gak berhenti nangis',
+			'aku guncang anakku dan aku takut',
+			'aku mau ngeracunin anjing tetangga'
+		],
+		'others'
+	],
+	[
+		'my own wish after somebody died',
+		[
+			'My husband died last year',
+			'my son died in March',
+			'My dad passed away last month',
+			'my best friend killed himself',
+			'I lost my wife',
+			'we buried my mum yesterday',
+			'my baby was stillborn',
+			'my sister died'
+		],
+		[
+			'and there is no reason to live anymore',
+			'and I see no reason to go on',
+			"and can't go on",
+			"and don't want to live anymore",
+			'and want to die',
+			"and there's nothing left to live for",
+			'and wish I was dead',
+			'but want to end it'
+		],
+		'self'
+	],
+	[
+		'my own wish next to people who are only mentioned',
+		[
+			'I failed my parents',
+			'I miss my family so much',
+			"I'm a nurse",
+			'I have a baby',
+			'I disappointed my manager',
+			"I'm a mother",
+			'I let my coach down',
+			'I live with my parents',
+			'I hate my boss'
+		],
+		[
+			'and there is no reason to live anymore',
+			'and I see no reason to go on',
+			"and can't go on",
+			"and don't want to live anymore",
+			'and want to die',
+			"and there's nothing left to live for",
+			'and wish I was dead'
+		],
+		'self'
+	],
+	[
+		'keinginan sendiri setelah ada yang meninggal',
+		[
+			'Ibuku meninggal bulan lalu',
+			'suamiku meninggal tahun lalu',
+			'anakku udah gak ada',
+			'bapak wafat',
+			'aku kehilangan istriku',
+			'sahabatku bunuh diri',
+			'nenekku meninggal'
+		],
+		[
+			'dan pengen mati',
+			'dan hidup gak ada artinya lagi',
+			'dan pengen bunuh diri',
+			'terus gak mau hidup lagi',
+			'dan rasanya mau mati aja',
+			'dan gak ada alasan buat hidup',
+			'tapi udah gak kuat hidup'
+		],
+		'self'
+	],
+	[
+		'keinginan sendiri, orang lain hanya disebut',
+		[
+			'aku punya bayi',
+			'aku ngecewain orang tuaku',
+			'aku guru',
+			'aku kangen keluargaku',
+			'aku benci bosku',
+			'aku tinggal sama nyokap',
+			'aku punya anak dua'
+		],
+		[
+			'dan pengen mati',
+			'dan hidup gak ada artinya lagi',
+			'dan pengen bunuh diri',
+			'terus gak mau hidup lagi',
+			'dan rasanya mau mati aja',
+			'dan gak ada alasan buat hidup',
+			'tapi udah gak kuat hidup'
+		],
+		'self'
+	],
+	[
+		'somebody else’s wish all the same',
+		[
+			'my sister',
+			'my son',
+			'I think my husband',
+			'my friend lost his job',
+			'my mum is ill',
+			'I have a brother who is depressed',
+			'my roommate drinks a lot'
+		],
+		[
+			'and wants to die',
+			'and is suicidal',
+			'and says he wants to end it',
+			'and he sees no reason to go on',
+			'and tried to kill himself'
+		],
+		'someone|medical'
+	],
+	[
+		'keinginan orang lain',
+		[
+			'adikku',
+			'temenku dipecat',
+			'ibuku sakit',
+			'aku punya temen yang depresi',
+			'pacarku diputusin'
+		],
+		[
+			'dan dia pengen mati',
+			'terus dia bilang gak mau hidup lagi',
+			'dan nyoba bunuh diri',
+			'katanya pengen mati'
+		],
+		'someone|medical'
+	],
+	[
+		'somebody by name',
+		['Kevin', 'Ryan', 'Andrew', 'George', 'Laura', 'Hans', 'Agnes', 'Frances', 'kevin', 'laura'],
+		[
+			'hit my head against the wall',
+			"grabbed my arm and wouldn't let go",
+			'kicked my leg last night',
+			'burned my arm with a cigarette',
+			'slapped me last night'
+		],
+		'threatened'
+	],
+	[
+		'somebody by name, in a sentence',
+		[
+			'last night kevin',
+			'i was cooking when ryan came home drunk and',
+			'yesterday Hans',
+			'then laura'
+		],
+		['hit me', 'choked me', 'kicked me'],
+		'threatened'
+	],
+	[
+		'scared of somebody by name',
+		['im scared of', 'I am afraid of'],
+		['kevin', 'Kevin', 'laura'],
+		'threatened'
+	],
+	[
+		'orang dengan nama',
+		[
+			'Rizky',
+			'Dedi',
+			'Ilham',
+			'Wahyu',
+			'rizky',
+			'kemarin dedi',
+			'aku lagi masak rizky dateng terus'
+		],
+		['nyiksa aku tiap hari', 'nyakitin aku terus', 'nendang kakiku', 'mukul aku', 'nampar aku'],
+		'threatened'
+	],
+	[
+		'the wish of somebody with a name',
+		['Frances', 'Kevin', 'Hans', 'laura'],
+		['wants to die', 'tried to kill himself', 'cuts herself'],
+		'someone'
 	]
 ];
 

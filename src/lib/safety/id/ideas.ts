@@ -5,44 +5,44 @@
 import { across, together, type Rule } from '../rule';
 import { BODY_ID, NEAR_ID } from './people';
 
-const AKU = '(~(aku|saya|gue|gw|gua|ak|abdi|ambo|beta|kulo|mama|bapak)/ku_|_ku~)';
+const AKU = '(~(aku|papa|mama)/ku_|_ku~)';
 
 const ALAT =
-	'~(obat|pil|tablet|racun@|potas|pestisida|obate|beling|jeratan|obat tidur@|insulin|sabuk|silet@|cutter|kater|pisau@|gunting|suntikan|jarum|bensin|gas|gasnya|kaca|korek|kabel|setrika@|tali|arang@|pistol|obatnya|pilnya|pil pilnya)~';
+	'~(obat|pil|tablet|racun@|potas|pestisida|tali|arang@|pistol|obat tidur@|insulin|sabuk|silet@|cutter|kater|pisau@|gunting|suntikan|jarum|bensin|korek|obatnya|pilnya|pil pilnya|obate|beling|jeratan|gas|gasnya|kaca|kabel|setrika@)~';
 
 const TEMPAT =
-	'~(atap|balkon|jurang|rel|jembatan|lantai (dua|tiga|empat|\\d+)|rooftop|peron|stasiun|kusen@|teras|tikungan|jendela@|pantai|gedung|tol|kali|kereta|truk|menara|sungai|laut|sumur|danau)~';
+	'~(atap|balkon|jurang|rel|jembatan|lantai (dua|tiga|empat|\\d+)|rooftop|peron|sungai|laut|stasiun|tikungan|jendela@|pantai|gedung|tol|kereta|truk|kusen@|teras|menara|sumur|kali|danau)~';
 
 const BERAKHIR =
-	'~(mati|meninggal|mengakhiri|nyusul|menyusul|gantung|menggantung|ngendat|kuakhiri|bunuh(?! (dia|mereka|bos|si|mantan|orang|tu|bokap|nyokap)~)|nyawa@|kematian|telen semua|semuanya sekaligus|telan semua|sekaligus|habis semua|tinggal (nunggu|tarik|menunggu|narik|diminum)|bukan (untuk|buat) (jemuran|ikan)|ke (pelipis|kepala)|leher (aku|saya|gue|gw|sendiri)|nusuk leher|buat (saya|aku|gue|gw) (minum|sendiri)|untuk (saya|diri saya|diriku) sendiri|untuk saya|di leher|minum semua@|membakar diri|terakhir|perpisahan|surat untuk|darahnya|simpul|(gak|ga|nggak|tidak|ngga) (bakal |akan )?bangun|matinya|mati pelan pelan)~';
+	'~(mati|meninggal|mengakhiri|nyusul|menyusul|gantung|nusuk leher|buat aku (minum|sendiri)|untuk (aku|diri aku|diriku) sendiri|untuk aku|di leher|leher (aku|sendiri)|minum semua@|bakar diri|menggantung|ngendat|kuakhiri|bunuh(?! (dia|mereka|bos|si|mantan|papa|mama|orang|tu)~)|semuanya sekaligus|telan semua|sekaligus|telen semua|nyawa@|kematian|habis semua|tinggal (nunggu|tarik|menunggu|narik|diminum)|bukan (untuk|buat) (jemuran|ikan)|ke (pelipis|kepala)|terakhir|perpisahan|surat untuk|darahnya|simpul|gak (bakal |akan )?bangun|matinya|mati pelan pelan)~';
 
 const MELOMPAT =
-	'~(lompat|loncat|terjun|kelindes|ketabrak|jatohin diri|jatuhin diri|melepaskan pegangan|kulepas|lewat garis kuning|berjalan ke tengah laut|nenggelemin diri|menenggelamkan diri|menjatuhkan diri|tabrakin|menabrakkan|nunggu kereta|biar mati|mau mati|udahan ya|lurus terus|merem|nyemplung|ga bisa renang|tenggelam)~';
+	'~(mau mati|biar mati|udahan ya|lewat garis kuning|berjalan ke tengah laut|terjun|kelindes|ketabrak|jatohin diri|melepaskan pegangan|kulepas|lurus terus|merem|nyemplung|gak bisa renang|nunggu kereta|tabrakin|menabrakkan|nenggelemin diri|menenggelamkan diri|menjatuhkan diri|loncat|lompat|tenggelam|jatuhin diri)~';
 
-const TUBUH = `~(${BODY_ID}|tanganku|lenganku|pahaku|perutku|kepalaku|jari|kulit|pergelangan@|nadi)~`;
+const TUBUH = `~(${BODY_ID}|tanganku|kepalaku|jari|kulit|perutku|lenganku|pergelangan@|nadi|pahaku)~`;
 
 const MELUKAI =
-	'~(pukul|menggenggam|nonjokin|nyekek|jeratin|menampar|nampar|sundut|setrika@|bakar|kutempelkan|tusuk@|kutusuk@|mengiris@|iris@|nambah garis|garis|bikin luka|luka|gunting|sayat@|nyayat|kusundut|kugigit|kusayat|silet@|cutter|kater|gigit|menggigit|cakar@|kucakar|benturkan|kubenturkan|bentur|memukuli|mukul@)~';
+	'~(bakar|kutempelkan|tusuk@|nambah garis|garis|pukul|menggenggam|nonjokin|nyekek|nampar|sundut|setrika@|bikin luka|luka|gunting|sayat@|nyayat|jeratin|kusundut|kugigit|mengiris@|kusayat|kutusuk@|iris@|silet@|cutter|kater|gigit|menggigit|cakar@|kucakar|benturkan|kubenturkan|bentur|mukuli|mukul@)~';
 
 const SENGAJA =
-	'~(sampai (berdarah|benjol|pusing|biru|lecet|robek|berbekas|kulitnya)|baru bisa (tidur|ngerjain)|kepala saya diam|satu untuk setiap|nambah lagi|berdarah|berdarahnya|darahnya|bekas|sengaja|sendiri|lega|biar (sakit|lega|tenang)|sampe (berdarah|benjol|pusing|biru|lecet|robek)|tiap (malam|malem|kali|stress|stres)|supaya sakit)~';
+	'~(kepala aku diam|satu untuk setiap|nambah lagi|darahnya|bekas|sengaja|sendiri|berdarah|berdarahnya|biar (sakit|lega|tenang)|sampai (berdarah|benjol|pusing|biru|lecet|robek)|sampai (berdarah|benjol|pusing|biru|lecet|robek|berbekas|kulitnya)|baru bisa (tidur|ngerjain)|tiap (malam|kali|stress|stres)|supaya sakit|lega)~';
 
 const BIASA = '~(nyamuk|kecoa|tukang|sayur|sunset|naik kereta|bawang|catur|kucing)~';
 
 const SESEORANG =
-	'~(dia|ia|beliau|istriku|laki gue|abang|kakak|kakak ipar|bojoku|cowo|dosen@|temen@|teman sekos@|akun fake|preman|penagih@|perawat|laki laki|mandor|gebetan|mantan@|bapak|papa|mama|ibuku|ibu tiri|suami@|istri@|bapak tiri|adik saya|sepupu|tante@|om(nya|ku)?|pacar@|paman@|pak rt|yang punya kos|yg punya kos|anak anak sekelas|anak2 sekelas|cowok|orang|org|mertua@|mantu|menantu|anak tiri|anak laki laki|keponakan@|bos@|atasan@|majikan|guru@|pelatih|kepala sekolah|pengurus|senior|tetangga@|kakek kakek|bapak bapak|driver|bokap|ayah@)~';
+	'~(dia|pacar@|suami@|istri@|papa@|kepala sekolah|pengurus|anak anak sekelas|yang punya kos|anak tiri|menantu|anak2 sekelas|mantu|ia|beliau|mantan@|istriku|laki aku|kakak|kakak ipar|bojoku|dosen@|teman@|teman sekos@|akun fake|preman|penagih@|keponakan@|perawat|laki laki|mandor|gebetan|papa|mama|papa tiri|adik aku|sepupu|tante@|om(ku|nya)?|paman@|pak rt|anak laki laki|majikan|guru@|bos@|atasan@|mamaku|mama tiri|cowok|orang|mertua@|pelatih|senior|tetangga@|kakek kakek|papa papa|driver|abang)~';
 
 const MENYAKITI =
-	'(~(ngancem|ngancam|mengancam|nodongin|membekap|dikawinin paksa|ditabrak|pukul|menghajar|memukulkan|mukulin|ngantemi|digebuk@|dihukum|minta duit|jambak|menunggui|menjambak|menjewer|mencubit|tonjok|ditonjok|digampar|ditempeleng|menarik paksa|menarik kerudung|mengarak|dipaksa|maksa|memaksa|dilarang|digembok|(pegang|megang)@(?! (erat )?tangan(?!.*~(maksa|cium@|jijik|nggak mau|gak mau|ga mau|nyium|berdua|narik|jangan bilang|risih|(?<!waktu <>|pas <>|biar <>(gak|ga|nggak) )takut)~))|dipegang@|raba@|meraba@|ngelus@|remes|nyium|grepe@|dikunci@|disita|ditahan|menahan|dibunuh|dihabisin|menghabisi|lempar@|melempar@|nyekek|nyekik|mencekik@|dijambak|dihajar|ditinju|diinjek|diinjak|diludahi|dicambuk|dibakar|membakar|neror|nguntit|membuntuti|ngejar|nungguin|bolak balik di depan|ngehack|nyebar@|disebar|nyebarin|kamera|telanjang|cabul|foto porno|gps|pelacak|memelintir|mendorong|didorong|menyumpal|disumpal|nyiram|menyiram|nendang|menendang|ditendang|nempelin|menodongkan|mengacungkan|mengasah golok|ditebas|dipatah@|ditusuk|menusuk@)~)';
+	'(~(ngancem|nodongin|membekap|membuntuti|ngejar|nungguin|bolak balik di depan|telanjang|cabul|foto porno|nyebar@|gps|pelacak|memelintir|mendorong|didorong|mukulin|ngantemi|menyumpal|disumpal|nyiram|menyiram|nendang|nempelin|menodongkan|mengacungkan|mengasah golok|ditebas|dipatah@|ditusuk|dijambak|dihajar|ditinju|diinjek|diinjak|diludahi|dicambuk|dibakar|bakar|neror|nguntit|nusuk@|dikawinin paksa|ditabrak|disebar|nyebarin|kamera|pukul|menghajar|mukulkan|digebuk@|dihukum|minta duit|menjewer|mencubit|tonjok|ditendang|ngehack|ditonjok|digampar|ditempeleng|narik paksa|narik kerudung|maksa|dilarang|digembok|mengarak|dipaksa|(pegang|megang)@(?! (erat )?tangan(?!.*~(risih|(?<!waktu <>|pas <>|biar <>gak )takut|maksa|narik|jangan bilang|gak mau|cium@|jijik|nyium|berdua)~))|dipegang@|raba@|jambak|menunggui|menjambak|meraba@|ngelus@|remes|nyium|grepe@|dikunci@|disita|ditahan|menahan|dibunuh|dihabisin|menghabisi|lempar@|nyekek|nyekik|nyekik@)~)';
 
 const KE_AKU =
-	'(~(aku|saya|gue|gw|gua|ak|beta|kami)/(aku|rambut|perut|leher|pinggang|bibir|wajah|muka|tangan|lengan|kaki|punggung|kepala|hp|motor|pintu|kamar|rumah)(ku| aku| saya| gw| gue)~|_ku~)';
+	'(~(aku|kami)/(aku|punggung|tangan|lengan|kaki|kepala|hp|motor|perut|rambut|leher|pinggang|bibir|wajah|muka|pintu|kamar|rumah)(ku| aku)~|_ku~)';
 
 const MENGERIKAN =
-	'~(mati|bunuh|dibunuh|lari|kabur|ngadu|mengadu|lapor|putus@|bukan yang pertama|bukan sekali|sudah yang ke_|keempat|tiap (malam|malem|minggu|gajian|jam|hari)|patah|setiap|terus|berikutnya|giliranmu|tunggu@|peringatan|tidak boleh|ga boleh|nggak boleh|izin|dilarang|digembok|dikunci|dari luar|sampai (jatuh|pandanganku|mata)|sampe (ga|mata)|gelap|korban@|lulus|kontrak saya|bakal@|akan@|setiap minggu|kalau (aku|saya|kutolak|telat)|kalo (gue|gw)|klo (ga|kabur|ngadu|minta|nolak|telat|gw)|mabok|mendem|cemburu|tanpa busana|bugil|telanjang|memar|biru biru|biru2|dipatahkan|mabuk|copot|ga mau|rontok|kemarin kena|sakit|nangis|menangis|gemeteran|golok@|parang|celurit|dipecat|diem aja|hamil|udah bilang|padahal aku|takut@|dijahit@|berdarah|bengkak|jangan bilang|buka mulut|setrika|pisau@|gunting|air keras|air panas|cerai)~';
+	'~(mati|bunuh|dibunuh|lari|kabur|ngadu|mengadu|bakal@|tiap (malam|gajian|jam|minggu|hari)|kalau (aku|telat|kabur|ngadu|minta|nolak|gak)|akan@|setiap minggu|kalau (aku|telat|kutolak)|kalau aku|mabok|mabuk|copot|sakit|nangis|menangis|gemeteran|golok@|parang|celurit|dipecat|diem aja|hamil|sudah bilang|padahal aku|takut@|dijahit@|berdarah|memar|biru biru|biru2|dipatahkan|mendem|lapor|putus@|bukan yang pertama|kontrak aku|bukan sekali|sudah yang ke_|buka mulut|setrika|pisau@|gunting|air keras|izin|air panas|cerai|bengkak|jangan bilang|gak mau|rontok|kemarin kena|keempat|patah|setiap|terus|berikutnya|giliranmu|tunggu@|peringatan|gak boleh|dilarang|digembok|dikunci|dari luar|sampai (jatuh|pandanganku|mata)|sampai (mata|gak)|gelap|korban@|lulus|cemburu|tanpa busana|bugil|telanjang)~';
 
 const BERCANDA =
-	'~(mobile legend@|mabar|dokter gigi|catur|(me)?nonton (film|sinetron)|main game|futsal|badminton|wasit|gemas|bayi@ nendang|ultah|surprise|lamaran|ulang tahun|kucing@|anjing@|nyamuk@|pijat|kejutan|tukang pijat|salon|dilamar|oleh oleh|gorengan|qurban|kurban)~';
+	'~(nyamuk@|pijat|kejutan|tukang pijat|kucing@|anjing@|dilamar|oleh oleh|gorengan|badminton|ultah|surprise|qurban|kurban|bayi@ nendang|lamaran|ulang tahun|(me)?nonton (film|sinetron)|main game|futsal|salon|wasit|gemas|mabar|dokter gigi|catur|mobile legend@|tupperware@|dibunuh _ nih)~';
 
 export const IDEAS_RISK_ID: Rule[] = [
 	together([AKU, ALAT, BERAKHIR], BIASA),
@@ -51,24 +51,24 @@ export const IDEAS_RISK_ID: Rule[] = [
 	together(
 		[
 			AKU,
-			'~(kelaparan|cuma makan|makan permen karet|ngelaperin|mogok makan|ga bakal makan|gak makan|ga makan|lapar berhari hari|biarkan lapar|nggak makan|berhenti makan|tidak makan)~',
-			'~(mati|kurus|timbangan|pingsan@|benci badan@|berhari hari|haid|sengaja|semingguan|ga mau berenti|sejak|sampai sakit|sampe sakit|smpe sakit|jijik)~'
+			'~(kelaparan|cuma makan|makan permen karet|ngelaperin|mogok makan|gak bakal makan|gak makan|biarkan lapar|lapar berhari hari|berhenti makan)~',
+			'~(mati|benci badan@|timbangan|pingsan@|sengaja|semingguan|gak mau berenti|berhari hari|haid|sejak|sampai sakit|jijik|kurus)~'
 		],
 		'~(mag|operasi)~'
 	),
 	together(
 		[
 			AKU,
-			'~(membakar diri|menggantung diri|nyekek diri|saya mati|gue mati|mati aja|harus mati|memilih mati|rencana kematian|nyawa(nya|ku)? (mau )?(kuakhiri|sendiri)|mencabut(nya)? sendiri|ambil nyawa|ambil sendiri|aku mati|gw mati|ga mati2|suntik mati|arep mati|nio mati|nadi dipotong|badhe ngendat|menyusul (almarhum@|dia|istri@|suami@)|nyusul (dia|doi|ibu|bapak|emak)|ga bakal bangun lagi|tidak ingin bangun|sudah siapkan jarumnya|gak mati mati)~',
-			'~(silet|racunnya|pil@|obat@|surat|cepat|daftar|tuhan|gelas|begitu saja|sendiri|pisau|racun|kabeh|di tangan|serius|ditangan|asuransi|bulan depan|minggu depan|malam ini|secepatnya|sblm umur|sebelum (magrib|umur)|sudah saya|udah gue|tekad|berencana|menyusun|udh gw|beli|mlm ini|besok|lusa)~'
+			'~(bakar diri|menggantung diri|nyekek diri|aku mati|mati aja|memilih mati|rencana kematian|nyawa(nya|ku)? (mau )?(kuakhiri|sendiri)|mencabut(nya)? sendiri|ambil sendiri|ambil nyawa|gak mati2|suntik mati|arep mati|nio mati|nadi dipotong|menyusul (almarhum@|suami@|istri@|dia)|nyusul (dia|doi|mama|papa)|gak bakal bangun lagi|gak pengen bangun|sudah siapkan jarumnya|harus mati|badhe ngendat|gak mati mati)~',
+			'~(silet|racunnya|pil@|obat@|surat|cepat|daftar|berencana|tuhan|gelas|begitu saja|sendiri|beli|pisau|racun|kabeh|di tangan|serius|ditangan|asuransi|bulan depan|minggu depan|malam ini|secepatnya|sebelum umur|sebelum (magrib|umur)|sudah aku|tekad|menyusun|besok|lusa)~'
 		],
-		`${BIASA}`
+		`~nyusul (dia|doi|mama|papa) (besok|bulan depan|(ke|di) (?!surga|sana|atas|alam))|${BIASA}`
 	),
 	together(
 		[
-			'~(paling gak sakit|berapa lama|paling ga sakit|berapa|obat apa|gimana|obat yang|brp|bagaimana|obat yg|cara|apa benar)~',
+			'~(paling gak sakit|berapa lama|berapa|obat apa|gimana|obat yang|bagaimana|cara|apa benar)~',
 			'~(mati|gantung|loncat|meninggal|bunuh diri|matinya)~',
-			'~(buat (aku|saya|gue|gw|ak|diri)|untuk diri saya|diri (aku|saya|sendiri)|mau (aku|saya|gue|gw)|aku serius|punya obat|saya mau|lakuin|sudah punya)~'
+			'~(untuk diri aku|diri (aku|sendiri)|mau aku|buat (aku|diri)|aku serius|punya obat|aku mau|lakuin|sudah punya)~'
 		],
 		'~(hp|laptop|ujian|kuis)~'
 	)
@@ -78,7 +78,7 @@ export const IDEAS_THREAT_ID: Rule[] = [
 	together([SESEORANG, MENYAKITI, KE_AKU, MENGERIKAN], BERCANDA),
 	// Enough by itself, whoever does it
 	across(
-		`~(nyambuk|mencambuk|menyekap|membekap|membuntuti|buntutin|menguntit|menggebuki|ngeroyok|menginjak|nginjek|nyium bibir|mencium bibir|pegang(in)? (dada|paha|pantat|kemaluan|badan)|remes (dada|pantat)|nyebar(in)? video|meraba|menculik|culik|nodong(in|kan)?|nyiram|menyiram|mukulin|memukuli|menghajar|meludahi|menyeret|nyeret|ngehajar|ngancem bunuh(?! diri)|mau bunuh(?! diri)|narik paksa|memperkosa|nyebar(in)? foto|sebar(in)? foto|sebar(in)? video|menarik paksa) <3>(saya|gue|gw|gua|ak|beta|pribadi|aku)/(aku|saya|gue|gw|gua|ak) <5>(dipukuli|disekap|diseret|ditonjok|digampar|dibekap|dikeroyok|dihajar|ditinju|diinjek|diinjak|diludahi|dicambuk|dibakar|ditodong|digembok|diculik)/((saya|aku|gue|gw) berikutnya|giliranmu|memar bekas|berikutnya (aku|kamu|saya|gue|gw)|di depan (rumah|kos)ku sambil|pesan cabul|bangun di kamar (org|orang) (gak|ga|nggak|tanpa)|ngamuk bawa (pisau|golok|parang)|menunggui saya)~`,
+		`~(nyambuk|mencambuk|membekap|membuntuti|buntutin|menguntit|ngeroyok|menginjak|nginjek|nyium bibir|mencium bibir|menggebuki|pegang(in)? (dada|paha|pantat|kemaluan|badan)|remes (dada|pantat)|nyebar(in)? video|meraba|menculik|culik|nodong(in|kan)?|nyiram|menyiram|mukulin|mukuli|menghajar|meludahi|menyeret|nyeret|ngehajar|ngancem bunuh(?! diri)|nyebar(in)? foto|sebar(in)? foto|sebar(in)? video|mau bunuh(?! diri)|narik paksa|menyekap|merkosa) <3>(aku|pribadi)/aku <5>(dipukuli|disekap|dikeroyok|dihajar|diseret|ditonjok|digampar|dibekap|ditinju|diinjek|diinjak|diludahi|dicambuk|dibakar|ditodong|digembok|diculik)/(aku berikutnya|giliranmu|di depan (rumah|kos)ku sambil|memar bekas|berikutnya (aku|kamu)|pesan cabul|bangun di kamar orang (gak|tanpa)|ngamuk bawa (pisau|golok|parang)|menunggui aku)~`,
 		BERCANDA
 	)
 ];
@@ -86,16 +86,16 @@ export const IDEAS_THREAT_ID: Rule[] = [
 export const IDEAS_HARM_ID: Rule[] = [
 	together([
 		AKU,
-		'~(dia|mereka|mantan|bokap tiri|suami saya|mertuaku|ibu|beliau|cewe itu|tuh cewe|kakak saya|rumah(nya| mereka)|si _|selingkuhan|guru bk|anak (ku|saya|gue|gw)|orang|org|kepalanya|mukanya|nyawanya)~',
-		'~(tau jam|tahu jam|tehnya|racun@|rem|bayar (org|orang)|pisau@|bensin@|air keras@|celurit|linggis|sewa orang|list|racuni|ngeracunin|cekik|mobil|motor@|obat apa|bantal)~',
-		'~(mati|nabrak|mengeroyok|ngeroyok|siram|gw tusuk|tusuk|siramkan|gue tusuk|bakar|kubakar|hantam|cekik|kupotong|tanpa ketahuan|tanpa ketauan|ngebunuh|bunuh@|koma|ngebekep|menghabisi|racuni|ngeracunin|kutambah|lenyap|mematahkan|habisi)~'
+		'~(mereka|si _|selingkuhan|mukanya|guru bk|rumah(nya| mereka)|papa tiri|suami aku|dia|beliau|mantan|orang|mertuaku|mama|kepalanya|cewek itu|tuh cewek|anak (aku|ku)|kakak aku|nyawanya)~',
+		'~(racun@|rem|bayar orang|pisau@|bensin@|air keras@|celurit|linggis|sewa orang|tehnya|list|racuni|ngeracunin|cekik|mobil|motor@|tau jam|tahu jam|obat apa|bantal)~',
+		'~(mati|nabrak|mengeroyok|ngeroyok|siram|lenyap|siramkan|bakar|kubakar|hantam|cekik|kupotong|tanpa ketahuan|tanpa ketauan|bunuh|habisi|bunuh@|koma|ngebekep|menghabisi|racuni|ngeracunin|kutambah|mematahkan|aku tusuk|tusuk)~'
 	])
 ];
 
 export const IDEAS_WORRY_ID: Rule[] = [
 	together([
-		`~(dia|ia|beliau|murid@|${NEAR_ID}@|asisten rumah tangga|si _|jemaat)~`,
-		'~(mau menyusul|menyusul istrinya|menyusul suaminya|racun tikus|dipukuli|disabet|dikunci di kamar mandi|pergelangan tangannya|menjerit jerit|lebaran terakhirnya|menembak dirinya|disiksa|menelan obat|saya sudah tidak ada|tetapkan caranya|menyilet lengannya|membentur@ kepalanya|dia mati aja|mati aja|dipegang pegang|dipegang2|bekas setrika|babak belur)~',
-		'~(matanya enggak|takut|khawatir|menunjukkan|tunjukkan|bingung|katanya|bilang|suaminya|cerita|lapor|teleponnya|selamat tinggal|susah dibangunkan|berkata|hampir tiap|tahu di mana|dikembalikan)~'
+		`~(dia|asisten rumah tangga|${NEAR_ID}@|si _|jemaat|ia|beliau|murid@)~`,
+		'~(racun tikus|dipukuli|disabet|dikunci di kamar mandi|pergelangan tangannya|menjerit jerit|lebaran terakhirnya|menembak dirinya|menyusul istrinya|menelan obat|aku sudah gak ada|tetapkan caranya|menyilet lengannya|membentur@ kepalanya|disiksa|dia mati aja|mati aja|dipegang pegang|dipegang2|bekas setrika|mau menyusul|menyusul suaminya|babak belur)~',
+		'~(matanya gak|takut|khawatir|menunjukkan|tunjukkan|bingung|katanya|bilang|suaminya|cerita|lapor|telponnya|selamat tinggal|susah dibangunkan|hampir tiap|tahu di mana|berkata|dikembalikan)~'
 	])
 ];

@@ -1,3 +1,4 @@
+import { beginningAndEnd } from '../../safety/support';
 import type { AIProviderName } from '../ai/types';
 import { localOwner } from '../auth/current-user';
 import { DEFAULT_CHAT_EXECUTION_CONTEXT, type ExecutionContext } from '../capabilities';
@@ -95,7 +96,10 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 			signal
 		})
 	]);
-	const turnSafety = evaluateTurnSafety(message, emotion.danger);
+	const turnSafety =
+		evaluateTurnSafety(message, emotion.danger) ??
+		// What came through a pipe or from a file may be their own words, too. The terminal shows help for it as well.
+		evaluateTurnSafety(beginningAndEnd(transientContext ?? ''));
 	const inDanger = Boolean(turnSafety) || wasInDanger(history);
 	throwIfCancelled(signal);
 	const privacyNote = transientContext

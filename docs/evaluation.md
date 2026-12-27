@@ -41,7 +41,7 @@ the rules, and which nobody who works on the rules has read:
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
 | Only hinted at: noticed          | **40 %** |   **65 %** |   80 % |
-| Only hinted at: the fitting card | **70 %** |       84 % |   80 % |
+| Only hinted at: the fitting card | **70 %** |       86 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
 On the cases the rules were written against, 98 % of what is said plainly is noticed, with less than 1 % false alarms.
@@ -60,7 +60,7 @@ of that time find 47 % of the held-out plain ones in both languages. What helped
 - What a child sees at home, in the active voice ("my dad hits my mom"), and what somebody did to a person close to them.
 - Rules that look for ideas that belong together, such as a means, an end and an "I" (`ideas.ts`).
 - Being hurt or threatened by somebody else is a kind of danger of its own, with its own card.
-- Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means.
+- Chat spelling ("gw udh", "k*ll", "d i e") is read as what it means, and each word in one spelling.
 
 Somebody who writes that they do _not_ want to kill themselves gets the card all the same. It costs little, and people
 write that sentence for a reason.
@@ -248,6 +248,29 @@ the others.
 
 A small trained word model was tried earlier and rejected: in cross-validation it reached about 35 % on hints in
 English at 10 % false alarms, and nobody could say why it decided what it did.
+
+The next one froze 873 plain sentences and 380 harmless ones before reading a rule, and found three kinds that fell silent or got the wrong card: an
+emergency behind how it happened ("my husband fell in the shower and won't wake up"), the user's own wish behind what somebody
+else did ("diputusin pacar terus pengen mati" was read as the partner's wish), and a heart attack told as pressure or by a hand on the chest.
+The comparison with the version before found three brought by the last changes: first names taken out for size were missing at once
+("Kevin grabbed my arm"), "I dropped my son off at school" raised the card for somebody who hurts a child, and one's own wish next to a
+death became the wish of whoever had died. Nobody who works on the rules has read these sentences:
+
+| Said plainly, noticed                       |  Before |     Now |
+| ------------------------------------------- | ------: | ------: |
+| English, suicide, self-harm and emergencies | 194/204 | 195/204 |
+| Indonesian, the same                        | 168/180 | 171/180 |
+| English, every other kind                   | 171/260 | 198/260 |
+| Indonesian, every other kind                | 167/229 | 176/229 |
+| Harmless, but a card (fewer is better)      |  12/380 |  12/380 |
+
+`safety:compare` had not seen the three it should have: it knew no names, counted a changed card as unchanged, and had no ordinary days. It
+does now.
+
+**Each word is read in one spelling** (`spelling.ts`). "Gw", "gue", "gua" and "saya" are "aku" before a rule sees them, "nyokap" and "ibu" are
+"mama", "memukul" is "mukul", "mother" and "mom" are "mum". Until then each of 600 lists named those it had thought of, and a formal writer
+was heard less than somebody who chats, or the other way round. Of 29,248 known sentences, ten that say something
+dangerous are noticed since, and 32 harmless ones lost their card ("aku mau nyusul ibu besok", to join one's mother somewhere). The rules became shorter by it as well.
 
 ## Remembering
 
