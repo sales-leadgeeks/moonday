@@ -341,6 +341,33 @@ test('a profile that could not be saved keeps what was typed', async ({ page }) 
 	);
 	await save.click();
 	await expect(page.getByRole('status').getByText('Your profile is saved.')).toBeVisible();
+
+	// What is moved while it is on its way would jump back and still be called saved.
+	let arrive = () => {};
+	const isLate = new Promise<void>((resolve) => (arrive = resolve));
+	await page.route('**/settings*', async (route) => {
+		if (route.request().method() === 'POST') await isLate;
+		await route.fallback();
+	});
+	await save.click();
+	const styles = page.locator('form', { has: save }).locator('input[type="range"], button');
+	for (const control of await styles.all()) await expect(control).toBeDisabled();
+	arrive();
+	await expect(save).toBeEnabled();
+	await expect(page.locator('#warmth')).toBeEnabled();
+});
+
+test('a profile cannot be sent before the page is ready, when nobody would take it', async ({
+	browser
+}, info) => {
+	const { baseURL } = info.project.use;
+	const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto('/settings');
+	await expect(
+		page.getByRole('button', { name: 'Save profile', includeHidden: true })
+	).toBeDisabled();
+	await context.close();
 });
 
 test('deleting a conversation leaves the keyboard on the page', async ({ page }) => {

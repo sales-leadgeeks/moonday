@@ -77,6 +77,28 @@ test('a photo that was only chosen goes along, and again when the reply is asked
 	expect(await again).toContain('beach.png');
 });
 
+test('a photo that was only chosen is still there after something else was opened', async ({
+	page
+}) => {
+	await openNewConversation(page);
+	await choose(page);
+	const open = async (what: string) => {
+		await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+		await page.getByRole('menuitem', { name: what }).click();
+	};
+	const photo = page.getByRole('button', { name: 'Remove beach.png' });
+	await open('Bring something you saw');
+	await expect(photo).toBeHidden();
+	await open('Add image or link');
+	await expect(photo).toBeVisible();
+	await page.getByRole('button', { name: 'Add to my message' }).click();
+	await expect(page.getByText('An image goes with your next message.')).toBeVisible();
+	// It went along once, and is not waiting there again.
+	await open('Add image or link');
+	await expect(page.getByRole('button', { name: 'Add to my message' })).toBeVisible();
+	await expect(photo).toBeHidden();
+});
+
 test('what is added later comes on top of what is there, and a typed link is not left behind', async ({
 	page
 }) => {

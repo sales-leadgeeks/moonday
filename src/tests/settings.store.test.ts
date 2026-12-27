@@ -521,5 +521,13 @@ describe('SettingsStore server sync', () => {
 		store.setProvider('groq');
 		expect(store.answering?.name).toBe('groq');
 		expect(store.canDictate).toBe(true);
+
+		// That was for this conversation. The next one that belongs to the local model stays with it, whoever was chosen before.
+		store.offer = { ...store.offer, providers };
+		store.openConversation = { id: 'another', isKeptLocal: true };
+		expect([store.meantFor, store.answering?.name]).toEqual(['ollama', 'ollama']);
+		expect(store.canDictate).toBe(false);
+		store.openConversation = { id: 'an-ordinary-one', isKeptLocal: false };
+		expect(store.meantFor).toBe('groq');
 	});
 });

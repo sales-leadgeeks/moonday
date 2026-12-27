@@ -105,6 +105,26 @@ describe('a conversation with a thousand messages', () => {
 		expect(texts).toContain('And today?');
 	});
 
+	it('stays at a message that was looked up, when the newest ones arrive after it', async () => {
+		for (const late of ['the conversation', 'an update']) {
+			const { store } = openStore();
+			const answer = vi.mocked(globalThis.fetch).getMockImplementation()!;
+			let arrive = () => {};
+			const isLate = new Promise<void>((resolve) => (arrive = resolve));
+			vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+				if (!String(input).includes('fromId')) await isLate;
+				return answer(input, init);
+			});
+			const newest = late === 'an update' ? store.refreshConversation('a') : store.loadOpen();
+			expect(await store.openAtMessage('a', 'm100'), late).toBe(true);
+			arrive();
+			await newest;
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(range(store.activeMessages), late).toEqual(['m90', 'm129', 40]);
+			expect(store.hasNewerMessages.a, late).toBe(true);
+		}
+	});
+
 	it('is not pulled away from a reader by another tab', async () => {
 		const { store } = openStore();
 		await store.openAtMessage('a', 'm100');

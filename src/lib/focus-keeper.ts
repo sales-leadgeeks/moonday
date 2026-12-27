@@ -35,9 +35,10 @@ export function keepFocus(): () => void {
 		const { element, around } = last;
 		if (element.isConnected) {
 			if (!isDisabled(element)) {
-				// It was only busy. Otherwise somebody has left it on purpose.
-				if (last.since) element.focus({ preventScroll: true });
+				const wasBusy = last.since > 0;
 				last = null;
+				// Otherwise somebody has left it on purpose. With the focus it is remembered again, for the next time.
+				if (wasBusy) element.focus({ preventScroll: true });
 				return;
 			}
 			if (Date.now() - last.since < BUSY_MS) return;

@@ -39,6 +39,13 @@ test('an encrypted backup brings a deleted conversation back', async ({ page }, 
 	await passphrase.fill('not the passphrase');
 	await section.getByRole('button', { name: 'Preview' }).click();
 	await expect(section.getByRole('alert')).toContainText('does not open this backup');
+	// Whoever tries again with the keyboard stays in the field, not only after the first time.
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const refused = page.waitForResponse('**/api/import');
+		await passphrase.press('Enter');
+		await refused;
+		await expect(passphrase).toBeFocused();
+	}
 
 	await passphrase.fill(PASSPHRASE);
 	await section.getByRole('button', { name: 'Preview' }).click();

@@ -40,6 +40,69 @@ test('words are found in a conversation, and the message opens in its place', as
 	await expect(message).toBeInViewport();
 });
 
+test('a message far back is on screen, however late the newest ones arrive', async ({ page }) => {
+	const word = uniqueWord();
+	const own = Date.now().toString().slice(-7);
+	const id = (index: number) => `4${own}-0000-4000-8000-${String(index).padStart(12, '0')}`;
+	const at = (index: number) => new Date(Date.UTC(2026, 0, 5, 8, index)).toISOString();
+	const nobody = { provider: null, model: null, emotionLabel: null, moodScore: null };
+	const messages = Array.from({ length: 160 }, (_, index) => ({
+		...nobody,
+		id: id(index),
+		role: index % 2 ? 'assistant' : 'user',
+		content: index === 40 ? `The ${word} was on the windowsill.` : `About the garden, ${index}.`,
+		emotionConfidence: null,
+		createdAt: at(index)
+	}));
+	const conversation = {
+		id: id(999),
+		title: 'A long winter',
+		summary: null,
+		activeCharacterId: null,
+		lastEmotionLabel: null,
+		createdAt: at(0),
+		updatedAt: at(160),
+		messages
+	};
+	const backup = {
+		exportedAt: at(200),
+		app: { name: 'MOONDAY', schemaVersion: 1 },
+		profile: { name: '', bio: '', occupation: '', preferences: {} },
+		conversations: [conversation],
+		...{ memories: [], moodLogs: [], dailyReflections: [], weeklyReflections: [] },
+		undecryptableRows: 0
+	};
+	const data = { backup, mode: 'merge', preview: false };
+	const restored = await page.request.post('/api/import', { data });
+	expect(restored.ok(), await restored.text()).toBe(true);
+
+	await seedSettings(page);
+	// The end of the conversation is asked for as well, and may come before or after the place that was looked up.
+	let wait = 0;
+	await page.route(/\/api\/conversations\?conversationId=[^&]+$/, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, wait));
+		await route.fallback();
+	});
+	for (wait of [0, 500]) {
+		await page.goto('/memories');
+		await expect(async () => {
+			await page.keyboard.press('Control+k');
+			await expect(palette(page)).toBeVisible({ timeout: 500 });
+		}).toPass();
+		await field(page).fill(word);
+		await palette(page)
+			.getByRole('option', { name: new RegExp(`The ${word} was`) })
+			.click();
+		const message = page.locator('.chat-message-row', { hasText: `The ${word} was` });
+		await expect(message).toBeFocused();
+		// Long enough for whatever is late.
+		await page.waitForTimeout(wait + 300);
+		await expect(message).toBeInViewport();
+		// A reload leads there again.
+		await expect(page).toHaveURL(new RegExp(`message=${id(40)}`));
+	}
+});
+
 test('notes and journal entries open on their day', async ({ page }) => {
 	const word = uniqueWord();
 	await seedSettings(page);

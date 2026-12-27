@@ -317,6 +317,8 @@ export class ConversationStore {
 					...this.conversations.filter((candidate) => candidate.id !== id)
 				].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 			}
+			// Meanwhile a place further back was opened.
+			if (this.hasNewerMessages[id]) return false;
 			const saved = page.messages.map(toClientMessage);
 			const known = new SvelteSet(saved.map((message) => message.id));
 			const current = this.messages[id] ?? [];
@@ -456,9 +458,12 @@ export class ConversationStore {
 	}
 
 	private async loadConversation(id: string): Promise<boolean> {
+		const wasEmpty = this.messages[id] === undefined;
 		try {
 			const params = new SvelteURLSearchParams({ conversationId: id });
 			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
+			// Meanwhile a message further back was looked up, and that is the place somebody wants to see.
+			if (wasEmpty && this.hasNewerMessages[id]) return true;
 			this.messages[id] = withUnsent(id, page.messages.map(toClientMessage));
 			this.hasOlderMessages = { ...this.hasOlderMessages, [id]: page.hasMore };
 			this.hasNewerMessages = { ...this.hasNewerMessages, [id]: false };
@@ -572,7 +577,7 @@ export class ConversationStore {
 		this.isRecapping = true;
 		try {
 			await this.attempt(
-				`/api/conversations/${conversationId}/artifacts${settingsStore.choice ? `?provider=${settingsStore.choice}` : ''}`,
+				`/api/conversations/${conversationId}/artifacts${settingsStore.meantFor ? `?provider=${settingsStore.meantFor}` : ''}`,
 				{ method: 'POST' },
 				t.errors.summaryNotCreated,
 				async (response) => {

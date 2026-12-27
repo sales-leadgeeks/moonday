@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { settingsTexts } from '$lib/i18n/settings-page';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { enhance } from '$app/forms';
 	import { Check, CircleCheck, TriangleAlert } from 'lucide-svelte';
@@ -45,6 +45,9 @@
 		form: ProfileForm;
 		isSubmitting?: boolean;
 	} = $props();
+	/** Before that the browser would send the form itself, and the server takes it for one from somewhere else. */
+	let isReady = $state(false);
+	onMount(() => (isReady = true));
 
 	// What is typed belongs to whoever types it: nothing but a new page puts back what was saved.
 	// svelte-ignore state_referenced_locally
@@ -365,6 +368,7 @@
 					<button
 						type="button"
 						onclick={() => applyPreset(preset)}
+						disabled={isSubmitting}
 						aria-pressed={selectedPreset === preset.id}
 						class="rounded-xl border p-3 text-left transition-colors {selectedPreset === preset.id
 							? 'border-moon-amber/70 bg-moon-amber/8 ring-2 ring-moon-amber/40'
@@ -434,6 +438,7 @@
 						<input
 							type="range"
 							id="sarcasmLevelRange"
+							disabled={isSubmitting}
 							min="0"
 							max="5"
 							bind:value={sarcasmLevelNum}
@@ -456,6 +461,7 @@
 						<input
 							id={control.id}
 							type="range"
+							disabled={isSubmitting}
 							min="1"
 							max="5"
 							step="1"
@@ -495,7 +501,7 @@
 		<div class="flex flex-wrap items-center gap-3 pt-2">
 			<button
 				type="submit"
-				disabled={isSubmitting}
+				disabled={isSubmitting || !isReady}
 				class="flex cursor-pointer items-center gap-2 rounded-xl border border-violet-glow/20 bg-violet-glow/5 px-4 py-2.5 text-xs font-semibold tracking-wide text-violet-ink transition-all duration-300 hover:bg-violet-glow/15 disabled:border-slate-gray/15 disabled:bg-slate-gray/10 disabled:text-slate-gray"
 			>
 				{#if isSubmitting}

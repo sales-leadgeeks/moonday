@@ -61,6 +61,8 @@
 	}
 	let multimodal = $state<MultimodalContextComposer>();
 	let multimodalOpen = $state(false);
+	/** Pictures and links that were chosen and do not go along yet. */
+	let multimodalKept = $state.raw<{ attachments?: ContextAttachments }>({});
 
 	let activeConv = $derived(chatStore.activeConversation);
 
@@ -139,10 +141,16 @@
 
 	// The open conversation is part of the address, so a reload or a link comes back to it.
 	// Also when the page is open already and only the address changes, for example from the search.
-	/** The router cannot change the address while the page is still starting. */
+	/** The address leads somewhere, and only then says where we are. The router cannot change it before the page has started, either. */
 	let hasArrived = $state(false);
-	afterNavigate(() => {
-		hasArrived = true;
+	let journeys = 0;
+	afterNavigate(async () => {
+		const journey = ++journeys;
+		hasArrived = false;
+		await followAddress();
+		if (journey === journeys) hasArrived = true;
+	});
+	async function followAddress() {
 		// Not from the navigation: on the way back it knows only the address from before `showOpenAddress`.
 		const address = new URLSearchParams(window.location.search);
 		const conversationId = address.get('conversation');
@@ -150,23 +158,15 @@
 		if (!conversationId || (!messageId && conversationId === chatStore.activeConversation?.id)) {
 			void scrollToBottom('auto');
 		} else if (messageId) {
-			threadScroll.stickToBottom = false;
-			void chatStore
-				.openAtMessage(conversationId, messageId)
-				.then((isThere) => isThere && threadScroll.showMessage(messageId))
-				.then((isShown) => {
-					if (isShown) return;
-					uiStore.setNotice(chatTexts.chat.messageGone, 'error');
-					showOpenAddress();
-					void scrollToBottom('auto');
-				});
+			if (await threadScroll.showMessage(conversationId, messageId)) return;
+			uiStore.setNotice(chatTexts.chat.messageGone, 'error');
+			forgetPlace();
+			void scrollToBottom('auto');
 		} else {
-			void chatStore.openById(conversationId).then((isThere) => {
-				if (!isThere) showOpenAddress();
-				void scrollToBottom('auto');
-			});
+			await chatStore.openById(conversationId);
+			void scrollToBottom('auto');
 		}
-	});
+	}
 	$effect(() => {
 		const id = chatStore.activeConversation?.id;
 		if (!id || !hasArrived) return;
@@ -290,6 +290,7 @@
 			images: all.length ? [] : pictures.slice(0, MAX_CONTEXT_IMAGES),
 			urlContext: urlContext ?? before?.urlContext
 		};
+		multimodalKept = {};
 		closePanel();
 	}
 
@@ -320,6 +321,7 @@
 
 <UnsavedGuard
 	dirty={attached !== null ||
+		Boolean(multimodalKept.attachments?.hasAny) ||
 		(!coViewerOpen && (coViewerText.trim() !== '' || Boolean(coViewerKept.attachments?.hasAny)))}
 />
 <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
@@ -382,7 +384,12 @@
 			<!-- Loaded when they are first wanted. -->
 			{#if multimodalOpen}
 				{#await import('$lib/components/MultimodalContextComposer.svelte') then { default: Composer }}
-					<Composer bind:this={multimodal} onReady={attach} onClose={closePanel} />
+					<Composer
+						bind:this={multimodal}
+						kept={multimodalKept}
+						onReady={attach}
+						onClose={closePanel}
+					/>
 				{:catch}
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}

@@ -27,8 +27,9 @@ them only when you choose it under Settings. That service then also reads the re
 including what Ollama answered. Dictation is off while Ollama answers, because recordings would go to Groq.
 
 The choice under Settings counts for the browser it is made in. A conversation that was meant for Ollama stays with it
-everywhere, also when no reply came, and so does a reflection on a day or a week with such messages, until you choose somebody else. For
-new conversations on every device, make Ollama the default. If the local model is no longer set up, MOONDAY does not answer there
+everywhere, also when no reply came, and also in a browser in which you chose an online service earlier, until you choose somebody else while
+it is open. A reflection on a day or a week with such messages stays with Ollama unless this browser has a choice of its own; the page says who
+reads it before you press the button. For new conversations on every device, make Ollama the default. If the local model is no longer set up, MOONDAY does not answer there
 until you choose somebody else.
 
 What you save as a memory is no longer part of the conversation. It goes along to whoever answers later when it fits the subject, also to an

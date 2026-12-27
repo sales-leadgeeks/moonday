@@ -29,6 +29,9 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	/** Until when somebody is on their way up. Near the end they are only beginning to. */
 	let goingUpUntil = 0;
 	const GOING_UP_MS = 300;
+	/** The conversation in which one message is being looked for. Until it is there, nothing else moves the thread. */
+	let lookingIn: string | null = null;
+	const isLooking = () => lookingIn !== null && lookingIn === chatStore.activeId;
 
 	function isNearBottom() {
 		const scrollContainer = getContainer();
@@ -70,7 +73,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 			const top = getContainer()?.scrollTop ?? 0;
 			const wentUp = top < lastTop;
 			lastTop = top;
-			if (performance.now() < goingUpUntil) return;
+			if (performance.now() < goingUpUntil || isLooking()) return;
 			// The end of what is loaded is not the end of the conversation.
 			if (isNearBottom()) {
 				stickToBottom = !chatStore.hasNewerMessages[chatStore.activeId ?? ''];
@@ -118,7 +121,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	// Auto-scroll to bottom of chat
 	async function scrollToBottom(behavior: 'auto' | 'smooth' = 'smooth') {
 		await tick();
-		if (getContainer()) {
+		if (getContainer() && !isLooking()) {
 			// The JS `behavior` option overrides the CSS scroll-behavior that the
 			// reduced-motion block resets, so honour the preference explicitly.
 			const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -194,7 +197,7 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 		let height = getContainer()?.clientHeight ?? 0;
 		const observer = new ResizeObserver(() => {
 			const scrollContainer = getContainer();
-			if (!stickToBottom || !scrollContainer) return;
+			if (!stickToBottom || !scrollContainer || isLooking()) return;
 			const lost = height - scrollContainer.clientHeight;
 			height = scrollContainer.clientHeight;
 			// A growing message field takes its room from below, so what stood right above it stays there.
@@ -248,21 +251,28 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	});
 
 	/**
-	 * Brings one message into view and gives it the focus, so that a reader with a screen reader or a keyboard
-	 * is there as well. Rows get their real height only when they are near, so it is aimed at twice.
+	 * Opens a conversation at one message, brings that into view and gives it the focus, so that a reader with a screen reader or a
+	 * keyboard is there as well. Rows get their real height only when they are near, so it is aimed at twice.
 	 */
-	async function showMessage(id: string): Promise<boolean> {
-		stickToBottom = false;
-		await tick();
-		const find = () =>
-			getContainer()?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
-		if (!find()) return false;
-		for (let round = 0; round < 2; round++) {
-			find()?.scrollIntoView({ behavior: 'auto', block: 'center' });
-			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	async function showMessage(conversationId: string, id: string): Promise<boolean> {
+		lookingIn = conversationId;
+		try {
+			if (!(await chatStore.openAtMessage(conversationId, id))) return false;
+			stickToBottom = false;
+			await tick();
+			const find = () =>
+				getContainer()?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
+			// Somebody may have gone elsewhere in the meantime, and does not miss it.
+			if (!find()) return chatStore.activeId !== conversationId;
+			for (let round = 0; round < 2; round++) {
+				find()?.scrollIntoView({ behavior: 'auto', block: 'center' });
+				await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			}
+			find()?.focus({ preventScroll: true });
+			return true;
+		} finally {
+			if (lookingIn === conversationId) lookingIn = null;
 		}
-		find()?.focus({ preventScroll: true });
-		return true;
 	}
 
 	function dispose() {

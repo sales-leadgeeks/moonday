@@ -361,6 +361,15 @@ test('an error stays until it has been seen', async ({ page }) => {
 	await expect(notice).toBeVisible();
 	await page.waitForTimeout(7_000);
 	await expect(notice).toBeVisible();
+	// A dialog that is opened after it does not cover it, because a click there is still taken for the notice.
+	const { x, y, width, height } = (await notice.boundingBox())!;
+	const inside = { x: x + 16, y: y + 16, width: width - 32, height: height - 32 };
+	const before = await page.screenshot({ clip: inside });
+	await page.keyboard.press('Control+K');
+	await expect(page.getByRole('dialog')).toBeVisible();
+	expect((await page.screenshot({ clip: inside })).equals(before)).toBe(true);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
 	await notice.getByRole('button').click();
 	await expect(notice).toBeHidden();
 });

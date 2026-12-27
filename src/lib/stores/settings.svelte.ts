@@ -62,12 +62,17 @@ export class SettingsStore {
 			? LOCAL_PROVIDER
 			: this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name
 	);
+	/** The conversation that was open when somebody was chosen here. */
+	private chosenIn = $state<string | null>(null);
 	/**
 	 * Whom a message in the open conversation is meant for, by name. One that was meant for the local model on another device stays
-	 * with it, and the server is told so: the conversation may be gone by the time the message arrives.
+	 * with it, also where an online service was chosen long ago for something else: only a choice that is made in it counts. The server
+	 * is told so, because the conversation may be gone by the time the message arrives.
 	 */
 	meantFor = $derived(
-		this.choice ?? (this.openConversation?.isKeptLocal ? LOCAL_PROVIDER : undefined)
+		this.openConversation?.isKeptLocal && this.openConversation.id !== this.chosenIn
+			? LOCAL_PROVIDER
+			: this.choice
 	);
 	private asked = $derived(this.meantFor ?? this.offer.usual);
 	/** The words are to stay with the local model, and it is no longer set up. */
@@ -321,6 +326,7 @@ export class SettingsStore {
 
 	setProvider(provider: ProviderName) {
 		this.chosenProvider = provider;
+		this.chosenIn = this.openConversation?.id ?? null;
 	}
 
 	setResponseLanguage(language: 'auto' | 'en' | 'id') {

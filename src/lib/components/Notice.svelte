@@ -15,6 +15,13 @@
 		success:
 			'border-calm-green/40 bg-[color-mix(in_srgb,var(--color-calm-green)_18%,var(--color-surface))]'
 	};
+
+	/** Whatever is shown last is on top. Below a dialog that was opened after it, it would be dim and still be in the way. */
+	function showOnTop(element: HTMLElement) {
+		void uiStore.coveredBy;
+		element.hidePopover();
+		element.showPopover();
+	}
 </script>
 
 <div role="status" aria-live={notice?.tone === 'error' ? 'assertive' : 'polite'}>
@@ -23,7 +30,7 @@
 			<div
 				popover="manual"
 				data-notice
-				{@attach (element) => element.showPopover()}
+				{@attach showOnTop}
 				class="inset-auto top-4 right-4 left-4 m-0 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium text-soft-white shadow-2xl sm:left-auto sm:max-w-sm {COLORS[
 					notice.tone
 				]}"
