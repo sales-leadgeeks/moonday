@@ -77,6 +77,23 @@ describe('a reply that breaks off', () => {
 		});
 	});
 
+	it('is not one that is complete while somebody in between keeps the connection open', async () => {
+		const leftOpen = (...events: unknown[]) =>
+			new Response(
+				new ReadableStream({
+					async start(controller) {
+						controller.enqueue(new Uint8Array(await answerWith(...events).arrayBuffer()));
+					}
+				})
+			);
+		const fetched = vi.spyOn(globalThis, 'fetch');
+		fetched.mockResolvedValueOnce(leftOpen(claude.start, claude.text('All of it'), claude.stop));
+		fetched.mockResolvedValueOnce(leftOpen(groq.text('All of it'), groq.stop, '[DONE]'));
+		for (const service of [new ClaudeProvider(config), new GroqProvider(config)]) {
+			expect((await read(await service.generateChat(request))).content).toBe('All of it');
+		}
+	});
+
 	it('is told from one that is complete', async () => {
 		const fetched = vi.spyOn(globalThis, 'fetch');
 		fetched.mockResolvedValueOnce(answerWith(claude.start, claude.text('All of it'), claude.stop));

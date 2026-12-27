@@ -101,8 +101,8 @@ export function createPostgresDatabase(
 			client = connect();
 			// It tells the driver how times are to be read, which belongs to the connections.
 			drizzle(client);
-			// Whatever is only slow has a minute to finish.
-			void silent.end({ timeout: 60 }).catch(() => {});
+			// Whatever is only slow has time to finish: bringing back a large backup is one transaction of some minutes.
+			void silent.end({ timeout: 600 }).catch(() => {});
 		},
 		migrate: (migrationsFolder) =>
 			migratePostgres(db as Parameters<typeof migratePostgres>[0], { migrationsFolder })
@@ -479,9 +479,18 @@ async function openPgliteInstance(dataDir: string | null): Promise<PgliteInstanc
 		if (pg && !pg.closed) await pg.close().catch(() => {});
 		if (releaseOnExit) process.removeListener('exit', releaseOnExit);
 		if (lockPath) removeLock(lockPath);
+		if (dataDir && leftOnDisk(dataDir) < NEEDED_ON_DISK) {
+			throw new Error(
+				`The disk with ${dataDir} is full. Free some space and start MOONDAY again; what is in the database is still there.`,
+				{ cause: error }
+			);
+		}
 		throw error;
 	}
 }
+
+const CLOSING_MS = 15_000;
+const waitFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms).unref());
 
 function closePgliteInstance(
 	record: PgliteInstanceRecord,
@@ -493,7 +502,8 @@ function closePgliteInstance(
 			const cache = pgliteCache();
 			if (cache.get(dataDir) === opened) cache.delete(dataDir);
 		}
-		if (!record.pg.closed) await record.pg.close();
+		// One that was stopped in the middle, by a full disk for example, never closes. The files are looked after at the next start.
+		if (!record.pg.closed) await Promise.race([record.pg.close(), waitFor(CLOSING_MS)]);
 		// Only after the directory is closed may another process take it over.
 		if (record.releaseOnExit) process.removeListener('exit', record.releaseOnExit);
 		if (record.lockPath) removeLock(record.lockPath);

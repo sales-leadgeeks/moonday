@@ -120,6 +120,10 @@ export const refusals = messages({
 		en: 'The disk of this computer is almost full, so nothing new is stored. Everything you wrote is still there. Free some space and try again.',
 		id: 'Penyimpanan komputer ini hampir penuh, jadi tidak ada yang baru disimpan. Semua yang kamu tulis masih ada. Kosongkan sedikit ruang, lalu coba lagi.'
 	},
+	diskFullToDelete: {
+		en: 'The disk of this computer is almost full, and deleting this much needs a little room first. Nothing was deleted. Free some space and try again.',
+		id: 'Penyimpanan komputer ini hampir penuh, dan menghapus sebanyak ini perlu sedikit ruang dulu. Belum ada yang dihapus. Kosongkan sedikit ruang, lalu coba lagi.'
+	},
 	tooLargeForModel: {
 		en: 'This is more than the model can take at once. Try again with less, or start a new conversation.',
 		id: 'Ini lebih banyak daripada yang bisa diterima model sekaligus. Coba lagi dengan yang lebih singkat, atau mulai percakapan baru.'

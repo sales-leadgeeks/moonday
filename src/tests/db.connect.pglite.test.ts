@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import {
+	appendFileSync,
+	cpSync,
 	existsSync,
 	mkdirSync,
-	readdirSync,
 	mkdtempSync,
-	rmdirSync,
 	readFileSync,
+	readdirSync,
 	rmSync,
+	rmdirSync,
 	statSync,
 	writeFileSync
 } from 'node:fs';
@@ -416,6 +418,59 @@ describe('file-backed PGlite: instance cache and sibling lock', () => {
 		},
 		OPEN_TIMEOUT
 	);
+
+	it(
+		'updates all the way or not at all, and keeps UTC in files that were made in another zone',
+		async () => {
+			const dataDir = join(root, 'moonday_test_halfway');
+			const migrations = join(root, 'migrations');
+			cpSync(resolve('src/lib/server/db/migrations'), migrations, { recursive: true });
+			const journalPath = join(migrations, 'meta', '_journal.json');
+			const journal = JSON.parse(readFileSync(journalPath, 'utf8'));
+			const last = journal.entries.at(-1);
+			journal.entries.push({ ...last, idx: last.idx + 1, when: last.when + 1, tag: '9999_broken' });
+			writeFileSync(journalPath, JSON.stringify(journal));
+			writeFileSync(join(migrations, '9999_broken.sql'), 'ALTER TABLE "nowhere" ADD "no" text;');
+
+			const handle = await createDatabase(`pglite:${dataDir}`, {
+				schema,
+				autoMigrate: false,
+				quiet: true
+			});
+			await expect(handle.migrate(migrations)).rejects.toThrow();
+			const tables = () =>
+				handle.db.execute(sql`select 1 from pg_tables where schemaname = 'public'`);
+			expect((await tables()) as unknown as { rows: unknown[] }).toMatchObject({ rows: [] });
+			await handle.close();
+
+			appendFileSync(join(dataDir, 'postgresql.conf'), "\ntimezone = 'Etc/GMT-7'\n");
+			const again = await createDatabase(`pglite:${dataDir}`, {
+				schema,
+				autoMigrate: true,
+				quiet: true
+			});
+			expect(await again.db.execute(sql`show timezone`)).toMatchObject({
+				rows: [{ TimeZone: 'UTC' }]
+			});
+			await again.close();
+		},
+		OPEN_TIMEOUT
+	);
+
+	it('says that the disk is full when it cannot be opened for that', async () => {
+		const dataDir = join(root, 'moonday_test_full');
+		mkdirSync(dataDir);
+		// Nothing PostgreSQL could go on with, as after a log that found no room.
+		writeFileSync(join(dataDir, 'PG_VERSION'), 'x');
+		disk.left = 1_000;
+		try {
+			await expect(createDatabase(`pglite:${dataDir}`, { schema, quiet: true })).rejects.toThrow(
+				/disk .* is full/
+			);
+		} finally {
+			disk.left = null;
+		}
+	});
 
 	it('leaves no lock behind that it could not write, as on a full disk', async () => {
 		const dataDir = join(root, 'full_disk_test');

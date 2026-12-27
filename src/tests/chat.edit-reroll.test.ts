@@ -20,6 +20,7 @@ import { aiRouter } from '../lib/server/ai/router';
 import { builtinCharacter } from '../lib/characters/builtin';
 import {
 	generateAndPersistConversationTitle,
+	ConversationChangedError,
 	persistCompletedAssistantTurn
 } from '../lib/server/chat/lifecycle';
 import {
@@ -330,11 +331,15 @@ describe.skipIf(!databaseAvailable)('editing, rerolling and deleting real messag
 		]);
 
 		// Saving the same words again while a reply is being written makes two, and one of them stays.
-		await store(second.id, 'Another about the second');
+		await store(second.id, 'Another about the second', true);
 		expect((await said()).slice(2)).toEqual([
 			'user: Second',
 			'assistant: Another about the second'
 		]);
+
+		// The first attempt was given up on, and is done at last. Somebody has read the other one by now.
+		await expect(store(second.id, 'Far too late')).rejects.toThrow(ConversationChangedError);
+		expect((await said()).at(-1)).toBe('assistant: Another about the second');
 
 		// Old replies do not know what they answer. Then it is the last one, unless that one knows better.
 		await db.update(messages).set({ replyToId: null });

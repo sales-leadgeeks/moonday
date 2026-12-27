@@ -244,7 +244,8 @@ export abstract class OpenAICompatibleProvider implements AIProvider {
 			if (!line.startsWith('data:')) continue;
 			if (line.slice(5).trim() === '[DONE]') {
 				isComplete = true;
-				continue;
+				// Something in between may keep the connection open for ever.
+				break;
 			}
 			const chunk = parse(line.slice(5));
 			if (chunk?.error) throw this.brokenOff(model, chunk.error);

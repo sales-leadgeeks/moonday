@@ -16,10 +16,12 @@ vi.mock('$lib/server/ai/router', () => ({
 				return { content: '{"primaryEmotion":"calm","moodScore":1}', provider: 'groq', model: 'm' };
 			}
 			if (task !== 'daily_chat') return { content: 'About tea', provider: 'groq', model: 'm' };
+			// As slow as it began, whoever comes after it.
+			const { wait } = writer;
 			return (async function* () {
 				for (writer.words = 0; writer.words < 10;) {
 					options.signal?.throwIfAborted();
-					await new Promise((resolve) => setTimeout(resolve, writer.wait));
+					await new Promise((resolve) => setTimeout(resolve, wait));
 					writer.words += 1;
 					yield `word${writer.words} `;
 				}
@@ -99,6 +101,26 @@ describe.skipIf(!databaseAvailable)('stopping a reply', () => {
 		await wholeReply();
 		expect(writer.words).toBeLessThanOrEqual(words + 1);
 		expect(await stored()).toEqual(['user']);
+	});
+
+	it('is what asking again does to the attempt before, or it would replace the answer one has read', async () => {
+		const replies = () =>
+			db
+				.select({ id: messages.id, role: messages.role, replyToId: messages.replyToId })
+				.from(messages)
+				.where(eq(messages.conversationId, conversationId))
+				.orderBy(messages.createdAt);
+		writer.wait = 60;
+		await begin();
+		writer.wait = 5;
+		const [{ id: rerollId }] = await replies();
+		const again = { conversationId, rerollId, message: 'Hello', stream: true };
+		expect(await (await chat(apiEvent('POST', '/api/chat', again))).text()).toContain('"stored"');
+		const read = await replies();
+		expect(read).toMatchObject([{ role: 'user' }, { role: 'assistant', replyToId: rerollId }]);
+		await new Promise((resolve) => setTimeout(resolve, 60 * 14));
+		expect(await replies()).toEqual(read);
+		writer.wait = 20;
 	});
 
 	it('is not what happens when a page is closed or reloaded', async () => {

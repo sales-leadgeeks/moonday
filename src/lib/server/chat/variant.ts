@@ -164,6 +164,10 @@ async function findRerollTarget(
 	if (!message) throw notFound(say.refusals.nothingToReroll);
 	// Somebody went on elsewhere, and would get an answer to words that nobody here has asked about.
 	if (message.id !== messageId) throw movedOn();
+	// Whom it is meant for now, so that it stays with the model on this machine also when that has no answer.
+	if (chosen && message.provider !== chosen) {
+		await db.update(messages).set({ provider: chosen }).where(eq(messages.id, message.id));
+	}
 	if (!message.emotionLabel) return { message, emotion: await readTone(message, signal, chosen) };
 	return {
 		message,
@@ -291,7 +295,8 @@ export async function prepareVariantTurn(
 		executionContext: mayResearch
 			? createExecutionContext({ capabilities: { tools: true, browser: true } })
 			: DEFAULT_CHAT_EXECUTION_CONTEXT,
-		replaceReplies: Boolean(rerollId),
+		// The same words saved once more, too: a reply that was still on its way may have arrived since.
+		replaceReplies: Boolean(rerollId || editId),
 		shouldGenerateConversationTitle:
 			!editId && !inDanger && isAutomaticConversationTitle(conversation.title),
 		suggestMemories:

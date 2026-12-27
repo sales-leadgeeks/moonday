@@ -170,6 +170,8 @@ export async function persistCompletedAssistantTurn({
 				)
 				.orderBy(desc(messages.createdAt), desc(messages.id));
 		let replaced = await repliesThat(eq(messages.replyToId, answeredMessageId));
+		// Somebody reloaded the page, asked again and has read that answer. This one was begun before and comes too late.
+		if (replaced.length && !replaceReplies) throw new ConversationChangedError();
 		if (!replaced.length && replaceReplies) {
 			// Of two messages sent at once, the reply to the earlier one also comes after the later one.
 			replaced = await repliesThat(

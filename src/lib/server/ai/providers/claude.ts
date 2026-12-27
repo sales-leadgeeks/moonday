@@ -158,7 +158,7 @@ export class ClaudeProvider implements AIProvider {
 		let inputTokens: number | undefined;
 		let outputTokens: number | undefined;
 		let isComplete = false;
-		for await (const line of readLines(body)) {
+		events: for await (const line of readLines(body)) {
 			if (!line.startsWith('data:')) continue;
 			const event = parseEvent(line.slice(5));
 			switch (event?.type) {
@@ -181,7 +181,8 @@ export class ClaudeProvider implements AIProvider {
 					break;
 				case 'message_stop':
 					isComplete = true;
-					break;
+					// Whether the connection ends as well is not waited for.
+					break events;
 				case 'error':
 					throw createProviderError({
 						provider: 'claude',

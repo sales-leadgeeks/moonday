@@ -167,15 +167,28 @@ async function suggestMemories(turn: PreparedTurn): Promise<MemorySuggestion[]> 
 }
 
 /**
+ * Who is being answered right now. Whoever asks again, after a reload for example, wants the new answer, and the one before
+ * must not take its place when it is done at last.
+ */
+const attempts = new Map<string, AbortController>();
+
+/**
  * Generates and stores one reply. Yields `start`, the reply as it arrives, `stored`, and exactly one `done` or
  * `error`. The reply is stored only once it is complete; a cancelled turn ends without a terminal
  * event and stores nothing.
  */
 export async function* runPreparedTurn(
-	turn: PreparedTurn
+	prepared: PreparedTurn
 ): AsyncGenerator<ChatTurnEvent, void, unknown> {
-	const { conversationId, userMessageId, emotion, signal } = turn;
+	const attempt = new AbortController();
+	const signal = prepared.signal
+		? AbortSignal.any([prepared.signal, attempt.signal])
+		: attempt.signal;
+	const turn: PreparedTurn = { ...prepared, signal };
+	const { conversationId, userMessageId, emotion } = turn;
 	const emit = createEventGuard();
+	attempts.get(userMessageId)?.abort();
+	attempts.set(userMessageId, attempt);
 
 	try {
 		throwIfCancelled(signal);
@@ -235,6 +248,8 @@ export async function* runPreparedTurn(
 			signal
 		});
 		const assistantMessage = await withinReach(storing);
+		// It stands now, and may finish: its title, and what to remember.
+		if (attempts.get(userMessageId) === attempt) attempts.delete(userMessageId);
 
 		const title = nameConversation(turn, content);
 		runInBackground('conversation_title', () => title);
@@ -278,5 +293,7 @@ export async function* runPreparedTurn(
 			);
 		}
 		yield emit({ type: 'error', error: failure });
+	} finally {
+		if (attempts.get(userMessageId) === attempt) attempts.delete(userMessageId);
 	}
 }

@@ -111,7 +111,11 @@ export class OllamaProvider implements AIProvider {
 				content += token;
 				yield token;
 			}
-			if (chunk.done) last = chunk;
+			if (chunk.done) {
+				last = chunk;
+				// Whether the connection ends as well is not waited for.
+				break;
+			}
 		}
 		if (!last.done) throw this.unavailable(model, 'The answer ended too early.');
 		if (last.done_reason === 'length' && content) {

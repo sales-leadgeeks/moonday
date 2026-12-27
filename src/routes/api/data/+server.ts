@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { forgetDevice } from '$lib/server/auth/device';
 import { endSession, startSession } from '$lib/server/auth/sessions';
 import { runInBackground } from '$lib/server/background';
-import { forgetDeleted } from '$lib/server/db/client';
+import { forgetDeleted, isDiskFull } from '$lib/server/db/client';
 import { deleteUser, deleteUserData, summarizeUserData } from '$lib/server/db/queries/user-data';
-import { userRoute } from '$lib/server/http';
+import { ApiError, userRoute } from '$lib/server/http';
 import { describeExternalServices } from '$lib/server/privacy';
 import { DELETABLE, type PrivacyReport } from '$lib/types/privacy';
 
@@ -39,6 +39,8 @@ export const DELETE = userRoute(
 		}
 	},
 	async ({ event, user, body }) => {
+		// Deleting makes room in the end, but all of it goes through the log of the database first.
+		if (isDiskFull()) throw new ApiError(507, 'DISK_FULL', say.refusals.diskFullToDelete);
 		dropForgotten(user.id);
 		if ('everything' in body) {
 			const successor = await deleteUser(user.id);
