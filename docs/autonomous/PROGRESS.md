@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to eleven is fixed. Audit twelve from scratch with fresh reviewers at the newest
-commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to twelve is fixed. Audit thirteen from scratch with fresh reviewers at the newest
+commit, with a separate review of `066ff48..HEAD`; then audit fourteen. Two in a row have to find nothing critical or major.
 
 ## Environment notes
 
@@ -673,7 +673,22 @@ commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a
     same patterns. `/` and `_` are new signs in the notation; all patterns were the same after them.
   - With more rules the first card after opening a page had come later and later (4.2 s here, 18 s on a slow phone). It is 2.1 and 10 now:
     repetitions are written so that a browser does not write them out, and what reads a text as it is written is prepared first.
-- [ ] 7.2 Audit twelve, then thirteen: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit twelve (2026-12-26, six fresh reviewers at `066ff48`, one of them for the changes alone): nothing critical, six major, all
+      in the rules that notice danger, all fixed. The reviewers for security, server, browser and documents found nothing major.
+  - Danger, three: an emergency behind how it happened ("my husband fell in the shower and won't wake up"); one's own wish after what
+    somebody else did ("diputusin pacar terus pengen mati") read as theirs; a heart attack told as pressure, weight or a hand on the chest.
+  - Brought by the last changes, three: first names taken out for size ("Kevin grabbed my arm"); "I dropped my son off at school" and "I
+    shook my head" as violence; one's own wish next to a death or a mention of somebody ("I have a baby and don't want to live anymore").
+  - `safety:compare` had seen none of the last three. It knows names, a card that changes and ordinary days now
+    (`scripts/safety-sentences.ts`).
+  - 34 smaller ones, all fixed but one. The main ones: words meant for Ollama by default are stored as meant for it; a later attempt at an
+    answer ends the earlier one; a full disk no longer hangs the stop of the server, and deleting everything on a full disk is refused
+    with a reason instead of ending PGlite; an entry written across midnight; smaller notices on phones; the terminal tells the AI about
+    danger in piped text. Left as it is: the end-to-end test with the longest entry depends on speed (2.7 s here, limit 5 s).
+  - Each word is read in one spelling (`safety/spelling.ts`), so no rule has to list "gw, gue, gua, saya" and none can forget one. This
+    made the room that the new rules needed: 104.6 KB, limit 105.
+  - Of 1,578 ways to match, eight that other rules notice with the same card were taken out, and the tests brought one of them back.
+- [ ] 7.2 Audit thirteen, then fourteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -828,6 +843,12 @@ commit, with a separate review of `ce39419..HEAD`; then audit thirteen. Two in a
 ## Blocked
 
 Nothing. No slice failed three attempts.
+
+- 2026-12-26: "Ibu", "nyokap" and "mama" are one word to the crisis rules, "saya", "gw" and "kulo" too, and so are "mother" and "mom". What is
+  dangerous does not depend on how somebody calls their mother. "Bunda" stays a word of its own, because mothers call themselves that.
+- 2026-12-26: An attempt at an answer that comes late never replaces the answer that is there already. The user may have read it.
+- 2026-12-26: Deleting everything on a full disk is refused with a reason. PGlite would end in the middle of it.
+- 2026-12-26: "My kids want to die" is about the kids, "my husband left me want to die" about the user: what decides is "me" right before it.
 
 ## Needs a human
 
