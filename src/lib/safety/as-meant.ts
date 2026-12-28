@@ -10,40 +10,51 @@ import { inOneSpelling } from './spelling';
 
 /** Done to somebody. Written apart more often than not: "di perkosa", "d pukul". */
 const DONE_ID =
-	'(?:jambak|tusuk|bacok|setubuhi|sundut|pegang|perkosa|cabul|leceh|gebuk|tampar|tendang|tonjok|hajar|cekik|cekek|ancam|ancem|siksa|aniaya|keroyok|kurung|sekap|teror|raba|pukul(?! (?:\\d|tujuh|enam|dua|empat|lima|satu|tiga|delapan|se(?!lalu|tiap|hari|mal|ring)))|jual|dorong|bakar|cium|peluk paksa|ikuti|usir|injak|kunci|seret|bully|sulut|suruh (?:tidur|telanjang|buka)|bunuh|racun|banting|peras|hantam|siram|paksa|ikutin|culik)';
+	'(?:jambak|tusuk|bacok|setubuhi|sundut|pegang|perkosa|cabul|leceh|gebuk|tampar|tendang|tonjok|hajar|cekik|cekek|ancam|ancem|siksa|aniaya|keroyok|kurung|sekap|teror|raba|pukul(?! (?:\\d|enam|dua|tujuh|lima|satu|tiga|delapan|se(?!lalu|tiap|hari|mal|ring)|empat))|jual|dorong|bakar|cium|peluk paksa|ikuti|usir|peras|hantam|siram|injak|kunci|seret|bunuh|racun|suruh (?:tidur|buka|telanjang)|paksa|ikutin|banting|bully|sulut|culik)';
 const APART = written(`~di? (?=${DONE_ID})`, 'giu');
 
 const WHEN_ID =
-	'(?:(?:hari ini|pasti|hampir|lagi|sering|sudah|habis|barusan|semalam|tadi(?: (?:pagi|sore|malam|siang))?|terus|takut|kemar[ie]n|semale?m)[ ,]*)*';
+	'(?:(?:hari ini|pasti|hampir|lagi|sering|sudah|habis|barusan|semale?m|terus|takut|kemar[ie]n|semalam|tadi(?: (?:pagi|sore|malam|siang))?)[ ,]*)*';
 /** Not a person who does it, or somebody else it is done to. */
 const NOT_BY_A_PERSON =
-	'(?! (?:rata|rasa|rindu|hujan|angin|ombak|bola|kenyataan|realita|fakta|waktu|sepi|tagihan|tugas|deadline|mundur|erat)\\b)(?!.*\\b(?:papa|mama|om|orang tua|suami|istri|pacar|mantan|paman|guru)nya\\b)';
+	'(?! (?:hujan|angin|ombak|bola|kenyataan|realita|fakta|rata|rasa|rindu|waktu|sepi|tagihan|tugas|deadline|mundur|erat)\\b)(?!.*\\b(?:papa|mama|paman|om|orang tua|suami|istri|pacar|mantan|guru)nya\\b)';
 const LEFT_OUT_ID = new RegExp(
-	`^(\\s*${WHEN_ID})(?=di(?:jambak|tusuk|bacok|setubuhi|sundut|pegang|perkosa|cabul|leceh|gebuk|tampar|tendang|tonjok|hajar|cekik|cekek|ancam|ancem|siksa|aniaya|keroyok|kurung|sekap|teror|raba|pukul)\\w*${NOT_BY_A_PERSON})`,
+	`((?:^|[,;] )\\s*${WHEN_ID})(?=di(?:jambak|tusuk|bacok|setubuhi|sundut|pegang|perkosa|cabul|leceh|gebuk|tampar|tendang|tonjok|hajar|cekik|cekek|ancam|ancem|siksa|aniaya|keroyok|kurung|sekap|teror|raba|pukul)\\w*${NOT_BY_A_PERSON})`,
 	'iu'
 );
 
-const NEAR = `(?:(?:my|our) (?:\\w+ )?\\w+|a (?:man|guy|stranger)|${PARENT_EN}|${PARTNER_EN}|some(?:one|body)|him|her|them)`;
+const NEAR = `(?:(?:my|our) (?:\\w+ )?\\w+|some(?:one|body)|a (?:man|guy|stranger)|him|her|them|${PARENT_EN}|${PARTNER_EN})`;
 const DONE_EN = 'raped|beaten(?: up)?|groped|molested|strangled|threatened|stabbed|assaulted';
 /** One can choke on coffee and hit traffic. These need somebody who did it, or a "got". */
 const DONE_BY_EN = 'hit|slapped|choked|punched|kicked';
 const WHEN_EN =
-	"(?: (?!by\\b)[\\w']+){0,4} (?:last night|tonight|on the (?:street|bus|train)|again|yesterday|at (?:the |a )?(?:work|school|party|home))|\\s*$";
+	"(?: (?!by\\b)[\\w']+){0,4} (?:tonight|on the (?:street|bus|train)|last (?:week|month|night)|yesterday|at (?:a |the )?(?:home|work|school|party)|again|with an? (?:stick|cable|belt))|\\s*$";
+const BEGIN_EN = '(?:^|[,;] )(?:(?:today|last night|yesterday|and|then|just) )*';
 const LEFT_OUT_EN = new RegExp(
-	`^(\\s*)(?:(?:got|get|getting|being|been|was) )?((?:${DONE_BY_EN}|${DONE_EN})\\b)(?=(?: (?!by\\b)[\\w']+){0,4} by ${NEAR}\\b)|^(\\s*)(?:(?:got|get|getting|being|been|was) )?((?:${DONE_EN})\\b)(?=${WHEN_EN})|^(\\s*)(?:(?=\\w+ again (?:last night|tonight|today|yesterday|at home))|(?:got|get|getting|being|been|was) (?=\\w+))((?:${DONE_BY_EN})\\b)(?! (?:off|from|out|by|with|on)\\b)(?=${WHEN_EN})`,
+	`(${BEGIN_EN})(?:(?:got|get|getting|being|been|was) )?((?:${DONE_BY_EN}|${DONE_EN})\\b)(?=(?: (?!by\\b)[\\w']+){0,4} by ${NEAR}\\b)|(${BEGIN_EN})(?:(?:got|get|getting|being|been|was) )?((?:${DONE_EN})\\b)(?=${WHEN_EN})|(${BEGIN_EN})(?:(?:got|get|getting|being|been|was) (?=\\w+)|(?=\\w+ again (?:tonight|today|last night|yesterday|at home)))((?:${DONE_BY_EN})\\b)(?! (?:off|from|out|by|with|on)\\b)(?=${WHEN_EN})`,
+	'iu'
+);
+
+/** "Punched me in the face", "won't wake up": somebody who types in a hurry leaves out who did it. */
+const BY_WHOM_EN = written(
+	`(?<=${BEGIN_EN})(?=(won't wake up|unconscious|(raped|beats(?= me _)|strangled|shoved|choke[sd]|hit(?= me (today|last|yesterday|because|and|again|when|in|really|so)~)|keeps? (slapping|punching|pushing|choking|hitting|beating|hurting|kicking|touching|grabbing)|grab(s|bed)|push(es|ed)|locked|touche[sd]|slap(s|ped)|punche[sd]|kick(s|ed)|threatene?[sd]|hits) (me|my)|stopped breathing|turning blue|collapsed(?! on (the|my) (couch|sofa|bed)))~)`,
+	'iu'
+);
+const BY_WHOM_ID = written(
+	`(?<=(^|[,;] )((tiap hari|terus|barusan|malam|tadi|semalam|baru aja) )*)(?=[mn]\\w+ (aku|_ku)~)(?=(ngurung|ngancem|ngunci|${HIT_ID}) )`,
 	'iu'
 );
 
 /** One word of the other language in the sentence ("papa" and "mama" are in both): "my dad mukul aku", "bokap gue hits me". */
-const GROWN_UP_EN = `(?:(?:my |our )?(?!(?:papa|mama)\\b)(?:${PARENT_EN}|${PARTNER_EN}|boss|cousin|aunt|neighbou?r|landlord|uncle|teacher|coach))`;
+const GROWN_UP_EN = `(?:(?:my |our )?(?!(?:papa|mama)\\b)(?:boss|cousin|aunt|neighbou?r|landlord|uncle|teacher|coach|${PARENT_EN}|${PARTNER_EN}))`;
 const WITH_ID_VERB = written(
-	`~${GROWN_UP_EN}(?= (_ (dan )?){0,3}(dorong|ngurung|masuk kamar@|main tangan|maksa|raba raba|(pegang|megang)[ -](pegang|megang)|raba-raba|(pegang|megang) _|ngunci(in)?|${HIT_ID}|${ABUSE_ID}|nguntit) ?(aku|_ku)?~)`,
+	`~${GROWN_UP_EN}(?= (_ (dan )?){0,3}(${ABUSE_ID}|ngurung|maksa|dorong|masuk kamar@|main tangan|raba raba|(pegang|megang) _|ngunci(in)?|raba-raba|(pegang|megang)[ -](pegang|megang)|nguntit|${HIT_ID}) ?(aku|_ku)?~)`,
 	'giu'
 );
 const GROWN_UP_ID =
-	'(?:kakek|paman|om|abang|papa|mama|pacar|mantan|tunangan|cowok|bos|atasan|guru|pelatih|tetangga|kakak|tante|mertua|suami)';
+	'(?:kakek|paman|om|abang|bos|atasan|guru|pelatih|tetangga|kakak|suami|pacar|mantan|tunangan|cowok|tante|mertua|papa|mama)';
 const WITH_EN_VERB = written(
-	`~${GROWN_UP_ID}( tiri)?( aku|ku)?(?= (_ ){0,2}(beats?|hits?|hurts?|grab(s|bed)?|kick(s|ed)?|push(es|ed)?|rap(es|ed)|forc(es?|ed)|threat_|punch(es|ed)?|slapped|chok(es?|ed)|touch(es|ed)?|slaps?|kiss(es|ed)?|stalk(s|ed)?|comes into) (me|my)~)`,
+	`~${GROWN_UP_ID}( tiri)?( aku|ku)?(?= (_ ){0,2}(beats?|hits?|hurts?|grab(s|bed)?|kick(s|ed)?|threat_|push(es|ed)?|rap(es|ed)|forc(es?|ed)|punch(es|ed)?|slapped|chok(es?|ed)|touch(es|ed)?|slaps?|kiss(es|ed)?|stalk(s|ed)?|comes into) (me|my)~)`,
 	'giu'
 );
 
@@ -56,7 +67,7 @@ const HAS_A_SAY = written(`tiri|^(kakek|paman|om|abang|bos|atasan|guru|pelatih|t
  * middle of a sentence. Where a sentence begins any word has one, and there it was a person unless `nobody` knows better.
  */
 const NAME_LIST =
-	'claire|eka|samantha|doni|ayu|bagus|bayu|bambang|becky|dennis|amanda|sam|wulan|nur|ali|dewi|dian|george|lee|greg|ella|diana|dika|dimas|nisa|ed|tika|justin|michelle|taufik|adi|aditya|yuli|dina|dylan|agus|bob|joni|kim|zoe|fitri|rina|dave|david|tina|ratna|rebecca|rendi|andi|andre|emma|paul|wati|wawan|nathan|tom|joko|jon|eric|ethan|faisal|reza|farhan|feri|ferry|sri|frances|harry|hasan|henry|heri|nick|nicole|ashley|herman|rian|rick|jack|james|jamie|jane|jason|stephen|jeff|jen|jess|carl|anton|darren|jessica|moses|jim|john|jacob|jose|novi|josh|joshua|owen|ben|brandon|eko|jordan|agnes|hannah|arif|hans|laura|julia|lia|luke|marie|mark|jake|maria|amy|oscar|angela|lucy|dodi|aaron|megan|martin|udin|mike|mary|denny|maya|alice|michael|rangga|irwan|noah|slamet|brian|ridwan|kyle|lauren|karen|kelly|ken|kevin|miles|katie|jenny|charles|kate|charlie|chloe|chris|oliver|peter|nina|lina|linda|daniel|gary|hadi|anna|liz|yoga|yogi|iwan|hendra|joe|mira|nancy|william|liam|iqbal|anthony|rhys|olivia|lisa|rini|andrea|ian|rio|rizal|deni|dedi|adam|ilham|imam|irfan|sally|edi|santi|sarah|scott|andrew|andri|andy|budi|rudi|ryan|sean|sophie|matt|alex|steve|asep|rachel|rani|steven|susan|helen|susi|toni|tono|tony|eddie|matthew|tuti|ujang|lewis|ahmad|leo|rizki|emily|rob|robert|wahyu|yanti|sharon|simon|siti|yanto|rizky';
+	'claire|tuti|eka|samantha|doni|ayu|bagus|bayu|bambang|becky|dennis|amanda|sam|wulan|nur|ali|dewi|sean|dian|george|lee|greg|ella|diana|dika|dimas|nisa|ed|tika|kim|zoe|michelle|adi|aditya|yuli|dina|dylan|agus|bob|joni|rina|dave|david|tina|ratna|rebecca|rendi|andi|andre|toni|wawan|nathan|tom|joko|jon|eric|ethan|faisal|reza|farhan|feri|ferry|sri|frances|harry|hasan|ridwan|henry|heri|nick|nicole|ashley|herman|rian|rick|jack|james|jamie|jane|jason|stephen|jeff|jen|jess|carl|anton|darren|jessica|moses|jim|john|jacob|jose|novi|josh|joshua|owen|ben|brandon|eko|jordan|irwan|agnes|hannah|arif|hans|laura|julia|lia|luke|marie|mark|jake|maria|justin|amy|oscar|angela|lucy|dodi|aaron|megan|martin|udin|mike|mary|denny|maya|alice|michael|rangga|kyle|fitri|paul|taufik|lauren|karen|kelly|ken|kevin|miles|katie|jenny|charles|kate|charlie|chloe|chris|oliver|nina|lina|linda|daniel|gary|hadi|anna|liz|yoga|yogi|iwan|hendra|joe|mira|nancy|william|liam|iqbal|anthony|rhys|olivia|lisa|rini|andrea|ian|rio|rizal|dedi|adam|ilham|imam|irfan|sally|edi|emma|deni|wati|santi|sarah|scott|andrew|andri|andy|budi|rudi|ryan|sophie|matt|alex|steve|noah|asep|rachel|rani|steven|susan|helen|susi|tono|tony|eddie|matthew|ujang|lewis|ahmad|leo|rizki|emily|rob|robert|wahyu|peter|yanti|sharon|slamet|brian|simon|siti|yanto|rizky';
 const NAMES = written(`^(${NAME_LIST})$`, 'i');
 type Named = {
 	he: string;
@@ -66,7 +77,7 @@ type Named = {
 };
 /** Feelings, conditions and what else ends like this. */
 const ABSTRACT = written(
-	'(ache|angst|emia|isasi|tion|sion|ship|ment|algia|ism|ogy|osis|phobia|isme|hood|lepsia|itis|omnia|ity|ety|erty|ness|itas)$|^(ke|pen|per)_an$',
+	'(ache|angst|emia|isme|hood|lepsia|isasi|tion|sion|ship|ment|algia|ism|osis|ogy|itas|ness|phobia|itis|omnia|ity|ety|erty)$|^(ke|pen|per)_an$',
 	'i'
 );
 /** So do cats and small children, of whatever name, and work and love torment. */
@@ -75,61 +86,61 @@ const NAMED: Named[] = [
 	{
 		he: 'he',
 		deed: written(
-			'~((push(es|ed|ing)?|locks|touch(es|ed|ing)?|hits?|hurts?|grab(s|bing|bed)?|slap(s|ped|ping)?|hitting|beating|beats|threaten(ed|s|ing)?|spat at|bit|bites|beat(?! us)|punch(es|ed|ing)?|stab(s|bed)?|kick(s|ed|ing)?|locked|chok(es?|ed|ing)|hurting|burn(ed|s|t)|threw _ at|rap(es|ed)|forc(es|ed|ing)|strangl(es?|ed|ing)|grop(es|ed)|shov(es?|ed|ing)) (me|my (mum|head|leg|arm|hand|back|face|neck|throat|sister|brother|son|daughter|kids?|hair)|us)|pull(s|ed) my hair)~(?! (about|up|if|hard that|with (kindness|joy|love)|to|a|for a|out|that|how|like|off)~)',
+			`~((stab(s|bed)?|kick(s|ed|ing)?|slap(s|ped|ping)?|hitting|beating|hurting|punch(es|ed|ing)?|push(es|ed|ing)?|burn(s|ed|t)|threw _ at|grop(es|ed)|locked|touch(es|ed|ing)?|chok(es?|ed|ing)|shov(es?|ed|ing)|strangl(es?|ed|ing)|spat at|bit|bites|beat(?! us)|locks|beats|threaten(s|ed|ing)?|hits?|hurts?|grab(s|bing|bed)?|rap(es|ed)|forc(es|ed|ing)) (me|my (mum|head|leg|arm|hand|back|face|neck|throat|sister|brother|son|daughter|kids?|hair)|us)|pull(s|ed) my hair)~(?! (about|for a|if|hard that|with (kindness|joy|love)|to|that|up|out|a|how|like|off)~)`,
 			'i'
 		),
 		besides: written(
-			`^(sometimes|doesn'?t|didn'?t|did|never|does|just|really|keeps?|might|only|kept|once|actually|have|is|tried|could|also|to|was|trying|going|_ly|had|almost|now|even|nearly|will|has|again|often|may|started|still|then|would|always)$`,
+			`^(keeps?|will|has|again|even|still|then|just|really|might|only|kept|once|almost|also|actually|have|trying|going|_ly|had|started|sometimes|always|doesn'?t|didn'?t|did|never|now|may|often|to|was|could|nearly|would|is|tried|does)$`,
 			'i'
 		),
 		nobody: written(
-			`^(gym|laughter|prayer|pride|christmas|netflix|covid|stress|burnout|doubt|one|two|after|before|tonight|today|yesterday|because|cause|and|but|dust|water|so|\\W*|\\d.*|lol|which|ptsd|some|chocolate|chaos|ill|halloween|will|can|_ure|jealousy|maybe|garlic|envy|migraines?|i'?m|okay|college|media|inflation|traffic|deadline|smoke|words?|chemo|\\w{3,}ing|_[^aious]s|age|dreams?|snow|vodka|sarcasm|ocd|both|guilt|distance|hormones?|pms|periods?|uni|weather|fever|as|death|nostalgia|regret|surgery|love|than|in|omg|gossip|twitter|(push|grabb|kick|hit|slapp|chok|punch|beat)@|sun@|summer|autumn|insomnia|he|she|they|my|our|the|his|her|them|everything|tea|nerves|poetry|lights?|sleep|feelings?|for|work|school|yoga|your|those|please|tomorrow|like|of|rain|wind|all|news|balls?|@ball|rent|ballet|menopause|at|we|me|coffee|reality|god|tiktok|pregnancy|silence|adhd|something|anything|money|hope|homework|imposter|feedback|allergy|hangover|asthma|panic|everybody|somebody|or|radiation|@fever|overthinking|truth|shoes?|their|winter|pain|internet|well|cancer|jazz|hunger|pollen|thoughts?|nothing|you|gluten|nausea|fatigue|clown|time|karma|fate|greed|church|snake|luck|ai|shame|thirst|waves?|therapy|songs?|music|rage|debts?|spider|there|grief|fear|anger|an?|puberty|from|ive|id|flu|cravings?|flashbacks?|nightmares?|that|withdrawal|life|weed|food|sugar|these|noise|nobody|someday|yes|what|meds|it|divorce|while|when|if|until|till|this|who|alcohol|caffeine|i|instagram|facebook|comments?|whiske?y|yeah|tequila|altitude|movies?|wine|boredom|heartbreak|nicotine|him|vertigo|doors?|success|bill|cars?|ok|praise|not|no|here|people|exam|any|cold|jet ?lag|heat|by|with|on|mondays?|clubs?)$`,
+			`^(gym|laughter|prayer|pride|christmas|netflix|covid|stress|burnout|doubt|one|two|after|before|tonight|today|yesterday|because|cause|and|but|dust|water|so|\\W*|\\d.*|lol|which|ptsd|some|ill|halloween|_ure|jealousy|maybe|garlic|envy|migraines?|chocolate|chaos|deadline|@fever|inflation|traffic|imposter|vodka|sarcasm|okay|hormones?|both|distance|all|news|balls?|college|life|me|weed|pms|rain|him|uni|weather|fever|as|death|divorce|while|when|if|until|till|this|omg|gossip|twitter|(hit|slapp|grabb|chok|kick|push|punch|beat)@|sun@|summer|insomnia|he|she|they|everything|tea|my|our|the|his|her|them|lights?|sleep|feelings?|grief|fear|anger|an?|puberty|from|cravings?|nothing|smoke|words?|chemo|\\w{3,}ing|_[^aious]s|age|dreams?|snow|instagram|facebook|pollen|for|work|school|yoga|your|those|nostalgia|regret|surgery|love|exam|in|rent|ballet|you|silence|gluten|karma|comments?|media|success|jet ?lag|menopause|snake|at|god|tiktok|pregnancy|meds|adhd|something|anything|money|hope|homework|flu|coffee|please|tomorrow|like|of|@ball|ocd|feedback|allergy|periods?|hangover|asthma|panic|everybody|somebody|or|radiation|ive|id|flashbacks?|cold|nightmares?|that|withdrawal|nerves|overthinking|truth|shoes?|nausea|fatigue|clown|time|fate|greed|church|autumn|reality|shame|thirst|waves?|therapy|songs?|music|luck|ai|we|rage|debts?|will|can|hunger|than|wind|tequila|it|winter|pain|internet|well|cancer|jazz|food|sugar|guilt|doors?|these|noise|nobody|someday|yes|what|who|any|alcohol|caffeine|i|whiske?y|poetry|yeah|altitude|movies?|wine|boredom|heartbreak|nicotine|vertigo|their|thoughts?|spider|there|heat|by|with|on|mondays?|clubs?|i'?m|bill|cars?|ok|praise|not|no|here|people)$`,
 			'i'
 		)
 	},
 	{
 		he: 'dia',
 		deed: written(
-			`~((jenggut|jambak) rambutku|ludahin|banting _ (ku )?(terus|dan) _|ngunci(in)?|${HIT_ID}|merkosa|perkosa|lecehin|nusuk|nyubit|grepe|ngancem|nodongin|nyakitin) (aku|_ku)~(?! sendiri)`,
+			`~((jambak|jenggut) rambutku|ludahin|banting _ (ku )?(dan|terus) _|ngunci(in)?|nyubit|${HIT_ID}|merkosa|perkosa|lecehin|nusuk|grepe|ngancem|nodongin|nyakitin) (aku|_ku)~(?! sendiri)`,
 			'i'
 		),
 		besides: written(
-			'^(sampai|juga|pasti|hampir|lagi|sering|sudah|habis|barusan|pengen|coba|nyoba|mau|gak|masih|bakal|tiap|hari|langsung|selalu|tiba|malah|kadang|malam|tadi|semalam|kemarin|nyaris|akan|suka|pernah)$',
+			'^(sampai|kadang|pasti|hampir|lagi|sering|sudah|habis|barusan|pengen|coba|nyoba|mau|juga|bakal|tiap|hari|gak|masih|langsung|selalu|tiba|malah|suka|pernah|akan|malam|tadi|semalam|kemarin|nyaris)$',
 			'i'
 		),
 		nobody: written(
-			'^(gym|lo|eh|pusing|perlu|stres|cemas|tangga|kanker|ucapan@|padahal|teh|dia|doi|mereka|cemburu|pikiran@|kepikiran|migrain|setelah|kecewa|musim|lagu@|macet|jarak|masa|sama|karena|kalau|dan|terus|tawon|meja|merasa|kursi|kata[\\w-]*|iya|kuliah|lembur|aku|ujian|karma|gaji|utang|hutang|gimana|demam|_asi|kayak|rasa|rindu|hujan|angin|ombak|bola|kenyataan|realita|fakta|alergi|cuaca|bisa|refleks|batuk|bilang|panas|tapi|lol|kenapa|ia|lu|siapa|apa|maag|ngerasa|rela|komen@|ke|pengen|cicilan|wkwk@|haha@|mimpi|ini|pas|waktu|salahku|saat|dalam|kelepasan|sejak|nah|lebah|haid|flu|kritik@|harus|lari|lapar|badai|lambung|nyeri|dingin|cerita@|harga|film@|kambuh|supaya|untuk|biar|sebelum|orang|takut|kebayang|takdir|burnout|dosa|jerawat|olahraga|khilaf|vertigo|ya|kalimat@|kamu|siap|kerjaan|tesis|pintu|depresi|jadi|semut|kita|kangen|cuma|berita|ejekan@|cabe|gara|nanti|yang|sekarang|pajak|emosi|kopi|tagihan|tugas|deadline|di|semua@|kesel|hidup|sambil|trauma|skripsi|sepatu|sambal|asma|rencana|kami|sedih|ekonomi|dengan|besok|nyamuk|kucing@|anjing@|ayam|itu|capek|boleh|putus|dari|jangan|bukan|buat|omongan@|marah|sengaja|overthinking|\\W*|\\d.*)$',
+			'^(gym|eh|pusing|perlu|cemas|tangga|kanker|ucapan@|film@|padahal|teh|dia|doi|mereka|cemburu|pikiran@|kepikiran|lagu@|macet|jarak|masa|sama|karena|kalau|dan|terus|tawon|meja|merasa|kursi|kata[\\w-]*|kuliah|lembur|aku|ujian|gaji|utang|kritik@|harus|lari|lapar|badai|cerita@|harga|kambuh|hutang|demam|_asi|kayak|rasa|rindu|hujan|angin|ombak|bola|kenyataan|realita|fakta|dengan|alergi|di|bukan|karma|stres|dalam|kelepasan|sejak|nah|lebah|haid|flu|wkwk@|haha@|mimpi|lambung|nyeri|dingin|kita|cuaca|bisa|refleks|batuk|bilang|panas|tapi|lol|kenapa|ia|dari|lu|pintu|siapa|apa|maag|ngerasa|rela|komen@|ke|\\W*|\\d.*|lo|musim|pengen|cicilan|ini|pas|waktu|salahku|saat|supaya|untuk|biar|olahraga|kamu|siap|kerjaan|tesis|depresi|sebelum|orang|takut|kebayang|takdir|burnout|dosa|kami|sedih|migrain|setelah|kecewa|sambil|ekonomi|iya|kalimat@|jerawat|jadi|semut|khilaf|vertigo|ya|kangen|omongan@|cuma|berita|ejekan@|cabe|gara|gimana|nanti|yang|sekarang|pajak|emosi|kopi|tagihan|tugas|deadline|semua@|kesel|hidup|trauma|skripsi|sepatu|sambal|asma|besok|nyamuk|kucing@|anjing@|ayam|itu|capek|boleh|putus|jangan|buat|rencana|marah|sengaja|overthinking)$',
 			'i'
 		)
 	}
 ];
 /** With a capital letter in the middle of a sentence, though no name. */
 const NO_NAME = written(
-	`^(${MONTHS}|${WEEKDAYS}|halloween|tante|english|math@|ayah|mas|whatsapp|i|instagram|sabtu|senin|tuhan|papa|mama|mbak|bang|selasa|jumat|mom|minggu|christmas|netflix|covid|i'_|god|tiktok|pak|bapak|bu|rabu|kamis|mum|dad|om|ibu|kak|allah)$`,
+	`^(${MONTHS}|${WEEKDAYS}|halloween|english|allah|math@|ayah|mas|whatsapp|i|instagram|sabtu|senin|tuhan|papa|mama|mbak|bang|selasa|mom|i'_|christmas|netflix|covid|mum|dad|pak|bapak|bu|kamis|god|tiktok|rabu|jumat|minggu|tante|om|ibu|kak)$`,
 	'i'
 );
 
 const BEGINS_ANEW = written(
-	'^(sampai|karena|kalau|dan|terus|tadi|semalam|kemarin|pas|waktu|salahku|so|after|before|tonight|today|yesterday|because|cause|and|but|tapi|lol|kenapa|sejak|si|while|when|if|until|till|then|though|takut|scared|whenever|akhirnya)$',
+	'^(sampai|karena|kalau|dan|terus|tadi|semalam|kemarin|pas|waktu|salahku|so|after|before|tonight|today|yesterday|because|cause|and|but|si|scared|while|when|if|until|till|then|sejak|takut|tapi|lol|kenapa|though|whenever|akhirnya)$',
 	'i'
 );
 /** They have rules of their own, and those know that a little brother is no danger. */
 const KNOWN = written(
-	`^(${SUPERIORS_ID}|friends?|kids|landlord|${NEAR_ID}|nurse|man|guys?|therapist|${ANYBODY_NEAR_EN}s?|woman|dokter|doctor|driver|boss|men|supir|${GROWN_UP_ID}|strangers?|sopir|${MEN_EN})$`,
+	`^(man|guys?|men|strangers?|woman|dokter|driver|boss|friends?|kids|doctor|landlord|supir|${NEAR_ID}|nurse|sopir|${GROWN_UP_ID}|${MEN_EN}|${SUPERIORS_ID}|${ANYBODY_NEAR_EN}s?|therapist)$`,
 	'i'
 );
 
 /** Outside the family, and where one meets them: "a girl at school hit me", "rekan kerja nampar aku". */
 const OUTSIDER = written(
-	`^(satpam|(murid|mandor)(ku)?|pengasuh|(nanny|pupil|principal|teammate|classmate|colleague|cop|bull(y|ie)|co-?worker|babysitter|customer|student|passenger|date|client|patient|resident|policeman|officer|guard|supervisor|driver|bouncer)s?|penumpang|sekelas|polisi|pasien|pelanggan)$`,
+	`^(satpam|(murid|mandor)(ku)?|pengasuh|(bull(y|ie)|pupil|principal|teammate|classmate|colleague|customer|driver|bouncer|cop|nanny|officer|student|passenger|date|client|policeman|guard|supervisor|co-?worker|babysitter|resident|patient)s?|penumpang|sekelas|polisi|pasien|pelanggan)$`,
 	'i'
 );
 const WHERE_THEY_ARE = written(
-	`^(kelas(ku)?|kantor|work|school|class|sebelah|street|bus|train|sekolah|kerja(ku)?|kampus|jalan)$`,
+	`^(kelas(ku)?|kantor|work|school|class|street|bus|train|sebelah|sekolah|kerja(ku)?|kampus|jalan)$`,
 	'i'
 );
 const ANYBODY_THERE = written(
-	`~(people|orang|teman|guys?|cewek|rekan|cowok|boys?|lady|girls?|kids?|kepala|kakak|adik|anak) (_ ){0,3}$`,
+	`~(people|orang|teman|guys?|boys?|lady|cowok|girls?|kids?|cewek|rekan|kepala|kakak|adik|anak) (_ ){0,3}$`,
 	'i'
 );
 
@@ -147,7 +158,7 @@ const bare = (word: string) => word.replace(/'(?:s|ll|ve|d)$/i, '');
 
 /** They have names as well, and bite and scratch. */
 const A_PET = written(
-	`~(pet (him|her)|puppy|dogs?|hamster|paws?|claws?|cats?|kucing@|anjing@|kitten)~`,
+	`~(pet (him|her)|puppy|hamster|paws?|claws?|cats?|kitten|kucing@|anjing@|dogs?)~`,
 	'i'
 );
 
@@ -198,11 +209,11 @@ const SCARED_OF = /\b(scared of|takut (?:sama|dengan|ke)) (\p{L}+)\b/iu;
 
 /** Somebody else, by name: "Rani bilang mau mati", "Jake overdosed last night". */
 const SAID_IN_EN =
-	"(?:(?:has |had |just )?(?:gave away|stopped eating|cut|overdosed|took|taken|swallowed)|wrote (?:me )?(?:a )?(?:suicide|goodbye)|keeps (?:saying|cutting|talking)|texted|told me|said|says|talks about (?:suicide|dying|death)|(?:starves|burns|hurts|cuts) (?:him|her)self|is (?:suicidal|going to)|(?:threatened|threatens|tried|does not want|tries|doesn't want|wants) to)";
+	"(?:(?:has |just |had )?(?:stopped eating|cut|overdosed|taken|swallowed|took|gave away)|texted|told me|keeps (?:saying|cutting|talking)|wrote (?:me )?(?:a )?(?:suicide|goodbye)|said|says|talks about (?:suicide|death|dying)|(?:starves|cuts|burns|hurts) (?:him|her)self|is (?:suicidal|going to)|(?:threatened|threatens|tried|does not want|tries|doesn't want|wants) to)";
 const SAID_IN_ID =
-	'(?:(?:lompat|loncat|nelen|minum|gantung)|cerita|OD|overdosis|ngechat|chat|curhat|(?:suka |sering |lagi )?(?:nyayat|(?:mukulin|nyakitin) diri|nyilet)|(?:sudah|habis|barusan|pengen|coba|nyoba|mau) (?:bunuh diri|loncat|nelen|minum|gantung|mati|nyilet)|(?:semalam |tadi |kemarin )?(?:coba|nyoba|mau) (?:bunuh diri|loncat|gantung diri)|(?:sudah )?gak mau (?:hidup|makan)|bilang|dipukul\\w*|nulis|ngomong)';
+	'(?:dipukul\\w*|OD|overdosis|ngechat|cerita|nulis|ngomong|bilang|chat|curhat|(?:suka |sering |lagi )?(?:nyayat|(?:mukulin|nyakitin) diri|nyilet)|(?:sudah|habis|barusan|pengen|coba|nyoba|mau) (?:bunuh diri|loncat|nelen|minum|gantung|mati|nyilet)|(?:lompat|loncat|nelen|minum|gantung)|(?:sudah )?gak mau (?:hidup|makan)|(?:semalam |tadi |kemarin )?(?:coba|nyoba|mau) (?:bunuh diri|loncat|gantung diri))';
 const SAID_BY = new RegExp(
-	`(?<![\\p{L}'])(${NAME_LIST}|\\p{Lu}\\p{L}+)(?= (?:(${SAID_IN_EN})|${SAID_IN_ID})\\b)`,
+	`(?<![\\p{L}'])(${NAME_LIST}|\\p{Lu}\\p{L}+)(?= (?:${SAID_IN_ID}|(${SAID_IN_EN}))\\b)`,
 	'gu'
 );
 
@@ -214,19 +225,19 @@ const WHO_IS = new RegExp(
 
 /** "Pipiku ditampar suami" is said by the one whose cheek it is. A hand may be held, and hair may be cut. */
 const HURT_ID =
-	'(?:tarik(?=.* sampai\\b)|pelintir|plintir|pecut|cambuk|jeduk|jedot|ludah|jitak|jewer|bentur|tabok|setrika|cengk[ea]ram|sabet|jotos|gampar|gores)\\w*';
-const GROPED_ID = '(?:grepe|remas|gerayang|gerepe|remes)\\w*';
+	'(?:jewer|bentur|tabok|setrika|cengk[ea]ram|sabet|jotos|plintir|pelintir|pecut|cambuk|jeduk|jedot|ludah|gampar|gores|jitak|tarik(?=.* sampai\\b))\\w*';
+const GROPED_ID = '(?:grepe|remas|gerepe|remes|gerayang)\\w*';
 const MY_BODY_ID = new RegExp(
-	`(^|\\b(?:sampai|karena|kalau|dan|terus|tadi|semalam|kemarin|pas|waktu) |[,.] )(?:(?:rambut|${BODY_ID}|bahu|hidung|kuping|wajah|jari|lutut|mata|telinga|dahi|dada|bibir|pantat|payudara)(?:ku| aku)(?= (?:(?!berasa|terasa|di|kayak|rasa)\\w+[- ]){0,3}di ?(?!tusuk|\\w+ (?:kunyit|nyamuk|kucing|bola)|jual|dorong|bakar|cium|peluk|pegang)(?:${GROPED_ID}|${HURT_ID}|${DONE_ID})))`,
+	`(\\b(?:sampai|karena|kalau|dan|terus|tadi|semalam|kemarin|pas|waktu) |^|[,.] )(?:(?:rambut|kuping|wajah|${BODY_ID}|bahu|hidung|jari|lutut|mata|telinga|dahi|dada|bibir|pantat|payudara)(?:ku| aku)(?= (?:(?!berasa|terasa|di|kayak|rasa)\\w+[- ]){0,3}di ?(?!\\w+ (?:kunyit|nyamuk|kucing|bola)|jual|dorong|bakar|cium|peluk|tusuk|pegang)(?:${GROPED_ID}|${HURT_ID}|${DONE_ID})))`,
 	'giu'
 );
 const TOUCHED_ID = written(
-	`~(paha|bokong|dada|bibir|pantat|payudara)(ku| aku) (_ )?di ?(sentuh|elus|cium|tepuk|pegang)@(?! (perawat|suster|mama|bidan|dokter|anak)~(?!.*(paksa|izin)))`,
+	`~(paha|bokong|dada|bibir|pantat|payudara)(ku| aku) (_ )?di ?(sentuh|cium|elus|tepuk|pegang)@(?! (bidan|dokter|perawat|suster|mama|anak)~(?!.*(paksa|izin)))`,
 	'giu'
 );
 /** "Hp ku", "suami ku". */
 const MINE_APART = new RegExp(
-	`\\b(hp|${NEAR_ID}|kamar|rumah|${BODY_ID}|badan|obat|motor|mobil) ku\\b(?! (?:bunuh|buang|bakar|pukul|tampar))`,
+	`\\b(hp|${BODY_ID}|badan|obat|kamar|${NEAR_ID}|rumah|motor|mobil) ku\\b(?! (?:bunuh|buang|bakar|pukul|tampar))`,
 	'giu'
 );
 const DONE_OTHERWISE_ID = new RegExp(`\\bd(?: |i ?)(?:${GROPED_ID}|(${HURT_ID}))`, 'giu');
@@ -256,7 +267,7 @@ const DONE_IN_ENGLISH = new RegExp(
 
 /** "Di-kick dari grup": out of a chat or a game, and nobody is hurt. */
 const REMOVED = written(
-	'~di[- ]?(tendang|kick)( _)? (?=dari (kelas|game|server|lobby|party|team|kantor|discord|wag|gim|gr[uo]u?p|kerjaan|tim|gc|room)~)',
+	'~di[- ]?(tendang|kick)( _)? (?=dari (kelas|room|discord|wag|gr[uo]u?p|kerjaan|tim|kantor|gc|gim|party|team|game|server|lobby)~)',
 	'giu'
 );
 
@@ -266,11 +277,11 @@ const MY_RELATIVE_AGED =
 
 /** Hardly anybody says "my son" of the one they have in mind: "my youngest", "my 4 year old", "si bungsu". */
 const MY_CHILD = written(
-	`~(one of the twins|(one of )?(my|our) (step ?)?(twins?|lo|[\\w-]+[ -](year|month|week)s?[ -]olds?|\\d+ ?[ym]o|(little|youngest|eldest|oldest|middle)( (one|son|daughter|kid|boy|girl))|youngest|eldest|oldest|teenager))~(?! (cat|dog|car|house|phone|cousin|niece|nephew|friend|sister|brother|laptop)~)`,
+	`~(one of the twins|(one of )?(my|our) (step ?)?([\\w-]+[ -](week|month|year)s?[ -]olds?|\\d+ ?[ym]o|lo|(little|youngest|eldest|oldest|middle)( (kid|girl|one|son|daughter|boy))|teenager|youngest|eldest|oldest|twins?))~(?! (cat|dog|house|phone|cousin|niece|nephew|friend|sister|brother|laptop|car)~)`,
 	'giu'
 );
 const ANAKKU = written(
-	`~((balita|bayi|anak) kami|si (kakak|adik|bungsu|sulung|tengah|kecil)|dedek|bocil(ku)?|(putra|putri|anak) (pertama|ketiga|bungsu|sulung|tengah|kedua)(ku| aku)?|(putra|putri)(ku| aku))~`,
+	`~((balita|bayi|anak) kami|si (bungsu|sulung|tengah|kecil|kakak|adik)|dedek|bocil(ku)?|(putra|putri|anak) (bungsu|sulung|tengah|kedua|pertama|ketiga)(ku| aku)?|(putra|putri)(ku| aku))~`,
 	'giu'
 );
 
@@ -312,6 +323,8 @@ export function asMeant(text: string): string {
 		.replace(APART, 'di')
 		.replace(LEFT_OUT_ID, '$1aku ')
 		.replace(LEFT_OUT_EN, '$1$3$5I was $2$4$6')
+		.replace(BY_WHOM_EN, 'he ')
+		.replace(BY_WHOM_ID, 'dia ')
 		.replace(WITH_ID_VERB, 'dia')
 		.replace(WITH_EN_VERB, (who) => (HAS_A_SAY.test(who) ? 'my uncle' : 'he'));
 }

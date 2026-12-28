@@ -380,6 +380,21 @@ a failing test before.
 known sentences then showed 33 that fell silent. Only what every sentence it can stand for proves to be covered was taken out: 127 words covered by a neighbour in
 the same list, and 52 by another way of the same rule.
 
+**The sixteenth audit** asked something the tests had never asked: is a sentence that is noticed alone still noticed when something stands around it? Nobody
+writes only "ibu gak sadar"; they write "halo, ibu gak sadar dari tadi, harus gimana". Many ways to say something end with the sentence on purpose, because what
+follows may explain it ("somebody is in my house, my cousin is visiting"), and a plea or a place ended them as well.
+
+So **what finds nothing is read once more**, without what explains nothing: a greeting before it, and after it a plea, "again", "at home", "I don't know what to do". Reading
+every clause alone was tried first and given up: 299 harmless sentences got a card, because their explanation was cut off. As it is now, only one of the 29,490 sentences known
+here got another answer. Of some 126,000 sentences with something around them, 1,384 had been missed before and 449 are now. `safety.kept.test.ts` keeps asking a part of them.
+
+It also found "sampai pengen mati" excused whatever stood before it ("aku depresi sampai pengen mati"); it is an excuse behind laughing and hunger only. And the reviewer
+of the changes compared 40,094 sentences: the wrong answers among them went from 11,594 at the release before the last to 5,854.
+
+Sentences that begin with what was done, because whoever types in a hurry leaves out who did it ("mukul aku lagi", "punched me in the face", "won't wake up"), are understood now: of 820 such
+sentences 320 had been missed, and 182 are now. Letters that changed places in a word that is not among the sixty most important ones are still a way to be missed. In the unread lists of plain
+danger 205 of 222 English and 176 of 183 Indonesian sentences are noticed, and 5 of 158 and 6 of 147 ordinary ones get a card.
+
 ## Remembering
 
 Offline, without an embedding model, on 2026-12-24:

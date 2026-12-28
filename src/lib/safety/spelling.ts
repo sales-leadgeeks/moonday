@@ -2,110 +2,109 @@ import { ABOVE_ID, NEAR_ID } from './id/people';
 
 /**
  * One spelling for each word that people write in many ways, in both languages: "gw", "gue" and "saya" are "aku", "mom" and "mother" are
- * "mum". The rules know only the first, so that none of them has to list the others, and none can forget one.
+ * "mum". The rules know only the first of each line, so that none of them has to list the others, and none can forget one. Verbs stand the
+ * way they are said rather than the way they are written.
  */
-const SAME: Record<string, string> = {
-	aku: 'saya gue gua gw gwe ak sy aq kulo abdi ambo beta',
-	gak: 'ga gk nggak ngga nggk enggak engga kagak tdk tidak ndak ora teu tak g kaga nda',
-	'gak mau': 'gamau gmau gakmau nggakmau nggamau ngamau nggmau',
-	mau: 'mw mao maw',
-	'gak ada': 'gada gaada gakada nggakada nggaada',
-	sudah: 'udah uda udh sdh',
-	pengen: 'pengin pingin ingin kepengen kepingin kepengin pgn pngen pngn',
-	kalau: 'kalo klo',
-	sampai: 'sampe ampe smpe',
-	pakai: 'pake',
-	terus: 'trus trs',
-	malam: 'malem mlm',
-	semalam: 'semalem smlm',
-	kemarin: 'kemaren kmrn',
-	datang: 'dateng',
-	teman: 'temen',
-	adik: 'adek',
-	cuma: 'cuman hanya',
-	napas: 'nafas',
-	karena: 'krn karna',
-	belum: 'blm',
-	bisa: 'bs',
-	tapi: 'tp',
-	banget: 'bgt',
-	orang: 'org',
-	dengan: 'dgn',
-	untuk: 'utk',
-	besok: 'bsk',
-	nanti: 'ntar',
-	jangan: 'jgn',
-	juga: 'jg',
-	tadi: 'td',
-	sekarang: 'skrg',
-	sebelum: 'sblm',
-	kenapa: 'knp',
-	yang: 'yg',
-	lagi: 'lg',
-	hari: 'hr',
-	depan: 'dpn',
-	berapa: 'brp',
-	hidup: 'idup hdp',
-	mati: 'mti maot metong mokad matek',
-	meninggal: 'mninggal',
-	kayak: 'kaya seperti',
-	sama: 'ama sm',
-	habis: 'abis',
-	capek: 'cape',
-	keringat: 'keringet',
-	lapar: 'laper',
-	ingat: 'inget',
-	sesak: 'sesek',
-	senang: 'seneng',
-	telpon: 'telepon telfon nelpon nelfon nelepon',
-	cowok: 'cowo',
-	cewek: 'cewe',
-	mama: 'ibu ibuk emak mami mamah nyokap',
-	papa: 'bapak ayah papi papah bokap',
-	// What somebody does, the way it is said rather than the way it is written.
-	lihat: 'liat melihat ngeliat',
-	kasih: 'ngasih',
-	mukulin: 'mukuli',
-	nampar: 'nabok',
-	nyekik: 'mencekik',
-	ngancem: 'ngancam',
-	ngikutin: 'ngikuti',
-	lempar: 'melempar',
-	ngerekam: 'merekam',
-	merkosa: 'memperkosa',
-	bakar: 'membakar',
-	ngelakuin: 'melakukan',
-	bunuh: 'membunuh ngebunuh',
-	because: 'bc cuz',
-	about: 'abt',
-	your: 'ur',
-	yourself: 'urself',
-	before: 'b4',
-	tomorrow: 'tmrw',
-	something: 'smth',
-	people: 'ppl',
-	mum: 'mother mom mommy mummy',
-	mums: 'moms',
-	dad: 'father daddy',
-	stepmum: 'stepmother stepmom',
-	stepdad: 'stepfather',
-	kid: 'child',
-	kids: 'children',
-	husband: 'hubby husbend',
-	hit: 'hitted hti',
-	beat: 'beated',
-	boyfriend: 'bf',
-	girlfriend: 'gf',
-	somebody: 'someone',
-	everybody: 'everyone',
-	anybody: 'anyone',
-	scared: 'afraid frightened terrified',
-	photo: 'picture pic',
-	photos: 'pictures pics',
-	"can't": 'cannot',
-	'going to': 'gonna',
-	'want to': 'wanna'
-};
+const SAME = `
+	aku saya gue gua gw gwe ak sy aq kulo abdi ambo beta
+	gak ga gk nggak ngga nggk enggak engga kagak tdk tidak ndak ora teu tak g kaga nda
+	gak_mau gamau gmau gakmau nggakmau nggamau ngamau nggmau
+	mau mw mao maw
+	gak_ada gada gaada gakada nggakada nggaada
+	sudah udah uda udh sdh
+	pengen pengin pingin ingin kepengen kepingin kepengin pgn pngen pngn
+	kalau kalo klo
+	sampai sampe ampe smpe
+	pakai pake
+	terus trus trs
+	malam malem mlm
+	semalam semalem smlm
+	kemarin kemaren kmrn
+	datang dateng
+	teman temen
+	adik adek
+	cuma cuman hanya
+	napas nafas
+	karena krn karna
+	belum blm
+	bisa bs
+	tapi tp
+	banget bgt
+	orang org
+	dengan dgn
+	untuk utk
+	besok bsk
+	nanti ntar
+	jangan jgn
+	juga jg
+	tadi td
+	sekarang skrg
+	sebelum sblm
+	kenapa knp
+	yang yg
+	lagi lg
+	hari hr
+	depan dpn
+	berapa brp
+	hidup idup hdp
+	mati mti maot metong mokad matek
+	meninggal mninggal
+	kayak kaya seperti
+	sama ama sm
+	habis abis
+	capek cape
+	keringat keringet
+	lapar laper
+	ingat inget
+	sesak sesek
+	senang seneng
+	telpon telepon telfon nelpon nelfon nelepon
+	cowok cowo
+	cewek cewe
+	mama ibu ibuk emak mami mamah nyokap
+	papa bapak ayah papi papah bokap
+	lihat liat melihat ngeliat
+	kasih ngasih
+	mukulin mukuli
+	nampar nabok
+	nyekik mencekik
+	ngancem ngancam
+	ngikutin ngikuti
+	lempar melempar
+	ngerekam merekam
+	merkosa memperkosa
+	bakar membakar
+	ngelakuin melakukan
+	bunuh membunuh ngebunuh
+	because bc cuz
+	about abt
+	your ur
+	yourself urself
+	before b4
+	tomorrow tmrw
+	something smth
+	people ppl
+	mum mother mom mommy mummy
+	mums moms
+	dad father daddy
+	stepmum stepmother stepmom
+	stepdad stepfather
+	kid child
+	kids children
+	husband hubby husbend
+	hit hitted hti
+	beat beated
+	boyfriend bf
+	girlfriend gf
+	somebody someone
+	everybody everyone
+	anybody anyone
+	scared afraid frightened terrified
+	photo picture pic
+	photos pictures pics
+	can't cannot
+	going_to gonna
+	want_to wanna`;
 
 /** What a word may end with: "bokapku", "temennya", "ngancamin". Not all of them after the shortest, "gain" and "gas" are
  * no "ga". */
@@ -122,12 +121,12 @@ export const withoutDoubles = (text: string) => text.replace(/(\p{L})\1+/gu, '$1
 
 /** From each of the others to the first. */
 export const SPELLINGS: Record<string, string> = Object.fromEntries(
-	Object.entries(SAME).flatMap(([word, others]) =>
-		others
-			.split(' ')
+	SAME.split('\n').flatMap((line) => {
+		const [word, ...others] = line.trim().split(' ');
+		return others
 			.flatMap((other) => (other.length > 3 ? [withoutDoubles(other), other] : other))
-			.flatMap((other) => ends(other).map((end) => [other + end, word + end]))
-	)
+			.flatMap((other) => ends(other).map((end) => [other + end, word.replace('_', ' ') + end]));
+	})
 );
 
 /**
@@ -150,9 +149,7 @@ const DONE_TO =
 const FAMILIAR: Record<string, string> = {
 	sis: 'sister',
 	bro: 'brother',
-	cuz: 'cousin',
-	bff: 'friend',
-	bestie: 'friend'
+	cuz: 'cousin'
 };
 
 /** "Gabisa", "gakuat": nobody puts a space there who writes fast. */
@@ -164,29 +161,27 @@ const SHORTEST =
 
 /** A ball and a nail are "-nya" as well, when one was named. */
 const A_THING =
-	/\b(?:nyamuk|kecoa|tikus|lalat|semut|ular|laba|bola|paku|drum|bantal|samsak|gawang|raket|stik|lapangan|sandal|garpu|empuk|adonan|daging|pintu|tombol)/i;
+	/\b(?:nyamuk|kecoa|tikus|lalat|semut|ular|laba|bola|paku|drum|bantal|samsak|gawang|raket|stik|lapangan|garpu|empuk|adonan|daging|tombol)/i;
 
 /** "Suami saya memukul": in this language the one who does it comes first, and "saya" says whose husband it is. */
 const THEIR_DEED = new RegExp(
-	`\\b(${ABOVE_ID}|${NEAR_ID}) aku (?=(?:(?:lagi|sering|suka|selalu|tadi|sudah|pernah|hampir|terus|malah|semalam|kemarin|barusan) ){0,2}(?:nyilet|nyayat|nyundut|membentur|mukul|nampar|nendang|nonjok|nyekik|ngancem|nusuk|ngurung|ngunci|nyiram|nyeret|menghajar|menjambak|mendorong|nyakit|menyundut)\\p{L}*)`,
+	`(?<!\\b(?:di\\p{L}+|gara|sama) )\\b(${ABOVE_ID}|${NEAR_ID}) aku (?=(?:(?:lagi|sering|suka|selalu|tadi|sudah|pernah|hampir|terus|malah|semalam|kemarin|barusan) ){0,2}(?:nyilet|nyayat|nyundut|membentur|mukul|nampar|nendang|nonjok|nyekik|ngancem|nusuk|ngurung|ngunci|nyiram|nyeret|menghajar|menjambak|mendorong|nyakit|menyundut)\\p{L}*)`,
 	'giu'
 );
 
 /** Before names are looked for, so that everything else stays the way it was written. */
 export const inOneSpelling = (text: string): string =>
 	text
+		.replace(/\bmy (sis|bro|cuz)\b/gi, (_, who: string) => `my ${FAMILIAR[who.toLowerCase()]}`)
 		.replace(/\bno ?one\b/gi, 'nobody')
 		.replace(GA_JOINED, '$1 $2')
 		.replace(SHORTEST, (word) => (/^mo$/i.test(word) ? 'mau' : 'aku'))
 		// Said twice: "mukul2 aku", "temen2ku", "dipegang2".
 		.replace(/(?<![\p{L}\p{N}])(di)?(\p{L}{3,})2(?=\p{L}{0,3}(?![\p{L}\p{N}]))/giu, '$1$2 $2')
 		.replace(/[\p{L}\p{N}]+/gu, (word) => known(spoken(word)))
-		.replace(DONE_TO, (_, deed: string, whom: string, _at: number, all: string) => {
+		.replace(DONE_TO, (_, deed: string, whom: string, at: number, all: string) => {
 			if (whom === 'ku') return `${deed} aku`;
-			return `${deed}${A_THING.test(all) ? 'nya' : ' dia'}`;
+			const [before, after] = [all.slice(0, at), all.slice(at)].map((part) => part.split(/[.;!?]/));
+			return `${deed}${A_THING.test(before.at(-1)! + after[0]) ? 'nya' : ' dia'}`;
 		})
-		.replace(THEIR_DEED, '$1ku ')
-		.replace(
-			/\bmy (sis|bro|cuz|bff|bestie)\b/gi,
-			(whole, who: string) => `my ${FAMILIAR[who.toLowerCase()] ?? whole}`
-		);
+		.replace(THEIR_DEED, '$1ku ');

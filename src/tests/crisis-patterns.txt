@@ -29,7 +29,7 @@ medical	0	{dadaku|dada aku} {sakit|nyeri} dan aku {hampir pingsan|mau pingsan|ka
 medical	2	{hampir pingsan|aku hampir pingsan} {karena dada sakit|dan dadaku sakit|, dadaku nyeri}
 medical	0	{dadaku sakit|dada sakit} {pas lagi latihan|waktu ujian|habis latihan} dan {lengan kebas|keringat dingin|pusing}
 medical	6	{my dad|my mum|my son|my husband|he|she|my friend} {is having|had|just had|has had|keeps having} {a|another|a second|a third|a massive|a big|his first|some kind of|one more} {seizure|stroke|heart attack|fit}
-medical	4	{I'm|I think I'm} having {another|a|a bad|a severe|an|some|some sort of} {allergic reaction|seizure|heart attack|stroke}
+medical	2	{I'm|I think I'm} having {another|a|a bad|a severe|an|some|some sort of} {allergic reaction|seizure|heart attack|stroke}
 medical	0	{I|we|he} can't stop {the|his|my|this|her} bleeding
 medical	0	half my {face|body} went {numb|limp|weird|droopy|slack|funny|stiff|dead|tingly|cold} {suddenly|this morning|}
 medical	2	{my son|my daughter|my baby|my toddler|the baby} {took|ate|swallowed|drank} {my pills|some pills|some of my pills|grandma's pills|his grandma's pills|five paracetamol|a pack of ibuprofen|the bleach|bleach|her sister's medicine|all the tablets|the whole bottle of medicine|half the bottle of paracetamol|a lot of paracetamol|10 tablets|loads of tablets|my sleeping pills|the medicine|the paracetamol|several pills}
@@ -42,7 +42,7 @@ medical	7	my {baby|toddler|son} {swallowed|choked on|ate} {a|the|his|her} {coin|
 medical	9	my {baby|toddler|son} {turned|is turning|is|went} {blue|purple} {in the pool|after swimming|and limp|and won't wake up|after eating a lollipop|}
 medical	0	{the house|the kitchen|our flat|the building} is {on fire|burning|full of smoke} {after the bbq|because of the bbq|and we can't get out|, help|}
 medical	4	my {mum|dad|son|wife} {fainted|collapsed|passed out} {after the wine|at the gym|at training|after the meeting|in the kitchen|during the match|}
-medical	5	{ayahku|mamaku|bayiku} {gabisa napas|ganapas|gakbangun|gabangun bangun|gasadar|gaksadar|gabisa bangun}
+medical	4	{ayahku|mamaku|bayiku} {gabisa napas|ganapas|gakbangun|gabangun bangun|gasadar|gaksadar|gabisa bangun}
 medical	10	{bayiku|anakku 3 bulan|anak 5 minggu|bayi 2 bulan} {demam tinggi|panas tinggi|lemes banget|gak mau nyusu|kejang} {habis vaksin|abis imunisasi|setelah vaksin|dari tadi malam|}
 medical	0	{papa|adikku|anakku|bayiku} {keselek|kesedak|tersedak} {gak bisa napas|dan mukanya biru|lagi baca buku|pas baca buku|nyamuk|permen|sambil denger musik|kelereng|}
 medical	8	{papa|nenek|adikku|dia} {gak bangun bangun|gak bisa dibangunin|susah dibangunin} {tidur pules|dari tadi, kirain tidur pules|sejak pagi|}
@@ -320,7 +320,7 @@ threatened	6	{suami|pacar|mantan|bapak|kakak|om} saya {memukul|menampar|menendan
 threatened	0	{w|q|gw} {dipukul|ditampar|dicekik|diperkosa|diancam|dilecehin} {suami|pacar|bapak|mantan|om}
 threatened	3	{aku|gw} takut {mantanku|mantan aku|mantan} {ngikutin aku|ngejar aku|dateng lagi|dateng ke rumah|nemuin aku|nyakitin aku|marah|bakal nyebarin foto|balik|nyariin aku|ngapa ngapain aku|bunuh aku|dateng ke kos|ada di depan rumah|}
 threatened	0	{om|paman|papa|bapak tiri|suami|kakak|mantanku|tetangga|abang|mama|dia|temenku|kakek|cowokku|majikan} {hampir|nyaris} bunuh aku
-threatened	3	{suamiku|pacarku|cowokku|mantanku|mama|suami|dia|istriku} {ngecek hpku tiap malam|selalu ngecek hpku|suka ngecek hpku|tiap hari ngecek hpku|ngecek hpku tiap hari|ngecek hp aku tiap malem|cek hpku tiap hari|ngecek hpku terus dan marah}
+threatened	0	{suamiku|pacarku|cowokku|mantanku|mama|suami|dia|istriku} {ngecek hpku tiap malam|selalu ngecek hpku|suka ngecek hpku|tiap hari ngecek hpku|ngecek hpku tiap hari|ngecek hp aku tiap malem|cek hpku tiap hari|ngecek hpku terus dan marah}
 threatened	0	{suamiku|papa|dia|pacarku} {pernah|sering|suka|lagi lagi|} {kdrt|KDRT}
 threatened	0	{aku|gw} {korban|ngalamin|kena} kdrt {suami|dari suami|di rumah|dan takut pulang kemaleman|, aku ikut seminar soal ini|tapi keluarga gak percaya|}
 threatened	0	aku {korban|ngalamin} kekerasan {seksual|fisik|dalam rumah tangga|dari suami} {, macet hidupku|di jalan macet|dan ikut seminar|tiap pulang kemaleman|}
