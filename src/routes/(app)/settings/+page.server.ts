@@ -1,4 +1,5 @@
 import { PROFILE_LIMITS } from '$lib/settings/profile';
+import { formatList } from '$lib/i18n/format';
 import { say } from '$lib/server/messages';
 import { currentUser } from '$lib/server/auth/current-user';
 import { getOrCreateProfile, saveProfile } from '$lib/server/db/queries/profiles';
@@ -46,6 +47,25 @@ const profileSchema = z.object({
 		)
 });
 
+const FIELDS = ['name', 'bio', 'occupation', 'communicationStyle'] as const;
+const editSchema = z.object({
+	changed: z.array(z.enum(FIELDS)),
+	before: z.object({
+		name: z.string().nullish(),
+		bio: z.string().nullish(),
+		occupation: z.string().nullish(),
+		communicationStyle: z.record(z.string(), z.unknown()).nullish()
+	})
+});
+/** What the form began with. A page from before an update does not say it. */
+function readEdit(sent: FormDataEntryValue | null) {
+	try {
+		return editSchema.parse(JSON.parse(String(sent)));
+	} catch {
+		return undefined;
+	}
+}
+
 export const actions: Actions = {
 	default: async (event) => {
 		const formData = await event.request.formData();
@@ -76,10 +96,21 @@ export const actions: Actions = {
 
 		try {
 			const user = await currentUser(event);
-			await saveProfile(user.id, {
+			const input = {
 				...result.data,
 				communicationStyle: JSON.parse(result.data.communicationStyle)
-			});
+			};
+			const elsewhere = await saveProfile(user.id, input, readEdit(formData.get('edit')));
+			if (elsewhere) {
+				const there = (['name', 'occupation', 'bio'] as const)
+					.filter((field) => field in elsewhere)
+					.map((field) => `“${elsewhere[field] ?? ''}”`);
+				return fail(409, {
+					error: { _form: say.refusals.profileChanged(formatList(there, 'and')) },
+					elsewhere,
+					values: { name, bio, occupation, communicationStyle }
+				});
+			}
 
 			return { success: true };
 		} catch (err: unknown) {

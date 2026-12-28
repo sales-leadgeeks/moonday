@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, ChevronRight, MessageCircle, PenLine, Trash2 } from 'lucide-svelte';
-	import { apiJson, apiSend, describeError } from '$lib/api/client';
+	import { apiDelete, apiJson, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import MoodIcon from '$lib/components/MoodIcon.svelte';
 	import SupportNotice from '$lib/components/SupportNotice.svelte';
@@ -103,14 +103,11 @@
 		if (!about || !toDelete) return;
 		try {
 			if (toDelete === 'reflection') {
-				await apiSend('/api/reflections', {
-					method: 'DELETE',
-					body: { id: about.reflection!.id }
-				});
+				await apiDelete('/api/reflections', { id: about.reflection!.id });
 				about.reflection = null;
 			} else {
 				const { id } = toDelete;
-				await apiSend('/api/mood', { method: 'DELETE', body: { id } });
+				await apiDelete('/api/mood', { id });
 				about.checkIns = about.checkIns.filter((checkIn) => checkIn.id !== id);
 				// What was written about it stays, but no longer points at it.
 				about.entries = about.entries.map((entry) =>

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { eq } from 'drizzle-orm';
 import { db } from '../client';
 import { userProfiles, users } from '../schema';
@@ -27,9 +28,38 @@ export interface ProfileInput {
 	communicationStyle: Record<string, unknown>;
 }
 
-/** Saves the profile form; the display name follows the profile name. */
-export async function saveProfile(userId: string, input: ProfileInput): Promise<void> {
-	await db.transaction(async (tx) => {
+type Stored = { [Field in keyof ProfileInput]: ProfileInput[Field] | null };
+/** What a form was opened with, and which of it was changed there. */
+export type ProfileEdit = { before: Partial<Stored>; changed: readonly (keyof ProfileInput)[] };
+
+/**
+ * Saves the profile form; the display name follows the profile name. A form may have stood open for days: what was not changed in it stays as it
+ * is stored, and what was changed somewhere else as well is not replaced unseen. Then nothing is saved, and it returns what is there now.
+ */
+export async function saveProfile(
+	userId: string,
+	form: ProfileInput,
+	edit?: ProfileEdit
+): Promise<Partial<Stored> | null> {
+	return db.transaction(async (tx) => {
+		const [stored] = await tx
+			.select()
+			.from(userProfiles)
+			.where(eq(userProfiles.id, userId))
+			.for('update')
+			.limit(1);
+		const input: ProfileInput = { ...form };
+		if (stored && edit) {
+			const isSame = (one: unknown, other: unknown) => isDeepStrictEqual(one || '', other || '');
+			const elsewhere: Partial<Record<keyof ProfileInput, unknown>> = {};
+			for (const field of ['name', 'bio', 'occupation', 'communicationStyle'] as const) {
+				const now = stored[field];
+				if (!edit.changed.includes(field)) Object.assign(input, { [field]: now });
+				else if (!isSame(now, edit.before[field]) && !isSame(now, form[field]))
+					elsewhere[field] = now;
+			}
+			if (Object.keys(elsewhere).length) return elsewhere as Partial<Stored>;
+		}
 		await tx
 			.update(users)
 			.set({ displayName: input.name, updatedAt: new Date() })
@@ -38,6 +68,7 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
 			.insert(userProfiles)
 			.values({ id: userId, ...input })
 			.onConflictDoUpdate({ target: userProfiles.id, set: input });
+		return null;
 	});
 }
 

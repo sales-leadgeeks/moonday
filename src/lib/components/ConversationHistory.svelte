@@ -86,7 +86,7 @@
 <div
 	class="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-surface-raised)_72%,transparent),color-mix(in_srgb,var(--color-deep-navy)_45%,transparent))] p-4"
 >
-	<div class="mb-4 flex items-center justify-between gap-3">
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 		<div>
 			<h2 class="font-display text-sm font-semibold text-soft-white">
 				{chatTexts.conversationList.recentMoments}

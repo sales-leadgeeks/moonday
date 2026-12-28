@@ -2,7 +2,7 @@ import { deviceStorage } from '$lib/device-storage';
 import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
-import { ApiRequestError, apiJson, apiSend, describeError } from '$lib/api/client';
+import { ApiRequestError, apiDelete, apiJson, apiSend, describeError } from '$lib/api/client';
 import { deleteStoredData } from '$lib/settings/privacy';
 import { reloadOtherTabs } from '$lib/tabs';
 import type { MemorySuggestion, MemoryType } from '$lib/types/memory';
@@ -122,6 +122,13 @@ export class MemoryStore {
 		const replace = (memory: Memory) => {
 			this.list = this.list.map((m) => (m.id === id ? memory : m));
 		};
+		// What was not changed here may have been on another device.
+		const changes = Object.fromEntries(
+			Object.entries(updatedFields).filter(
+				([name, value]) => previous[name as keyof Memory] !== value
+			)
+		);
+		if (!Object.keys(changes).length) return true;
 
 		replace({ ...previous, ...updatedFields });
 		try {
@@ -131,7 +138,7 @@ export class MemoryStore {
 					id,
 					// It may have been changed on another device since it was loaded here.
 					insteadOf: previous.content,
-					...updatedFields
+					...changes
 				}
 			});
 			return true;
@@ -165,7 +172,7 @@ export class MemoryStore {
 		const previous = this.list;
 		this.list = this.list.filter((m) => m.id !== id);
 		try {
-			await apiSend('/api/memories', { method: 'DELETE', body: { id } });
+			await apiDelete('/api/memories', { id });
 			return true;
 		} catch (error) {
 			// Put it back rather than leaving the list disagreeing with the database,

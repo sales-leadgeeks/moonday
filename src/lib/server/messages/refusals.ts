@@ -445,6 +445,12 @@ export const refusals = messages({
 	nameTooLong: { en: 'Name is too long', id: 'Nama terlalu panjang' },
 	bioTooLong: { en: 'The text about you is too long', id: 'Teks tentang kamu terlalu panjang' },
 	occupationTooLong: { en: 'Occupation is too long', id: 'Pekerjaan terlalu panjang' },
+	profileChanged: {
+		en: (there: string) =>
+			`This was changed on another device in the meantime${there && `, to ${there}`}. Save again to put yours in its place.`,
+		id: (there) =>
+			`Ini sudah diubah di perangkat lain sementara itu${there && `, menjadi ${there}`}. Simpan lagi untuk memakai punyamu.`
+	},
 	profileNotSaved: {
 		en: 'Your profile could not be saved. Please try again.',
 		id: 'Profilmu tidak bisa disimpan. Silakan coba lagi.'

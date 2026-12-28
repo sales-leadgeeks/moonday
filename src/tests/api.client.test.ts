@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	apiDelete,
 	ApiRequestError,
 	apiJson,
 	apiRequest,
@@ -84,6 +85,17 @@ describe('API client', () => {
 
 		fetchSpy.mockRejectedValue(new DOMException('Aborted', 'AbortError'));
 		await expect(apiRequest('/api/mood')).rejects.toMatchObject({ name: 'AbortError' });
+	});
+
+	it('takes what is gone already for deleted, and nothing else', async () => {
+		const answer = (status: number) =>
+			vi
+				.spyOn(globalThis, 'fetch')
+				.mockResolvedValue(Response.json({ error: { code: 'ANY', message: 'No.' } }, { status }));
+		answer(404);
+		await expect(apiDelete('/api/memories', { id: 'one' })).resolves.toBeUndefined();
+		answer(503);
+		await expect(apiDelete('/api/memories', { id: 'one' })).rejects.toMatchObject({ status: 503 });
 	});
 
 	describe('a server that takes the connection and says nothing more', () => {

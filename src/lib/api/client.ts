@@ -118,6 +118,15 @@ export async function apiSend(path: string, options: ApiRequestOptions): Promise
 	await request(path, options, async (response) => void (await response.arrayBuffer?.()));
 }
 
+/** Deletes something. What is gone already, because another device was faster, is as good as deleted. */
+export async function apiDelete(path: string, body?: ApiRequestOptions['body']): Promise<void> {
+	try {
+		await apiSend(path, { method: 'DELETE', body });
+	} catch (error) {
+		if (!(error instanceof ApiRequestError) || error.status !== 404) throw error;
+	}
+}
+
 async function request<T>(
 	path: string,
 	{ method = 'GET', body, signal }: ApiRequestOptions = {},

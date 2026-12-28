@@ -10,7 +10,7 @@
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { loadSupportRulesWhenIdle } from '$lib/stores/support.svelte';
 	import { applyTheme, resolveTheme } from '$lib/theme/theme';
-	import { describeError } from '$lib/api/client';
+	import { describeError, watchServer } from '$lib/api/client';
 	import { beforeLeavingAtLast } from '$lib/auth/leaving';
 	import { signOut } from '$lib/auth/session';
 	import AppServices from '$lib/components/AppServices.svelte';
@@ -84,6 +84,10 @@
 	// (currently /settings) can take a moment, and without this the whole shell just
 	// sits there looking frozen.
 	let pendingPath = $derived(navigating.to?.url.pathname ?? null);
+	// A page that asks the server itself would wait for ever for one that has fallen asleep, and say nothing.
+	$effect(() => {
+		if (navigating.to) return watchServer(() => {});
+	});
 
 	// Highlight the destination immediately, but leave aria-current on the page that
 	// is actually rendered so assistive tech is not told we have arrived early.

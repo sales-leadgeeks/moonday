@@ -60,7 +60,7 @@
 	const height = 170;
 	const padding = 25;
 	/** Room for one date. When there are more points than that, some go without. */
-	const LABEL_WIDTH = 46;
+	const LABEL_WIDTH = 62;
 	const labelEvery = $derived(
 		Math.max(1, Math.ceil((trendSeries.length * LABEL_WIDTH) / (width - padding * 2)))
 	);

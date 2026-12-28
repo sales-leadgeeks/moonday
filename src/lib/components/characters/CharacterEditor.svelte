@@ -185,7 +185,7 @@
 							bind:value={draft.traits[trait]}
 							class="range-dark mt-1 w-full"
 						/>
-						<div class="flex justify-between text-xs text-slate-gray" aria-hidden="true">
+						<div class="flex justify-between gap-3 text-xs text-slate-gray" aria-hidden="true">
 							<span>{low}</span><span>{high}</span>
 						</div>
 					</div>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { journalTexts } from '$lib/i18n/journal-page';
-	import { apiSend, describeError } from '$lib/api/client';
+	import { apiDelete, describeError } from '$lib/api/client';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import { t } from '$lib/i18n';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -21,7 +21,7 @@
 		const entry = toDelete;
 		if (!entry) return;
 		try {
-			await apiSend('/api/journal/entries', { method: 'DELETE', body: { id: entry.id } });
+			await apiDelete('/api/journal/entries', { id: entry.id });
 			onDeleted(entry.id);
 		} catch (error) {
 			uiStore.setNotice(describeError(error, journalTexts.journal.entryNotDeleted), 'error');

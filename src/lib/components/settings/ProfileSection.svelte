@@ -3,6 +3,7 @@
 	import { onMount, tick } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { enhance } from '$app/forms';
+	import { describeError, watchServer } from '$lib/api/client';
 	import { Check, CircleCheck, TriangleAlert } from 'lucide-svelte';
 	import {
 		DEFAULT_FORMALITY,
@@ -32,6 +33,8 @@
 		success?: boolean;
 		error?: { _form?: string } & Partial<Record<keyof Fields, string[]>>;
 		values?: Fields;
+		/** What was changed on another device since this page was opened. */
+		elsewhere?: Partial<Profile>;
 	} | null;
 
 	let {
@@ -190,6 +193,27 @@
 					toStore(readStyle((profile.communicationStyle ?? {}) as Record<string, unknown>)))
 	);
 
+	/** What the form began with, and what was changed in it. The server leaves the rest alone, and replaces nothing it was not shown. */
+	// svelte-ignore state_referenced_locally
+	let before = $state.raw(profile);
+	const edit = $derived(
+		JSON.stringify({
+			before: {
+				name: before.name,
+				bio: before.bio,
+				occupation: before.occupation,
+				communicationStyle: before.communicationStyle
+			},
+			changed: [
+				...FIELDS.filter((field) => typed[field].trim() !== (before[field] ?? '').trim()),
+				...(styleNow !==
+				toStore(readStyle((before.communicationStyle ?? {}) as Record<string, unknown>))
+					? ['communicationStyle']
+					: [])
+			]
+		})
+	);
+
 	const now = $derived(JSON.stringify([FIELDS.map((field) => typed[field]), styleNow]));
 	/** What was saved last. With one more letter, that is no longer what stands here. */
 	let savedAs = $state('');
@@ -243,7 +267,7 @@
 	}
 </script>
 
-<UnsavedGuard dirty={isChanged} />
+<UnsavedGuard dirty={isChanged || isSubmitting} />
 
 <SettingsSection bind:open title={settingsTexts.settings.profileTitle}>
 	<p class="text-xs text-slate-gray">
@@ -262,12 +286,18 @@
 
 	<form
 		method="POST"
-		use:enhance={() => {
+		use:enhance={({ controller }) => {
 			const hadFocus =
 				document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			uiStore.clearNotice();
 			isSubmitting = true;
+			const stopWatching = watchServer((reason) => {
+				controller.abort();
+				isSubmitting = false;
+				uiStore.setNotice(describeError(reason, settingsTexts.settings.profileNotSaved), 'error');
+			});
 			return async ({ update, result }) => {
+				stopWatching();
 				isSubmitting = false;
 				// It never got there, or something broke. The error page would take what was typed with it.
 				if (result.type === 'error')
@@ -276,7 +306,13 @@
 				else if (result.type === 'redirect') uiStore.setNotice(t.errors.signInToSave, 'error');
 				else {
 					await update({ reset: false });
-					if (result.type === 'success') savedAs = now;
+					// Whoever saves again has seen it.
+					if (result.type === 'failure') before = { ...before, ...form?.elsewhere };
+					if (result.type === 'success') {
+						before = profile;
+						for (const field of FIELDS) typed[field] = profile[field] ?? '';
+						savedAs = now;
+					}
 				}
 				await tick();
 				// To what has to be put right, or back to where it was: a field that is switched off for a moment loses it.
@@ -493,6 +529,7 @@
 			</div>
 
 			<input type="hidden" name="communicationStyle" value={styleNow} />
+			<input type="hidden" name="edit" value={edit} />
 
 			{#if form?.error?.communicationStyle}
 				<span class="text-xs font-semibold text-soft-red">{form.error.communicationStyle[0]}</span>

@@ -91,7 +91,7 @@
 	aria-busy={phase === 'loading'}
 	class="rounded-3xl border border-slate-gray/10 bg-soft-dark-blue p-5 shadow-xl md:p-6"
 >
-	<div class="flex items-center justify-between gap-3">
+	<div class="flex flex-wrap items-center justify-between gap-x-3">
 		<h2 id="calendar-heading" class="text-sm font-bold text-soft-white" aria-live="polite">
 			{formatDate(`${month}-01T00:00:00`, { month: 'long', year: 'numeric' })}
 		</h2>
