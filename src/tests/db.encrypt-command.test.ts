@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -27,17 +27,27 @@ function run(args: string[], environment: Record<string, string> = {}) {
 const encrypt = (environment = {}, ...args: string[]) =>
 	run(['src/lib/server/db/encrypt-command.ts', ...args], environment);
 
+/** PGlite breaks off in its own machine code now and then under Bun 1.3.5. That says nothing about what is tested here. */
+const BROKE_OFF = /RuntimeError: (?:Unreachable code|Out of bounds)/;
+
 beforeAll(() => {
-	const { status, said } = run([
-		'-e',
-		`await import('./src/cli/env-shim');
+	const prepare = () =>
+		run([
+			'-e',
+			`await import('./src/cli/env-shim');
 		const { closeDatabase, db } = await import('./src/lib/server/db/client');
 		const { users, userProfiles } = await import('./src/lib/server/db/schema');
 		const [{ id }] = await db.insert(users).values({ displayName: 'Invented' }).returning();
 		await db.insert(userProfiles).values({ id, name: 'Invented', bio: 'Grows tomatoes' });
 		await closeDatabase();`
-	]);
-	if (status !== 0) throw new Error(said);
+		]);
+	let made = prepare();
+	if (BROKE_OFF.test(made.said)) {
+		rmSync(folder, { recursive: true, force: true });
+		mkdirSync(folder);
+		made = prepare();
+	}
+	if (made.status !== 0) throw new Error(made.said);
 }, 120_000);
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
