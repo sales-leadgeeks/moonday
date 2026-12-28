@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { composeEntry, guideFor, guides } from '../lib/reflections/guides';
 import { ENTRY_KINDS, MAX_ENTRY_LENGTH } from '../lib/types/journal';
 import { closeDatabase, db } from '../lib/server/db/client';
@@ -163,5 +163,20 @@ describe.skipIf(!databaseAvailable)('journal entries over the API', () => {
 
 		const nowhere = await call(POST, 'POST', { ...entry, conversationId: crypto.randomUUID() });
 		expect(nowhere.body.conversationId).toBeNull();
+	});
+
+	it('is kept when its conversation is deleted in the same moment', async () => {
+		const conversation = await createConversation({ userId, title: 'Rain' });
+		const insert = vi.spyOn(db, 'insert').mockImplementationOnce(() => {
+			throw Object.assign(new Error('violates foreign key constraint'), { code: '23503' });
+		});
+		try {
+			const kept = await call(POST, 'POST', { ...entry, conversationId: conversation.id });
+			expect([kept.status, kept.body.content]).toEqual([201, entry.content]);
+			expect(insert).toHaveBeenCalledTimes(2);
+		} finally {
+			insert.mockRestore();
+			await deleteConversation(userId, conversation.id);
+		}
 	});
 });

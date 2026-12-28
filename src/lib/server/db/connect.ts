@@ -73,6 +73,9 @@ export function createPostgresDatabase(
 		postgres(url, {
 			// Somebody is waiting for a page. When the database comes back, it is noticed within two seconds.
 			connect_timeout: 10,
+			// Nothing here is a PostgreSQL array. The driver would ask for their types over each new connection, and when that one is
+			// lost just then, nobody catches it and the server ends.
+			fetch_types: false,
 			// The driver does not ask this when a proxy takes the connection and drops it because the database behind it is not
 			// up yet. It tries again at once then, until the database is there.
 			backoff: (attempts: number) => Math.min(3 ** attempts / 100, 2),

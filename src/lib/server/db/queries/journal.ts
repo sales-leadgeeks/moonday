@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { EntryKind } from '../../../types/journal';
 import { db } from '../client';
+import { isMissingParent } from '../errors';
 import { conversations, journalEntries, moodLogs } from '../schema';
 
 export type EntryInput = {
@@ -93,11 +94,17 @@ export const ENTRY_CHANGED = 'changed';
  * got lost on its way. When the entry has other words by now, or the ID is somebody else's, it is `ENTRY_CHANGED`.
  */
 export async function createEntry(userId: string, input: EntryInput & { id?: string }) {
-	const [entry] = await db
-		.insert(journalEntries)
-		.values({ ...(await ownLinks(userId, input)), userId })
-		.onConflictDoNothing({ target: journalEntries.id })
-		.returning();
+	const store = async () =>
+		db
+			.insert(journalEntries)
+			.values({ ...(await ownLinks(userId, input)), userId })
+			.onConflictDoNothing({ target: journalEntries.id })
+			.returning();
+	const [entry] = await store().catch((error) => {
+		// The conversation was deleted while this was on its way; the words are kept without it.
+		if (isMissingParent(error)) return store();
+		throw error;
+	});
 	if (entry) return entry;
 	const [existing] = await db
 		.select()

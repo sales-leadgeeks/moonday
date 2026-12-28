@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
 	end: vi.fn(),
 	postgres: vi.fn(),
 	drizzle: vi.fn(),
+	execute: vi.fn(),
 	migrate: vi.fn()
 }));
 
@@ -32,7 +33,8 @@ describe('explicit database migration runner', () => {
 	beforeEach(() => {
 		mocks.end.mockResolvedValue(undefined);
 		mocks.postgres.mockReturnValue({ end: mocks.end });
-		mocks.drizzle.mockReturnValue({});
+		mocks.drizzle.mockReturnValue({ execute: mocks.execute });
+		mocks.execute.mockResolvedValue([]);
 		mocks.migrate.mockResolvedValue(undefined);
 	});
 
@@ -41,6 +43,7 @@ describe('explicit database migration runner', () => {
 		mocks.end.mockReset();
 		mocks.postgres.mockReset();
 		mocks.drizzle.mockReset();
+		mocks.execute.mockReset();
 		mocks.migrate.mockReset();
 	});
 
@@ -87,6 +90,22 @@ describe('explicit database migration runner', () => {
 			runMigrations({ connectionString: 'postgres://migration@example.test/moonday' })
 		).rejects.toThrow('migration failed');
 		expect(mocks.end).toHaveBeenCalledWith({ timeout: 5 });
+	});
+
+	it('gives up on a database that never answers', async () => {
+		vi.useFakeTimers();
+		try {
+			mocks.execute.mockReturnValueOnce(new Promise(() => {}));
+			const errorOutput = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const result = runMigrationCommand({ DATABASE_URL: 'postgres://app@example.test/moonday' });
+			await vi.advanceTimersByTimeAsync(15_000);
+			expect(await result).toBe(1);
+			expect(errorOutput).toHaveBeenCalledWith(expect.stringContaining('cannot be reached'));
+			expect(mocks.migrate).not.toHaveBeenCalled();
+			expect(mocks.end).toHaveBeenCalledWith({ timeout: 5 });
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('returns a nonzero command result and redacts database credentials', async () => {
@@ -145,6 +164,7 @@ describe('explicit database migration runner', () => {
 				max: 1,
 				onnotice: expect.any(Function),
 				connect_timeout: 10,
+				fetch_types: false,
 				backoff: expect.any(Function)
 			});
 		});
@@ -164,6 +184,7 @@ describe('explicit database migration runner', () => {
 				max: 1,
 				onnotice: expect.any(Function),
 				connect_timeout: 10,
+				fetch_types: false,
 				backoff: expect.any(Function)
 			});
 		});

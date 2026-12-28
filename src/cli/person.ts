@@ -37,7 +37,8 @@ export async function checkPassword(name: string, password: string): Promise<Cur
 	const { findAccount } = await import('$lib/server/db/queries/accounts');
 	const { pretendToVerify, verifyPassword } = await import('$lib/server/auth/password');
 	const { getUser } = await import('$lib/server/db/queries/users');
-	const account = await findAccount(normalizeUsername(name));
+	const { withinReach } = await import('$lib/server/db/client');
+	const account = await withinReach(findAccount(normalizeUsername(name)));
 	const isRight = account
 		? await verifyPassword(password, account.passwordHash)
 		: await pretendToVerify(password);

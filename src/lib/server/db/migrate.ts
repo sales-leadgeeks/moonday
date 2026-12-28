@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
 import { safeErrorMessage } from '../security/redaction';
 // No schema is passed or imported: this runner must stay free of `$env` so CI and staging
 // can run it under plain bun with no env shim.
 import { createDatabase } from './connect';
-import { describeQueryError } from './errors';
+import { describeQueryError, orUnreachable } from './errors';
 
 export const DEFAULT_MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url));
 
@@ -63,6 +64,9 @@ export async function runMigrations(options: MigrationRunnerOptions = {}): Promi
 	});
 
 	try {
+		// Something may take the connection and drop it, such as a tunnel to a database that is down. The driver tries for ever then.
+		if (handle.kind === 'postgres')
+			await orUnreachable(Promise.resolve(handle.db.execute(sql`select 1`)), 15_000);
 		await handle.migrate(options.migrationsFolder ?? DEFAULT_MIGRATIONS_FOLDER);
 	} finally {
 		await handle.close({ timeout: 5 });

@@ -1,8 +1,22 @@
 diff --git a/src/connection.js b/src/connection.js
-index bceefe862713d30cf878bed9444be3f971a102be..a90f5b1bb07d4e279174cb108f44a7ff40824555 100644
+index bceefe8..f98df98 100644
 --- a/src/connection.js
 +++ b/src/connection.js
-@@ -441,6 +441,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -138,6 +138,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     }
+     x.on('error', error)
+     x.on('close', closed)
++    // Bun does not always say that a socket is closed after the other side has ended it.
++    x.on('end', () => setTimeout(() => {
++      if (socket !== x) return
++      closed(false)
++      x.on('error', noop)
++      x.destroy()
++    }, 500))
+     x.on('drain', drain)
+     return x
+   }
+@@ -441,6 +448,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      remaining = 0
      incomings = null
      clearImmediate(nextWriteTimer)
@@ -10,7 +24,7 @@ index bceefe862713d30cf878bed9444be3f971a102be..a90f5b1bb07d4e279174cb108f44a7ff
      socket.removeListener('data', data)
      socket.removeListener('connect', connected)
      idleTimer.cancel()
-@@ -453,7 +454,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -453,7 +461,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      if (initial)
        return reconnect()
  
@@ -23,7 +37,7 @@ index bceefe862713d30cf878bed9444be3f971a102be..a90f5b1bb07d4e279174cb108f44a7ff
      hadError && options.shared.retries++
      delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
 diff --git a/src/index.js b/src/index.js
-index 734c595ad617f740d7684e9ef5cfc4be3a3af5e3..405a3f3911396d0bcae83c20bf04eb5868044a77 100644
+index 734c595..405a3f3 100644
 --- a/src/index.js
 +++ b/src/index.js
 @@ -236,13 +236,14 @@ function Postgres(a, b) {

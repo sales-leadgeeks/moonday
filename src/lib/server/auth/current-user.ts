@@ -35,6 +35,6 @@ export async function existingUser(event: RequestEvent): Promise<CurrentUser | n
 
 /** Who the terminal client acts for. It opens the database itself, so there is nobody to ask. */
 export async function localOwner(): Promise<CurrentUser> {
-	await ensureKeyMatchesData();
-	return getOrCreateLocalUser();
+	await withinReach(ensureKeyMatchesData());
+	return withinReach(getOrCreateLocalUser());
 }

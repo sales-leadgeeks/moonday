@@ -45,10 +45,12 @@ export async function runAccountCommand(
 	const { ensureKeyMatchesData } = await import('$lib/server/db/key-check');
 	const queries = await import('$lib/server/db/queries/accounts');
 	const { hashPassword } = await import('$lib/server/auth/password');
-	const { closeDatabase } = await import('$lib/server/db/client');
+	const { closeDatabase, withinReach } = await import('$lib/server/db/client');
 	// An open database would keep the process alive.
 	registerCleanup(() => closeDatabase());
 	await ensureKeyMatchesData();
+	// So that a database that never answers is noticed here.
+	await withinReach(queries.getOwnerAccount());
 
 	const note = () => {
 		if (getConfig().auth.required) return;

@@ -24,22 +24,24 @@ describe.skipIf(databaseKind !== 'postgres')('a connection that is lost in a tra
 					pid: number;
 				}[];
 				undone.push(await add(tx));
-				const end = () => db.execute(sql`select pg_terminate_backend(${pid})`);
+				const end = async () => {
+					// These wait for a connection, and get the one that is lost, as soon as it is there again.
+					for (let index = 0; index < 3; index++) {
+						others.push(
+							handle.db.transaction(async (other) => {
+								const id = await add(other);
+								await pause(40);
+								return id;
+							})
+						);
+					}
+					await db.execute(sql`select pg_terminate_backend(${pid})`);
+				};
 				if (isAsking) {
-					setTimeout(end, 20);
-					await tx.execute(sql`select pg_sleep(2)`);
+					setTimeout(() => void end(), 20);
+					await tx.execute(sql`select pg_sleep(20)`);
 				}
 				await end();
-				// These wait for a connection, and get the one that was lost, as soon as it is there again.
-				for (let index = 0; index < 3; index++) {
-					others.push(
-						handle.db.transaction(async (other) => {
-							const id = await add(other);
-							await pause(40);
-							return id;
-						})
-					);
-				}
 				await pause(60);
 				undone.push(await add(tx));
 			});
