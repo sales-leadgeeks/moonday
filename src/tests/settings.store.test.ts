@@ -534,5 +534,8 @@ describe('SettingsStore server sync', () => {
 		expect(store.canDictate).toBe(false);
 		store.openConversation = { id: 'an-ordinary-one', isKeptLocal: false };
 		expect(store.meantFor).toBe('groq');
+		// A message may be on its way to one that is not open any more.
+		const elsewhere = store.whoAnswersIn({ id: 'another', isKeptLocal: true });
+		expect(elsewhere).toEqual({ provider: 'ollama', isChosenHere: false });
 	});
 });

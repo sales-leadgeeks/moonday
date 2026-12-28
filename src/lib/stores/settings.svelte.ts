@@ -64,20 +64,25 @@ export class SettingsStore {
 	);
 	/** The conversation in which somebody was chosen, if it was in one. */
 	private chosenIn = $state<string | null>(null);
-	/** For the open conversation, and not for whatever is said anywhere. The server asks for it as well (`chosenFor`). */
-	isChosenHere = $derived(
-		this.choice !== undefined &&
-			this.chosenIn !== null &&
-			this.chosenIn === this.openConversation?.id
-	);
 	/**
-	 * Whom a message in the open conversation is meant for, by name. One that was meant for the local model on another device stays
-	 * with it, also where an online service was chosen long ago for something else: only a choice that is made in it counts. The server
-	 * is told so, because the conversation may be gone by the time the message arrives.
+	 * Whom a message in a conversation is meant for, by name, and whether that was chosen in it. One that was meant for the local model on
+	 * another device stays with it, also where an online service was chosen long ago for something else: only a choice that is made in it
+	 * counts. The server is told both, because the conversation may be gone by the time the message arrives (`chosenFor`).
 	 */
-	meantFor = $derived(
-		this.openConversation?.isKeptLocal && !this.isChosenHere ? LOCAL_PROVIDER : this.choice
-	);
+	whoAnswersIn(conversation: { id: string; isKeptLocal?: boolean } | null | undefined): {
+		provider: ProviderName | undefined;
+		isChosenHere: boolean;
+	} {
+		const isChosenHere =
+			this.choice !== undefined && this.chosenIn !== null && this.chosenIn === conversation?.id;
+		return {
+			provider: conversation?.isKeptLocal && !isChosenHere ? LOCAL_PROVIDER : this.choice,
+			isChosenHere
+		};
+	}
+	private here = $derived(this.whoAnswersIn(this.openConversation));
+	isChosenHere = $derived(this.here.isChosenHere);
+	meantFor = $derived(this.here.provider);
 	private asked = $derived(this.meantFor ?? this.offer.usual);
 	/** The words are to stay with the local model, and it is no longer set up. */
 	isLocalModelGone = $derived(this.asked === LOCAL_PROVIDER && !this.find(LOCAL_PROVIDER));

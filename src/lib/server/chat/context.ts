@@ -38,6 +38,7 @@ import {
 } from '../prompts';
 import { resolveCharacter, type ResolvedCharacter } from '../characters/resolve';
 import { throwIfCancelled } from './lifecycle';
+import { meantFor } from './who-answers';
 
 /** What a reply is based on, shared by ordinary turns and the web-only variants. */
 
@@ -140,7 +141,7 @@ export async function storeUserMessage(
 			role: 'user',
 			content,
 			// It stays with whom it was meant for, also when nobody answers.
-			provider: chosen,
+			provider: meantFor(chosen),
 			createdAt: await nextMoment(conversationId)
 		})
 		.returning()

@@ -24,3 +24,10 @@ export async function chosenFor(
 	// Said aloud and stored with the message, so that it stays true when somebody changes the default.
 	return getConfig().ai.defaultProvider === LOCAL_PROVIDER ? LOCAL_PROVIDER : undefined;
 }
+
+/**
+ * What a message says of whom it was meant for. Where nobody was chosen, that is the usual service, whoever has to step in for it: a
+ * message that says nothing is one of a version before this, and there only the reply tells (`lastAsked`).
+ */
+export const meantFor = (chosen: AIProviderName | undefined): AIProviderName =>
+	chosen ?? getConfig().ai.defaultProvider;

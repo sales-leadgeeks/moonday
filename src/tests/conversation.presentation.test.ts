@@ -41,6 +41,12 @@ describe('conversation presentation', () => {
 		];
 		const isDark = (text: string) => text.includes('open thoughts');
 		expect(conversationPreview(conversation, messages, isDark)).toBe('Open it to read on.');
+		// Nor a reply that says them once more.
+		const answered: ChatMessage[] = [
+			...messages,
+			{ ...messages[0], id: 'reply', role: 'assistant', content: 'You said something is open.' }
+		];
+		expect(conversationPreview(conversation, answered, isDark)).toBe('Open it to read on.');
 		expect(
 			conversationPreview({ ...conversation, summary: 'Dark words.', isPreviewHidden: true }, [])
 		).toBe('Open it to read on.');

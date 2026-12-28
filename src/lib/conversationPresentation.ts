@@ -15,7 +15,9 @@ export function conversationPreview(
 		.reverse()
 		.find((message) => message.role !== 'system' && message.content.trim());
 	const words = latest?.content.trim().replace(/\s+/g, ' ');
-	if (words ? isDark(words) : conversation.isPreviewHidden)
+	// A reply often says once more what it answers.
+	const asked = messages?.findLast(({ role }) => role === 'user')?.content ?? '';
+	if (words ? isDark(words) || isDark(asked) : conversation.isPreviewHidden)
 		return chatTexts.conversationList.openToRead;
 	return (
 		words ||

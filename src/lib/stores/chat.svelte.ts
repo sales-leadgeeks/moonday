@@ -646,8 +646,8 @@ export class ChatStore extends ConversationStore {
 		return {
 			conversationId,
 			characterId: characterStore.activeId,
-			provider: settingsStore.meantFor,
-			isChosenHere: settingsStore.isChosenHere,
+			// Of the conversation it goes to. Another one may have been opened since.
+			...settingsStore.whoAnswersIn(this.conversations.find(({ id }) => id === conversationId)),
 			language: settingsStore.responseLanguage,
 			timeZone: localTimeZone(),
 			stream: true,

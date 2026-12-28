@@ -174,7 +174,11 @@
 		} else if (messageId) {
 			const isShown = await threadScroll.showMessage(conversationId, messageId);
 			if (isShown || connection.isLost) return;
-			if (isShown === null) return uiStore.setNotice(chatTexts.chat.stillAnswering, 'info');
+			if (isShown === null) {
+				// Anything else has been said already.
+				if (chatStore.isReplyingHere) uiStore.setNotice(chatTexts.chat.stillAnswering, 'info');
+				return;
+			}
 			uiStore.setNotice(chatTexts.chat.messageGone, 'error');
 			forgetPlace();
 			void scrollToBottom('auto');
@@ -285,13 +289,22 @@
 	/** Goes with the next message, and with that one only. */
 	let attached = $state.raw<Attached | null>(null);
 	/** What was chosen stays with its conversation, like the words in the field. */
-	const waitingIn: Record<string, { attached: Attached | null; kept: typeof multimodalKept }> = {};
+	let waitingIn = $state.raw<
+		Record<string, { attached: Attached | null; kept: typeof multimodalKept }>
+	>({});
+	const isWaitingElsewhere = $derived(
+		Object.entries(waitingIn).some(
+			([id, { attached, kept }]) =>
+				id !== chatStore.activeConversation?.id && (attached || kept.attachments?.hasAny)
+		)
+	);
 	let waitingFor: string | undefined;
 	$effect(() => {
 		const id = chatStore.activeConversation?.id;
 		untrack(() => {
 			if (id === waitingFor) return;
-			if (waitingFor) waitingIn[waitingFor] = { attached, kept: multimodalKept };
+			if (waitingFor)
+				waitingIn = { ...waitingIn, [waitingFor]: { attached, kept: multimodalKept } };
 			// What was chosen before there was a conversation belongs to the first one.
 			if (waitingFor && id)
 				({ attached, kept: multimodalKept } = waitingIn[id] ?? { attached: null, kept: {} });
@@ -359,6 +372,7 @@
 <UnsavedGuard
 	dirty={attached !== null ||
 		Boolean(multimodalKept.attachments?.hasAny) ||
+		isWaitingElsewhere ||
 		(!coViewerOpen && (coViewerText.trim() !== '' || Boolean(coViewerKept.attachments?.hasAny)))}
 />
 <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
@@ -424,16 +438,19 @@
 			<!-- Loaded when they are first wanted. -->
 			{#if multimodalOpen}
 				{#await import('$lib/components/MultimodalContextComposer.svelte') then { default: Composer }}
-					<Composer
-						bind:this={multimodal}
-						kept={multimodalKept}
-						onReady={attach}
-						onClose={() => {
-							// What was cancelled is not wanted later. Only another panel makes room for a while.
-							multimodalKept = {};
-							closePanel();
-						}}
-					/>
+					<!-- Another conversation has pictures of its own. -->
+					{#key multimodalKept}
+						<Composer
+							bind:this={multimodal}
+							kept={multimodalKept}
+							onReady={attach}
+							onClose={() => {
+								// What was cancelled is not wanted later. Only another panel makes room for a while.
+								multimodalKept = {};
+								closePanel();
+							}}
+						/>
+					{/key}
 				{:catch}
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
 				{/await}

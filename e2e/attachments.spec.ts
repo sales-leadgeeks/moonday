@@ -252,3 +252,25 @@ test('a photo that was taken back is not there the next time', async ({ page }) 
 	await expect(page.locator('input[type="file"]').first()).toBeAttached();
 	await expect(page.getByRole('button', { name: `Remove ${BEACH.name}` })).toBeHidden();
 });
+
+test('a picture that is being chosen stays with its conversation', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'the list of conversations covers the picture there');
+	const first = await openNewConversation(page);
+	await openNewConversation(page);
+	await choose(page);
+	const picture = page.getByRole('button', { name: `Remove ${BEACH.name}` });
+	const second = new URL(page.url()).searchParams.get('conversation');
+	const open = (id: string | null) =>
+		page.evaluate((to) => {
+			const link = document.createElement('a');
+			link.href = `/chat?conversation=${to}`;
+			document.body.append(link);
+			link.click();
+			link.remove();
+		}, id);
+	await open(first);
+	await expect(page).toHaveURL(new RegExp(first));
+	await expect(picture).toBeHidden();
+	await open(second);
+	await expect(picture).toBeVisible();
+});

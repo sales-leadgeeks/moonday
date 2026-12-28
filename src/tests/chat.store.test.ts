@@ -1,6 +1,5 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { ChatStore } from '../lib/stores/chat.svelte';
-import { settingsStore } from '../lib/stores/settings.svelte';
 
 describe('ChatStore isRerolling and guard clauses', () => {
 	beforeEach(() => {
@@ -83,7 +82,7 @@ describe('ChatStore isRerolling and guard clauses', () => {
 
 	it('says with the message whom it is meant for, in case the conversation is gone when it arrives', async () => {
 		const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('no network'));
-		const providerIn = async (openConversation: typeof settingsStore.openConversation) => {
+		const providerIn = async (isKeptLocal: boolean) => {
 			fetch.mockClear();
 			const store = new ChatStore();
 			store.activeId = 'conv-1';
@@ -91,14 +90,24 @@ describe('ChatStore isRerolling and guard clauses', () => {
 				{ id: '1', role: 'user', content: 'hello', createdAt: new Date().toISOString() },
 				{ id: '2', role: 'assistant', content: 'hi', createdAt: new Date().toISOString() }
 			];
-			settingsStore.openConversation = openConversation;
+			const at = new Date().toISOString();
+			store.conversations = [
+				{
+					id: 'conv-1',
+					title: 'One',
+					isKeptLocal,
+					activeCharacterId: 'friendly',
+					createdAt: at,
+					updatedAt: at
+				}
+			];
 			await store.rerollLastMessage();
 			const request = fetch.mock.calls.find(([url]) => String(url) === '/api/chat');
 			return JSON.parse(String(request?.[1]?.body)).provider;
 		};
 		// Begun on another device, with the model on this machine.
-		expect(await providerIn({ id: 'conv-1', isKeptLocal: true })).toBe('ollama');
-		expect(await providerIn(null)).toBeUndefined();
+		expect(await providerIn(true)).toBe('ollama');
+		expect(await providerIn(false)).toBeUndefined();
 	});
 });
 

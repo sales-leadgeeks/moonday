@@ -9,8 +9,8 @@ const question = alias(messages, 'question');
 /**
  * Who wrote the last message of a conversation, or was chosen to answer it. To be joined laterally to `conversations`.
  *
- * A reply says so only where nobody knows what it answers. When its question was left to whoever is there, the local model may have
- * stepped in for a moment, and nobody has chosen it.
+ * A reply counts only where its question is gone or says nothing, as in conversations of earlier versions. Otherwise the local model may
+ * have stepped in for a moment, and nobody has chosen it.
  */
 export const lastAsked = () =>
 	db
@@ -21,7 +21,7 @@ export const lastAsked = () =>
 			and(
 				eq(messages.conversationId, conversations.id),
 				isNotNull(messages.provider),
-				or(isNull(question.id), isNotNull(question.provider))
+				or(eq(messages.role, 'user'), isNull(question.provider))
 			)
 		)
 		.orderBy(desc(messages.createdAt), desc(messages.id))

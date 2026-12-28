@@ -3,6 +3,7 @@ import { t } from '$lib/i18n';
 import { browser } from '$app/environment';
 import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 import {
+	apiDelete,
 	apiJson,
 	apiRequest,
 	ApiRequestError,
@@ -641,7 +642,8 @@ export class ConversationStore {
 			};
 			return true;
 		} catch (error) {
-			const isGone = error instanceof ApiRequestError && error.status === 404;
+			// An address with something else than an ID leads nowhere, either.
+			const isGone = error instanceof ApiRequestError && [400, 404].includes(error.status);
 			if (!isGone) this.fail('action', describeError(error, t.errors.earlierNotLoaded));
 			return isGone ? false : null;
 		}
@@ -673,13 +675,13 @@ export class ConversationStore {
 
 	async deleteConversation(id: string) {
 		if (this.isReplying(id)) return false;
-		const deleted = await this.attempt(
-			`/api/conversations/${id}`,
-			{ method: 'DELETE' },
-			t.errors.conversationNotDeleted,
-			drain
-		);
-		if (!deleted) return false;
+		this.error = null;
+		try {
+			await apiDelete(`/api/conversations/${id}`);
+		} catch (error) {
+			this.fail('action', describeError(error, t.errors.conversationNotDeleted));
+			return false;
+		}
 		this.forgetConversation(id);
 		this.sync?.announceDeletion(id);
 		return true;

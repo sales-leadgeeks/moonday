@@ -74,10 +74,14 @@ afterAll(() => closeDatabase());
 async function talk(...said: Array<[role: 'user' | 'assistant', provider: string | null]>) {
 	const [conversation] = await db.insert(conversations).values({ userId }).returning();
 	const start = Date.now() - 60_000;
+	const ids = said.map(() => randomUUID());
 	const stored = await db
 		.insert(messages)
 		.values(
 			said.map(([role, provider], index) => ({
+				id: ids[index],
+				// As every version stores it.
+				replyToId: role === 'assistant' ? ids[index - 1] : null,
 				conversationId: conversation.id,
 				role,
 				provider,
@@ -99,7 +103,7 @@ async function send(body: Record<string, unknown>) {
 describe.skipIf(!databaseAvailable)('words that were meant for the local model', () => {
 	it.each([
 		[
-			'after it answered',
+			'after it answered, in a version whose questions named nobody',
 			[
 				['user', null],
 				['assistant', 'ollama']
@@ -151,10 +155,16 @@ describe.skipIf(!databaseAvailable)('words that were meant for the local model',
 		expect(asked()).toContain(GROQ);
 	});
 
+	it('are told apart from those that were left to the usual service', async () => {
+		const { id } = await talk(['assistant', null]);
+		await send({ conversationId: id });
+		const said = await db.select().from(messages).where(eq(messages.conversationId, id));
+		expect(said.find(({ role }) => role === 'user')?.provider).toBe('groq');
+	});
+
 	it('do not begin because the local model stepped in for a moment', async () => {
 		// Nobody was chosen, the usual service refused, and the router asked whoever was left.
-		const { id, stored } = await talk(['user', null], ['assistant', 'ollama']);
-		await db.update(messages).set({ replyToId: stored[0].id }).where(eq(messages.id, stored[1].id));
+		const { id } = await talk(['user', 'groq'], ['assistant', 'ollama']);
 		expect(await isAnyKeptLocal(userId, [id])).toBe(false);
 		await send({ conversationId: id });
 		expect(asked()).toContain(GROQ);

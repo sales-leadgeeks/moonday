@@ -27,6 +27,7 @@ import { detectCrisisSignals, type CrisisCategory } from '../../safety/crisis';
 import { beginningAndEnd } from '../../safety/support';
 import { forgetJudgement, judgementOf, rememberJudgement } from './recent-danger';
 import { providerFor, type ChatRequest } from './request';
+import { meantFor } from './who-answers';
 import { evaluateTurnSafety, wasInDanger, withSafetyGuidance } from './safety';
 
 /**
@@ -105,7 +106,7 @@ async function editMessage(
 			.set({
 				content,
 				...storedTone(emotion),
-				...(chosen ? { provider: chosen } : {}),
+				provider: meantFor(chosen),
 				// A copy from another conversation counts on no day. New words are said now, and only here.
 				...(original.createdAt < conversation.createdAt ? { createdAt: sql`now()` } : {})
 			})
@@ -165,8 +166,11 @@ async function findRerollTarget(
 	// Somebody went on elsewhere, and would get an answer to words that nobody here has asked about.
 	if (message.id !== messageId) throw movedOn();
 	// Whom it is meant for now, so that it stays with the model on this machine also when that has no answer.
-	if (chosen && message.provider !== chosen) {
-		await db.update(messages).set({ provider: chosen }).where(eq(messages.id, message.id));
+	if (message.provider !== meantFor(chosen)) {
+		await db
+			.update(messages)
+			.set({ provider: meantFor(chosen) })
+			.where(eq(messages.id, message.id));
 	}
 	if (!message.emotionLabel) return { message, emotion: await readTone(message, signal, chosen) };
 	return {
