@@ -80,7 +80,7 @@ when Claude is available, then use the explicit fallback order.
 the order `groq → kiwi → deepseek → claude`. This means the provider actually used at runtime often
 differs from the routing table, depending on which keys are set. A local default (`ollama`) never falls back,
 and `sideTaskProvider()` keeps the jobs around a reply with it (ADR 0015). A message stores whom it was meant for, and
-`chosenFor()` (`chat/who-answers.ts`) keeps its conversation there. Whoever the interface names (`settingsStore.answering`,
+`chosenFor()` (`chat/who-answers.ts`) keeps its conversation there, unless somebody else was chosen in that conversation (`isChosenHere`). Whoever the interface names (`settingsStore.answering`,
 `describeAiOffer().deeper`) has to be the one the server asks.
 
 The server sends nothing except through `net/outbound.ts` (`outboundFetch`) and `net/public-fetch.ts`, where
@@ -204,7 +204,7 @@ Pages live in the `(app)` group, `/login` outside it. Server `load`s exist for t
 signed in), `/settings` and `/login`; every other route fetches from the client after mount.
 
 The crisis rules (`src/lib/safety/`) are as large as a page, so the browser loads them once a page is at rest: components ask
-`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`. The rules of a language are in `en/` and `id/`, one file for each kind of danger, in the order that compresses best; `crisis.ts` cuts the sentence before a rule may look for an excuse, `spelling.ts` gives each word one spelling (a rule asks for "aku", "mama", "mum", never for "gw", "ibu", "mom"), `as-meant.ts` puts back what people leave out, and `rule.ts` explains the notation (a rule begins and ends at the edge of a word). Never narrow what a rule matches to avoid a false alarm, nor take one out for size, nor an excuse because no known sentence needs it; `safety:compare` shows what falls silent. What lasts between visits goes through
+`supportFor` in `stores/support.svelte.ts`, never `safety/crisis` directly. A rule answers unless something harmless stands next to it; both sides are in `src/tests/safety.pairs.test.ts`, whole classes of sentences in `src/tests/crisis-patterns.txt`, where the number of those that are missed may only become smaller. The rules of a language are in `en/` and `id/`, one file for each kind of danger, in the order that compresses best; `crisis.ts` cuts the sentence before a rule may look for an excuse, `spelling.ts` gives each word one spelling (a rule asks for "aku", "mama", "mum", never for "gw", "ibu", "mom"), `as-meant.ts` puts back what people leave out, and `rule.ts` explains the notation (a rule begins and ends at the edge of a word). Never narrow what a rule matches to avoid a false alarm, nor take one out for size, nor an excuse because no known sentence needs it; `safety:compare` with the last pushed commit shows what falls silent. What lasts between visits goes through
 `src/lib/device-storage.ts`, because storage may be switched off.
 
 Browser requests go through `src/lib/api/client.ts` (`apiRequest`, `apiJson`, `describeError`), never

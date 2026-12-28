@@ -12,8 +12,9 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to fourteen is fixed. Audit fifteen from scratch with fresh reviewers at the newest
-commit, with a separate review of `d7b04c0..HEAD`; then audit sixteen. Two in a row have to find nothing critical or major.
+7.2 Everything critical or major from audits one to fifteen is fixed. Audit sixteen from scratch with fresh reviewers at the newest
+commit, with a separate review of `c36c275..HEAD`; then audit seventeen. Two in a row have to find nothing critical or major. Before each push that touches
+`src/lib/safety/`: `bun run safety:compare -- <last pushed commit>`.
 
 ## Environment notes
 
@@ -722,7 +723,22 @@ commit, with a separate review of `d7b04c0..HEAD`; then audit sixteen. Two in a 
     reviewer proposed would have lost one connection of the pool each time, and a rollback could have reached somebody else's transaction.
   - 28 smaller ones, all fixed but two: the two files of Kokoro have no checksum (Needs a human), and five test files need the order in which their
     tests stand.
-- [ ] 7.2 Audit fifteen, then sixteen: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit fifteen (2026-12-27, six fresh reviewers at `c36c275`, one of them for the changes alone): nothing critical, eleven major, all fixed.
+  - Major, in the rules, nine: about 45 ways had become narrower when excuses were put next to them, and 894 sentences that had been noticed got no card. The comparison
+    had been made with an older commit than the last one pushed. Ways are written as openly as before now, with the excuse behind them. Whole kinds were missing: a child
+    with an adult partner, formal words for one's own death, a crying baby somebody wants to throw, blows to the head. Excuses for sport and films
+    silenced plain danger, "won't let me" took a pet for a tormentor, and "memukulnya" read a person as a thing.
+  - Major, elsewhere, two: a conversation with the local model went to an online service after another one was chosen somewhere else in the same browser (a choice counts
+    only where it is made now, and the server is told so); and one busy moment at the usual service made a conversation "kept local" for good.
+  - 38 smaller ones, all fixed. Among them: `CI=true` without Node let the tests empty
+    the everyday database (no exception any more, the database of CI is called `moonday_test`); a lost connection under Node could block a place in the pool; a picture in
+    an exported file would have been fetched by whoever opens it; the moon said "speaking" while the model was still thinking.
+  - The size stays below its limit without losing a way: 179 words were covered by others for every sentence they can stand for. Trying it with random sentences had
+    said that of 436, and was wrong for some of them.
+  - Found on the way: the limit for the size of the chat page held only in the afternoon, because a card for the new day is loaded before noon. Every page is 3.4 KB lighter now (reading
+    aloud took along a table of synonyms that only memories need), the test measures the morning, and the limits are lower.
+  - New tests: 340 patterns with 4,917 sentences that may only get better, and a few words for each rule that no other test needs.
+- [ ] 7.2 Audit sixteen, then seventeen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -896,6 +912,10 @@ commit, with a separate review of `d7b04c0..HEAD`; then audit sixteen. Two in a 
 - 2026-12-27: `postgres` stays at 3.4.11 with a patch of our own. Version 4 is two months old and Drizzle has not been tried with it here.
 - 2026-12-27: In a week with words about not wanting to live, the journal shows no "emotional weather" and asks no service about it.
 - 2026-12-27: "I jumped into the lake" raises a card. It is the sentence of somebody on holiday, and of somebody who has just been pulled out.
+- 2026-12-27: A service chosen in the settings is for everything but conversations that were meant for the local model. Those change hands only when somebody chooses
+  in them. The local model stepping in while the usual service is busy is no choice.
+- 2026-12-27: A week is kept quiet for words about the user's own danger, not for worries about somebody else.
+- 2026-12-27: The tests make no exception for `CI=true`. Whatever they may empty has `test` in its name, everywhere.
 
 ## Blocked
 
