@@ -80,6 +80,29 @@ describe('what becomes a suggestion', () => {
 		expect(await extractMemories('I want to save 8000 euros now.', [], saving)).toHaveLength(1);
 	});
 
+	it.each([
+		['Likes running.', 'The user does not like running any more.'],
+		['The user lives with their parents.', 'The user no longer lives with their parents.'],
+		['The user lives with their brother.', 'The user lives with their sister.'],
+		['The user wants to stop smoking.', 'The user has stopped smoking.'],
+		['The user prefers tea over coffee.', 'The user prefers coffee over tea.'],
+		['Pengguna suka kopi di pagi hari.', 'Pengguna sudah tidak suka kopi lagi di pagi hari.'],
+		['Pengguna tinggal dengan orang tuanya.', 'Pengguna sudah tidak tinggal dengan orang tuanya.']
+	])('hears that something is not true any more: %s', async (content, now) => {
+		const memory = { id: 'then', title: 'Then', content };
+		answer({ content: now, replaces: 'M1' });
+		expect(await extractMemories(MESSAGE, [], [memory])).toMatchObject([
+			{ content: now, replaces: { id: 'then' } }
+		]);
+		// Named or not, the opposite is no repetition.
+		if (/not|no longer|tidak/.test(now)) {
+			answer({ content: now });
+			expect(await extractMemories(MESSAGE, [], [memory])).toHaveLength(1);
+		}
+		answer({ content: `The user ${content.replace(/^(The user|Pengguna) /, '')}`, replaces: 'M1' });
+		expect(await extractMemories(MESSAGE, [], [memory])).toEqual([]);
+	});
+
 	it('ignores a label that does not exist', async () => {
 		answer(
 			{ content: 'Lives in Bandung.', replaces: 'M9' },

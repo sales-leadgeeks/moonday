@@ -80,10 +80,22 @@ function parseSuggestions(answer: string): unknown[] {
 	return Array.isArray(parsed) ? parsed : [];
 }
 
-const isRepeated = (suggestion: { title: string; content: string }, known: KnownMemory) =>
-	overlap(subjectOf(suggestion.content), subjectOf(known.content)) >= SAME_WORDS &&
-	// The same words with another number or name in them are news.
-	suggestion.content.match(/\d+/g)?.join() === known.content.match(/\d+/g)?.join();
+/** What turns a sentence around. None of it says what the sentence is about, so `subjectOf` leaves it out. */
+const NOT_SO =
+	/n['’]t\b|\b(?:not?|never|cannot|stop(?:s|ped)?|quit|used to|formerly|finished|any ?more|tidak|tak|ng?gak?|enggak|bukan|belum|berhenti|dulu)\b/i;
+
+const isRepeated = (suggestion: string, known: string) =>
+	overlap(subjectOf(suggestion), subjectOf(known)) >= SAME_WORDS &&
+	// The same words with another number in them are news, and so is the opposite.
+	suggestion.match(/\d+/g)?.join() === known.match(/\d+/g)?.join() &&
+	NOT_SO.test(suggestion) === NOT_SO.test(known);
+
+const wording = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/^\W*(?:the user|pengguna)\b/, '')
+		.match(/[\p{L}\p{N}]+/gu)
+		?.join(' ');
 
 /**
  * What the user may want MOONDAY to remember from a message. `known` are the memories closest to it, so
@@ -131,8 +143,15 @@ export async function extractMemories(
 			if (isSensitiveContent(`${suggestion.title}. ${suggestion.content}`)) {
 				return reject('sensitive_content');
 			}
-			if (known.some((memory) => isRepeated(suggestion, memory))) return reject('already_known');
 			const replaces = known[Number(/^M(\d+)$/i.exec(label ?? '')?.[1]) - 1];
+			const { content } = suggestion;
+			// What is said to change is only the same when it is worded the same: "coffee over tea" is not "tea over coffee".
+			const isKnown = known.some((memory) =>
+				memory === replaces
+					? wording(content) === wording(memory.content)
+					: isRepeated(content, memory.content)
+			);
+			if (isKnown) return reject('already_known');
 			return [
 				{
 					...suggestion,
