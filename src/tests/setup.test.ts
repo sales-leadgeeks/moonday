@@ -25,11 +25,16 @@ describe('bun run setup', () => {
 
 	it('creates a private file with a usable key', () => {
 		bun(SCRIPT);
-		expect(Buffer.byteLength(loadedKey())).toBe(32);
+		const key = loadedKey();
+		expect(Buffer.byteLength(key)).toBe(32);
 		expect(statSync(join(folder, '.env')).mode & 0o777).toBe(0o600);
 		const first = file();
 		expect(bun(SCRIPT)).toContain('nothing was changed');
 		expect(file()).toBe(first);
+		// Nobody has the key of somebody else.
+		rmSync(join(folder, '.env'));
+		bun(SCRIPT);
+		expect(loadedKey()).not.toBe(key);
 	});
 
 	it.each([

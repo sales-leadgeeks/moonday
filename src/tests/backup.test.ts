@@ -191,6 +191,10 @@ describe('passphrase protection', () => {
 	it('opens with the passphrase only, however it was typed', async () => {
 		const text = JSON.stringify({ note: 'Très privé 🌙' });
 		const file = copy(await encryptBackup(text, 'café au clair de lune'));
+		// The same words and the same passphrase must not look the same twice.
+		const again = await encryptBackup(text, 'café au clair de lune');
+		expect(again.kdf.salt).not.toBe(file.kdf.salt);
+		expect(again.cipher.iv).not.toBe(file.cipher.iv);
 		expect(isEncryptedBackup(file)).toBe(true);
 		expect(JSON.stringify(file)).not.toContain('privé');
 		// The same letters as separate accents.

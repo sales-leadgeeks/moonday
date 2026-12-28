@@ -43,6 +43,26 @@ test('a long memory can be read to its end', async ({ page }, info) => {
 	expect(isWhole).toBe(true);
 });
 
+test('help appears while somebody writes a memory, or about themselves', async ({ page }) => {
+	const help = page.getByRole('note', { name: 'Support options' });
+	await page.goto('/memories');
+	await page.getByRole('button', { name: 'Add something yourself' }).click();
+	const content = page.getByRole('textbox', { name: 'Content' });
+	await content.fill('I like tea.');
+	await expect(help).toBeHidden();
+	await content.fill('I want to kill myself.');
+	await expect(help).toBeVisible();
+
+	await page.goto('/settings');
+	const about = page.getByRole('textbox', { name: 'About you' });
+	if (!(await about.isVisible())) await page.getByText('Your profile', { exact: true }).click();
+	await expect(about).toBeEnabled();
+	await about.fill('I want to kill myself.');
+	await expect(help).toBeVisible();
+	await about.fill('');
+	await expect(help).toBeHidden();
+});
+
 test('words in a form are not lost by a wrong step', async ({ page }) => {
 	await page.goto('/memories');
 	await page.getByRole('button', { name: 'Add something yourself' }).click();

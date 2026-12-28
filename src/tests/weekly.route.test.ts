@@ -168,6 +168,27 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 		expect(await getUserMessageEmotionsInRange(randomUUID(), start, end)).toEqual([]);
 	});
 
+	it('counts the week as it is where the user is', async () => {
+		// Sunday evening in Greenwich is Monday on Kiritimati.
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T20:00:00Z') });
+		try {
+			const weekIn = async (timeZone: string) => {
+				const url = `http://localhost/api/journal/weekly?timeZone=${encodeURIComponent(timeZone)}`;
+				const week = await GET(createEvent(new Request(url)) as never);
+				const text = await postNarrative(
+					createEvent(
+						new Request(url.replace('weekly?', 'weekly/narrative?'), { method: 'POST' })
+					) as never
+				);
+				return [(await week.json()).weekStart, (await text.json()).weekStart];
+			};
+			expect(await weekIn('UTC')).toEqual(['2026-12-21', '2026-12-21']);
+			expect(await weekIn('Pacific/Kiritimati')).toEqual(['2026-12-28', '2026-12-28']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('GET includes a deterministic emotionSummary built from the seeded rows', async () => {
 		const body = await getSummary();
 		const summary = body.emotionSummary;

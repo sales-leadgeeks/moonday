@@ -44,6 +44,15 @@ describe('words that have not been sent', () => {
 		expect(storage.has(KEPT_KEY)).toBe(false);
 	});
 
+	it('are not written down for the next person at this browser', () => {
+		keep('draft/a', 'Mine');
+		// Somebody else has signed in since this page was opened.
+		storage.set('moonday_account', 'somebody-else');
+		storage.delete(KEPT_KEY);
+		expect(keep('draft/b', 'Said too late')).toBe(false);
+		expect(storage.has(KEPT_KEY)).toBe(false);
+	});
+
 	it('are dropped after a week, even when nobody asks for them', () => {
 		keep('draft/a', 'Old');
 		vi.advanceTimersByTime(6 * DAY);

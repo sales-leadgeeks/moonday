@@ -396,6 +396,39 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 		expect(await whoIs(await signedIn('mira', 'a much better one'))).toBe('mira');
 	});
 
+	it('gives a member a new password, and nobody else', async () => {
+		await makeAccount('mira');
+		const member = await makeAccount('budi', 'member');
+		await makeAccount('sari', 'member');
+		const [owner, budi, sari] = [
+			await signedIn('mira'),
+			await signedIn('budi'),
+			await signedIn('sari')
+		];
+		const given = await call(resetPassword, 'PATCH', `/api/accounts/${member.userId}`, {
+			browser: owner,
+			id: member.userId,
+			body: { password: 'only for budi' }
+		});
+		expect(given.status).toBe(204);
+		expect([await whoIs(owner), await whoIs(budi), await whoIs(sari)]).toEqual([
+			'mira',
+			null,
+			'sari'
+		]);
+		const enter = async (username: string, password: string) =>
+			(
+				await call(signIn, 'POST', '/api/session', {
+					body: { username, password },
+					browser: new CookieJar()
+				})
+			).body;
+		// The owner knows it, so it opens nothing but the page for choosing another.
+		expect(await enter('budi', 'only for budi')).toMatchObject({ mustChangePassword: true });
+		expect(await enter('mira', PASSWORD)).toMatchObject({ mustChangePassword: false });
+		expect(await enter('sari', PASSWORD)).toMatchObject({ mustChangePassword: false });
+	});
+
 	it('lets only the owner look after accounts', async () => {
 		const owner = await makeAccount('mira');
 		const member = await makeAccount('budi', 'member');
