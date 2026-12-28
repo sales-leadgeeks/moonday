@@ -5,6 +5,10 @@ export const refusals = messages({
 		en: 'That name and password do not match.',
 		id: 'Nama dan kata sandi itu tidak cocok.'
 	},
+	wrongCurrentPassword: {
+		en: 'The current password is not right.',
+		id: 'Kata sandi yang sekarang tidak benar.'
+	},
 	signInFirst: { en: 'Please sign in to continue.', id: 'Silakan masuk untuk melanjutkan.' },
 	ownPasswordFirst: {
 		en: 'Choose your own password first.',

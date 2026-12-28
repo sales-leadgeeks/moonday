@@ -1,4 +1,5 @@
-import { detectCrisisSignals, prepareRules, type CrisisCategory } from '../../safety/crisis';
+import { CRISIS_CATEGORIES, type CrisisCategory } from '../../safety/categories';
+import { detectCrisisSignals, prepareRules } from '../../safety/crisis';
 import { beginningAndEnd } from '../../safety/support';
 import { detectResponseLanguage } from '../prompts';
 import type { ChatTurnSafety } from './events';
@@ -68,10 +69,12 @@ export function withSafetyGuidance(
 
 type Said = { id?: string; role: string; content: string };
 
-/** Whether something the user said may have been about danger, going by the rules or by what the AI service noticed. */
-export const isAboutDanger = ({ id, role, content }: Said): boolean =>
-	role === 'user' &&
-	Boolean((id && judgementOf(id)) || detectCrisisSignals(beginningAndEnd(content)));
+/** What danger something the user said may have been about, going by the rules or by what the AI service noticed. */
+const dangerIn = ({ id, role, content }: Said): CrisisCategory | null =>
+	role === 'user'
+		? (id && judgementOf(id)) || (detectCrisisSignals(beginningAndEnd(content))?.category ?? null)
+		: null;
+export const isAboutDanger = (said: Said): boolean => dangerIn(said) !== null;
 
 /** For the start of the server, step by step: whoever writes first would wait for it otherwise. */
 export async function warmUpRules(): Promise<void> {
@@ -100,10 +103,17 @@ export const wasInDanger = (history: readonly Said[]): boolean =>
 		.slice(-REMEMBERED_MESSAGES - 1)
 		.some(isAboutDanger);
 
-/** The same for a whole day or week. The rules take a moment for each text, so others get their turn in between. */
-export async function anyIsAboutDanger(said: readonly Said[]): Promise<boolean> {
+/**
+ * The same for a whole day or week, of any kind or only of some. The rules take a moment for each text, so others get their turn in
+ * between.
+ */
+export async function anyIsAboutDanger(
+	said: readonly Said[],
+	kinds: readonly CrisisCategory[] = CRISIS_CATEGORIES
+): Promise<boolean> {
 	for (const words of said) {
-		if (words.content && isAboutDanger(words)) return true;
+		const danger = words.content ? dangerIn(words) : null;
+		if (danger && kinds.includes(danger)) return true;
 		await new Promise((resolve) => setImmediate(resolve));
 	}
 	return false;

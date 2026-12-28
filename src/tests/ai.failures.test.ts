@@ -38,7 +38,9 @@ describe('a service that does not answer', () => {
 	it.each([
 		{ status: 413, detail: 'Request too large for model in organization' },
 		{ status: 400, detail: 'This model has a maximum context length of 8192 tokens.' },
-		{ status: 400, detail: 'prompt is too long: 210000 tokens > 200000 maximum' }
+		{ status: 400, detail: 'prompt is too long: 210000 tokens > 200000 maximum' },
+		{ status: 400, detail: 'Please reduce the length of the messages or completion.' },
+		{ status: 400, detail: '{"error":{"code":"context_length_exceeded"}}' }
 	])('says when it was too much to read: $detail', (options) => {
 		const told = classifyChatTurnError(createProviderError({ provider: 'groq', ...options }));
 		expect(told.code).toBe('CONTEXT_TOO_LARGE');

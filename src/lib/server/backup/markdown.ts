@@ -49,7 +49,10 @@ export function neutraliseUnsafeLinks(value: string): string {
 const LINE_BREAKS = /(?:\r\n|\r|\n)+/g;
 const isEmpty = (value: string | null | undefined): value is null | undefined | '' =>
 	value == null || value.trim() === '';
-const safeText = (value: string) => neutraliseUnsafeLinks(escapeMarkdownText(value));
+/** A picture would be loaded from wherever it is as soon as somebody opens the file. As a link it waits to be asked for. */
+const withoutPictures = (value: string) => value.replace(/!(?=\[)/g, '\\!');
+const safeText = (value: string) =>
+	withoutPictures(neutraliseUnsafeLinks(escapeMarkdownText(value)));
 
 /** Single-line field: line breaks collapse to one space. */
 const text = (value: string | null | undefined): string =>

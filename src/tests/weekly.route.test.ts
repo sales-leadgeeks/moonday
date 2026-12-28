@@ -14,7 +14,7 @@ import { POST as postNarrative } from '../routes/api/journal/weekly/narrative/+s
 import { getUserMessageEmotionsInRange } from '../lib/server/db/queries/messages';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
-import { conversations, messages, moodLogs } from '../lib/server/db/schema';
+import { conversations, messages, moodLogs, users } from '../lib/server/db/schema';
 import { matchesDiagnosticLanguage } from '$lib/safety/blocklist';
 
 const generateChat = vi.mocked(aiRouter.generateChat);
@@ -78,6 +78,8 @@ describe.skipIf(!databaseAvailable)('weekly journal emotion summary routes', () 
 	let baseline: EmotionSummaryBody;
 
 	beforeAll(async () => {
+		// Whatever another suite has left there belongs to the same week.
+		await db.delete(users);
 		// The one the routes work for.
 		const user = await getOrCreateLocalUser();
 		userId = user.id;

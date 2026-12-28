@@ -136,6 +136,17 @@ describe.skipIf(!databaseAvailable)('conversation lifecycle routes', () => {
 			const later = await (await listConversations(apiEvent('GET', '/api/conversations'))).json();
 			const shown = later.conversations.find(({ id }: { id: string }) => id === empty);
 			expect(shown).toMatchObject({ title: 'Empty', preview: null });
+			// Nor does it when the reply says the same once more.
+			await db.insert(messages).values({
+				conversationId: empty,
+				role: 'assistant',
+				content: 'You said that you do not know how to go on. I am here.',
+				createdAt: new Date(Date.now() + 1_000)
+			});
+			const answered = await listConversations(apiEvent('GET', '/api/conversations'));
+			expect(
+				(await answered.json()).conversations.find(({ id }: { id: string }) => id === empty)
+			).toMatchObject({ preview: null, isPreviewHidden: true });
 
 			// One that is gone, or somebody else's: the newest one is open instead.
 			const other = await listConversations(

@@ -14,7 +14,7 @@ import {
 	restorePattern
 } from '../lib/server/db/queries/patterns';
 import { createUser } from '../lib/server/db/queries/users';
-import { conversations, messages, moodLogs } from '../lib/server/db/schema';
+import { conversations, messages, moodLogs, dismissedPatterns } from '../lib/server/db/schema';
 import { addDays } from '../lib/time/day';
 import { databaseAvailable } from './helpers/database';
 
@@ -234,7 +234,11 @@ describe.skipIf(!databaseAvailable)('patterns from what is stored', () => {
 		expect(await listDismissedPatterns(userId)).toHaveLength(1);
 		const after = await loadPatterns(userId, 'UTC');
 		expect(after.insights.map(({ key }) => key)).not.toContain('topic:garden:lighter');
+		// Two devices, or a backup, may have said it as well.
+		await db.insert(dismissedPatterns).values({ userId, pattern: 'topic:garden:lighter' });
 		expect(await restorePattern(userId, id)).toBe(true);
+		expect(await listDismissedPatterns(userId)).toEqual([]);
+		expect(await restorePattern(userId, id)).toBe(false);
 		const again = await loadPatterns(userId, 'UTC');
 		expect(again.insights.map(({ key }) => key)).toContain('topic:garden:lighter');
 	});

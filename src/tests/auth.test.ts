@@ -384,7 +384,10 @@ describe.skipIf(!databaseAvailable)('accounts', { timeout: 30_000 }, () => {
 				browser: here,
 				body: { current, next }
 			});
-		expect((await change('wrong words', 'a much better one')).status).toBe(401);
+		const refused = await change('wrong words', 'a much better one');
+		expect(refused.status).toBe(401);
+		// Nobody was asked for a name here.
+		expect(refused.body.error.message).toBe('The current password is not right.');
 		expect((await change(PASSWORD, 'short')).status).toBe(400);
 		expect(await whoIs(there)).toBe('mira');
 

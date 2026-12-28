@@ -272,6 +272,16 @@ describe('renderExportMarkdown', () => {
 		expect(md.split('\n')).not.toContain('_None._');
 	});
 
+	it('loads no picture from anywhere when somebody opens the file', async () => {
+		const { marked } = await import('marked');
+		const data = fixture();
+		data.conversations[0].messages[0].content = 'Look: ![a](https://tracker.test/p.png?d=private)';
+		data.memories[0].title = '![b](https://tracker.test/q.png)';
+		const html = await marked.parse(renderExportMarkdown(data));
+		expect(html).not.toContain('<img');
+		expect(html).toContain('href="https://tracker.test/p.png?d=private"');
+	});
+
 	it('neutralises link targets outside the allow-list', () => {
 		const data = fixture();
 		data.conversations[0].messages[0].content =

@@ -1,3 +1,4 @@
+import type { CrisisCategory } from '../../safety/categories';
 import { supportFor, type Support } from '../../safety/support';
 import { anyIsAboutDanger } from '../chat/safety';
 import { listEntries } from '../db/queries/journal';
@@ -36,10 +37,10 @@ export function* pieces({ title, content }: Pick<Entry, 'title' | 'content'>): G
 }
 
 /** The rules remember what they found, so an entry that was read before costs nothing. */
-async function dangerIn(entry: Entry): Promise<Support | null> {
+async function dangerIn(entry: Entry, kinds?: readonly CrisisCategory[]): Promise<Support | null> {
 	for (const piece of pieces(entry)) {
 		const support = supportFor(piece, new Date());
-		if (support) return support;
+		if (support && (!kinds || kinds.some((kind) => kind === support.category))) return support;
 		await new Promise((resolve) => setImmediate(resolve));
 	}
 	return null;
@@ -48,10 +49,11 @@ async function dangerIn(entry: Entry): Promise<Support | null> {
 /** The same for all entries of some days, drafts included. */
 export async function wroteAboutDanger(
 	userId: string,
-	days: { from: string; to?: string }
+	days: { from: string; to?: string },
+	kinds?: readonly CrisisCategory[]
 ): Promise<boolean> {
 	for (const entry of await listEntries(userId, days)) {
-		if (await dangerIn(entry)) return true;
+		if (await dangerIn(entry, kinds)) return true;
 	}
 	return false;
 }
@@ -63,8 +65,11 @@ export async function wroteAboutDanger(
 const A_LOT = 500;
 
 /** Whether the user has said something about danger in any conversation since then. */
-export const saidSomethingDark = async (userId: string, since: Date): Promise<boolean> =>
-	anyIsAboutDanger(await getOwnWordsSince(userId, since, A_LOT));
+export const saidSomethingDark = async (
+	userId: string,
+	since: Date,
+	kinds?: readonly CrisisCategory[]
+): Promise<boolean> => anyIsAboutDanger(await getOwnWordsSince(userId, since, A_LOT), kinds);
 
 const A_DAY_MS = 24 * 60 * 60 * 1000;
 

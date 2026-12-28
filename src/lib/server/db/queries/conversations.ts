@@ -114,6 +114,13 @@ export async function listConversations(userId: string, id?: string) {
 		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(1)
 		.as('last_message');
+	const said = db
+		.select({ content: messages.content, createdAt: messages.createdAt })
+		.from(messages)
+		.where(and(eq(messages.conversationId, conversations.id), eq(messages.role, 'user')))
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(1)
+		.as('last_said');
 	const asked = lastAsked();
 	const rows = await db
 		.select({
@@ -125,22 +132,27 @@ export async function listConversations(userId: string, id?: string) {
 			},
 			provider: asked.provider,
 			last: last.content,
-			lastAt: last.createdAt
+			lastAt: last.createdAt,
+			said: said.content,
+			saidAt: said.createdAt
 		})
 		.from(conversations)
 		.leftJoin(characterProfiles, eq(conversations.activeCharacterId, characterProfiles.id))
 		.leftJoinLateral(last, sql`true`)
+		.leftJoinLateral(said, sql`true`)
 		.leftJoinLateral(asked, sql`true`)
 		.where(id ? owned(userId, id) : eq(conversations.userId, userId))
 		.orderBy(desc(conversations.updatedAt), desc(conversations.createdAt), desc(conversations.id));
-	return rows.map(({ conversation, character, provider, last, lastAt }) => {
+	return rows.map(({ conversation, character, provider, last, lastAt, said, saidAt }) => {
 		const preview = beginningOf(last ?? '');
 		return {
 			...conversation,
 			characterKey: character ? characterKey(character) : DEFAULT_CHARACTER_KEY,
 			isKeptLocal: provider === LOCAL_PROVIDER,
-			// Only what would be shown is read: the rules take their time, and the list is asked for often.
-			...(preview && isStillRaw(preview, lastAt)
+			// Only what would be shown is read: the rules take their time, and the list is asked for often. A reply often says once more
+			// what it answers.
+			...(preview &&
+			(isStillRaw(preview, lastAt) || isStillRaw(beginningOf(said ?? '') ?? '', saidAt))
 				? { preview: null, isPreviewHidden: true }
 				: { preview, isPreviewHidden: false })
 		};

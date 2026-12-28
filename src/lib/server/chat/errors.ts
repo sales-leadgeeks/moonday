@@ -12,7 +12,7 @@ interface ErrorLike {
 }
 
 const TOO_LARGE =
-	/request too large|context length|maximum context|context window|too many tokens|reduce your message|prompt is too long/i;
+	/request too large|context[ _]length|maximum context|context window|too many tokens|reduce (?:your|the length of the) message|prompt is too long/i;
 
 /** By what kind of failure it was. Not every one has a status: time ran out here, or a stream broke off. */
 function classifyProviderError({

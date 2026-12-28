@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
 import { dismissedPatterns } from '../schema';
 
@@ -19,11 +19,14 @@ export async function dismissPattern(userId: string, pattern: string) {
 	return dismissed;
 }
 
-/** Takes that back. */
+/** Takes that back, however often it was said: a backup or two devices may have brought it twice. */
 export async function restorePattern(userId: string, id: string): Promise<boolean> {
-	const restored = await db
+	const all = await listDismissedPatterns(userId);
+	const pattern = all.find((row) => row.id === id)?.pattern;
+	const same = all.filter((row) => row.pattern === pattern).map((row) => row.id);
+	if (pattern === undefined) return false;
+	await db
 		.delete(dismissedPatterns)
-		.where(and(eq(dismissedPatterns.id, id), eq(dismissedPatterns.userId, userId)))
-		.returning({ id: dismissedPatterns.id });
-	return restored.length > 0;
+		.where(and(inArray(dismissedPatterns.id, same), eq(dismissedPatterns.userId, userId)));
+	return true;
 }

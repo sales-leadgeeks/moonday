@@ -200,7 +200,8 @@ async function loadHistory(
 			history,
 			// Without the message it reaches to, nobody knows what the recap covers.
 			recap: current.summaryThroughMessageId ? current.summary : null,
-			isTooMuch: tokensOf(beforeLast) > historyBudget() * 2
+			// With a full page there may be more before it.
+			isTooMuch: history.length === MAX_OPEN_MESSAGES || tokensOf(beforeLast) > historyBudget() * 2
 		};
 	};
 	const now = await load(conversation);
