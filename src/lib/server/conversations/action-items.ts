@@ -1,3 +1,4 @@
+import { beginningAndEnd } from '../../safety/card';
 import { anyIsAboutDanger } from '../chat/safety';
 
 const INTENTION =
@@ -16,7 +17,8 @@ export async function extractActionItems(
 	const own = messages.filter(({ role }) => role === 'user').slice(-MESSAGES_LOOKED_AT);
 	if (await anyIsAboutDanger(own)) return [];
 	const sentences = own
-		.flatMap(({ content }) => content.split(/(?<=[.!?])\s+/))
+		// A message from a backup may be of any length.
+		.flatMap(({ content }) => beginningAndEnd(content).split(/(?<=[.!?])\s+/))
 		.filter((sentence) => INTENTION.test(sentence))
 		.map((sentence) => sentence.trim())
 		.filter((sentence) => sentence.length > 4);

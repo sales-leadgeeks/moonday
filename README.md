@@ -108,6 +108,9 @@ It reads what you pipe in or name with `--file`, and nothing else: no shell, no 
 uses MOONDAY's own settings, wherever you type it. (Linked before 2026-12-25? Run `bun link` once more.) With the
 embedded database, stop the web app first; only one program can have it open.
 
+What you type behind `moonday` also stays in the history of your shell, which "Delete everything" does not reach, and other people on the
+same machine can see it while it runs. For private words, start `moonday` alone and write inside.
+
 ## Work on it
 
 SvelteKit and Svelte 5, Tailwind CSS 4, Drizzle, PostgreSQL or PGlite with pgvector, Bun.

@@ -87,6 +87,12 @@ describe('where words may go', () => {
 		}
 	});
 
+	it('is a warning when the shell opens MOONDAY to the network', () => {
+		writeFileSync(join(folder, '.env'), 'HOST="127.0.0.1"\n');
+		expect(overruledByShell(folder, { HOST: '0.0.0.0' })).toEqual(['HOST']);
+		expect(overruledByShell(folder, { HOST: '127.0.0.1' })).toEqual([]);
+	});
+
 	it('is not opened by a protection that is empty in the shell', () => {
 		const empty = { MOONDAY_LOCAL_ONLY: '', MOONDAY_REQUIRE_LOGIN: ' ' };
 		const read = (environment: Record<string, string>) => {

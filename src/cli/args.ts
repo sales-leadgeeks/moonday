@@ -108,6 +108,9 @@ Usage:
   moonday "question"             Ask one question and exit
   command | moonday "question"   Use piped output as context for the question
 
+What you type behind "moonday" also stays in the history of your shell, and other
+programs can see it while it runs. For private words, start it alone and write inside.
+
 Commands:
   new                            Start a new conversation (interactive)
   continue [id]                  Continue a conversation (latest if omitted)

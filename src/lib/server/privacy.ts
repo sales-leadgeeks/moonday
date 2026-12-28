@@ -7,6 +7,7 @@ import { getConfig, PROVIDER_FALLBACK_ORDER } from './config';
 import { PROVIDER_CATALOG } from './config/catalog';
 import { DEFAULT_PROVIDER_BASE_URLS } from './config/constants';
 import { getRuntimeEnvironment } from './config/runtime';
+import { isLocalHost } from './net/outbound';
 
 /** What the browser needs to know to offer only what works here. */
 export function describeAiOffer(): AiOffer {
@@ -37,7 +38,7 @@ function hostElsewhere(address: string): string | null {
 }
 
 /** Which outside services this installation can send something to, by name only. */
-export function describeExternalServices(): ExternalServices {
+export async function describeExternalServices(): Promise<ExternalServices> {
 	const { ai, localOnly } = getConfig();
 	const environment = getRuntimeEnvironment();
 	const configured = (Object.keys(PROVIDER_CATALOG) as AIProviderName[])
@@ -55,6 +56,9 @@ export function describeExternalServices(): ExternalServices {
 	};
 	const { SEARXNG_BASE_URL, KOKORO_TTS_URL } = environment;
 	const searxng = SEARXNG_BASE_URL && hostElsewhere(SEARXNG_BASE_URL);
+	let voice = KOKORO_TTS_URL ? hostElsewhere(KOKORO_TTS_URL) : null;
+	// In this mode one that is not at home is never asked.
+	if (voice && localOnly && !(await isLocalHost(voice.replace(/:\d+$/, '')))) voice = null;
 	const labels = (names: AIProviderName[]) =>
 		configured.filter((name) => names.includes(name)).map(labelOf);
 	return {
@@ -71,6 +75,6 @@ export function describeExternalServices(): ExternalServices {
 			environment.BRAVE_SEARCH_API_KEY && 'Brave Search'
 		].filter((name): name is string => !localOnly && Boolean(name)),
 		transcription: configured.includes('groq') ? PROVIDER_CATALOG.groq.displayName : null,
-		voiceElsewhere: KOKORO_TTS_URL ? hostElsewhere(KOKORO_TTS_URL) : null
+		voiceElsewhere: voice
 	};
 }

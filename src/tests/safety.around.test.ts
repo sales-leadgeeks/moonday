@@ -8,7 +8,7 @@ import { cards } from '../lib/safety/card';
 import { supportForMessage } from '../lib/safety/support';
 import { crisisReplyGuidance } from '../lib/server/chat/safety';
 import { buildWeeklyDraft } from '../lib/server/journal/weekly';
-import { isSensitiveContent } from '../lib/server/memory/sensitive';
+import { isSensitiveContent, mayComeUp } from '../lib/server/memory/sensitive';
 import { BOUNDARIES } from '../lib/server/prompts';
 
 /** What MOONDAY makes of words about danger everywhere but in the reply itself. */
@@ -21,6 +21,16 @@ describe('words about danger', () => {
 		).toEqual([]);
 		expect(await extractActionItems(said('I plan to take all the pills on Friday.'))).toEqual([]);
 		expect(await extractActionItems(said('I must hurt him before he leaves.'))).toEqual([]);
+	});
+
+	it('do not hold up everybody else when a backup brings a message or a memory of any length', async () => {
+		const start = performance.now();
+		const content = 'aku mau x '.repeat(20_000);
+		expect(await extractActionItems([{ role: 'user', content }])).toEqual([]);
+		expect(mayComeUp({ title: 'Long', content, isSensitive: false })).toBe(false);
+		expect(mayComeUp({ title: 'Tea', content: 'Likes green tea', isSensitive: false })).toBe(true);
+		// It took twelve seconds.
+		expect(performance.now() - start).toBeLessThan(4_000);
 	});
 
 	it('are no focus for the week', () => {

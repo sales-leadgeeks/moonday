@@ -63,12 +63,12 @@ export function placesInEnvFile(
 }
 
 /**
- * The database, the key, who answers and the switches that protect, where the shell has something else than the file. The shell
+ * The database, the key, who answers, who can reach MOONDAY and the switches that protect, where the shell has something else than the file. The shell
  * counts for these, because commands are told that way which database they are for. But it may be meant for another project.
  */
 export function overruledByShell(directory: string, environment: Environment): string[] {
 	const chosen = readEnvFiles(directory, environment) ?? {};
-	return ['DATABASE_URL', 'ENCRYPTION_KEY', 'DEFAULT_AI_PROVIDER', ...PROTECTIONS].filter(
+	return ['DATABASE_URL', 'ENCRYPTION_KEY', 'DEFAULT_AI_PROVIDER', 'HOST', ...PROTECTIONS].filter(
 		(name) =>
 			chosen[name] &&
 			// An empty switch that protects is put right (`placesInEnvFile`). An empty name of a service is not.

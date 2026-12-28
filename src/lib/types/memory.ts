@@ -1,3 +1,6 @@
+/** As much as the editor and the API take. */
+export const MAX_MEMORY_LENGTH = 5_000;
+
 /** What a memory can be about. Shared by the extractor, the API and the Memories page. */
 export const MEMORY_TYPES = [
 	'core_memory',

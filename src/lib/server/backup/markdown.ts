@@ -50,7 +50,11 @@ const LINE_BREAKS = /(?:\r\n|\r|\n)+/g;
 const isEmpty = (value: string | null | undefined): value is null | undefined | '' =>
 	value == null || value.trim() === '';
 /** A picture would be loaded from wherever it is as soon as somebody opens the file. As a link it waits to be asked for. */
-const withoutPictures = (value: string) => value.replace(/!(?=\[)/g, '\\!');
+const withoutPictures = (value: string) =>
+	// With a backslash in front it is no picture yet, and another one would make it one.
+	value.replace(/(\\*)!(?=\[)/g, (mark, before: string) =>
+		before.length % 2 ? mark : `${before}\\!`
+	);
 const safeText = (value: string) =>
 	withoutPictures(neutraliseUnsafeLinks(escapeMarkdownText(value)));
 

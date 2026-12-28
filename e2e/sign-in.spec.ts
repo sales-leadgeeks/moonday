@@ -58,13 +58,16 @@ test('a stranger sees the sign-in page and nothing else', async ({ page, request
 	await expect(page.getByLabel('Password')).toHaveValue('');
 });
 
-test('signing in never leads to another site', async ({ page }) => {
+test('signing in never leads to another site, nor to a file', async ({ page }) => {
 	for (const next of [
 		'https://evil.example/',
 		'//evil.example/',
 		'/\\evil.example/',
 		'/.//evil.example/',
-		'/x/..//evil.example/'
+		'/x/..//evil.example/',
+		// All words there are, readable, in the folder for downloads.
+		'/api/export',
+		'/x/../API/export'
 	]) {
 		await page.context().clearCookies();
 		await page.goto(`/login?${new URLSearchParams({ next })}`);

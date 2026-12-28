@@ -276,7 +276,9 @@ describe('renderExportMarkdown', () => {
 		const { marked } = await import('marked');
 		const data = fixture();
 		data.conversations[0].messages[0].content = 'Look: ![a](https://tracker.test/p.png?d=private)';
-		data.memories[0].title = '![b](https://tracker.test/q.png)';
+		// With backslashes in front that would cancel out the one that is added.
+		data.memories[0].title =
+			'![b](https://tracker.test/q.png) \\![c](https://tracker.test/r.png) \\\\\\![d](https://tracker.test/s.png)';
 		const html = await marked.parse(renderExportMarkdown(data));
 		expect(html).not.toContain('<img');
 		expect(html).toContain('href="https://tracker.test/p.png?d=private"');

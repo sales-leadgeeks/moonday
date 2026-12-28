@@ -17,7 +17,7 @@ import {
 	type MemoryRejection
 } from '$lib/server/memory/save';
 import { isSensitiveContent } from '$lib/server/memory/sensitive';
-import { MEMORY_TYPES } from '$lib/types/memory';
+import { MAX_MEMORY_LENGTH, MEMORY_TYPES } from '$lib/types/memory';
 
 const memoryFields = z.object({
 	type: z.enum(MEMORY_TYPES),
@@ -30,7 +30,7 @@ const memoryFields = z.object({
 		.string()
 		.trim()
 		.min(1, { error: () => say.refusals.contentEmpty })
-		.max(5000, { error: () => say.refusals.contentTooLong }),
+		.max(MAX_MEMORY_LENGTH, { error: () => say.refusals.contentTooLong }),
 	importance: z.number().int().min(1).max(10),
 	confidence: z.number().min(0).max(1)
 });

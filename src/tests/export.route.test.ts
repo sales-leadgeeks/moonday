@@ -1,6 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
+
+const limit = vi.hoisted(() => ({ bytes: 128 * 1024 * 1024 }));
+vi.mock('$lib/types/backup', async (original) => ({
+	...(await original<object>()),
+	get MAX_BACKUP_BYTES() {
+		return limit.bytes;
+	}
+}));
+
 import { databaseAvailable } from './helpers/database';
 import { GET } from '../routes/api/export/+server';
 import { closeDatabase, db } from '../lib/server/db/client';
@@ -115,6 +124,19 @@ describe.skipIf(!databaseAvailable)('GET /api/export', () => {
 		vi.unstubAllEnvs();
 		setTestKeyOverride(null);
 		await closeDatabase();
+	});
+
+	it('says in its name when no restore would take it', async () => {
+		limit.bytes = 100;
+		try {
+			const nameOf = async (query = '') =>
+				(await GET(exportEvent(query))).headers.get('content-disposition');
+			expect(await nameOf()).toMatch(/-too-large-to-restore\.json"$/);
+			// Nobody restores that one.
+			expect(await nameOf('?format=markdown')).toMatch(/\d\.md"$/);
+		} finally {
+			limit.bytes = 128 * 1024 * 1024;
+		}
 	});
 
 	it('returns the complete JSON export with download headers', async () => {

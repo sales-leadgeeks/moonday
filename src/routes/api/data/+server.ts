@@ -20,7 +20,7 @@ export const GET = userRoute(
 	async ({ user }) =>
 		json({
 			...(await summarizeUserData(user.id)),
-			services: describeExternalServices()
+			services: await describeExternalServices()
 		} satisfies PrivacyReport)
 );
 

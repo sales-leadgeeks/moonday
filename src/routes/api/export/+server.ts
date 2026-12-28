@@ -69,9 +69,13 @@ export const GET = apiRoute(
 			throw new ApiError(403, 'CROSS_SITE_REQUEST', say.refusals.crossSite);
 		}
 		const data = await collect(event);
-		const body = format === 'json' ? JSON.stringify(data, null, 2) : renderExportMarkdown(data);
 		const { contentType, extension } = FORMATS[format];
-		return download(body, contentType, `moonday-export-${dayOf(data)}.${extension}`);
+		// JSON without line breaks, which would make it a fifth larger: the file has to fit through a restore. One that does not is
+		// still all there is to take along, so it is handed out and says so.
+		const body = format === 'json' ? JSON.stringify(data) : renderExportMarkdown(data);
+		const isTooLarge = format === 'json' && Buffer.byteLength(body) > MAX_BACKUP_BYTES;
+		const name = `moonday-export-${dayOf(data)}${isTooLarge ? '-too-large-to-restore' : ''}`;
+		return download(body, contentType, `${name}.${extension}`);
 	}
 );
 

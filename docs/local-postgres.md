@@ -47,7 +47,7 @@ PGlite never asks the system to write its files through to the disk. When the pr
 
 ## Alternative: PostgreSQL with Docker
 
-The Docker setup runs PostgreSQL with pgvector at `localhost:5433`, so it does not conflict with a PostgreSQL instance that may already use port `5432`. Use it for CI parity or when you want `psql`, `db:push`, or `db:studio`.
+The Docker setup runs PostgreSQL with pgvector at `localhost:5433`, so it does not conflict with a PostgreSQL instance that may already use port `5432`. Use it for CI parity or when you want `psql`, `db:push`, or `db:studio`. Its password is `moonday` for everybody, so other people who can run programs on this machine can open it: words are encrypted, but days, moods and scores are readable, and everything could be changed. On a machine you share, stay with the embedded database.
 
 ### Start the database
 

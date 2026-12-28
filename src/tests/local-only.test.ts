@@ -103,7 +103,7 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 		await closeDatabase();
 	});
 
-	it('leaves only the local model, whatever else is set up', () => {
+	it('leaves only the local model, whatever else is set up', async () => {
 		const { ai } = getConfig();
 		expect(ai).toMatchObject({ defaultProvider: 'ollama', defaultModel: 'moon-local' });
 		// The keys are not even kept.
@@ -115,7 +115,8 @@ describe('MOONDAY_LOCAL_ONLY', () => {
 			providers: [{ name: 'ollama', label: 'Ollama', model: 'moon-local', searchesWeb: false }],
 			dictation: false
 		});
-		expect(describeExternalServices()).toMatchObject({
+		expect(await describeExternalServices()).toMatchObject({
+			voiceElsewhere: null,
 			localOnly: true,
 			ai: ['Ollama'],
 			webSearch: [],
