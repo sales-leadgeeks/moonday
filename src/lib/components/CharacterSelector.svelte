@@ -79,7 +79,9 @@
 							{character.mood ?? characterTexts.characters.yours}
 						</span>
 					</span>
-					<span class="mb-4 flex-1 text-sm leading-relaxed text-pale-silver">
+					<span
+						class="mb-4 min-w-0 flex-1 text-sm leading-relaxed [overflow-wrap:anywhere] text-pale-silver"
+					>
 						{character.description}
 					</span>
 					<span

@@ -65,6 +65,20 @@ test('nothing written is lost when the server cannot be reached', async ({ page 
 	await expect(page.getByText(text)).toBeVisible();
 });
 
+test('an entry with a title and nothing in it is not finished', async ({ page }) => {
+	await page.goto('/journal/write');
+	await expect(page.getByText('Saves by itself while you write.')).toBeVisible();
+	const title = page.getByRole('textbox', { name: 'Title, if you like' });
+	await title.fill('Only a name for it');
+	const refused = page.waitForResponse((response) => response.status() === 400);
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+	await refused;
+	const kept = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+	await expect.poll(kept).not.toMatch(/isDraft[\\"]*:false/);
+	await expect(title).toHaveValue('Only a name for it');
+	await expect(page).toHaveURL(/\/journal\/write/);
+});
+
 test('words that could not be saved wait in the journal of this browser', async ({
 	page
 }, info) => {

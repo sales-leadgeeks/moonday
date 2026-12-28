@@ -309,7 +309,12 @@
 			fields.isDraft = false;
 			changed();
 			if ((await autosave.flush()) && !other) await goto(resolve(`/journal/day/${fields.day}`));
-			else fields.isDraft = true;
+			else {
+				// What is kept in this browser is no finished entry either.
+				fields.isDraft = true;
+				newest = $state.snapshot(fields);
+				keepNewest();
+			}
 		} finally {
 			isFinishing = false;
 		}

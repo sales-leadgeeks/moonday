@@ -88,8 +88,10 @@
 >
 	<div class="mb-4 flex items-center justify-between gap-3">
 		<div>
-			<h2 class="font-display text-sm font-semibold text-soft-white">{t.history.recentMoments}</h2>
-			<p class="mt-0.5 text-xs text-slate-gray">{t.history.leftOpen}</p>
+			<h2 class="font-display text-sm font-semibold text-soft-white">
+				{chatTexts.conversationList.recentMoments}
+			</h2>
+			<p class="mt-0.5 text-xs text-slate-gray">{chatTexts.conversationList.leftOpen}</p>
 		</div>
 		<div class="flex items-center gap-1">
 			<button
@@ -129,7 +131,7 @@
 						bind:value={renameValue}
 						onblur={saveRename}
 						onkeydown={handleRenameKeyDown}
-						aria-label={t.history.titleField}
+						aria-label={chatTexts.conversationList.titleField}
 						{@attach (field) => {
 							field.focus();
 							field.select();
@@ -167,8 +169,8 @@
 							type="button"
 							onclick={() => startRename(conversation)}
 							class="icon-button h-11 w-11 text-slate-gray hover:text-cyan-ink md:h-7 md:w-7"
-							title={t.history.rename}
-							aria-label={t.history.renameNamed(conversation.title)}
+							title={chatTexts.conversationList.rename}
+							aria-label={chatTexts.conversationList.renameNamed(conversation.title)}
 						>
 							<Edit3 size={14} aria-hidden="true" />
 						</button>
@@ -180,8 +182,8 @@
 									deleteOpen = true;
 								}}
 								class="icon-button h-11 w-11 text-slate-gray hover:text-soft-red md:h-7 md:w-7"
-								title={t.history.deleteOne}
-								aria-label={t.history.deleteNamed(conversation.title)}
+								title={chatTexts.conversationList.deleteOne}
+								aria-label={chatTexts.conversationList.deleteNamed(conversation.title)}
 							>
 								<Trash2 size={14} aria-hidden="true" />
 							</button>
@@ -200,19 +202,19 @@
 			{:else}
 				<div class="flex flex-col items-center py-10 text-center text-slate-gray">
 					<MessageCircle size={24} class="mb-2" aria-hidden="true" />
-					<p class="text-sm font-semibold text-pale-silver">{t.history.none}</p>
+					<p class="text-sm font-semibold text-pale-silver">{chatTexts.conversationList.none}</p>
 					<p class="mt-1 max-w-[16rem] text-xs">
-						{t.history.noneNote}
+						{chatTexts.conversationList.noneNote}
 					</p>
 					<p class="mt-1 max-w-[16rem] text-xs">
-						{t.history.noneMemory}
+						{chatTexts.conversationList.noneMemory}
 					</p>
 					<button
 						type="button"
 						class="primary-action mt-4 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold md:min-h-9"
 						onclick={startConversation}
 					>
-						{t.history.startOne}
+						{chatTexts.conversationList.startOne}
 					</button>
 				</div>
 			{/if}
@@ -231,9 +233,13 @@
 
 <Dialog
 	bind:open={deleteOpen}
-	title={t.history.deleteTitle(toDelete?.title ?? '')}
+	title={chatTexts.conversationList.deleteTitle(toDelete?.title ?? '')}
 	description={chatTexts.chat.clearDescription}
 	variant="destructive"
 	confirmLabel={t.common.delete}
-	onconfirm={() => toDelete && chatStore.deleteConversation(toDelete.id)}
+	onconfirm={async () => {
+		if (toDelete) await chatStore.deleteConversation(toDelete.id);
+		await tick();
+		if (document.activeElement === document.body) list?.querySelector('button')?.focus();
+	}}
 />

@@ -242,3 +242,13 @@ test('chosen pictures stay with a panel that is closed, and are asked about befo
 	await goElsewhere();
 	await expect(beach).toBeVisible();
 });
+
+test('a photo that was taken back is not there the next time', async ({ page }) => {
+	await openNewConversation(page);
+	await choose(page);
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await page.getByRole('button', { name: 'Add an image, link, or shared context' }).click();
+	await page.getByRole('menuitem', { name: 'Add image or link' }).click();
+	await expect(page.locator('input[type="file"]').first()).toBeAttached();
+	await expect(page.getByRole('button', { name: `Remove ${BEACH.name}` })).toBeHidden();
+});

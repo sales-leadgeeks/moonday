@@ -496,3 +496,21 @@ test('where the local model is gone, one chooses in the conversation who answers
 	await send(page, 'Go on with somebody else.');
 	await expect(page.locator('.chat-message-row').last()).toContainText('Go on with somebody else.');
 });
+
+test('a page that could not be opened opens by itself when the server is back', async ({
+	page
+}) => {
+	await seedSettings(page);
+	await page.goto('/memories');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	const isAway = /\/(?:api\/|settings\/__data\.json)/;
+	await page.route(isAway, (route) => route.abort());
+	await page.evaluate(() => (history.pushState({}, ''), undefined));
+	const toSettings = page.locator('a[href="/settings"]').first();
+	await toSettings.evaluate((link: HTMLAnchorElement) => link.click());
+	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	await page.unroute(isAway);
+	await expect(page.getByRole('heading', { name: 'Tune your MOONDAY' })).toBeVisible({
+		timeout: 20_000
+	});
+});

@@ -253,7 +253,7 @@ describe('start emotion drives the moon in every streaming loop', () => {
 		expect(lastAssistant(store)?.emotionLabel).toBe('neutral');
 	});
 
-	it('status events re-arm thinking until tokens resume speaking', async () => {
+	it('is thinking until the first words are there, whatever is told before', async () => {
 		mockFetchStreaming(64, {
 			tokens: SHORT_TOKENS,
 			emotion: ANXIOUS,
@@ -264,7 +264,7 @@ describe('start emotion drives the moon in every streaming loop', () => {
 
 		await store.sendMessage('hello');
 
-		expect(transitions).toEqual(['thinking', 'speaking', 'thinking', 'speaking', 'idle']);
+		expect(transitions).toEqual(['thinking', 'speaking', 'idle']);
 		expect(lastAssistant(store)?.status).toBeUndefined();
 	});
 

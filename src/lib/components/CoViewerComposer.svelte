@@ -157,6 +157,7 @@
 			<input
 				bind:value={url}
 				type="url"
+				autocomplete="off"
 				aria-label={sharingTexts.sharing.linkToPreview}
 				placeholder="https://example.com/post"
 				onkeydown={(event) => {

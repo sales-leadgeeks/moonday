@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { apiSend } from '$lib/api/client';
 	import { connection } from '$lib/connection.svelte';
 	import { t } from '$lib/i18n';
 	import { page } from '$app/state';
@@ -38,6 +39,14 @@
 		};
 	});
 
+	// "Leave this page open until it is back", it says. The router does not tell why it could not load a page, so that is asked here.
+	$effect(() => {
+		const look = () => void apiSend('/api/health/live', {}).catch(() => {});
+		if (page.status !== 404) look();
+		const timer = setInterval(() => connection.isLost && look(), 10_000);
+		const stop = connection.onReturn(() => void retry());
+		return () => (clearInterval(timer), stop());
+	});
 	async function retry() {
 		retrying = true;
 		try {

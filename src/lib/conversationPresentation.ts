@@ -1,4 +1,5 @@
-import { formatDate, t } from '$lib/i18n';
+import { formatDate } from '$lib/i18n';
+import { chatTexts } from '$lib/i18n/chat-page';
 import type { ChatMessage, Conversation } from '$lib/stores/chat.svelte';
 
 /**
@@ -14,12 +15,13 @@ export function conversationPreview(
 		.reverse()
 		.find((message) => message.role !== 'system' && message.content.trim());
 	const words = latest?.content.trim().replace(/\s+/g, ' ');
-	if (words ? isDark(words) : conversation.isPreviewHidden) return t.history.openToRead;
+	if (words ? isDark(words) : conversation.isPreviewHidden)
+		return chatTexts.conversationList.openToRead;
 	return (
 		words ||
 		conversation.preview?.trim().replace(/\s+/g, ' ') ||
 		conversation.summary ||
-		t.history.quietSpace
+		chatTexts.conversationList.quietSpace
 	);
 }
 

@@ -169,7 +169,7 @@
 				{/each}
 			</select>
 		</div>
-		<fieldset>
+		<fieldset class="min-w-0">
 			<legend class={labelClass}>{characterTexts.characters.howItSounds}</legend>
 			<div class="mt-2 grid gap-4 sm:grid-cols-2">
 				{#each SLIDERS as { trait, label, low, high } (trait)}

@@ -12,11 +12,13 @@
 
 	/** What becomes of the words of a message, by how many services may see them. */
 	const sharing = $derived(
-		services.localOnly || services.ai.length === 1
-			? privacyTexts.page.sharingOne
-			: services.staysWith
-				? privacyTexts.page.sharingLocal(services.staysWith)
-				: privacyTexts.page.sharingMany
+		!services.ai.length
+			? ''
+			: services.localOnly || services.ai.length === 1
+				? privacyTexts.page.sharingOne
+				: services.staysWith
+					? privacyTexts.page.sharingLocal(services.staysWith)
+					: privacyTexts.page.sharingMany
 	);
 	const flows = $derived([
 		{

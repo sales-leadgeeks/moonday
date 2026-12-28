@@ -143,6 +143,7 @@
 			<input
 				id="context-url"
 				bind:value={url}
+				autocomplete="off"
 				placeholder="https://example.com/post"
 				class="min-w-0 flex-1 rounded-xl border border-slate-gray/15 bg-deep-navy/70 px-3 py-2 text-xs text-soft-white focus:border-cyan-glow/50"
 			/>

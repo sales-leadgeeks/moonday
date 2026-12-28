@@ -82,6 +82,7 @@
 			id="{id}-title"
 			type="text"
 			maxlength="255"
+			autocomplete="off"
 			bind:value={fields.title}
 			{@attach (field) => field.focus()}
 			class={inputClass}

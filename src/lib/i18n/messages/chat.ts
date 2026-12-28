@@ -369,6 +369,10 @@ export const chat = messages({
 		en: 'What you said waits in the conversation you said it in.',
 		id: 'Kata-katamu menunggu di percakapan tempat kamu mengucapkannya.'
 	},
+	stillAnswering: {
+		en: 'MOONDAY is still answering here. Open it again in a moment.',
+		id: 'MOONDAY masih menjawab di sini. Buka lagi sebentar lagi.'
+	},
 	messageGone: { en: 'That message is not there any more.', id: 'Pesan itu sudah tidak ada.' },
 	lookingForLast: { en: 'Looking for where we left off…', id: 'Mencari obrolan terakhir kita…' },
 	nobodyAnswers: { en: 'Nobody can answer here yet', id: 'Belum ada yang bisa menjawab di sini' },

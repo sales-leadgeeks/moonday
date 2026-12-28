@@ -125,6 +125,28 @@ describe('a conversation with a thousand messages', () => {
 		}
 	});
 
+	it('says that a message is gone only when the server said so', async () => {
+		const { store } = openStore();
+		store.selectConversation('a');
+		await vi.waitFor(() => expect(store.isOpening).toBe(false));
+		const refuse = (status: number) =>
+			vi
+				.mocked(globalThis.fetch)
+				.mockResolvedValueOnce(
+					Response.json({ error: { code: 'ANY', message: 'No.' } }, { status })
+				);
+		refuse(404);
+		expect(await store.openAtMessage('a', 'm100')).toBe(false);
+		refuse(503);
+		expect(await store.openAtMessage('a', 'm100')).toBe(null);
+		// The thread is not exchanged under a reply that is being written into it.
+		vi.mocked(globalThis.fetch).mockReturnValueOnce(new Promise<Response>(() => {}));
+		void store.sendMessage('Now?');
+		await vi.waitFor(() => expect(store.isBusy).toBe(true));
+		expect(await store.openAtMessage('a', 'm100')).toBe(null);
+		expect(store.activeMessages.at(-1)?.content).toBe('Now?');
+	});
+
 	it('is not pulled away from a reader by another tab', async () => {
 		const { store } = openStore();
 		await store.openAtMessage('a', 'm100');

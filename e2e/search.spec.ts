@@ -101,6 +101,16 @@ test('a message far back is on screen, however late the newest ones arrive', asy
 		// A reload leads there again.
 		await expect(page).toHaveURL(new RegExp(`message=${id(40)}`));
 	}
+
+	// Whoever writes from there is at the end of the conversation again, and stays there.
+	const mine = page.locator('.chat-message-row', { hasText: `Thank you, ${word}.` });
+	await page.locator('#message').fill(`Thank you, ${word}.`);
+	await page.locator('#message').press('Control+Enter');
+	await expect(mine).toBeInViewport();
+	const reply = page.locator('.chat-message-row').last();
+	await expect(reply).toContainText('What is one small next step');
+	await page.waitForTimeout(500);
+	await expect(reply).toBeInViewport();
 });
 
 test('notes and journal entries open on their day', async ({ page }) => {

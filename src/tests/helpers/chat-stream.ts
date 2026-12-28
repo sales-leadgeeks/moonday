@@ -13,6 +13,8 @@ export type SseOptions = {
 	startExtras?: Record<string, unknown>;
 	/** Extra events emitted between `start` and the first token. */
 	afterStart?: Record<string, unknown>[];
+	/** Extra fields merged into the `done` event. */
+	doneExtras?: Record<string, unknown>;
 	/** How the stream ends: a `done` event (default), an `error` event, or nothing. */
 	end?: 'done' | 'error' | 'none';
 };
@@ -30,6 +32,7 @@ export function sseBody({
 	emotion,
 	startExtras,
 	afterStart = [],
+	doneExtras,
 	end = 'done'
 }: SseOptions = {}) {
 	const events = [
@@ -42,7 +45,7 @@ export function sseBody({
 		},
 		...afterStart,
 		...tokens.map((content) => ({ type: 'token', content })),
-		...TERMINAL_EVENTS[end]
+		...TERMINAL_EVENTS[end].map((event) => (end === 'done' ? { ...event, ...doneExtras } : event))
 	];
 	return events.map((e) => `data: ${JSON.stringify(e)}\n`).join('');
 }

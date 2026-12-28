@@ -254,10 +254,11 @@ export function createThreadScroll({ getContainer, getContent, isActive }: Threa
 	 * Opens a conversation at one message, brings that into view and gives it the focus, so that a reader with a screen reader or a
 	 * keyboard is there as well. Rows get their real height only when they are near, so it is aimed at twice.
 	 */
-	async function showMessage(conversationId: string, id: string): Promise<boolean> {
+	async function showMessage(conversationId: string, id: string): Promise<boolean | null> {
 		lookingIn = conversationId;
 		try {
-			if (!(await chatStore.openAtMessage(conversationId, id))) return false;
+			const isThere = await chatStore.openAtMessage(conversationId, id);
+			if (!isThere) return isThere;
 			stickToBottom = false;
 			await tick();
 			const find = () =>

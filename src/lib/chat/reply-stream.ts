@@ -121,7 +121,6 @@ function applyStartEmotion(
 		targets.user(updates);
 		targets.assistant(updates);
 	}
-	uiStore.setActivity('speaking');
 }
 
 /**
@@ -168,6 +167,8 @@ export interface StoredEvent {
 export interface DoneEvent extends StoredEvent {
 	type: 'done';
 	userMessageId?: string;
+	/** It was meant for the model on this machine, and so is what comes next. */
+	isKeptLocal?: boolean;
 	conversationTitle?: unknown;
 	pendingMemories?: unknown;
 }

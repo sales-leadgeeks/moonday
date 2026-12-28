@@ -295,6 +295,7 @@
 					type="text"
 					id="name"
 					name="name"
+					autocomplete="off"
 					disabled={isSubmitting}
 					bind:value={typed.name}
 					aria-invalid={Boolean(form?.error?.name)}
@@ -318,6 +319,7 @@
 					type="text"
 					id="occupation"
 					name="occupation"
+					autocomplete="off"
 					disabled={isSubmitting}
 					bind:value={typed.occupation}
 					aria-invalid={Boolean(form?.error?.occupation)}

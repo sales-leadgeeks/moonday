@@ -74,13 +74,15 @@
 				</li>
 			{/if}
 			{#if entry.conversation}
-				<li>
+				<li class="min-w-0">
 					<a
 						href={resolve(`/chat?conversation=${entry.conversation.id}`)}
 						class="flex items-center gap-1.5 rounded-full border border-slate-gray/15 px-2.5 py-1 hover:border-cyan-glow/40 hover:text-soft-white"
 					>
 						<MessageCircle size={12} aria-hidden="true" />
-						{entry.conversation.title ?? t.common.conversation}
+						<span class="min-w-0 truncate">
+							{entry.conversation.title ?? t.common.conversation}
+						</span>
 					</a>
 				</li>
 			{/if}

@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { apiJson } from '$lib/api/client';
 	import { catchFocus } from '$lib/focus';
+	import { connection } from '$lib/connection.svelte';
 	import { createThreadScroll } from '$lib/chat/thread-scroll.svelte';
 	import { createVoicePlayback } from '$lib/chat/voice-playback.svelte';
 	import { chatStore } from '$lib/stores/chat.svelte';
@@ -58,6 +59,7 @@
 		coViewerOpen = false;
 		coViewerText = '';
 		coViewerKept = {};
+		void catchFocus('#message');
 	}
 	let multimodal = $state<MultimodalContextComposer>();
 	let multimodalOpen = $state(false);
@@ -144,12 +146,24 @@
 	/** The address leads somewhere, and only then says where we are. The router cannot change it before the page has started, either. */
 	let hasArrived = $state(false);
 	let journeys = 0;
-	afterNavigate(async () => {
+	afterNavigate(travel);
+	async function travel() {
 		const journey = ++journeys;
 		hasArrived = false;
 		await followAddress();
-		if (journey === journeys) hasArrived = true;
-	});
+		if (journey !== journeys) return;
+		if (!connection.isLost) return void (hasArrived = true);
+		// It goes on when the server is back, unless somebody has gone elsewhere by then.
+		const from = chatStore.activeId;
+		const stop = connection.onReturn(() => {
+			stop();
+			if (journey !== journeys) return;
+			if (chatStore.activeId === from) void travel();
+			else hasArrived = true;
+		});
+	}
+	// Nobody is on the way any more once the page is left.
+	$effect(() => () => void journeys++);
 	async function followAddress() {
 		// Not from the navigation: on the way back it knows only the address from before `showOpenAddress`.
 		const address = new URLSearchParams(window.location.search);
@@ -158,7 +172,9 @@
 		if (!conversationId || (!messageId && conversationId === chatStore.activeConversation?.id)) {
 			void scrollToBottom('auto');
 		} else if (messageId) {
-			if (await threadScroll.showMessage(conversationId, messageId)) return;
+			const isShown = await threadScroll.showMessage(conversationId, messageId);
+			if (isShown || connection.isLost) return;
+			if (isShown === null) return uiStore.setNotice(chatTexts.chat.stillAnswering, 'info');
 			uiStore.setNotice(chatTexts.chat.messageGone, 'error');
 			forgetPlace();
 			void scrollToBottom('auto');
@@ -210,6 +226,13 @@
 		speech.stop();
 	});
 
+	/**
+	 * Sending is a request to see what comes back, also for somebody who had scrolled up. Only once the message stands there: from far back
+	 * the newest ones are loaded first, and the thread moves for that.
+	 */
+	const followAgain = () => {
+		threadScroll.stickToBottom = true;
+	};
 	async function handleSend(text: string, onTaken?: (conversationId: string) => void) {
 		// What was chosen and not yet confirmed is meant to go along as well.
 		if (multimodal?.isWaiting()) return false;
@@ -218,9 +241,6 @@
 		// Something that is only shown still needs words to be about.
 		const words = attachedAs;
 		dailyPromptDismissed = true;
-		// Sending is an explicit request to see what comes back, so re-pin even if
-		// the reader had scrolled up while composing.
-		threadScroll.stickToBottom = true;
 		forgetPlace();
 		speech.stop(); // Stop speaking user's current speech if they type/send new message
 		const doNotRemember = chatStore.doNotRememberNext;
@@ -229,7 +249,10 @@
 		attached = null;
 		const sent = await chatStore.sendMessage(text.trim() || (words ?? ''), {
 			doNotRemember: doNotRemember || Boolean(context),
-			onTaken,
+			onTaken: (conversationId) => {
+				followAgain();
+				onTaken?.(conversationId);
+			},
 			...context
 		});
 		if (!sent) attached = context;
@@ -241,9 +264,9 @@
 		const { buildCoViewerPayload } = await import('$lib/chat/co-viewer-payload');
 		const payload = buildCoViewerPayload(submission);
 		if (!payload) return;
-		threadScroll.stickToBottom = true;
 		const isTaken = await chatStore.sendMessage(payload.message, {
 			...payload.options,
+			onTaken: followAgain,
 			onAccepted: closeCoViewer
 		});
 		// On a rejection (e.g. no vision-capable provider for a screenshot) the composer stays open with its attachments, so
@@ -261,6 +284,20 @@
 	type Attached = { images: ImageAttachment[]; videos: VideoAttachment[]; urlContext?: UrlContext };
 	/** Goes with the next message, and with that one only. */
 	let attached = $state.raw<Attached | null>(null);
+	/** What was chosen stays with its conversation, like the words in the field. */
+	const waitingIn: Record<string, { attached: Attached | null; kept: typeof multimodalKept }> = {};
+	let waitingFor: string | undefined;
+	$effect(() => {
+		const id = chatStore.activeConversation?.id;
+		untrack(() => {
+			if (id === waitingFor) return;
+			if (waitingFor) waitingIn[waitingFor] = { attached, kept: multimodalKept };
+			// What was chosen before there was a conversation belongs to the first one.
+			if (waitingFor && id)
+				({ attached, kept: multimodalKept } = waitingIn[id] ?? { attached: null, kept: {} });
+			waitingFor = id ?? waitingFor;
+		});
+	});
 	const attachedAs = $derived(
 		!attached
 			? null
@@ -295,7 +332,7 @@
 	}
 
 	async function switchProvider(provider: ProviderName) {
-		settingsStore.setProvider(provider);
+		settingsStore.setProvider(provider, true);
 		uiStore.setNotice(chatTexts.chat.nowAnswers(settingsStore.answering?.label ?? provider));
 		await chatStore.retryLastMessage();
 	}
@@ -371,7 +408,10 @@
 			onDismissDailyPrompt={() => (dailyPromptDismissed = true)}
 			onLoadEarlier={loadEarlierMessages}
 			onLoadLater={loadLaterMessages}
-			onToNewest={goToNewest}
+			onToNewest={() => {
+				forgetPlace();
+				return goToNewest();
+			}}
 			bind:scrollContainer
 			bind:threadContent
 			onscroll={handleMessagesScroll}
@@ -388,7 +428,11 @@
 						bind:this={multimodal}
 						kept={multimodalKept}
 						onReady={attach}
-						onClose={closePanel}
+						onClose={() => {
+							// What was cancelled is not wanted later. Only another panel makes room for a while.
+							multimodalKept = {};
+							closePanel();
+						}}
 					/>
 				{:catch}
 					<Trouble text={chatTexts.chat.composerNotLoaded} onRetry={() => location.reload()} />
@@ -420,7 +464,10 @@
 						attached.videos.length,
 						Boolean(attached.urlContext)
 					)}
-				onDetach={() => (attached = null)}
+				onDetach={() => {
+					attached = null;
+					void catchFocus('#message');
+				}}
 				isThinking={chatStore.isThinkingHere || chatStore.isStreamingHere}
 				isWaiting={chatStore.isAnsweringElsewhere}
 				doNotRemember={chatStore.doNotRememberNext}

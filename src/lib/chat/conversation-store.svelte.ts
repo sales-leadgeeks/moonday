@@ -577,7 +577,7 @@ export class ConversationStore {
 		this.isRecapping = true;
 		try {
 			await this.attempt(
-				`/api/conversations/${conversationId}/artifacts${settingsStore.meantFor ? `?provider=${settingsStore.meantFor}` : ''}`,
+				`/api/conversations/${conversationId}/artifacts${settingsStore.meantFor ? `?provider=${settingsStore.meantFor}&isChosenHere=${settingsStore.isChosenHere}` : ''}`,
 				{ method: 'POST' },
 				t.errors.summaryNotCreated,
 				async (response) => {
@@ -616,17 +616,18 @@ export class ConversationStore {
 
 	/**
 	 * Opens a conversation at one message, which may be far back. What comes after it is loaded as one reads on.
-	 * Resolves whether the message is there now.
+	 * Resolves whether the message is there now, or `null` while nobody can say: during a reply, or without a server.
 	 */
-	async openAtMessage(conversationId: string, messageId: string): Promise<boolean> {
+	async openAtMessage(conversationId: string, messageId: string): Promise<boolean | null> {
 		await this.firstLoad;
-		if (!(await this.openById(conversationId))) return false;
+		if (!(await this.openById(conversationId))) return connection.isLost ? null : false;
 		const isLoaded = () => (this.messages[conversationId] ?? []).some(({ id }) => id === messageId);
-		if (isLoaded() || this.isReplying(conversationId)) return isLoaded();
+		if (isLoaded()) return true;
+		if (this.isReplying(conversationId)) return null;
 		try {
 			const params = new SvelteURLSearchParams({ conversationId, fromId: messageId });
 			const page = await apiJson<MessagePage>(`/api/conversations?${params}`);
-			if (this.isReplying(conversationId)) return false;
+			if (this.isReplying(conversationId)) return null;
 			const found = page.messages.map(toClientMessage);
 			if (page.hasNewer) {
 				this.rememberLastMessage(conversationId, this.messages[conversationId] ?? []);
@@ -640,8 +641,9 @@ export class ConversationStore {
 			};
 			return true;
 		} catch (error) {
-			this.fail('action', describeError(error, t.errors.earlierNotLoaded));
-			return false;
+			const isGone = error instanceof ApiRequestError && error.status === 404;
+			if (!isGone) this.fail('action', describeError(error, t.errors.earlierNotLoaded));
+			return isGone ? false : null;
 		}
 	}
 

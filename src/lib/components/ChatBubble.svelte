@@ -698,7 +698,7 @@
 								<button
 									type="button"
 									role="menuitem"
-									disabled={chatStore.isReplyingHere}
+									disabled={chatStore.isReplyingHere || !message.persisted}
 									onclick={branch}
 								>
 									<GitBranch size={15} aria-hidden="true" />

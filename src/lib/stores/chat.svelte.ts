@@ -339,15 +339,18 @@ export class ChatStore extends ConversationStore {
 						...this.pendingMemories.filter(({ arrivedIn }) => isLate || arrivedIn === turn)
 					];
 				}
-				this.takeTitle(doneConversationId, data);
+				this.takeNews(doneConversationId, data);
 			},
 			failure: t.errors.messageNotSent
 		});
 		return true;
 	}
 
-	/** A new conversation gets its name with its first reply, however often that had to be asked for. */
-	private takeTitle(conversationId: string, { conversationTitle }: DoneEvent) {
+	/** What a reply says about its conversation: whom the next message is meant for, and maybe a title. */
+	private takeNews(conversationId: string, { conversationTitle, isKeptLocal = false }: DoneEvent) {
+		this.conversations = this.conversations.map((conversation) =>
+			conversation.id === conversationId ? { ...conversation, isKeptLocal } : conversation
+		);
 		if (typeof conversationTitle !== 'string' || !conversationTitle) return;
 		this.setLocalTitle(conversationId, conversationTitle);
 		this.sync?.announceChange(conversationId);
@@ -464,7 +467,7 @@ export class ChatStore extends ConversationStore {
 				assistantMessageId: existing?.id ?? crypto.randomUUID(),
 				mode: existing ? 'reset' : 'append',
 				resolveUserMessageId: () => userMsg.id,
-				onDone: (data, id) => this.takeTitle(id, data),
+				onDone: (data, id) => this.takeNews(id, data),
 				onRefused: (error) => {
 					this.messages[conversationId] = messages;
 					hasMovedOn = error.code === MOVED_ON;
@@ -644,6 +647,7 @@ export class ChatStore extends ConversationStore {
 			conversationId,
 			characterId: characterStore.activeId,
 			provider: settingsStore.meantFor,
+			isChosenHere: settingsStore.isChosenHere,
 			language: settingsStore.responseLanguage,
 			timeZone: localTimeZone(),
 			stream: true,
@@ -680,6 +684,11 @@ export class ChatStore extends ConversationStore {
 		let ending: Ending = 'cut';
 		// Also while it is written: a server that has gone silent will not finish it.
 		const stopWatching = watchServer((reason) => controller.abort(reason));
+		// The moon forgets after a while what it is doing, and a model on a small machine may think for minutes.
+		const thinking = setInterval(() => {
+			const isWriting = uiStore.activity === 'speaking';
+			if (this.isBusy && !isWriting) uiStore.setActivity('thinking');
+		}, 5_000);
 		try {
 			const response = await apiRequest('/api/chat', {
 				method: 'POST',
@@ -717,6 +726,7 @@ export class ChatStore extends ConversationStore {
 			}
 		} finally {
 			stopWatching();
+			clearInterval(thinking);
 			this.isThinking = false;
 			this.replyController = null;
 			const settledId = this.replyConversationId ?? conversationId;

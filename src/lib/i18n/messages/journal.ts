@@ -190,7 +190,7 @@ export const journal = messages({
 		id: 'Renungan harian tidak bisa dimuat.'
 	},
 	monthNotLoaded: { en: 'This month could not be loaded.', id: 'Bulan ini tidak bisa dimuat.' },
-	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari ini tidak bisa dimuat.' },
+	dayNotLoaded: { en: 'This day could not be loaded.', id: 'Hari itu tidak bisa dimuat.' },
 	entryNotLoaded: { en: 'Your entry could not be loaded.', id: 'Entrimu tidak bisa dimuat.' },
 	today: { en: 'Today', id: 'Hari ini' },
 	notFinished: { en: 'Not finished yet', id: 'Belum selesai' },
@@ -272,8 +272,8 @@ export const journal = messages({
 	},
 	leaveTitle: { en: 'Leave before it is saved?', id: 'Pergi sebelum tersimpan?' },
 	leaveNote: {
-		en: 'MOONDAY cannot be reached. Your latest words stay in this browser for a week. You find them in the journal, under “Not finished yet”.',
-		id: 'MOONDAY tidak bisa dihubungi. Kata-kata terakhirmu tetap di browser ini selama seminggu. Kamu menemukannya di jurnal, di bagian “Belum selesai”.'
+		en: 'Your latest words are not saved yet. They stay in this browser for a week, in the journal under “Not finished yet”.',
+		id: 'Kata-kata terakhirmu belum tersimpan. Kata-kata itu tetap ada di browser ini selama seminggu, di jurnal, di bagian “Belum selesai”.'
 	},
 	onlyHere: { en: 'only in this browser so far', id: 'baru ada di browser ini' },
 	savedAsNew: {

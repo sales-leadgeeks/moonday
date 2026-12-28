@@ -33,6 +33,11 @@
 
 	onMount(() => {
 		notificationsAvailable = typeof Notification !== 'undefined';
+		// Allowed once, and taken back in the browser since.
+		reminderBlocked =
+			notificationsAvailable &&
+			settingsStore.checkInRemindersEnabled &&
+			Notification.permission !== 'granted';
 	});
 </script>
 

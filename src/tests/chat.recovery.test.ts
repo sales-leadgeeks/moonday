@@ -82,6 +82,39 @@ describe('chat recovery', () => {
 		uiStore.reset();
 	});
 
+	it('learns with a reply whom the next message is meant for', async () => {
+		const store = newStore();
+		mockFetchStreaming(64, { tokens: TOKENS, doneExtras: { isKeptLocal: true } });
+		await store.sendMessage('only for this machine');
+		await vi.waitFor(() => expect(store.conversations[0].isKeptLocal).toBe(true));
+		mockFetchStreaming(64, { tokens: TOKENS });
+		await store.sendMessage('and this for anybody');
+		await vi.waitFor(() => expect(store.conversations[0].isKeptLocal).toBe(false));
+	});
+
+	it('keeps thinking for as long as the model does', async () => {
+		vi.useFakeTimers();
+		try {
+			let answer!: (response: Response) => void;
+			vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+				String(input) === '/api/chat'
+					? new Promise<Response>((resolve) => (answer = resolve))
+					: Response.json({ status: 'ok' })
+			);
+			const store = newStore();
+			const reply = store.sendMessage('take your time');
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(uiStore.activity).toBe('thinking');
+			answer(sse({ tokens: TOKENS }));
+			await vi.advanceTimersByTimeAsync(1_000);
+			await reply;
+			await vi.advanceTimersByTimeAsync(20_000);
+			expect(uiStore.activity).toBe('idle');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('ignores a second send while a reply is on its way', async () => {
 		mockFetchStreaming(64, { tokens: TOKENS });
 		const store = newStore();
