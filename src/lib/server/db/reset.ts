@@ -19,7 +19,6 @@ async function reset() {
 	assertSafeDatabase(connectionString, {
 		allow: DEV_OR_TEST_DB_NAME,
 		env: process.env,
-		exemptInCi: false,
 		purpose: 'db:reset'
 	});
 	// `dev` is also the database that somebody has who follows the README, with their diary in it.

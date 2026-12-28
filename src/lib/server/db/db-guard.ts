@@ -21,7 +21,6 @@ export interface DatabaseGuardOptions {
 		NODE_ENV?: string;
 		APP_ENV?: string;
 	};
-	exemptInCi: boolean;
 	purpose: string;
 }
 
@@ -103,7 +102,7 @@ export function assertSafeDatabase(
 	options: DatabaseGuardOptions
 ): void {
 	if (!databaseUrl) return;
-	const { allow, env, exemptInCi, purpose } = options;
+	const { allow, env, purpose } = options;
 
 	const pglite = isPgliteUrl(databaseUrl);
 	// Checked before the override: MOONDAY_ALLOW_NON_TEST_DB must not enable PGlite there.
@@ -126,8 +125,6 @@ export function assertSafeDatabase(
 	}
 
 	if (env.MOONDAY_ALLOW_NON_TEST_DB === '1') return;
-	// Only the values CI providers actually set; `CI=false` or `CI=0` must not disable the guard.
-	if (exemptInCi && (env.CI === 'true' || env.CI === '1')) return;
 
 	// Nothing persistent to destroy.
 	if (pgliteMemory) return;
@@ -142,13 +139,12 @@ export function assertSafeDatabase(
 	);
 }
 
-/** Whether the test suite may have this database: one made for tests, in memory, or any in CI. */
+/** Whether the test suite may have this database: one made for tests, or in memory. */
 export function isTestDatabase(databaseUrl: string | undefined): boolean {
 	try {
 		assertSafeDatabase(databaseUrl, {
 			allow: TEST_DB_NAME,
 			env: process.env,
-			exemptInCi: true,
 			purpose: 'the test suite'
 		});
 		return Boolean(databaseUrl);

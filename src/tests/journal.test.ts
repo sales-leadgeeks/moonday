@@ -4,7 +4,7 @@ import { ENTRY_KINDS, MAX_ENTRY_LENGTH } from '../lib/types/journal';
 import { closeDatabase, db } from '../lib/server/db/client';
 import { createConversation, deleteConversation } from '../lib/server/db/queries/conversations';
 import { getOrCreateLocalUser } from '../lib/server/db/queries/users';
-import { moodLogs } from '../lib/server/db/schema';
+import { journalEntries, moodLogs } from '../lib/server/db/schema';
 import { DELETE, GET, POST, PUT } from '../routes/api/journal/entries/+server';
 import { apiEvent } from './helpers/api-event';
 import { databaseAvailable } from './helpers/database';
@@ -57,6 +57,7 @@ describe.skipIf(!databaseAvailable)('journal entries over the API', () => {
 	const entry = { kind: 'free', day: '2026-05-03', content: 'A quiet morning.' };
 
 	it('keeps, lists by day, changes and deletes an entry', async () => {
+		await db.delete(journalEntries);
 		const first = await call(POST, 'POST', entry);
 		expect(first).toMatchObject({ status: 201, body: { ...entry, isDraft: false, title: null } });
 		await call(POST, 'POST', { ...entry, day: '2026-05-10', content: 'A loud one.' });

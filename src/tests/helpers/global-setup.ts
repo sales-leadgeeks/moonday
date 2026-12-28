@@ -12,7 +12,6 @@ export default async function setup() {
 	assertSafeDatabase(env.DATABASE_URL || process.env.DATABASE_URL, {
 		allow: TEST_DB_NAME,
 		env: process.env,
-		exemptInCi: true,
 		purpose: 'the test suite'
 	});
 

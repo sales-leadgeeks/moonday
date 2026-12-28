@@ -1,3 +1,4 @@
+import { connect, createServer, type Socket } from 'node:net';
 import { inArray, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeDatabase, databaseKind, db } from '../lib/server/db/client';
@@ -54,6 +55,45 @@ describe.skipIf(databaseKind !== 'postgres')('a connection that is lost in a tra
 			await handle.db.delete(users).where(inArray(users.id, stored));
 		} finally {
 			await handle.close({ timeout: 1 });
+		}
+	});
+
+	it('gives its place back, also when it was reset', async () => {
+		const { hostname, port } = new URL(process.env.DATABASE_URL!);
+		const near: Socket[] = [];
+		const tunnel = createServer((mine) => {
+			const theirs = connect(Number(port || 5432), hostname);
+			near.push(mine);
+			for (const [from, to] of [
+				[mine, theirs],
+				[theirs, mine]
+			]) {
+				from.pipe(to);
+				from.on('error', () => to.destroy());
+				from.on('close', () => to.destroy());
+			}
+		});
+		await new Promise<void>((resolve) => tunnel.listen(0, '127.0.0.1', resolve));
+		const through = new URL(process.env.DATABASE_URL!);
+		through.host = `127.0.0.1:${(tunnel.address() as { port: number }).port}`;
+		// With one connection, whatever is lost is missed at once.
+		const handle = createPostgresDatabase(through.href, { max: 1 });
+		try {
+			const lost = handle.db.transaction(async (tx) => {
+				await tx.execute(sql`select 1`);
+				setTimeout(() => near.at(-1)!.resetAndDestroy(), 20);
+				await tx.execute(sql`select pg_sleep(2)`);
+			});
+			await expect(lost).rejects.toThrow();
+			for (let n = 0; n < 3; n++) {
+				const [row] = (await handle.db.execute(sql`select ${n}::int as n`)) as unknown as {
+					n: number;
+				}[];
+				expect(row.n).toBe(n);
+			}
+		} finally {
+			await handle.close({ timeout: 1 });
+			tunnel.close();
 		}
 	});
 });

@@ -139,6 +139,6 @@ quarter of an hour. Restarting MOONDAY helps at once.
 
 Safety rails:
 
-- Unit tests read nothing from `.env`. They run on a database in memory unless `DATABASE_URL` names one whose name matches `(^|_)test($|_)`, such as `moonday_test`; `CI=true` lifts that check, because CI runs against a fresh database named `moonday`.
+- Unit tests read nothing from `.env`. They run on a database in memory unless `DATABASE_URL` names one whose name matches `(^|_)test($|_)`, such as `moonday_test`. That holds in CI as well.
 - `db:seed` and `db:reset` refuse database names that do not match `(^|_)(test|dev)($|_)`, in CI as well. `db:reset` also asks for `-- --yes` unless the name says that it is for tests, because `dev` is what everybody has who follows the README.
 - Set `MOONDAY_ALLOW_NON_TEST_DB=1` to override either check deliberately.

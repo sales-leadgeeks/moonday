@@ -14,7 +14,8 @@ describe('what may empty a database', () => {
 		expect(chosen('postgres://moonday@localhost:5433/moonday')).toBe('pglite:./.pglite/e2e');
 		expect(chosen('postgres://moonday@localhost/moonday_test')).toMatch(/moonday_test$/);
 		expect(chosen('pglite:./.pglite/e2e-5181')).toBe('pglite:./.pglite/e2e-5181');
-		expect(chosen('postgres://moonday@localhost/moonday', 'true')).toMatch(/moonday$/);
+		// Not in CI either: somebody may set that by hand.
+		expect(chosen('postgres://moonday@localhost/moonday', 'true')).toBe('pglite:./.pglite/e2e');
 	});
 
 	it('asks before it resets the database of the README', () => {

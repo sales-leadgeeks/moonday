@@ -1,5 +1,5 @@
 diff --git a/src/connection.js b/src/connection.js
-index bceefe862713d30cf878bed9444be3f971a102be..7b4a786d0db856d097bb5e199113d1d8f8beea65 100644
+index bceefe862713d30cf878bed9444be3f971a102be..a90f5b1bb07d4e279174cb108f44a7ff40824555 100644
 --- a/src/connection.js
 +++ b/src/connection.js
 @@ -441,6 +441,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
@@ -10,10 +10,13 @@ index bceefe862713d30cf878bed9444be3f971a102be..7b4a786d0db856d097bb5e199113d1d8
      socket.removeListener('data', data)
      socket.removeListener('connect', connected)
      idleTimer.cancel()
-@@ -454,6 +455,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -453,7 +454,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     if (initial)
        return reconnect()
  
-     !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
+-    !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    // Also after an error: something may have been asked in between.
++    if (query || sent.length) error(Errors.connection('CONNECTION_CLOSED', options, socket))
 +    // Or the next query over this connection would get the error that ended the last one.
 +    query = results = errorResponse = null
      closedTime = performance.now()

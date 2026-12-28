@@ -22,13 +22,11 @@ type GuardEnv = {
 const testOpts = (env: GuardEnv = {}) => ({
 	allow: TEST_DB_NAME,
 	env,
-	exemptInCi: true,
 	purpose: 'tests'
 });
 const seedOpts = (env: GuardEnv = {}) => ({
 	allow: DEV_OR_TEST_DB_NAME,
 	env,
-	exemptInCi: false,
 	purpose: 'db:seed'
 });
 
@@ -47,15 +45,13 @@ describe('assertSafeDatabase', () => {
 		expect(() => assertSafeDatabase(url('moonday'), testOpts())).toThrow(/"moonday"/);
 	});
 
-	it('exempts CI only when exemptInCi is set', () => {
-		expect(() => assertSafeDatabase(url('moonday'), testOpts({ CI: 'true' }))).not.toThrow();
-		expect(() => assertSafeDatabase(url('moonday'), seedOpts({ CI: 'true' }))).toThrow();
-	});
-
-	it('treats only CI=true or CI=1 as CI', () => {
-		expect(() => assertSafeDatabase(url('moonday'), testOpts({ CI: '1' }))).not.toThrow();
-		for (const CI of ['false', '0', '']) {
-			expect(() => assertSafeDatabase(url('moonday'), testOpts({ CI }))).toThrow();
+	it('makes no exception in CI, where somebody may have a database of their own as well', () => {
+		for (const CI of ['true', '1', 'false', '']) {
+			for (const opts of [testOpts, seedOpts]) {
+				expect(() => assertSafeDatabase(url('moonday'), opts({ CI }))).toThrow(/"moonday"/);
+			}
+			expect(() => assertSafeDatabase('pglite:./.pglite/dev', testOpts({ CI }))).toThrow(/"dev"/);
+			expect(() => assertSafeDatabase(url('moonday_test'), testOpts({ CI }))).not.toThrow();
 		}
 	});
 
@@ -139,7 +135,7 @@ describe('pglite URLs', () => {
 			for (const base of envs) {
 				for (const extra of [{}, { MOONDAY_ALLOW_NON_TEST_DB: '1' }, { CI: 'true' }]) {
 					for (const opts of [testOpts, seedOpts]) {
-						const options = { ...opts({ ...base, ...extra }), exemptInCi: true };
+						const options = opts({ ...base, ...extra });
 						expect(() => assertSafeDatabase(target, options)).toThrow(refusal);
 					}
 				}
@@ -159,12 +155,9 @@ describe('pglite URLs', () => {
 		).not.toThrow();
 	});
 
-	it('honours the override and CI exemption for non-production pglite directories', () => {
+	it('honours the override for non-production pglite directories', () => {
 		expect(() =>
 			assertSafeDatabase('pglite:/tmp/moonday-data', seedOpts({ MOONDAY_ALLOW_NON_TEST_DB: '1' }))
-		).not.toThrow();
-		expect(() =>
-			assertSafeDatabase('pglite:/tmp/moonday-data', testOpts({ CI: 'true' }))
 		).not.toThrow();
 	});
 
@@ -211,7 +204,7 @@ describe('unsafe pglite data directories', () => {
 		const envs: GuardEnv[] = [{}, { MOONDAY_ALLOW_NON_TEST_DB: '1' }, { CI: 'true' }];
 		for (const env of envs) {
 			for (const opts of [testOpts, seedOpts]) {
-				const options = { ...opts(env), exemptInCi: true };
+				const options = opts(env);
 				expect(() => assertSafeDatabase(target, options)).toThrow(
 					/^Refusing to run .*dedicated subdirectory/
 				);

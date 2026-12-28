@@ -18,6 +18,19 @@ function repositoryFile(path: string): string {
 	return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 }
 
+describe('containers for the machine of whoever uses them', () => {
+	it('are reached from this machine only, because their passwords are public', () => {
+		const files = readdirSync(new URL('../../', import.meta.url)).filter((name) =>
+			/^docker-compose.*\.yml$/.test(name)
+		);
+		const ports = files.flatMap(
+			(name) => repositoryFile(name).match(/(?<=^\s+- ')[\d.:]+(?='$)/gm) ?? []
+		);
+		expect(ports.length).toBeGreaterThanOrEqual(3);
+		for (const port of ports) expect(port).toMatch(/^127\.0\.0\.1:\d+:\d+$/);
+	});
+});
+
 describe('private staging deployment artifacts', () => {
 	it('keeps the service on loopback and runs as an unprivileged user', () => {
 		const unit = repositoryFile('deploy/moonday-staging.service');

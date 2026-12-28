@@ -23,7 +23,6 @@ async function runSeed() {
 	assertSafeDatabase(connectionString, {
 		allow: DEV_OR_TEST_DB_NAME,
 		env: process.env,
-		exemptInCi: false,
 		purpose: 'db:seed'
 	});
 	// autoMigrate lets a fresh PGlite directory be seeded before the dev server ever ran;

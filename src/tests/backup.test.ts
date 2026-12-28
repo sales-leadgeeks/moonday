@@ -284,6 +284,30 @@ describe.skipIf(!databaseAvailable)('restore', () => {
 					.where(eq(journalEntries.userId, userId))
 					.orderBy(journalEntries.id),
 				'userId'
+			),
+			days: without(
+				await db
+					.select()
+					.from(dailyReflections)
+					.where(eq(dailyReflections.userId, userId))
+					.orderBy(dailyReflections.id),
+				'userId'
+			),
+			weeks: without(
+				await db
+					.select()
+					.from(weeklyReflections)
+					.where(eq(weeklyReflections.userId, userId))
+					.orderBy(weeklyReflections.id),
+				'userId'
+			),
+			characters: without(
+				await db
+					.select()
+					.from(characterProfiles)
+					.where(eq(characterProfiles.userId, userId))
+					.orderBy(characterProfiles.id),
+				'userId'
 			)
 		};
 	};
