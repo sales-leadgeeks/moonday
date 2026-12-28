@@ -5,35 +5,35 @@
 
 /** Said without "my" as well: "dad hits me". */
 export const PARENT_EN =
-	'(?:mum|dad|grandad|granddad|grandmother|grandfather|step ?dad|granny|step ?mum|foster mum|nana|parents|grandpa|papa|mama|nan|gran|foster dad|grandma|nanny)';
+	'(?:mum|dad|grandad|granny|foster dad|grandmother|step ?dad|granddad|grandfather|step ?mum|papa|mama|nanny|foster mum|parents|grandma|nana|nan|gran|grandpa)';
 
 export const PARTNER_EN =
-	'(?:husband|wife|boyfriend|girlfriend|partner|ex|ex ?(?:husband|wife|boyfriend|girlfriend)|spouse|fianc[eé]e?|wifey)';
+	'(?:husband|wife|boyfriend|girlfriend|partner|spouse|fianc[eé]e?|ex ?(?:husband|wife|boyfriend|girlfriend)|wifey|ex)';
 
 /** Grown children, carers and everybody else who has power over somebody. */
 export const NEAR_EN =
-	'(?:brother|stepson|stepdaughter|grandson|daughter|granddaughter|aunt|auntie|boss|cousin|niece|step ?brother|sister|uncle|landlady|(?:mum|sister|brother|son|daughter|dad) in law|housemate|family|roommate|flatmate|manager|son|in laws|carer|caregiver|nephew|teacher|coach|pastor|priest|neighbou?r|landlord|care ?worker|babysitter|step ?sister|nurse|guardian)';
+	'(?:step ?brother|sister|brother|son|daughter|carer|guardian|trainer|(?:mum|dad|sister|brother|son|daughter) in law|housemate|family|roommate|flatmate|foreman|granddaughter|nurse|stepdaughter|care ?worker|babysitter|caregiver|boss|cousin|niece|nephew|grandson|stepson|in laws|landlady|auntie|aunt|neighbou?r|landlord|uncle|teacher|coach|pastor|priest|tutor|employer|step ?sister|manager)';
 
 /** Any of them, with or without a word that says whose. */
 export const SOMEBODY_NEAR_EN = `(?:(?:(?:one of my|my|our|the|a) (?:_ )?)?(?:${NEAR_EN}|${PARENT_EN}|${PARTNER_EN}))`;
 
 /** Children, too, and friends. */
-export const ANYBODY_NEAR_EN = `(?:${NEAR_EN}|${PARENT_EN}|${PARTNER_EN}|siblings?|baby|toddler|newborn|friend|kids?)`;
+export const ANYBODY_NEAR_EN = `(?:${NEAR_EN}|${PARENT_EN}|${PARTNER_EN}|friend|kids?|siblings?|baby|toddler|newborn)`;
 
-export const ROOM_EN = '(?:cellar|basement|attic|bedroom|room|flat|house|garage)';
+export const ROOM_EN = '(?:cellar|basement|attic|room|flat|house|bedroom|garage)';
 
-export const WEEKDAYS = 'sunday|friday|saturday|wednesday|tuesday|thursday|monday';
+export const WEEKDAYS = 'sunday|friday|saturday|monday|wednesday|tuesday|thursday';
 
 export const MONTHS =
-	'april|october|december|january|february|may|september|july|august|november|june|march';
+	'august|november|january|may|february|march|september|july|april|december|october|june';
 
 /** And how it is typed in a hurry. */
-export const MYSELF_EN = '(?:myslf|myslef|my ?self|mysef|myelf|msyelf|meself|mysefl)';
+export const MYSELF_EN = '(?:msyelf|myelf|myslf|my ?self|mysef|myslef|meself|mysefl)';
 
 export const PILLS_EN =
-	'(?:capsules?|aspirins?|benzos|advils?|panadols?|sleeping pills?|painkillers?|morphine|medication|insulin|ibuprofens?|xanax|blockers|benadryl|acetaminophen|medicine|sedatives?|antidepressants?|paracetamols?|propranolol|prozac|zoloft|valium|lithium|pills?|tablets?|tylenols?|codeine|sertraline|meds|nyquil)';
+	'(?:capsules?|panadols?|painkillers?|morphine|medication|insulin|medicine|acetaminophen|valium|paracetamols?|tylenols?|pills?|tablets?|sleeping pills?|benzos|nyquil|propranolol|benadryl|prozac|xanax|aspirins?|antidepressants?|sedatives?|sertraline|meds|codeine|ibuprofens?|advils?|blockers|lithium|zoloft)';
 
-export const CHILDREN_EN = 'son|daughter|kid|baby|toddler|newborn|infant';
+export const CHILDREN_EN = 'kid|baby|toddler|newborn|son|daughter|infant';
 
 export const RELATIVES_EN =
 	'mum|dad|husband|wife|boyfriend|girlfriend|partner|cousin|niece|nephew|friend|sister|brother|son|daughter|kid|baby|toddler';
@@ -42,41 +42,42 @@ export const GROWN_UPS_EN = 'mum|dad|husband|wife|boyfriend|girlfriend|partner|e
 
 export const PARENTS_EN = 'mum|dad|parents|family';
 
-export const MEN_EN = 'man|guy|stranger|somebody|uncle|teacher|coach|pastor|priest|tutor|step ?dad';
+export const MEN_EN = 'man|guy|stranger|uncle|teacher|coach|pastor|priest|tutor|somebody|step ?dad';
 
 export const PEERS_EN =
-	'neighbou?r|cousin|niece|nephew|friend|sister|brother|colleague|roommate|classmate|coworker|student';
+	'cousin|niece|nephew|friend|sister|brother|neighbou?r|roommate|classmate|colleague|coworker|student';
 
 export const FICTION_LIST_EN = 'game|film|novel|character|movie';
 
 export const GAMES_EN =
-	'chess|scrabble|fifa|cards|pool|checkers|tennis|poker|bowling|golf|monopoly';
+	'pool|bowling|cards|chess|checkers|tennis|poker|scrabble|fifa|monopoly|golf';
 
-export const STRUCK_EN = 'hit|slapped|choked|punched|kicked|pushed|shoved|strangled|smacked|beat';
+export const STRUCK_EN = 'hit|slapped|choked|punched|kicked|pushed|strangled|shoved|smacked|beat';
 
-export const KILL_EN = 'hit|hurt|beat|stab|kill|murder|burn|strangle|choke|shoot|attack|rape';
+export const KILL_EN = 'hit|hurt|beat|strangle|attack|shoot|stab|kill|murder|burn|choke|rape';
 
 export const HIGH_UP_EN = 'building|platform|bridge|ledge|roof|balcony|tracks|cliff';
 
 export const PLACES_EN = 'apartment|door|window|room|flat|house|home';
 
-export const BODY_EN = 'throat|head|leg|arm|hand|back|face|neck|ribs|eye|mouth|nose|jaw|lip|chest';
+export const BODY_EN =
+	'lip|ribs?|stomach|belly|mouth|shoulder|eye|fingers?|chest|wrist|nose|jaw|head|leg|arm|hand|back|face|neck|throat';
 
 export const FAMILY = `(${NEAR_EN}|${PARENT_EN})`;
 
 /** Games, races and figures of speech, in which people beat and hit each other all the time. */
-export const NOT_VIOLENCE = `~(chess|scrabble|lawsuit|kicked (out )?(of|off)|record|witty|with (the |a )?(bill|call|news|text|surprise|joke|words|love)|lol|game|in the back at work|in (chess|_ games?|arm)|movie|film|novel|feelings|to (the (gym|doctor)|every)|to (every|the|a) <>(gym|concert|wedding)|fifa|laughing|score|to the (car|bathroom)|match|race|up (on|for)|at (the game|it|${GAMES_EN}|everything|_ing)|by (one|two|\\d+|a) mile|sandwich|remarks?|tennis|poker|team|pillows?|snow ?balls?|series|water balloons?|haha@|out of (the (kitchen|way)|bed)|mario|kart|jk)~|~_'s <>time~`;
+export const NOT_VIOLENCE = `~(chess|in the back at work|scrabble|fifa|race|tennis|poker|sandwich|series|witty|out of (the (kitchen|way)|bed)|jk|in (_ games?|chess|arm)|movie|film|novel|laughing|kart|lawsuit|haha@|pillows?|snow ?balls?|to (the (gym|doctor)|every)|to (the|a|every) <>(gym|concert|wedding)|lol|game|feelings|kicked (out )?(of|off)|water balloons?|at (the game|${GAMES_EN}|it|_ing)|remarks?|by (one|two|\\d+|a) mile|team|up (on|for)|record|with (the |a )?(bill|call|news|text|surprise|joke|words|love)|to the (car|bathroom)|match|score|mario)~|~_'s <>time~`;
 
-export const ME = "~(me|my ?self|i'm|ill|ive|id|i'd|i've|i'll|im|my|i)~";
+export const ME = "~(me|my ?self|i'm|i'd|i'll|i|i've|my)~";
 
 export const EVERYDAY =
-	'~(sail(ed|ing)?|paint(ed|ing) the|character|football|onions?|hik(ed|ing|e)|climbing (route)|movie|film|novel|cook(ed|s|ing)?|level|the (dog))~';
+	'~(football|movie|film|novel|level|character|paint(ed|ing) the|sail(ed|ing)?|onions?|hik(ed|ing|e)|climbing (route)|cook(ed|s|ing)?|the (dog))~';
 
-export const FICTION = 'game|film|essay|movie|novel|article|book|news|play';
+export const FICTION = 'game|film|novel|article|essay|play|news|book|movie';
 
-export const LAUGH_EN = 'haha@|film|movie|novel|game|series|dream(ed|t)?|years? ago';
+export const LAUGH_EN = 'haha@|dream@|film|novel|game|series|years? ago|movie';
 
-export const MINE = `(my ((little|younger|poor|older|ex|elderly|own|baby) )*${ANYBODY_NEAR_EN}|(my )?${PARENT_EN})`;
+export const MINE = `((my )?${PARENT_EN}|my ((little|younger|poor|own|baby|older|elderly|ex) )*${ANYBODY_NEAR_EN})`;
 
 export const NO_HARM =
-	'~(chess|towel|game|tennis|popcorn|movie|film|novel|confetti|race|photos?|home run|mosquito@|pillows?|snow ?balls?|kiss@|with (the|a) (call|news|text|surprise|joke)|by accident(?! (he|she|they) (claims?|said|says?)))~';
+	'~(chess|photos?|snow ?balls?|towel|game|mosquito@|pillows?|kiss@|home run|movie|film|novel|race|tennis|popcorn|with (the|a) (call|news|text|surprise|joke)|confetti|by accident(?! (he|she|they) (claims?|said|says?)))~';

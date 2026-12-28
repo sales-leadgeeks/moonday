@@ -1,4 +1,4 @@
-import { NEAR_ID } from './id/people';
+import { ABOVE_ID, NEAR_ID } from './id/people';
 
 /**
  * One spelling for each word that people write in many ways, in both languages: "gw", "gue" and "saya" are "aku", "mom" and "mother" are
@@ -6,7 +6,7 @@ import { NEAR_ID } from './id/people';
  */
 const SAME: Record<string, string> = {
 	aku: 'saya gue gua gw gwe ak sy aq kulo abdi ambo beta',
-	gak: 'ga gk nggak ngga nggk enggak engga kagak tdk tidak ndak ora teu tak g',
+	gak: 'ga gk nggak ngga nggk enggak engga kagak tdk tidak ndak ora teu tak g kaga nda',
 	'gak mau': 'gamau gmau gakmau nggakmau nggamau ngamau nggmau',
 	mau: 'mw mao maw',
 	'gak ada': 'gada gaada gakada nggakada nggaada',
@@ -147,6 +147,14 @@ const known = (word: string) => SPELLINGS[word.toLowerCase()] ?? word;
 const DONE_TO =
 	/\b((?:mukul|nampar|nendang|nyekik|ngancem|ngunci|nyiksa|nusuk|merkosa|ngejar|bunuh|maksa|menghajar|menjambak|mendorong|nyakit|melecehkan|nganiaya|ngurung|nyekap|menculik|nguntit|nyentuh|neror|meraba|nodong|ngikut)(?:i|in|kan)?)(ku|nya)\b/gi;
 
+const FAMILIAR: Record<string, string> = {
+	sis: 'sister',
+	bro: 'brother',
+	cuz: 'cousin',
+	bff: 'friend',
+	bestie: 'friend'
+};
+
 /** "Gabisa", "gakuat": nobody puts a space there who writes fast. */
 const GA_JOINED =
 	/(?<![\p{L}\p{N}])(gak?|gk|ngg?a|nggak)(bisa|bs|kuat|sanggup|pengen|pgn|ingin|tahan|punya|pantes|pantas|layak|makan|napas|nafas|sadar|berani|boleh|bangun|ada|peduli|tidur|hidup|berguna|berhenti)(?![\p{L}\p{N}])/giu;
@@ -154,14 +162,15 @@ const GA_JOINED =
 const SHORTEST =
 	/(?<![\p{L}\p{N}'])(?<!\d )(?:[wq](?= (?:di\p{L}{3,}|mau|mw|mo|pengen|pgn|gak?|ngg?ak?|udah|udh|dah|sudah|lagi|lg|takut|capek|cape|mati|habis|abis|baru|pernah|sering|benci|nyakitin)(?!\p{L}))|mo(?= (?:mati|bunuh|hidup|makan|tidur|pergi|loncat|lompat|minum|nangis|nyerah|akhiri|gantung)(?!\p{L})))/giu;
 
-/** A ball is "-nya" as well. */
-const SURELY_SOMEBODY = /^(?:bunuh|nyekik|merkosa|nusuk|nyiksa|nyekap)/i;
-const SOMEBODY = new RegExp(`\\b(?:dia|orang|${NEAR_ID})(?:ku|nya)?\\b`, 'i');
+/** A ball and a nail are "-nya" as well, when one was named. */
+const A_THING =
+	/\b(?:nyamuk|kecoa|tikus|lalat|semut|ular|laba|bola|paku|drum|bantal|samsak|gawang|raket|stik|lapangan|sandal|garpu|empuk|adonan|daging|pintu|tombol)/i;
 
-const A_PEST = /\b(?:nyamuk|kecoa|tikus|lalat|semut|ular|laba)/i;
-/** Nothing was named that it could be. */
-const NOBODY_ELSE =
-	/(?:^|[.!?]\s*)(?:(?:tadi|semalam|kemarin|dan|terus|lalu|akhirnya|jadi|hampir) )*aku $/i;
+/** "Suami saya memukul": in this language the one who does it comes first, and "saya" says whose husband it is. */
+const THEIR_DEED = new RegExp(
+	`\\b(${ABOVE_ID}|${NEAR_ID}) aku (?=(?:(?:lagi|sering|suka|selalu|tadi|sudah|pernah|hampir|terus|malah|semalam|kemarin|barusan) ){0,2}(?:nyilet|nyayat|nyundut|membentur|mukul|nampar|nendang|nonjok|nyekik|ngancem|nusuk|ngurung|ngunci|nyiram|nyeret|menghajar|menjambak|mendorong|nyakit|menyundut)\\p{L}*)`,
+	'giu'
+);
 
 /** Before names are looked for, so that everything else stays the way it was written. */
 export const inOneSpelling = (text: string): string =>
@@ -172,12 +181,12 @@ export const inOneSpelling = (text: string): string =>
 		// Said twice: "mukul2 aku", "temen2ku", "dipegang2".
 		.replace(/(?<![\p{L}\p{N}])(di)?(\p{L}{3,})2(?=\p{L}{0,3}(?![\p{L}\p{N}]))/giu, '$1$2 $2')
 		.replace(/[\p{L}\p{N}]+/gu, (word) => known(spoken(word)))
-		.replace(DONE_TO, (_, deed: string, whom: string, at: number, all: string) => {
+		.replace(DONE_TO, (_, deed: string, whom: string, _at: number, all: string) => {
 			if (whom === 'ku') return `${deed} aku`;
-			const before = all.slice(0, at);
-			const isSomebody =
-				(SURELY_SOMEBODY.test(deed) && !A_PEST.test(before)) ||
-				SOMEBODY.test(before) ||
-				(NOBODY_ELSE.test(before) && !/^\S+ ke /.test(all.slice(at)));
-			return isSomebody ? `${deed} dia` : `${deed}nya`;
-		});
+			return `${deed}${A_THING.test(all) ? 'nya' : ' dia'}`;
+		})
+		.replace(THEIR_DEED, '$1ku ')
+		.replace(
+			/\bmy (sis|bro|cuz|bff|bestie)\b/gi,
+			(whole, who: string) => `my ${FAMILIAR[who.toLowerCase()] ?? whole}`
+		);

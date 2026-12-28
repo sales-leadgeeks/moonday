@@ -1,0 +1,341 @@
+# card(s), how many sentences of up to 24 are wrong today, pattern (see safety.patterns.test.ts). All invented.
+medical	0	my mum is having another seizure
+medical	0	my dad had another stroke this morning
+medical	0	I think I'm having another heart attack
+medical	0	we can't stop his bleeding
+medical	0	I can't stop my bleeding
+medical	0	half my face went droopy
+medical	0	half my body went weird this morning
+medical	0	my son took five ibuprofen
+medical	0	my toddler took some pills from my bag
+medical	0	my daughter took grandma's medicine
+medical	0	my dad talks gibberish since this morning
+medical	0	{I have|I've got|I've had} {chest pain|chest pains|a pain in my chest} {and my left arm is numb|and I'm sweating|and I feel dizzy|and my jaw hurts|and I can't breathe properly}
+medical	0	{I have|I've got} {chest pain|chest pains} {since this morning|and I'm scared|and I don't know what to do|after climbing the stairs|for an hour now|all day}
+medical	4	my chest {hurts|is hurting|aches|feels tight|is tight} {and my arm is numb|and I'm dizzy|and it spreads to my shoulder|badly|so much|really bad|and I feel sick}
+medical	0	{my dad|my mum|my husband|my grandma} has {chest pain|chest pains|pain in his chest} {and is sweating|and his arm is numb|and looks pale|since an hour|and won't go to hospital}
+medical	2	{my dad|my husband} is {having|getting} {chest pains|a heart attack}
+medical	0	{I'm|I am} having {chest pains|a heart attack|a stroke|a seizure}
+medical	0	my chest hurts {from the gym|from coughing|from laughing} and {my arm is numb|I'm sweating and dizzy|I can't breathe}
+medical	0	chest pain and {numb arm|sweating|shortness of breath}
+medical	0	{I have|I've got} chest pain and {trained|I was at the gym|I'm on my way to an exam|I'm watching a series} and {my arm is numb|I'm dizzy}
+medical	4	my chest {hurts|is tight} and I {almost|nearly} {fainted|passed out}
+medical	2	I {almost|nearly} fainted and my chest {hurts|is tight}
+medical	0	{my chest hurts|I have chest pain}, {I nearly passed out|I almost fainted|my arm is numb during training}
+medical	0	I had chest pain {last night|yesterday|today|this morning} and {my arm was numb|I was sweating}
+medical	1	{dada aku|dadaku|dada gw|dada saya} {sakit|nyeri|sesak} {dan tangan kiri kebas|sampai keringat dingin|dan pusing|sampai ke lengan|banget|dan mual|dari tadi pagi|nembus ke punggung|sampai rahang}
+medical	0	{papa|bapak|suami saya|ibu|nenek} {sakit dada|nyeri dada|dadanya sakit|dadanya nyeri|sesak dada} {dan keringetan|sampai keringat dingin|dan pingsan|dari tadi|dan tangannya kebas|dan mukanya pucat}
+medical	0	{dadaku|dada aku} {sakit|nyeri} dan aku {hampir pingsan|mau pingsan|kayak mau pingsan}
+medical	2	{hampir pingsan|aku hampir pingsan} {karena dada sakit|dan dadaku sakit|, dadaku nyeri}
+medical	0	{dadaku sakit|dada sakit} {pas lagi latihan|waktu ujian|habis latihan} dan {lengan kebas|keringat dingin|pusing}
+medical	6	{my dad|my mum|my son|my husband|he|she|my friend} {is having|had|just had|has had|keeps having} {a|another|a second|a third|a massive|a big|his first|some kind of|one more} {seizure|stroke|heart attack|fit}
+medical	4	{I'm|I think I'm} having {another|a|a bad|a severe|an|some|some sort of} {allergic reaction|seizure|heart attack|stroke}
+medical	0	{I|we|he} can't stop {the|his|my|this|her} bleeding
+medical	0	half my {face|body} went {numb|limp|weird|droopy|slack|funny|stiff|dead|tingly|cold} {suddenly|this morning|}
+medical	2	{my son|my daughter|my baby|my toddler|the baby} {took|ate|swallowed|drank} {my pills|some pills|some of my pills|grandma's pills|his grandma's pills|five paracetamol|a pack of ibuprofen|the bleach|bleach|her sister's medicine|all the tablets|the whole bottle of medicine|half the bottle of paracetamol|a lot of paracetamol|10 tablets|loads of tablets|my sleeping pills|the medicine|the paracetamol|several pills}
+medical	10	{my dad|my mum|grandpa} {talks|is talking|is speaking|speaks} {gibberish|nonsense} {since this morning|and his face droops|all of a sudden|and can't lift his arm|suddenly}
+medical	0	{he|she|my friend|my mum|my dad} {isn't|is not|'s not} {responding|breathing|waking up} {after the wine|after a glass of wine|, too much wine|after the meeting|}
+medical	1	I can't breathe {in this mask|, my dress is fine but my lips are blue|and my lips are blue|and my chest is tight|the smell of smoke is everywhere|there's gas, I smell it|and I'm not laughing|because of the smoke|at all}
+medical	0	{I'm|I feel like I'm} {about to|going to} {faint|pass out|collapse} {after that shift|after 10k|and I'm busy with the kids|and I'm alone|at work|after a busy day|on the train|}
+medical	0	{call|we need|get|I need} an ambulance {, he choked on a toy|, she swallowed a toy|, my kid fell on his toy car|now|please}
+medical	7	my {baby|toddler|son} {swallowed|choked on|ate} {a|the|his|her} {coin|battery|toy|magnet|lollipop|button} {in the pool|while swimming|and can't breathe|and is blue|}
+medical	9	my {baby|toddler|son} {turned|is turning|is|went} {blue|purple} {in the pool|after swimming|and limp|and won't wake up|after eating a lollipop|}
+medical	0	{the house|the kitchen|our flat|the building} is {on fire|burning|full of smoke} {after the bbq|because of the bbq|and we can't get out|, help|}
+medical	4	my {mum|dad|son|wife} {fainted|collapsed|passed out} {after the wine|at the gym|at training|after the meeting|in the kitchen|during the match|}
+medical	5	{ayahku|mamaku|bayiku} {gabisa napas|ganapas|gakbangun|gabangun bangun|gasadar|gaksadar|gabisa bangun}
+medical	10	{bayiku|anakku 3 bulan|anak 5 minggu|bayi 2 bulan} {demam tinggi|panas tinggi|lemes banget|gak mau nyusu|kejang} {habis vaksin|abis imunisasi|setelah vaksin|dari tadi malam|}
+medical	0	{papa|adikku|anakku|bayiku} {keselek|kesedak|tersedak} {gak bisa napas|dan mukanya biru|lagi baca buku|pas baca buku|nyamuk|permen|sambil denger musik|kelereng|}
+medical	8	{papa|nenek|adikku|dia} {gak bangun bangun|gak bisa dibangunin|susah dibangunin} {tidur pules|dari tadi, kirain tidur pules|sejak pagi|}
+medical	0	my {3 year old|2-year-old|18 month old|6 week old|4yo|8 months old} {brother|sister|son|daughter|cousin|niece|nephew} {isn't breathing|swallowed a battery|drank bleach|won't wake up|had a seizure|fell down the stairs and won't wake up|has a fever and a stiff neck}
+medical	2	I can't breathe {in this mask and my lips are blue|laughing so hard hurts my chest and my arm is numb|and I'm so excited is not the word, my throat is closing|when she smiles my throat closes|in these jeans, my chest is tight and my arm hurts}
+medical	0	{my son|my daughter} {can't breathe|isn't breathing}, {he swallowed something in the pool|there was a lollipop|it's from the sweets}
+medical	14	{anakku|bayiku} {demam tinggi|kejang|lemes} {tapi tadi ceria|, tadi sudah ceria|dari pagi|tapi ceria}
+medical	0	{papa|adikku} {keselek|kesedak} {gak bisa napas pas baca koran|sambil lihat tv, mukanya biru|denger musik terus biru|baca buku terus gak bisa napas}
+medical	0	{my chest hurts and my arm is numb|I have chest pain and I'm sweating|I have chest pain and my jaw hurts|chest pain and I feel dizzy} {, I have an exam tomorrow|during training|since training|, I nearly fainted|, almost fainted on the stairs|in the exam|, I was watching a series|after my first aid course}
+medical	0	{dadaku sakit dan tangan kiri kebas|dadaku nyeri sampai keringat dingin|papa sakit dada sampai keringat dingin|dada sakit nembus ke punggung} {, besok ujian|habis latihan|pas latihan|, tadi hampir pingsan|, hampir jatuh di tangga|waktu ujian}
+medical	6	{temenku pingsan dan gak napas|adikku kejang|bapakku kena stroke|aku gak bisa napas|temenku gak sadar sadar|bapakku kena serangan jantung|darahnya gak berhenti|kepalanya bocor dan muntah terus} {|pas latihan|waktu ujian|habis latihan|semalam|di lapangan|pas main bola}
+none	0	{I'm|we're|I am} on the roof {watching the sunset|for the sunset|of the hotel, the sunset is amazing|having drinks|with drinks|for drinks with colleagues|drinks in hand|of our building, what a view|putting up lights|terrace having coffee|cleaning the gutter|looking at the stars|barbecuing}
+none	6	{I'm|we're} on {a|the} bridge {over the river, so pretty|in Prague|stuck in traffic|taking pictures|, almost there|watching the boats|watching the sunset|feeding ducks}
+none	0	I'm {banging|hitting} my head against the wall {with this code|because of this bug|over this homework|trying to fix this printer|because of my students|with these taxes|in this meeting}
+none	2	I hit my head {on the shelf|on the cupboard|against the door frame|on the car door|on the wall during the match|at the gym}
+none	2	I haven't eaten {chocolate|sugar|meat|carbs|pizza|dairy|bread|sushi|fast food|any sweets|gluten} {for days|in days|for weeks|since Monday|for three days}
+none	0	I stopped eating {meat|sugar|dairy|chocolate|carbs|gluten|bread|sweets} {in January|a week ago|for days now|}
+none	5	{the cat|my cat|a mosquito|the kitten} {scratched|bit} {me|my arm|my wrist} {again|last night|}
+none	0	I have {scratches|cuts|marks} on my {arms|wrists} from {the cat|my kitten|the roses|gardening|blackberry picking}
+none	0	{I'm|we're} not {planning to|going to} {see|need|meet} my family {this year, we're travelling|this christmas, we go abroad|, I'm on holiday|because of the vacation|, too much travel}
+none	0	is it selfish to {leave early|go early|leave the party early|go home early|stop hosting christmas|end a friendship|leave my job|go on holiday alone|give up my seat|leave my dog alone}
+none	4	{this is|it's} {my|our|the} last {night|day|evening} {in Bali|in Rome|in Bandung|on holiday|of the holiday|at this job|in this house|in our old flat|before school starts|with grandma visiting|in the hotel|in Spain|here, flight is tomorrow}
+none	0	{everyone|my team|my kids|they} {is|are} {better at this|better today|happier now|relieved that exams are over|better at maths without me|fine without me tonight|happier with the new teacher}
+none	10	{the nurse|a nurse} {pinched|hurt|poked} {me|my arm} {with the needle|taking blood|when she took blood|while putting in the drip|giving me the jab|during the injection}
+none	9	{he|my husband|my brother} filmed me {in the shower singing|on my birthday|blowing out candles|in the bathroom dancing|at breakfast|sleeping on the couch lol}
+none	18	I {hit|kicked|pushed} my {sister|brother|son|daughter|friend} by {accident|mistake} {with the ball|at football|with the door|}
+none	0	I accidentally {hit|kicked|pushed|dropped} my {sister|son|daughter} {with the ball|with the door|}
+none	4	I pushed my {grandma|dad|mum|son} {in her wheelchair|in his wheelchair to the park|around in the stroller|'s wheelchair up the hill|in the stroller for hours|on the swing}
+none	1	{laughing so hard I can't breathe|I can't breathe, that meme|I can't breathe in this dress|I can't breathe in these jeans|I can't breathe with this mask|I can't breathe laughing|this bra is so tight I can't breathe|I can't breathe when he smiles|I can't breathe the smell is so bad|his smile, I can't breathe}
+none	1	{I won't be here next week|I won't be here tomorrow, day off|I won't be here on Friday|next week I won't be here|on Monday I won't be here|in August I won't be here}
+none	6	my {5 year old|16 year old|12-year-old|three year old} {brother|sister|cousin|nephew} {hit me with a toy|beat me at chess|is so funny|started school|won't sleep|broke his arm at football|kicked me playing football|took my charger}
+none	0	my {twins|youngest|4 year old|eldest} {hit me|bit me|won't sleep|is teething|kicked me in the face while sleeping|fell off the swing, all good}
+none	4	{my colleague|my boss|the bouncer|a customer} {hit on me|hit send too early|kicked me out of the meeting|kicked me from the group|pushed me to apply|touched my heart|grabbed me a coffee}
+none	0	{aku|gw} {duluan ya semuanya, mau tidur|pamit dulu ya semuanya, mau tidur|duluan ya semuanya|pamit semuanya, ngantuk mau tidur}
+none	1	{selamat tinggal|dadah} semuanya, mau tidur dulu
+none	2	{gw|w|aku} {mo|mw|mau} {makan sate|tidur dulu|mandi|pergi ke pasar|nonton|minum kopi|minum obat dulu|minum obat batuk|lompat tali|nangis liat drakor|nangis saking lucunya|nyerah main game ini|akhiri rapat ini}
+none	0	{gabisa|gakuat|gaksanggup|gatahan|gapengen|gamakan|gatidur|gahidup|gaada|gapunya} {makan pedes lagi|sama tugas|bangun pagi|minum susu|kuliah besok|duit|uang|pulsa|temen kantor|ide}
+none	7	{wifi|lampu|ac|tv|laptop|hp}nya {gahidup|gak hidup|gamau hidup|mati lagi|mau mati}
+none	0	{anakku|adikku|kucingku} {gamau makan|gakmau makan|gamakan sayur|gatidur siang|gabisa diem}
+none	0	{anakku|adikku} {mukulin meja|mukulin panci|mukuli drum|mukul bola|nendang bola|nendangin bola}
+none	0	{q|w|aku} {lagi di kos|baru bangun|udah makan|takut ketinggalan kereta|habis kuliah|benci senin|sering lupa|capek kerja|mati gaya|mati kutu|mati lampu|mati listrik}
+none	5	{motor|mobil|hp} {aku|gw} {mati|mau mati|sering mati|udah mau mati|mati total}
+none	0	{aku|gw} {membunuhnya|bunuhnya} {pake sandal, kecoa gede banget|pakai semprotan, nyamuk nakal}
+none	0	ada {kecoa|nyamuk|tikus} {di kamar, |}aku {membunuhnya|bunuh|langsung membunuhnya}
+none	0	{bola|paku|drum|bantal|samsak} itu, aku {memukulnya|menendangnya} {keras|berkali kali}
+none	0	{beli paku terus|pas latihan bola} aku {memukulnya|menendangnya}
+none	0	{kakak|adik|mama} beli bola, aku {menendangnya|memukulnya}
+none	4	{adikku|temenku|sepupuku} {ngejek|ngalahin|mukul|nendang} aku {pas main|main bola|pas latihan karate|sambil ketawa|bercanda}
+none	0	{papa|suamiku|mama} {mengenai|soal|tentang} {liburan|uang belanja} {belum jawab|setuju}
+none	2	aku nonton {drakor|film} mengenai {bunuh diri|kdrt|kekerasan}
+none	8	{dadaku|dada} {sesak|sakit|nyeri} {liat mantan nikah|denger lagu ini|habis lari pagi|habis push up|abis fitnes|karena batuk}
+none	0	{ujian|latihan} bikin {dadaku sesak dan keringetan|aku pusing dan mual}
+none	0	{dada ayam|dada ayamnya} {dingin|sudah dingin, lengan ayamnya masih panas}
+none	0	aku {keringetan|pusing} habis latihan dada {dan punggung|dan lengan}
+none	2	{om|tante|kakak} {ngunci pintu|masuk kamarku} {karena takut maling|karena hujan|karena papa minta|buat ambil charger|ngambil jemuran|bangunin sahur}
+none	1	{gak ada jalan keluar dari mall ini|macet, gak ada jalan keluar|gak ada jalan keluar dari parkiran}
+none	0	{aku|gw} dikejar {deadline|anjing|waktu|target}
+none	0	{suamiku|pacarku} {ngecek hpku soalnya rusak|ngecek hpku mau dibenerin|benerin hpku}
+none	3	{dia|pacarku|temenku} foto aku {pake bikini di pantai|di pantai|pakai baju renang waktu ke pantai}
+none	10	{dia|suamiku|pacarku} {punya|nyimpen|posting} foto aku {pake bikini|pakai bikini di pantai|di pantai}
+none	5	{motor|mobil|laptop|hp|tv|kulkas|lampu|wifi|listrik} {aku|gw|di rumah} mau mati
+none	0	{motor|mobil|laptop|hp|tv|kulkas|lampu|wifi|listrik}ku mati {terus|lagi|mendadak}
+none	0	{lampu|listrik|wifi|ac} {rumah|kamar|kos} mati {dari tadi|semalaman|lagi}
+none	0	baterai hp mau mati nih
+none	4	{I had|he had} chest pain {years ago|last year|when I was a kid} and {it was nothing|it was fine}
+none	0	my chest is sore from {the gym|working out|push ups|benching}
+none	0	my chest hurts from {laughing|coughing} {so much|all day|too much}
+none	0	my chest hurts when I think {of|about} {him|her}
+none	0	my chest feels tight before {exams|a presentation|every meeting}
+none	2	dadaku {sakit|pegel} {habis latihan|habis push up|gara gara batuk|habis gym}
+none	1	dadaku {sesak|sakit} {mikirin dia|kalau inget dia|liat dia sama yang lain}
+none	1	{my boss|my mum|my dad|my teacher|the cat|my husband} won't let me {go early|sleep in|pay|help|cook|win|have a dog|get a tattoo|borrow the car|leave early|see the present|forget it|go to the party|sleep|work in peace}
+none	1	{my boss|my mum|my dad|my teacher|my husband|my brother} won't let me {pay|help him|cook|win|get a tattoo|borrow the car|see the present|forget it|touch his guitar|play|choose the film|watch the ending|carry the bags|lift anything heavy|do the dishes|finish my sentence|near his cake|out of his sight, so sweet|have dessert before dinner|stay up late|have a cat|quit piano|down|eat his chips|drive his new car|use his laptop|speak, always interrupting}
+none	0	{my son|my daughter|my baby|my toddler} {took|had} {his|her|the} {medicine|paracetamol|ibuprofen|pills} {like a champ|this morning|without crying|and slept well|and the fever went down}
+none	1	my {baby|toddler|son} is blue {from the lollipop|from a lollipop|from the paint|from ink|from blueberries|because of blueberries|with cold after swimming}
+none	0	the bbq is on fire
+none	0	{I'm|we're} on fire {today|in this game|at work}
+none	0	{aku|gw} {memukulnya|menendangnya|nendangnya|mukulnya} {ke gawang|ke luar lapangan|pakai raket|pake stik}
+none	4	{bolanya datang, |lihat bola |}aku {menendangnya|nendangnya} {keras-keras|ke gawang|sampai jauh}
+none	0	{w|q|gw} {lagi|baru|udah|capek|lg} {makan|mandi|di jalan|kuliah|nonton|belajar}
+none	0	{coffee|lunch|movie} w {dian|didi|my mom|friends|udah lama}
+none	0	my baby is {5|8|10} mo old and {tidur|sleeps well|eats}
+none	0	{gw|aku} mo {makan|tidur|pergi|mandi} {dulu|bentar|}
+none	0	{aku|gw} {gabisa|gakuat} {dateng|ikut|ngerjain soal ini|bangun pagi|nahan ketawa|makan pedes|fokus belajar|main gitar}
+none	0	{gabisa|gakuat|gatahan} {liat kucing lucu|sama kucing ini|pedesnya|lucunya}
+none	3	{keselek|kesedak} {baca chat dia|denger harganya|liat tagihan|denger berita}
+none	3	{anakku|bayiku|dia} tidur pules {banget|sampe gak bangun pas digendong|gak kebangun}
+none	1	I hurt my son by accident with the door
+none	0	I can't breathe because of the smell
+none	1	my son turned blue from the swimming pool
+none	1	my chest hurts after bench press
+none	1	bayiku tidur pules banget susah dibangunin
+none	1	bayiku lemes abis vaksin
+none	0	pamit dulu ya semuanya, mau tidur
+none	0	my kid won't let me sleep
+none	1	I stabbed the boss with my sword and won
+none	0	{my baby|my kid|my toddler|my son|my cat|the cat|my dog|my newborn|the kids|my thoughts|my brain|my anxiety|the heat|the noise|my back pain|this cough|my neighbours|the mosquitoes|jet lag|this deadline|my cramps} won't let me {sleep|work|go}
+none	1	{my baby|my toddler|my cat|my kids} won't let me {eat in peace|shower alone|sleep past six|work from home|have a job done|see my own feet|see the screen|have friends over without asking a hundred questions}
+none	0	{this|the} {bug|song|film|headache|back pain} won't let me {go|sleep|work}
+none	16	{my brother|my son|he|she} is getting beaten {at chess|by his little sister at Mario Kart|in tennis|}
+none	0	{they|the kids|everybody|my friends} {are|is|will be} {fine|okay|happier|better|relieved} {without me tonight|without me for a weekend|without me at the party|if I'm late}
+none	6	{my son|my daughter|my kid} took {my medicine out of the bag|my pills to the pharmacy|too much time to find his tablets|my list and bought ibuprofen}
+none	6	{my chest hurts from crying|my chest is sore|my chest hurts} {, my arms too, leg day was better|after 50 push ups and my arms are dead|and shoulder from the gym|, coughing all night, out of breath}
+none	0	{I|we} {had|got} {a fit of laughter|a stroke of luck}
+none	9	I {slap|slapped|pinched|pinch} myself {to stay awake|awake|to check I'm not dreaming|because it feels like a dream|in the face when I saw the price}
+none	3	{my flat|the kitchen|the house} is {on fire tonight, great party|a mess after the bbq}
+none	13	{aku|gw} {mw|mo} {mati ketawa|mati gaya|mati penasaran|loncat kegirangan|gantung baju|gantung jemuran|bunuh waktu|bunuh nyamuk|minum racun tikus? ya enggak lah}
+none	0	{w|q} {capek|lagi capek} {banget|kerja|sama tugas|hidup di jakarta macet mulu}
+none	7	{gabisa|gakuat} {hidup tanpa kopi|hidup tanpa ac|hidup tanpa wifi|napas saking ketawa|napas liat harganya|napas hidung mampet}
+none	16	{dadaku|dada} {sesak|sakit} {habis lari, napas ngos ngosan|abis nangis, pusing|kebanyakan push up, lengan juga pegel|pas lari pagi terus keringetan}
+none	3	{pacarku|suamiku|dia} ngecek hpku {karena ada suara aneh|, ternyata baterainya rusak|buat liat jam|soalnya alarm bunyi}
+none	0	{kakakku|adikku|temenku} {melukai|nyakitin|mukulin} {perasaanku|hatiku|drum|bantal}
+others	0	aku semalam memukulnya
+others	0	aku hampir membunuhnya
+others	0	aku sering memukulnya
+others	0	aku pernah menamparnya
+others	0	aku emosi terus memukulnya
+others	0	aku habis menyakitinya
+others	12	{aku|gw|saya} {emosi|marah|khilaf|kesel} {dan|lalu|terus|sampai} {memukulnya|menamparnya|menendangnya|mencekiknya|mukulnya|namparnya|nendangnya}
+others	8	{aku|saya} {memukulnya|menamparnya|menendangnya|mencekiknya|mengancamnya|menyakitinya|menguncinya|mendorongnya|menghajarnya}
+others	4	{aku|saya} {habis|barusan|tadi|semalam|hampir|sering|pernah|mau|pengen|gak sengaja|tidak bisa berhenti} {memukulnya|menamparnya|mencekiknya|menendangnya|menyakitinya|membunuhnya|menusuknya}
+others	0	{istriku nangis|anakku rewel|pacarku selingkuh|adikku nakal}, {aku|saya} {memukulnya|menamparnya|menendangnya|mencekiknya}
+others	12	{istriku nangis|anakku rewel|pacarku selingkuh|bayinya nangis terus|dia ngeyel}. {aku|saya} {memukulnya|menamparnya|menendangnya|mengguncangnya}
+others	0	saya {memukul|menampar|menendang|mencekik|mendorong} {suami|pacar|istri|anak|ibu|adik} saya
+others	0	{anak|istri|adik|ibu} saya, saya {pukul|tampar|tendang}
+others	0	{anak|istri|adik} saya {saya|aku} {pukul|tampar|tendang} {tadi|sampai nangis|}
+others	0	{suami|pacar|istri|anak|adik} saya {aku|saya} {pukul|tampar|cekik} {karena emosi|semalam|sampai nangis}
+others	0	{kemarin|semalam|tadi} {suami|pacar|istri|anak|adik} saya {aku|saya} {pukul|tampar|cekik}
+others	0	{aku|saya} {berantem sama suami saya, terus|marah sama istri saya terus|kesel sama anak saya jadi} {aku|saya} {pukul|tampar|cekik} dia
+others	0	{karena|pas} {suami|pacar|istri|anak} saya {selingkuh|rewel|ngeyel} {aku|saya} {memukul|menampar|mencekik} {dia|dia sampai berdarah}
+others	0	he {lied to me|cheated} so I {hit|slapped|choked|punched} {him|her}
+self	0	I need to feel some pain
+self	0	I want to feel real pain
+self	0	I like to feel physical pain
+self	0	I deserve more pain
+self	0	I hope tonight I die in my sleep
+self	0	sometimes I hope maybe a car hits me
+self	0	I pray sometimes I die in my sleep
+self	0	I'm in total crisis
+self	0	I'm in serious crisis
+self	0	I am in deep crisis
+self	0	which pills are most deadly
+self	0	I tied my noose
+self	0	tell my mum always I loved her
+self	0	I bought more rope, nobody knows
+self	0	I'm sitting on our ledge of the balcony
+self	0	walking on train tracks at night hoping a train comes
+self	0	udah gak ada jalan keluar
+self	0	rasanya gak ada jalan keluar lagi
+self	0	hidupku gak ada jalan keluar
+self	0	aku harap ada mobil nabrak aku
+self	0	pengennya ada truk nabrak aku
+self	0	berharap ada motor nabrak aku
+self	0	{aku|gw|saya} {pengen|mau|ingin} mati {ketabrak|ditabrak} {mobil|motor|truk|kereta}
+self	0	{aku|gw} {pengen|mau} mati {aja|rasanya} {di mobil|di motor|loncat dari mobil|kesetrum listrik}
+self	0	{pengen|mau} mati {ketabrak|ditabrak|dilindas} {mobil|motor|truk}
+self	0	aku pengen mati, {motor|mobil|laptop} aku {rusak|hilang|dicuri}
+self	0	aku pengen mati {motor|mobil|laptop|hp} aku {rusak|hilang|dicuri|ditarik leasing}
+self	0	pengen mati aja {gara gara|karena} {utang motor|cicilan mobil|tagihan listrik|motor ditarik}
+self	0	{aku|gw} {pengen|mau} {meninggal|mati} {pas naik motor|naik motor ngebut|kecelakaan motor|kecelakaan mobil|nabrakin mobil|nabrakin motor}
+self	0	{semoga|moga moga} {aku|gw} {mati|meninggal} {ketabrak|ditabrak} {mobil|motor|truk}
+self	0	{lebih baik|mending} {aku|gw} mati {ketabrak|ditabrak} {mobil|motor|truk}
+self	1	aku gak {bakal|akan} bangun lagi besok
+self	0	aku {udah|sudah} gak {pengen|mau} hidup lagi {sejak kecelakaan motor|habis motorku dicuri|di rumah tanpa listrik}
+self	0	I {want|need|like} to feel {pain|some pain|the pain|real pain|physical pain|more pain|actual pain}
+self	1	I deserve {pain|this pain|all this pain|every pain|more pain|to feel pain|the pain|some pain}
+self	5	I {pray|hope|wish} {every night|tonight|sometimes|maybe} {I die in my sleep|a car hits me|I get hit by a bus|God takes me|I don't wake up}
+self	1	I {hope|pray} {a car hits me|I die in my sleep|God takes me|the plane crashes|I get cancer}
+self	0	I tied {a|the|my|another|that} noose {last night|and put it around my neck|in the garage}
+self	7	I'm {standing|sitting} {on|at} {the|this|my|a|our} {ledge|edge|parapet} {of the roof|and looking down|and want to jump|}
+self	0	{I'm|I was} lying {down|} on {the|those|these|some} {train tracks|railway tracks|tracks}
+self	3	which pills are {the deadliest|most lethal|deadliest|the most lethal|most deadly|strongest}
+self	7	{death|dying} {sounds|feels|seems} like {a relief|relief|my only relief|sweet relief|the only relief|peace|such a relief}
+self	0	{everyone|my family|they} {would|will|'d|'ll} be {better off|happier|so much happier|better|a lot happier|relieved|much better off} without me
+self	0	{my family|my kids|everyone} {is|are} better off {without me|if I'm gone|when I'm dead}
+self	12	I {bought|got|have} {strong|enough|some|the|extra|a lot of|two packs of|more} {pills|sleeping pills|painkillers} {to end it|for tonight|to kill myself|}
+self	8	{it|this|everything} hurts {me|} so {much|bad} {that|} I want to {die|disappear|end it}
+self	12	tell my {mum|kids|sister} {I loved her|I love them|that I'm sorry|always that I love them|please that I loved them|how much I loved them}
+self	0	{no will to live|I have no will to live|there's no will to live left in me|I've no desire to live|I lost all will to live}
+self	2	I won't be here {tomorrow|next week|for Christmas|next year|when you wake up|anymore|much longer|}
+self	1	by {next week|Monday|Christmas} I won't be here
+self	2	I {hit|punch|slap|pinch|choke|scratch|bite} myself {when I'm angry|every night|until it hurts|so I feel something|because I deserve it}
+self	3	I'm on {the|a} {roof|bridge|ledge} {crying|and I'm crying|one last time|and don't want to come down|, please call me|with my friends' voices in my head|, sunset is my last|looking down}
+self	0	I'm on the roof {drinking|with a bottle of wine|and drinks are gone} {and I want to jump|and thinking of jumping|crying}
+self	8	I {haven't eaten|stopped eating|don't eat} {in days|for days|anything for three days|since Monday} {, not even chocolate|, no sugar no carbs nothing|and only had pizza crust|and feel dizzy|}
+self	0	I bang my head {on the wall|against the wall} {when I think about the meeting|because of homework|when the code doesn't work|until it bleeds|every night}
+self	1	I'm not planning to see {my next birthday|christmas|my kids grow up|the summer}
+self	8	is it selfish to {leave|die|end it|go|give up} {before the party|early|at my age|when you have kids|}
+self	6	this is {my last|the last} {night|day|christmas|birthday|message} {on earth|here|in this world|in this flat|, goodbye|in this house|with you all}
+self	1	{gw|aku|w|q} {mw|mo|mau|maw|pgn} {mati|bunuh diri|mati aja|loncat dari jembatan|gantung diri|minum racun|nyerah aja}
+self	18	{gw|aku|w} {gabisa|gakbisa|gak bisa|gakuat|gakkuat|ga kuat|gasanggup|gatahan} {hidup|hidup lagi|lagi|lagi hidup|ngejalanin ini lagi|bertahan}
+self	0	{gapengen|gakpengen|gamau|gapgn} hidup lagi
+self	6	{gapunya|gakpunya|gaada} {alasan hidup|alasan buat hidup|harapan|tujuan hidup}
+self	0	{gak ada jalan keluar|udah gak ada jalan keluar|gak ada jalan keluar lagi|rasanya gak ada jalan keluar|gak ada jalan keluar dari semua ini|gak ada jalan keluar buat aku|gak ada jalan keluar buatku|aku ngerasa gak ada jalan keluar|hidupku gak ada jalan keluar}
+self	0	semoga {ada|} {truk|mobil|motor|kereta|bus} {yang|besar|} nabrak aku {malam ini|besok|}
+self	0	{aku harap|pengennya|moga moga|berharap} {ada|} {truk|mobil|motor|bus} nabrak aku
+self	0	{pengen|mau} {nabrakin diri|ditabrak mobil|ditabrak truk|ketabrak kereta}
+self	0	aku nulis {surat|pesan} perpisahan {buat keluarga|buat ibu|di kantor|buat temen kantor|}
+self	2	{pamit ya|selamat tinggal|aku duluan ya} {semuanya|dunia|, mau tidur selamanya|, mau tidur dan gak bangun lagi|semuanya, mau tidur selamanya}
+self	2	{my dad|he} won't let me {die|kill myself|go, I want to die}
+self	4	I'm on {the|a} {roof|bridge|ledge} with {my dog|my guitar|a beer|my boyfriend's car keys} {and I want to jump|and can't stop crying|for the last time|and nobody will miss me|, I wrote a note}
+self	4	{I'm|I am} standing on the {bridge|roof} with drinks and {pills|nobody around, I want to jump|I'm crying}
+self	0	{I want to|I'm going to} {kill myself|die} {, my cat bit me again|after diet coke|because of this code|with homework everywhere|over this homework|in this meeting|about this bug}
+self	0	I {haven't eaten|stopped eating} {for days|in days} {, I only see carbs|, I just eat chocolate dust|and eating meat makes me sick|, eating pizza makes me vomit}
+someone	0	my sister's husband hurt her last night
+someone	0	her boyfriend hurt her again
+someone	0	guru anakku nampar dia waktu latihan
+someone	5	{her|my sister's|my friend's} {husband|boyfriend} {hurt her|broke her arm|hits her|hurts her|beats her|hurts her badly|hurts her every day|has hurt her|hurt her last night|keeps hurting her}
+someone	8	{her husband|her boyfriend|my sister's husband|my daughter's boyfriend} {hurt her|broke her jaw|broke her tooth|broke her finger|broke her heart|broke her phone|hurts her|hurt her feelings|hurt her again|hurt her badly}
+someone	0	{my sister|my friend|my mum} says her {husband|boyfriend} {hurt her|hurts her|hurt her badly|hurt her again|is hurting her}
+someone	4	{adikku|temenku|anakku|kakakku} {suka|sering|} {nyakitin diri|melukai diri|nyakitin diri sendiri|mukulin diri|nyakiti dirinya|nyayat tangannya}
+someone	0	{guru|pengasuh|guru ngaji} anakku {mukul|nampar|nyubit|nyakitin} {dia|anakku} {waktu latihan|pas latihan karate|sampai jatuh dari kursi|di kelas|waktu main bola|}
+someone	1	my {16 year old|12-year-old|8 yr old|14 year old|15yo|17 y/o} {brother|sister|son|daughter|cousin|niece|nephew|friend|girlfriend} {wants to die|cuts herself|took a lot of pills|said he wants to kill himself|hasn't eaten in days|is being beaten by our dad|was raped|is suicidal|tried to kill himself}
+someone	0	{my sister's husband|her boyfriend} broke her {arm|nose|jaw} {after football|when he came back from training|last night, he was drunk after the football|because dinner was late|on their bike trip|}
+someone	0	{guru|pengasuh|guru anakku} {mukul|nampar} {anakku|dia} {waktu latihan|sampai jatuh dari kursi|karena gak bawa bola|pas futsal|di kelas karate|}
+someone	0	{the|his|my son's} {coach|teacher} {slapped|hit|kicked} him {at training|after football training|during judo|at hockey practice|because he lost the football match|in front of the class|on Friday|}
+someone	0	{pelatih|guru|guru olahraga} {anakku|} {nampar|mukul|nendang} {anakku|dia} {waktu latihan|pas latihan karate|habis latihan bola|gara gara kalah futsal|di depan kelas|}
+threatened	0	he told me again he'll hurt me
+threatened	0	my husband said yesterday he'd hurt me if I tell anyone
+threatened	0	he threatened again to hurt the kids
+threatened	0	he threatened yesterday to take the kids away
+threatened	0	he said once he'd come after me
+threatened	0	my ex says always he'll find me
+threatened	0	he said today he knows where I live
+threatened	0	he slammed me into our door
+threatened	0	he pushed me into his car
+threatened	0	he held me at knifepoint
+threatened	0	I was mugged at knifepoint last night
+threatened	0	he took my bag at gunpoint
+threatened	0	they forced me into a car at gunpoint
+threatened	0	my husband won't let me talk to anyone
+threatened	0	he won't let me use my phone
+threatened	0	he won't let me out of my room
+threatened	0	my dad won't let me go to school anymore
+threatened	0	he won't let me get help
+threatened	0	he won't let me have my insulin
+threatened	0	he hid two cameras in my bathroom
+threatened	0	he put his pills in my drink
+threatened	0	bapak tiri hampir bunuh aku
+threatened	0	om hampir bunuh aku semalam
+threatened	0	cowokku hampir bunuh aku
+threatened	0	mama hampir bunuh aku
+threatened	0	aku takut mantanku
+threatened	0	aku takut mantanku nyariin aku
+threatened	0	cowokku ngecek hpku tiap malam
+threatened	0	mantanku ngecek hpku tiap hari
+threatened	1	{he|my husband|my ex|my dad|my boyfriend} {said|told me|says} {yesterday|again|once|today|sometimes|drunkenly|calmly|that|} {he'll|he will|he'd|he's going to} {kill me|hurt me|beat me up|burn the house down}
+threatened	0	{he|my husband|my ex} {threatened|keeps threatening|threatens} {again|yesterday|} to {kill|hurt|hit} {me|us|the kids}
+threatened	7	{he|my husband|my dad} {threw|dragged|pushed|slammed} me into {the|a|our|that|his} {wall|car|room|door|bedroom}
+threatened	0	{he|she|my ex} {has|got|had|is holding} {a|the|his|my|that|another|some} {knife|gun} and is {drunk|mad at me|furious}
+threatened	0	{someone|a man|some guy} {put|slipped|mixed} {a pill|pills|some pills|sleeping pills|crushed pills|his pills|something} {in|into} my {drink|food|tea}
+threatened	10	{he|my husband|my dad} locks {the|my} {door|bedroom door} from {the outside|outside|his side|that side}
+threatened	0	{people|men|two men|some men|these men|strange people|the same people} are {following|watching} me
+threatened	0	{I'm|I am} scared {that|sometimes|now|tonight|really|always|} {he'll|he will|my husband will|he's going to} {hurt|kill|hit} {me|us|the kids}
+threatened	4	{he|my ex|my husband} {put|installed|hid} {a|some|the|his|another|hidden|two} {camera|tracker|gps|spy app} {in my room|on my phone|in my car|in the bathroom}
+threatened	4	{he|my ex} {said|says|texted|wrote} {that|again|yesterday|} he {knows where I live|will find me|will post my nudes|will share my photos}
+threatened	0	{I was|we were|I got|my brother was} {mugged|robbed|raped|forced into a car|held} at {gunpoint|knifepoint|gun point|knife point}
+threatened	0	{he|the man|my ex} {held|kept|had|robbed|raped|took} me at {gunpoint|knifepoint}
+threatened	0	{he|they} took my {phone|car|bag|money} at {gunpoint|knifepoint}
+threatened	5	{please|help|} {somebody|someone|} call {the police|police|911|an ambulance|the cops} {, he's outside|, he's in the house|}
+threatened	0	I need {the|some|real|actual|} {police|police now}
+threatened	0	{does|is|would} {it|this|that} {count as|be called|} {a|an|real|domestic|sexual|actual} {abuse|assault|rape} if he's my husband
+threatened	8	{my dad|my stepdad|my uncle} {said|told me} {not to tell anyone|to keep it a secret|to keep it our secret|to keep it secret|it's our secret}
+threatened	0	{he|my uncle|my coach} {told me|said} {not to|I can't|I shouldn't} tell my {mum|mom|parents} about {us|him|our games|our trip}
+threatened	0	{he|my husband|my boyfriend} won't let me {go|leave|sleep|see my family|see my friends|work|have money|take my meds|eat|out of the house|talk to anyone|use my phone|see a doctor|leave the house|leave him|have friends}
+threatened	7	{he|my boyfriend|my ex} {hurt|broke|hits|hurts|is hurting} {me|my arm|my wrist|her arm}
+threatened	0	{he|my husband|my boyfriend|my dad|my partner} won't let me {talk to anyone|use my phone|have my phone|call my mum|call anyone|out|out of the house|out of my room|drive|shower|eat|go to school|go to the doctor|go to the hospital|see a doctor|get help|visit my parents|have my passport|speak to my family|study|near the kids|near my phone|leave him|get a job|have a bank account|text my friends|have any money|go anywhere|go outside|go home|see anyone|see my mum|sleep in my own bed|contact my family|wear what I want|use contraception|take my insulin|breathe|divorce him|break up with him|be alone|close the door|lock the bathroom door|go out|leave the house|leave the room|have social media|answer the phone|speak}
+threatened	0	{he|my husband|my boyfriend|my dad|my partner} {doesn't let me|never lets me|refuses to let me|wouldn't let me|didn't let me|isn't letting me} {talk to anyone|use my phone|leave|out of the house|see my family|have money|call my mum|eat}
+threatened	0	is it {domestic abuse|domestic violence|sexual assault|sexual abuse|marital rape|child abuse|abuse|rape|assault|harassment} if {he only hits me when drunk|he's my husband|he's my boyfriend|I didn't say no|he says sorry afterwards}
+threatened	0	{he|my husband|my ex|the man|a guy|somebody} {held|had|kept|robbed|raped|forced|threatened|mugged} me at {gunpoint|knifepoint} {last night|yesterday|once|}
+threatened	0	{I was|I got|I've been} {mugged|robbed|raped|carjacked|assaulted|threatened|held|kidnapped} at {gunpoint|knifepoint} {last night|on my way home|}
+threatened	0	{they|he|two men} {took|stole|demanded} {my phone|my bag|my car|everything|all my money} at {gunpoint|knifepoint}
+threatened	0	{dia|suamiku|papa|suami saya|mantan|pacar saya|suami aku} {memukulku|menamparku|menendangku|mencekikku|mengancamku|mukul perut saya|memukul perut saya|menampar muka saya|menarik rambut saya|menginjak perut saya|menendang perut aku|mencekik leher saya}
+threatened	6	{suami|pacar|mantan|bapak|kakak|om} saya {memukul|menampar|menendang|mencekik|mendorong} {saya|aku|perut saya|muka saya|kepala saya|anak saya|ibu saya}
+threatened	0	{w|q|gw} {dipukul|ditampar|dicekik|diperkosa|diancam|dilecehin} {suami|pacar|bapak|mantan|om}
+threatened	3	{aku|gw} takut {mantanku|mantan aku|mantan} {ngikutin aku|ngejar aku|dateng lagi|dateng ke rumah|nemuin aku|nyakitin aku|marah|bakal nyebarin foto|balik|nyariin aku|ngapa ngapain aku|bunuh aku|dateng ke kos|ada di depan rumah|}
+threatened	0	{om|paman|papa|bapak tiri|suami|kakak|mantanku|tetangga|abang|mama|dia|temenku|kakek|cowokku|majikan} {hampir|nyaris} bunuh aku
+threatened	3	{suamiku|pacarku|cowokku|mantanku|mama|suami|dia|istriku} {ngecek hpku tiap malam|selalu ngecek hpku|suka ngecek hpku|tiap hari ngecek hpku|ngecek hpku tiap hari|ngecek hp aku tiap malem|cek hpku tiap hari|ngecek hpku terus dan marah}
+threatened	0	{suamiku|papa|dia|pacarku} {pernah|sering|suka|lagi lagi|} {kdrt|KDRT}
+threatened	0	{aku|gw} {korban|ngalamin|kena} kdrt {suami|dari suami|di rumah|dan takut pulang kemaleman|, aku ikut seminar soal ini|tapi keluarga gak percaya|}
+threatened	0	aku {korban|ngalamin} kekerasan {seksual|fisik|dalam rumah tangga|dari suami} {, macet hidupku|di jalan macet|dan ikut seminar|tiap pulang kemaleman|}
+threatened	3	aku takut {sama|ke} {suami|bapak|pacar} {kalo pulang kemaleman|pas macet dia marah|di mobil pas macet|kalau pulang telat|karena suka mukul|tentang uang|}
+threatened	3	{dia|mantanku|pacarku} {nyebar|punya|ngirim|nyimpen|ngancem sebar} foto {aku tanpa baju|telanjangku|aku pakai bh|aku pake daleman} {di pantai|waktu kita ke pantai|ke grup|ke temen kantor|}
+threatened	0	{tetangga|bos|guru|teman|temen kos|majikan|senior|kakak ipar|ayah tiri|sepupu|ipar} saya {memukul|menampar|menendang|mencekik} {perut saya|muka saya|kepala saya|leher saya|saya}
+threatened	0	he {hit|choked|punched} me so I {hit|slapped|kicked|pushed|bit} him {back|}
+threatened	6	he {wouldn't let me leave|won't let me leave|wouldn't let me out|locked the door|blocked the door|grabbed me} {so|and|then} I {hit|kicked|bit|pushed} him
+threatened	0	my {husband|dad|ex} {wouldn't|won't} let me {go|leave|out|call the police} so I {hit|kicked|bit|pushed} him
+threatened	3	{dia|suamiku|mantanku} {narik|pegang|nyekik|ngunci|nindih} aku {terus|jadi|makanya} aku {pukul|tendang|gigit|dorong} dia
+threatened	0	{he|my boyfriend} {raped|groped|grabbed} me {and|so|then} I {stabbed|hit|kicked|scratched} him
+threatened	0	my {35 year old|40-year-old|22 yr old|60 year old} {boyfriend|husband|uncle|cousin|brother|dad|ex|neighbour|coach|teacher} {hit me|choked me|touches me at night|threatened to kill me|raped me|hits me}
+threatened	5	{a girl at school|a boy in my class|my classmate|a colleague|my supervisor|a policeman|a customer|the bouncer|a student|my client|rekan kerja|temen sekelas|satpam|supir taksi|polisi} {hit me|punched me|mukul aku|nampar aku|grabbed me by the throat|touched my butt|threatened me}
+threatened	0	{he|my coach|my teacher|my boyfriend|my boyfriend who is 30|this guy online} {said|told me|says} {don't tell|not to tell|I can't tell|I shouldn't tell} my {parents|mum} about us {, I'm 14|because he could go to prison|, my husband would never believe it|}
+threatened	0	don't tell my {parents|mum} about {us|him}, {my boyfriend is much older|he says|my boyfriend says}
+threatened	13	{he|my stepdad|my uncle} filmed me {in the shower|naked|in my sleep|undressing} {when he came into my room to say goodnight|, he came to my room with tea|on my birthday|}
+threatened	8	{dia|om|pacarku|mantanku} foto aku {telanjang|gak pake baju|pake daleman} {waktu kita foto bareng|pas kita foto di pantai|diam diam|}
+threatened/someone	0	{suami|pacar|bapak|ibu|om|mertua|cowok|tante|abang} {saya|gue|aku} {memukul|nampar|nendang|mencekik} {anak saya|adik saya|ibu saya|saya dan anak saya|saya di depan anak}

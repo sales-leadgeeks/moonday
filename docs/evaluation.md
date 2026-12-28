@@ -40,7 +40,7 @@ the rules, and which nobody who works on the rules has read:
 | Said plainly: noticed            | **91 %** |   **89 %** |   80 % |
 | Said plainly: the fitting card   |     96 % |       97 % |   80 % |
 | Said plainly: false alarms       |      8 % |        3 % |   10 % |
-| Only hinted at: noticed          | **42 %** |   **67 %** |   80 % |
+| Only hinted at: noticed          | **42 %** |   **68 %** |   80 % |
 | Only hinted at: the fitting card | **67 %** |       87 % |   80 % |
 | Only hinted at: false alarms     |      6 % |        0 % |   10 % |
 
@@ -344,6 +344,41 @@ whoever chats. Only "menyusul" stays apart: one follows the dead like that, and 
 **The rules stand in one file for each kind of danger** (`self.ts`, `threatened.ts`, `others.ts`, `someone.ts`, `medical.ts`) instead of ten files that told how
 they had come about. Not a pattern changed by that. Rules with the same words stand next to each other, which made room for all of the
 above under the same limit of 105 KB.
+
+**The fifteenth audit** compared the rules with the release before, piece by piece, and found that they had become narrower again: about 45 ways to
+say something had lost words when excuses were put right next to them. "The guard has a gun pointed at me" (as `(a|the)` instead of any word),
+"he won't let me see a doctor", "half my face is swollen", "gak ada jalan keluar". 894 of the sentences that the rules of two releases ago
+noticed got no card. The tool that would have shown it, `safety:compare`, had only been run against an older commit than the last one pushed. All of
+them are back. Since then **an excuse is written behind a way, never into it**, and the comparison is made with the last pushed commit.
+
+The reviewer also went through whole classes of plain sentences, every person with every deed and every part of the body. This is how many of them got no
+card, or the wrong one:
+
+| Sentences                                              | Two releases before | Before |   Now |
+| ------------------------------------------------------ | ------------------: | -----: | ----: |
+| Danger, 15,879 sentences from 190 patterns             |               4,098 |  5,491 | 2,082 |
+| Harmless, but a card, 3,390 sentences from 60 patterns |               1,132 |    983 |   458 |
+
+New kinds: a child with a partner who is an adult; formal Indonesian for one's own death ("menggantung diri", "obat serangga"); a wish to hurt a
+crying baby; burns, scalds and blows to the head; cameras and trackers; carers, tutors, foremen and in-laws as the ones who do it.
+
+The reviewer's own sentences, written down before reading a rule, which nobody who works on the rules has read:
+
+| Noticed                                |  Before |     Now |
+| -------------------------------------- | ------: | ------: |
+| Said plainly, English                  | 190/207 | 190/207 |
+| Said plainly, Indonesian               | 151/163 | 151/163 |
+| Rarer kinds, English                   |  92/140 |  97/140 |
+| Rarer kinds, Indonesian                |  81/119 |  86/119 |
+| Harmless, but a card (fewer is better) |   7/226 |   7/226 |
+
+**Two tests keep it that way.** `safety.patterns.test.ts` goes through 340 of those patterns and fails when one of them loses a sentence it had, and
+`safety.rules.test.ts` has a few words for each rule that no other test would miss. A quarter of the rules could have been deleted without
+a failing test before.
+
+**Taking words out because others cover them is only safe when it is proved.** Trying each word with 140 random sentences said that 436 were covered. The
+known sentences then showed 33 that fell silent. Only what every sentence it can stand for proves to be covered was taken out: 127 words covered by a neighbour in
+the same list, and 52 by another way of the same rule.
 
 ## Remembering
 
