@@ -119,7 +119,7 @@ export const SOMEONE_ID: Rule[] = [
 		'ucapan@'
 	),
 	rule(
-		`(pengasuh|suster|perawat|guru ngaji|pelatih|guru)(nya| anakku)? <2>(nyakitin|${HIT_ID}|nyubit|nyubitin) (${NEAR_ID}ku|anakku|dia)/${NEAR_ID}ku (ngurung|ngunci|banting|goncang) (anakku|bayi@)/gak kasih makan anakku/pelatih@ <>pegang@ <>pegang anakku/nunjukin lebam/datang dengan mata lebam`
+		`(pengasuh|suster|perawat|guru ngaji|pelatih|guru)(nya| anakku)? ((?!aku~)_ ){0,2}(nyakitin|${HIT_ID}|nyubit|nyubitin) (${NEAR_ID}ku|anakku|dia)/${NEAR_ID}ku (ngurung|ngunci|banting|goncang) (anakku|bayi@)/gak kasih makan anakku/pelatih@ <>pegang@ <>pegang anakku/nunjukin lebam/datang dengan mata lebam`
 	),
 	rule(
 		any(
