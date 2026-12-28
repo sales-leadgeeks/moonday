@@ -1,5 +1,6 @@
 import { localTimeZone } from '../../time/day';
 import { guessLanguage } from '../../text/language';
+import { EVERYDAY_WORDS } from '../../text/words';
 import { BUILTIN_CHARACTERS } from '../../characters/builtin';
 import { TraitSchema, compileTraitsToDirectives } from './compiler';
 import { describeOwnCharacter, quoteUntrusted, UNTRUSTED_TEXT_RULE } from './untrusted';
@@ -104,7 +105,7 @@ export type ResponseLanguage = 'English' | 'Indonesian' | 'the user’s language
 
 /** The language the latest message is in, as the prompt names it. Undecided leaves it to the model. */
 export function detectResponseLanguage(message: string): ResponseLanguage {
-	const language = guessLanguage(message);
+	const language = guessLanguage(message, EVERYDAY_WORDS);
 	return language === 'en' ? 'English' : language === 'id' ? 'Indonesian' : 'the user’s language';
 }
 

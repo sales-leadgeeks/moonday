@@ -11,7 +11,7 @@ They are enforced where they do not depend on the machine:
 
 | What                                                              |                Limit | Where                                  |
 | ----------------------------------------------------------------- | -------------------: | -------------------------------------- |
-| Script a page loads, compressed                                   | 120 to 175 KB a page | `e2e/budgets.spec.ts`                  |
+| Script a page loads, compressed                                   | 118 to 175 KB a page | `e2e/budgets.spec.ts`                  |
 | The crisis rules, which come once a page is at rest               |               105 KB | `e2e/budgets.spec.ts`                  |
 | Server-only packages in the browser's files                       |                 none | `e2e/budgets.spec.ts`                  |
 | Elements on the memories page with 5,000 memories                 |                4,000 | `e2e/budgets.spec.ts`                  |

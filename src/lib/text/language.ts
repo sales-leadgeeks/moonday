@@ -1,4 +1,4 @@
-import { EVERYDAY_WORDS } from './words';
+import { ENGLISH_FILLER, INDONESIAN_FILLER, split } from './fillers';
 
 /**
  * Whether a text is English or Indonesian, from its everyday words. It has to work for "Capek." as well as for
@@ -7,8 +7,6 @@ import { EVERYDAY_WORDS } from './words';
  * Pure; it also runs in the browser.
  */
 export type KnownLanguage = 'en' | 'id';
-
-const split = (words: string) => words.split(/\s+/).filter(Boolean);
 
 /** Beyond the shared word lists: what people say about how they are, and how they write in chats. */
 const MORE = {
@@ -32,8 +30,8 @@ const MORE = {
 		bagus jelek enak nyaman aman sendiriin semalam semalem semoga mudah-mudahan insyaallah`)
 };
 const WORDS = {
-	en: new Set([...EVERYDAY_WORDS.en, ...MORE.en]),
-	id: new Set([...EVERYDAY_WORDS.id, ...MORE.id])
+	en: new Set([...ENGLISH_FILLER, ...MORE.en]),
+	id: new Set([...INDONESIAN_FILLER, ...MORE.id])
 };
 /** Little words that Spanish, French, German, Dutch or Italian write the same. Alone they prove nothing. */
 const SHARED_WITH_OTHERS = new Set(
@@ -48,7 +46,15 @@ const SHAPES: Record<KnownLanguage, RegExp> = {
 	id: /^(\p{L}{2,})-(?:\p{L}{0,3})\1|.{3}nya$|^(?:me|di|mem|men|meng|pen|per).{3,}kan$|^ng[aeiou]|^ke.{4,}an$/u
 };
 
-export function guessLanguage(text: string): KnownLanguage | null {
+const NONE: ReadonlySet<string> = new Set();
+/**
+ * `alsoKnown` are words beyond those here. Somebody's message may be a word or two, so the server knows more of them. A reply that is
+ * read aloud is made of sentences.
+ */
+export function guessLanguage(
+	text: string,
+	alsoKnown: Record<KnownLanguage, ReadonlySet<string>> = { en: NONE, id: NONE }
+): KnownLanguage | null {
 	const words =
 		text
 			.toLowerCase()
@@ -57,8 +63,8 @@ export function guessLanguage(text: string): KnownLanguage | null {
 	const score = { en: 0, id: 0 };
 	let proof = 0;
 	for (const word of words) {
-		const isEnglish = WORDS.en.has(word) || SHAPES.en.test(word);
-		const isIndonesian = WORDS.id.has(word) || SHAPES.id.test(word);
+		const isEnglish = WORDS.en.has(word) || alsoKnown.en.has(word) || SHAPES.en.test(word);
+		const isIndonesian = WORDS.id.has(word) || alsoKnown.id.has(word) || SHAPES.id.test(word);
 		// Words that both use say nothing about which one it is.
 		if (isEnglish === isIndonesian) continue;
 		const isWeak = SHARED_WITH_OTHERS.has(word);

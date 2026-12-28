@@ -9,13 +9,13 @@ import { mockSettingsApi, seedSettings } from './helpers/settings-seed';
  * `bun run measure`; what the numbers were and why these limits are where they are is in `docs/performance.md`.
  */
 const SCRIPT_KB: Record<string, number> = {
-	'/': 120,
+	'/': 118,
 	'/chat': 175,
-	'/journal': 135,
-	'/journal/write': 120,
+	'/journal': 132,
+	'/journal/write': 119,
 	'/memories': 123,
-	'/settings': 131,
-	'/privacy': 126
+	'/settings': 130,
+	'/privacy': 124
 };
 const CLIENT = join('build', 'client', '_app', 'immutable');
 
@@ -57,6 +57,8 @@ test(`the crisis rules are at most ${RULES_KB} KB, and no page waits for them`, 
 for (const [path, limit] of Object.entries(SCRIPT_KB)) {
 	test(`${path} needs at most ${limit} KB of script`, async ({ page }) => {
 		await seedSettings(page);
+		// The chat has the most to show before noon: a card for the new day.
+		await page.clock.setFixedTime(new Date().setHours(9, 0));
 		const scripts = new Map<string, number>();
 		page.on('response', async (response) => {
 			if (response.request().resourceType() !== 'script') return;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { guessLanguage } from './language';
+import { EVERYDAY_WORDS } from './words';
+
+/** As the server asks about a message, which may be a word or two. */
+const guess = (text: string) => guessLanguage(text, EVERYDAY_WORDS);
 
 describe('which language a text is in', () => {
 	it.each([
@@ -9,7 +13,7 @@ describe('which language a text is in', () => {
 		'She smiled at me and I forgot what I wanted to say.',
 		'My landlord wants the rent tomorrow!'
 	])('knows English: %s', (text) => {
-		expect(guessLanguage(text)).toBe('en');
+		expect(guess(text)).toBe('en');
 	});
 
 	it.each([
@@ -19,7 +23,7 @@ describe('which language a text is in', () => {
 		'Meeting-nya batal, deadline-nya enggak.',
 		'Tadi ngobrol sama Ibu soal masa kecilku.'
 	])('knows Indonesian: %s', (text) => {
-		expect(guessLanguage(text)).toBe('id');
+		expect(guess(text)).toBe('id');
 	});
 
 	it.each([
@@ -33,6 +37,16 @@ describe('which language a text is in', () => {
 		'',
 		'Ravi, Dewi, Tom'
 	])('does not pretend to know: %s', (text) => {
+		expect(guess(text)).toBeNull();
 		expect(guessLanguage(text)).toBeNull();
+	});
+
+	it.each([
+		['en', 'That sounds heavy. What would help you right now?'],
+		['en', 'I am glad you told me. Sleep well.'],
+		['id', 'Kedengarannya berat. Apa yang bisa membantumu sekarang?'],
+		['id', 'Aku senang kamu cerita. Tidur yang nyenyak, ya.']
+	])('needs only the little words for a reply that is read aloud (%s): %s', (language, text) => {
+		expect(guessLanguage(text)).toBe(language);
 	});
 });
