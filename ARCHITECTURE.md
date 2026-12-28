@@ -132,8 +132,8 @@ never with content ([ADR 0009](docs/adr/0009-provider-attempt-log.md)).
 
 Failures returned to the browser use structured, non-sensitive errors. For a reply, provider fallback is limited to
 retryable availability failures, so that a wrong key or model is seen and put right. Work around a reply (tone, title,
-recap, suggestions) and reflections go to the next service whatever the reason. A service that was chosen, and a local
-model, are never replaced.
+recap, suggestions) goes to the next service whatever the reason. A service that was chosen, a local model, and the one that is named
+for a reflection are never replaced ([ADR 0015](docs/adr/0015-local-models-and-local-only.md)).
 
 ## Data model
 

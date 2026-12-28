@@ -41,9 +41,11 @@ once it is sure that the key belongs to the data. A PostgreSQL server is changed
 can be taken back first; the log says when there is something to do. To do it by hand, or to look:
 
 ```sh
-bun run db:encrypt -- --check   # counts what is not up to date; changes nothing
+bun run db:encrypt -- --check   # counts what is not up to date; changes no text
 bun run db:encrypt
 ```
+
+An embedded database is brought up to the installed version first, also by `--check`.
 
 It can be stopped at any time and run again; it continues where it was. With PGlite, stop the application
 first, because only one process can open the data directory. With PostgreSQL it can run alongside.

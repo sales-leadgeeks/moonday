@@ -26,7 +26,7 @@ The default local route is `groq / openai/gpt-oss-20b`. A retired Groq model in
 an existing environment is migrated to that same-provider model with a visible
 warning. Provider switching is never silent for an explicit `--provider` or
 `--model` selection. Automatic fallback is limited to the configured, ordered
-fallback policy and retryable provider availability failures. (2026-12-25: for replies. Side jobs and reflections go on
+fallback policy and retryable provider availability failures. (2026-12-25: for replies. Side jobs go on
 whatever the reason, see ADR 0003.)
 
 `moonday doctor` calls a provider's model-catalog endpoint only; it does not

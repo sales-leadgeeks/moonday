@@ -11,8 +11,9 @@ Daily chat, memory extraction, titles, and deeper reflection have different cost
 
 All language-model generation goes through the shared types and router in `src/lib/server/ai`. Providers implement the same interface and return normalized content, model, provider, token, latency, and streaming data. Task routing selects defaults; explicit user choice and configured availability may alter the selected provider. Fallback occurs only for errors classified as retryable.
 
-_2026-12-25: that holds for replies. The jobs around a reply (tone, title, recap, memories) and reflections go on to the next
-service whatever the reason, because nobody waits for an error there (`ARCHITECTURE.md`)._
+_2026-12-25: that holds for replies. The jobs around a reply (tone, title, recap, memories) go on to the next
+service whatever the reason, because nobody waits for an error there (`ARCHITECTURE.md`). A reflection stays with the service that is named
+for it (ADR 0015)._
 
 DeepSeek and Claude are required product providers. Groq and Kiwi are supported extensions behind the same boundary.
 

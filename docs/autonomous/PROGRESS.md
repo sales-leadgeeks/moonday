@@ -12,8 +12,8 @@ first and resumes at **Next**.
 
 ## Next
 
-7.2 Everything critical or major from audits one to fifteen is fixed. Audit sixteen from scratch with fresh reviewers at the newest
-commit, with a separate review of `c36c275..HEAD`; then audit seventeen. Two in a row have to find nothing critical or major. Before each push that touches
+7.2 Everything critical or major from audits one to sixteen is fixed. Audit seventeen from scratch with fresh reviewers at the newest
+commit, with a separate review of `e8cca17..HEAD`; then audit eighteen. Two in a row have to find nothing critical or major. Before each push that touches
 `src/lib/safety/`: `bun run safety:compare -- <last pushed commit>`.
 
 ## Environment notes
@@ -738,7 +738,21 @@ commit, with a separate review of `c36c275..HEAD`; then audit seventeen. Two in 
   - Found on the way: the limit for the size of the chat page held only in the afternoon, because a card for the new day is loaded before noon. Every page is 3.4 KB lighter now (reading
     aloud took along a table of synonyms that only memories need), the test measures the morning, and the limits are lower.
   - New tests: 340 patterns with 4,917 sentences that may only get better, and a few words for each rule that no other test needs.
-- [ ] 7.2 Audit sixteen, then seventeen: two in a row have to find nothing critical or major.
+- [x] 7.2 Audit sixteen (2026-12-28, six fresh reviewers at `e8cca17`, one of them for the changes alone): nothing critical, eleven major, all fixed.
+  - Security and privacy, and documents and operation: nothing critical or major, for the first time in both.
+  - Major, in the rules, eight: danger fell silent when a greeting stood before it or a plea behind it; "gak sadar" with anything after it; "sampai pengen mati" excused
+    every wish to die; "I've been cutting and …"; "won't let me leave" for most people who can do it; "ngebenturin kepalaku"; a door or a slipper turned a person into a
+    thing; and new false alarms ("pintu dibuka karena papa mau berangkat"). The last four came with the changes of audit fifteen.
+  - Major, elsewhere, two: a conversation held with the local model by an earlier version went to an online service after the update; and a profile page that was left open
+    erased what another device had saved in between.
+  - Major, in memories, one: "does not like running any more" counted as the same as "likes running", because _not_ and _any more_ say nothing about the subject. So the
+    correction was dropped and MOONDAY went on with what was no longer true.
+  - Minor, and fixed: a PostgreSQL restart during a page load could end the server, because the driver asked every new connection for array types (`fetch_types`), or leave one
+    question without an answer for ever (`patches/`); `db:migrate` and `moonday account` waited for ever behind a tunnel to a database that is down; a readable backup above
+    128 MB said nothing of being too large; an entry was refused when its conversation was deleted in the same moment.
+  - Tests that did not notice a harmful change: a new password for one person given to everybody, the user's time zone dropped for the week, words written down after somebody
+    else had signed in, the same salt for every backup, the same key for every installation, no card in a memory or the profile. Each has a test now.
+- [ ] 7.2 Audit seventeen, then eighteen: two in a row have to find nothing critical or major.
 - [ ] 7.3 Report
 
 ## Decisions
@@ -916,6 +930,15 @@ commit, with a separate review of `c36c275..HEAD`; then audit seventeen. Two in 
   in them. The local model stepping in while the usual service is busy is no choice.
 - 2026-12-27: A week is kept quiet for words about the user's own danger, not for worries about somebody else.
 - 2026-12-27: The tests make no exception for `CI=true`. Whatever they may empty has `test` in its name, everywhere.
+- 2026-12-28: A message says whom it was meant for also when nobody was chosen: the usual service. One that says nothing is from an earlier version, and there the reply
+  tells. A conversation like that stays with the local model, also where that had only stepped in; privacy counts more than the service.
+- 2026-12-28: The profile is saved field by field. What was changed on two devices is refused once, with what stands there now, and replaced when somebody saves again.
+- 2026-12-28: What finds nothing in the danger rules is read a second time without greeting, plea, place and "again". Not clause by clause: an explanation has to be heard.
+- 2026-12-28: MOONDAY's prompt names no phone number. The checked ones are shown by the program.
+- 2026-12-28: In what a danger rule looks for, a small optional word is `<>` instead of a list ("my |the |own "): it finds more and takes less room. Lists that decide what a sentence is about
+  stay lists. Ways that said the same thing twice were merged. That made room for sentences without a subject ("mukul aku lagi", "punched me in the face").
+- 2026-12-28: A suggestion that names the memory it replaces is dropped only when it is worded the same. One more question is better than a correction that is lost.
+- 2026-12-28: Older replies carry the name of the character that is chosen now, because no message stores who wrote it. That needs a migration and can wait (`TODO.md`).
 
 ## Blocked
 

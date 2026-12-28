@@ -30,3 +30,4 @@ things in [ROADMAP.md](ROADMAP.md).
       written.
 - [ ] postgres.js 4. Then `patches/` can probably go: `src/tests/db.lost-connection.test.ts` fails without it on 3.4.11.
 - [ ] SvelteKit 3, which ends the last advisories of `bun audit`.
+- [ ] Store with a reply which character wrote it. Until then older replies carry the name of the one that is chosen now.
