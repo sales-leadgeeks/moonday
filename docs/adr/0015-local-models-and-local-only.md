@@ -25,7 +25,8 @@ that nothing goes anywhere else.
 - **A conversation remembers whom it was meant for.** The message itself says who was asked, so that a conversation stays with the
   local model on other devices and in the terminal, which know nothing of the choice, also when no reply came or the model is
   gone (`chat/who-answers.ts`). A choice that a browser made earlier, for something else, does not end that: only one that is made while
-  the conversation is open. So does a reflection on a day or a week with such messages. Dictation is off in it, and the server refuses
+  the conversation is open, in the chat and not in the settings, and the server is told where it was made. A reply that the local model gave
+  only because the usual service was busy begins nothing. A reflection on a day or a week with such messages stays as well. Dictation is off in it, and the server refuses
   a recording as well. The browser and the terminal remember it while the conversation is open and say so with each message, because it may be
   deleted on another device in between.
 - **Whoever is named gets it, and nobody else.** The page says who reads a day, or the numbers of a week, before the button is pressed. That one is asked,

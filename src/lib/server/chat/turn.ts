@@ -43,6 +43,8 @@ export type ChatTurnOptions = {
 	message: string;
 	characterId?: string;
 	provider?: AIProviderName;
+	/** See `chosenFor`. */
+	isChosenHere?: boolean;
 	model?: string;
 	/** Model-only context (e.g. piped stdin, explicit files). Never persisted. */
 	transientContext?: string;
@@ -70,7 +72,8 @@ async function prepareTurn(options: ChatTurnOptions): Promise<PreparedTurn> {
 	// Before a conversation is begun for it.
 	assertNotTooLong(message);
 	const userId = options.userId ?? (await localOwner()).id;
-	const provider = await chosenFor(userId, options.conversationId, options.provider);
+	const { isChosenHere = false } = options;
+	const provider = await chosenFor(userId, options.conversationId, options.provider, isChosenHere);
 	const { conversation, character } = await findOrStartConversation(
 		userId,
 		options.conversationId,

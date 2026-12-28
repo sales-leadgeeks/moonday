@@ -36,7 +36,7 @@ export const services = messages({
 			`Pesanmu juga dikirim ke ${services}: untuk mengenali suasana hati dan bahaya, serta untuk judul, ingatan, dan rangkuman.`
 	},
 	readsTheConversation: {
-		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before, and writes the reflections. The choice counts in this browser. What was meant for Ollama stays with it on other devices, too, until you choose somebody else there.',
-		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya, dan menulis renungannya. Pilihan ini berlaku di browser ini. Yang ditujukan untuk Ollama tetap bersamanya di perangkat lain juga, sampai kamu memilih yang lain di sana.'
+		en: 'Whoever you choose also reads the recent part of a conversation, no matter who answered before, and writes the reflections. The choice counts in this browser. A conversation that was meant for Ollama stays with it until you choose somebody else in that conversation.',
+		id: 'Siapa pun yang kamu pilih juga membaca bagian terbaru percakapan, siapa pun yang menjawab sebelumnya, dan menulis renungannya. Pilihan ini berlaku di browser ini. Percakapan yang ditujukan untuk Ollama tetap bersamanya sampai kamu memilih yang lain di percakapan itu.'
 	}
 });

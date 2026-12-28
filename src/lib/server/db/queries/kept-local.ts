@@ -1,14 +1,29 @@
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { LOCAL_PROVIDER } from '../../../config/provider-defaults';
 import { db } from '../client';
 import { conversations, messages } from '../schema';
 
-/** Who wrote the last message of a conversation, or was chosen to answer it. To be joined laterally to `conversations`. */
+const question = alias(messages, 'question');
+
+/**
+ * Who wrote the last message of a conversation, or was chosen to answer it. To be joined laterally to `conversations`.
+ *
+ * A reply says so only where nobody knows what it answers. When its question was left to whoever is there, the local model may have
+ * stepped in for a moment, and nobody has chosen it.
+ */
 export const lastAsked = () =>
 	db
 		.select({ provider: messages.provider })
 		.from(messages)
-		.where(and(eq(messages.conversationId, conversations.id), isNotNull(messages.provider)))
+		.leftJoin(question, eq(question.id, messages.replyToId))
+		.where(
+			and(
+				eq(messages.conversationId, conversations.id),
+				isNotNull(messages.provider),
+				or(isNull(question.id), isNotNull(question.provider))
+			)
+		)
 		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(1)
 		.as('last_asked');

@@ -1,3 +1,4 @@
+import { LOCAL_PROVIDER } from '../../config/provider-defaults';
 import { withinReach } from '../db/client';
 import { aiRouter } from '../ai/router';
 import { createProviderError } from '../ai/errors';
@@ -274,6 +275,7 @@ export async function* runPreparedTurn(
 			userMessageId,
 			provider,
 			model,
+			isKeptLocal: turn.provider === LOCAL_PROVIDER,
 			pendingMemories
 		});
 	} catch (error) {

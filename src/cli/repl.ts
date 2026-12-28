@@ -233,6 +233,13 @@ async function handleCommand(input: string, session: ReplSession): Promise<boole
 			return true;
 		case 'continue':
 			await continueConversation(session, arg);
+			if (session.isKeptLocal && session.provider && session.provider !== LOCAL_PROVIDER) {
+				console.log(
+					`This conversation was meant for the model on this machine, so the provider override "${session.provider}" is off. ` +
+						'`/provider <name>` sets it again.\n'
+				);
+				session.provider = session.model = undefined;
+			}
 			return true;
 		case 'mood':
 			console.log(`\n${await mood(words)}\n`);
@@ -372,6 +379,8 @@ export async function startRepl(session: ReplSession): Promise<number> {
 						conversationId: session.conversationId,
 						message: trimmed,
 						provider: session.provider ?? (session.isKeptLocal ? LOCAL_PROVIDER : undefined),
+						// Another one than this is forgotten when a conversation is opened that belongs to the local model.
+						isChosenHere: true,
 						model: session.model,
 						enableMemoryRetrieval: session.memory,
 						transientContext: transient?.text,
@@ -404,7 +413,10 @@ export async function startRepl(session: ReplSession): Promise<number> {
 					console.error('(that conversation was deleted somewhere else; this is a new one)');
 				}
 				session.conversationId = outcome.conversationId;
-				session.isKeptLocal = await isKeptLocal(outcome.conversationId);
+				// The database may have gone in the meantime. That is said where it matters, and is no reason to leave.
+				session.isKeptLocal = await isKeptLocal(outcome.conversationId).catch(
+					() => session.isKeptLocal
+				);
 			}
 			console.log('');
 		}

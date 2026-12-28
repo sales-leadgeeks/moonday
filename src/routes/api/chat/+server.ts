@@ -22,8 +22,10 @@ export const POST = userRoute(
 		maxBodyBytes: MAX_CHAT_BODY_BYTES
 	},
 	async ({ user, body: asked }) => {
-		const provider = await chosenFor(user.id, asked.conversationId, asked.provider);
-		const body = { ...asked, provider };
+		const { conversationId, isChosenHere } = asked;
+		const provider = await chosenFor(user.id, conversationId, asked.provider, isChosenHere);
+		// It is decided now, and nobody after this decides it again.
+		const body = { ...asked, provider, isChosenHere: true };
 		assertMediaSupported(body, getConfig());
 		const respond = body.stream ? streamResponse : jsonResponse;
 		// Before any work starts, so that "Stop" also stops the preparation.

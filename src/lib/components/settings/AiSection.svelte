@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { settingsTexts } from '$lib/i18n/settings-page';
 	import ProviderSelector from '$lib/components/ProviderSelector.svelte';
-	import { settingsStore } from '$lib/stores/settings.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -12,6 +11,6 @@
 		{settingsTexts.settings.aiIntro}
 	</p>
 	<div class="pt-2">
-		<ProviderSelector answering={settingsStore.usually} />
+		<ProviderSelector isForAll />
 	</div>
 </SettingsSection>

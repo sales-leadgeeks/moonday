@@ -16,10 +16,13 @@ export const POST = userRoute(
 		onlyReads: true,
 		rateLimit: 'recap',
 		params: z.object({ id: z.uuid() }),
-		query: z.object({ provider: z.enum(PROVIDER_NAMES).optional() }),
+		query: z.object({
+			provider: z.enum(PROVIDER_NAMES).optional(),
+			isChosenHere: z.stringbool().default(false)
+		}),
 		failure: { code: 'ARTIFACTS_UNAVAILABLE', message: () => say.refusals.recapFailed }
 	},
-	async ({ user, params: { id }, query: { provider }, event }) => {
+	async ({ user, params: { id }, query: { provider, isChosenHere }, event }) => {
 		const conversation = await getConversation(user.id, id);
 		if (!conversation) throw notFound('conversation');
 
@@ -28,7 +31,7 @@ export const POST = userRoute(
 			summary:
 				(await recapConversation(conversation, {
 					signal: event.request.signal,
-					provider: sideTaskProvider(await chosenFor(user.id, id, provider))
+					provider: sideTaskProvider(await chosenFor(user.id, id, provider, isChosenHere))
 				})) ?? say.written.nothingToSumUp,
 			actionItems: await extractActionItems(messages)
 		});

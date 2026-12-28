@@ -13,7 +13,8 @@ import { outboundFetch } from '$lib/server/net/outbound';
 
 const whoSchema = z.object({
 	conversationId: z.uuid().optional(),
-	provider: z.enum(PROVIDER_NAMES).optional()
+	provider: z.enum(PROVIDER_NAMES).optional(),
+	isChosenHere: z.stringbool().default(false)
 });
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
@@ -59,7 +60,8 @@ export const POST = userRoute(
 		// The browser does not offer it either, but cannot know what another device has chosen since.
 		const { data: asked } = whoSchema.safeParse(Object.fromEntries(form));
 		if (!asked) throw invalid(say.refusals.wrongRecording);
-		const chosen = await chosenFor(user.id, asked.conversationId, asked.provider);
+		const { conversationId, provider, isChosenHere } = asked;
+		const chosen = await chosenFor(user.id, conversationId, provider, isChosenHere);
 		const answering = chosen ?? describeAiOffer().usual;
 		if (answering === LOCAL_PROVIDER) {
 			throw new ApiError(409, 'DICTATION_LEAVES', say.refusals.dictationLeaves);

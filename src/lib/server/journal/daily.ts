@@ -144,7 +144,7 @@ export async function reflectOnDay(
 	// The page names who gets the day, before the button is pressed: that one, and nobody in their place.
 	const talks = messages.map(({ conversationId }) => conversationId);
 	const provider =
-		(await chosenFor(userId, talks, chosen)) ?? describeAiOffer().deeper ?? undefined;
+		(await chosenFor(userId, talks, chosen, true)) ?? describeAiOffer().deeper ?? undefined;
 	const result = await aiRouter.generateChat('reflection_deep', {
 		provider,
 		messages: [

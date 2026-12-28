@@ -518,9 +518,14 @@ describe('SettingsStore server sync', () => {
 		expect(store.isLocalModelGone).toBe(true);
 		expect(store.answering).toBeUndefined();
 
-		store.setProvider('groq');
+		// In the settings it is about what comes next.
+		store.setProvider('claude');
+		expect(store.usually?.name).toBe('claude');
+		expect(store.meantFor).toBe('ollama');
+		store.setProvider('groq', true);
 		expect(store.answering?.name).toBe('groq');
 		expect(store.canDictate).toBe(true);
+		expect(store.isChosenHere).toBe(true);
 
 		// That was for this conversation. The next one that belongs to the local model stays with it, whoever was chosen before.
 		store.offer = { ...store.offer, providers };

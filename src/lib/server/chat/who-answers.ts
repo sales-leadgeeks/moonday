@@ -7,16 +7,20 @@ import { isAnyKeptLocal } from '../db/queries/kept-local';
  * Who was chosen to answer, or `undefined` to leave it to the router. The choice is kept in one browser, and another device, or
  * the terminal, knows nothing of it. So a conversation that was meant for the model on this machine stays with it until somebody
  * chooses otherwise, also when that model is gone: whoever answers reads what was said before as well.
+ *
+ * Only the choice of an online service that was made for these words counts against that (`isChosenHere`). One that was made for another
+ * conversation comes along with every message, and a browser may not know yet which one is to stay here.
  */
 export async function chosenFor(
 	userId: string,
 	conversations: string | readonly string[] | undefined,
-	chosen: AIProviderName | undefined
+	chosen: AIProviderName | undefined,
+	isChosenHere: boolean
 ): Promise<AIProviderName | undefined> {
+	if (chosen && (isChosenHere || chosen === LOCAL_PROVIDER)) return chosen;
+	const ids = typeof conversations === 'string' ? [conversations] : (conversations ?? []);
+	if (await isAnyKeptLocal(userId, ids)) return LOCAL_PROVIDER;
 	if (chosen) return chosen;
 	// Said aloud and stored with the message, so that it stays true when somebody changes the default.
-	if (getConfig().ai.defaultProvider === LOCAL_PROVIDER) return LOCAL_PROVIDER;
-	if (!conversations?.length) return undefined;
-	const ids = typeof conversations === 'string' ? [conversations] : conversations;
-	return (await isAnyKeptLocal(userId, ids)) ? LOCAL_PROVIDER : undefined;
+	return getConfig().ai.defaultProvider === LOCAL_PROVIDER ? LOCAL_PROVIDER : undefined;
 }

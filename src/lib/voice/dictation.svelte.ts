@@ -150,8 +150,9 @@ export class Dictation {
 			form.append('audio', recording, 'dictation');
 			form.append('language', settingsStore.responseLanguage);
 			// The server refuses if the words are to stay with a model on this machine.
-			const { meantFor, openConversation } = settingsStore;
+			const { meantFor, isChosenHere, openConversation } = settingsStore;
 			if (meantFor) form.append('provider', meantFor);
+			form.append('isChosenHere', String(isChosenHere));
 			if (openConversation) form.append('conversationId', openConversation.id);
 			const { text } = await apiJson<{ text?: string }>('/api/transcribe', {
 				method: 'POST',

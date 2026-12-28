@@ -151,6 +151,7 @@ async function oneshot(options: CliOptions): Promise<number> {
 			{
 				message: options.prompt!,
 				provider: options.provider,
+				isChosenHere: true,
 				model: options.model,
 				enableMemoryRetrieval: options.memory,
 				enableMemoryExtraction: options.memory,

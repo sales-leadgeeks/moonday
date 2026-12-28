@@ -40,6 +40,8 @@ export type ChatTurnEvent =
 			userMessageId: string;
 			provider: string;
 			model: string;
+			/** It was meant for the model on this machine, and so is what comes next. */
+			isKeptLocal: boolean;
 			pendingMemories: MemorySuggestion[];
 	  }
 	/** `safety` is set when the turn failed before `start` could carry it. */

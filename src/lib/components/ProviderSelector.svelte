@@ -2,7 +2,6 @@
 	import { settingsTexts } from '$lib/i18n/settings-page';
 	import { formatList } from '$lib/i18n';
 	import type { ProviderName } from '$lib/config/provider-defaults';
-	import type { AiOffer } from '$lib/types/ai';
 	import { settingsStore } from '$lib/stores/settings.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -14,16 +13,16 @@
 		ollama: settingsTexts.services.strengthOllama
 	};
 
-	/** Next to a conversation, who answers there; it may have been meant for the local model on another device. */
-	let { answering = settingsStore.answering }: { answering?: AiOffer['providers'][number] } =
-		$props();
+	/** In the settings it is about whatever comes next, otherwise about the open conversation, which may belong to the local model. */
+	let { isForAll = false }: { isForAll?: boolean } = $props();
+	const answering = $derived(isForAll ? settingsStore.usually : settingsStore.answering);
 	const { providers, localOnly } = $derived(settingsStore.offer);
 	const helpers = $derived(settingsStore.helpersOf(answering?.name).map(({ label }) => label));
 
 	function select(name: ProviderName, label: string) {
 		if (answering?.name !== name)
 			uiStore.setNotice(settingsTexts.services.answersFromNowOn(label), 'info');
-		settingsStore.setProvider(name);
+		settingsStore.setProvider(name, !isForAll);
 	}
 </script>
 
@@ -44,7 +43,7 @@
 			{settingsTexts.services.noServiceAfter}
 		</p>
 	{:else}
-		{#if settingsStore.isLocalModelGone}
+		{#if isForAll ? settingsStore.isLocalChoiceGone : settingsStore.isLocalModelGone}
 			<p
 				role="status"
 				class="rounded-2xl border border-moon-yellow/30 p-3 text-xs text-pale-silver"

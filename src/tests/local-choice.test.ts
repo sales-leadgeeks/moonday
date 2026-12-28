@@ -120,9 +120,18 @@ it.skipIf(!databaseAvailable)(
 			new Set(fetchSpy.mock.calls.map(([input]) => new URL(String(input)).origin));
 		expect(visited()).toEqual(new Set([ollama.url]));
 
+		// A choice that was made for something else comes along with every message, from a browser that may not know better.
+		await say({ conversationId, provider: 'groq' });
+		await recap(
+			apiEvent('POST', `/api/conversations/${conversationId}/artifacts?provider=groq`, undefined, {
+				params: { id: conversationId }
+			})
+		);
+		expect(visited()).toEqual(new Set([ollama.url]));
+
 		// Nobody is held to it. The answer does not matter here, only who was asked.
 		fetchSpy.mockResolvedValue(new Response('{}', { status: 401 }));
-		await say({ conversationId, provider: 'groq' });
+		await say({ conversationId, provider: 'groq', isChosenHere: true });
 		expect(visited()).toContain('https://api.groq.com');
 	},
 	60_000

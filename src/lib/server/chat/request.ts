@@ -21,6 +21,8 @@ export const chatRequestSchema = z
 			.max(MAX_MESSAGE_LENGTH, { error: () => say.refusals.messageTooLong }),
 		characterId: z.string().trim().min(1).max(100).optional(),
 		provider: z.enum(PROVIDER_NAMES).optional(),
+		/** That one was chosen in this very conversation, and not for whatever is said anywhere. */
+		isChosenHere: z.boolean().default(false),
 		stream: z.boolean().default(true),
 		/** What the browser calls this reply, to be able to stop it (`/api/chat/stop`). */
 		replyId: z.uuid().optional(),

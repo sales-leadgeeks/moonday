@@ -62,17 +62,21 @@ export class SettingsStore {
 			? LOCAL_PROVIDER
 			: this.offer.providers.find(({ name }) => name === this.chosenProvider)?.name
 	);
-	/** The conversation that was open when somebody was chosen here. */
+	/** The conversation in which somebody was chosen, if it was in one. */
 	private chosenIn = $state<string | null>(null);
+	/** For the open conversation, and not for whatever is said anywhere. The server asks for it as well (`chosenFor`). */
+	isChosenHere = $derived(
+		this.choice !== undefined &&
+			this.chosenIn !== null &&
+			this.chosenIn === this.openConversation?.id
+	);
 	/**
 	 * Whom a message in the open conversation is meant for, by name. One that was meant for the local model on another device stays
 	 * with it, also where an online service was chosen long ago for something else: only a choice that is made in it counts. The server
 	 * is told so, because the conversation may be gone by the time the message arrives.
 	 */
 	meantFor = $derived(
-		this.openConversation?.isKeptLocal && this.openConversation.id !== this.chosenIn
-			? LOCAL_PROVIDER
-			: this.choice
+		this.openConversation?.isKeptLocal && !this.isChosenHere ? LOCAL_PROVIDER : this.choice
 	);
 	private asked = $derived(this.meantFor ?? this.offer.usual);
 	/** The words are to stay with the local model, and it is no longer set up. */
@@ -81,6 +85,10 @@ export class SettingsStore {
 	answering = $derived(this.find(this.asked));
 	/** Who answers in a new conversation. */
 	usually = $derived(this.find(this.choice ?? this.offer.usual));
+	/** The same for a new conversation. */
+	isLocalChoiceGone = $derived(
+		(this.choice ?? this.offer.usual) === LOCAL_PROVIDER && !this.usually
+	);
 	/** Nothing the user or MOONDAY says may be sent to an online service. */
 	staysHere = $derived(
 		this.offer.localOnly || this.isLocalModelGone || this.answering?.name === LOCAL_PROVIDER
@@ -172,11 +180,14 @@ export class SettingsStore {
 				});
 			});
 
-			this.initialSync = this.syncFromServer();
+			// Before signing in the server knows nobody. The next page is loaded anew.
+			if (globalThis.location?.pathname !== '/login') this.initialSync = this.syncFromServer();
 		}
 	}
 
 	private take(saved: PersistedSettings) {
+		// Another tab has chosen, and nobody knows for which conversation.
+		if (saved.chosenProvider !== this.chosenProvider) this.chosenIn = null;
 		this.chosenProvider = saved.chosenProvider;
 		this.responseLanguage = saved.responseLanguage;
 		this.voiceInputEnabled = saved.voiceInputEnabled;
@@ -324,9 +335,10 @@ export class SettingsStore {
 		this.queuedKeys = [];
 	}
 
-	setProvider(provider: ProviderName) {
+	/** `isHere`: in the open conversation. Otherwise for all that do not belong to the local model. */
+	setProvider(provider: ProviderName, isHere = false) {
 		this.chosenProvider = provider;
-		this.chosenIn = this.openConversation?.id ?? null;
+		this.chosenIn = isHere ? (this.openConversation?.id ?? null) : null;
 	}
 
 	setResponseLanguage(language: 'auto' | 'en' | 'id') {

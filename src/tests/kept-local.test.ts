@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiEvent } from './helpers/api-event';
 import { databaseAvailable } from './helpers/database';
 
@@ -128,8 +128,10 @@ describe.skipIf(!databaseAvailable)('words that were meant for the local model',
 		await send({ conversationId: id, editId: (left ?? first).id, message: 'It is later.' });
 		expect(asked()).toEqual(new Set());
 
-		// Until somebody chooses otherwise.
+		// A choice for whatever is said anywhere is none for these words, until somebody chooses otherwise here.
 		await send({ conversationId: id, provider: 'groq' });
+		expect(asked()).toEqual(new Set());
+		await send({ conversationId: id, provider: 'groq', isChosenHere: true });
 		expect(asked()).toContain(GROQ);
 	});
 
@@ -144,6 +146,15 @@ describe.skipIf(!databaseAvailable)('words that were meant for the local model',
 
 	it('are over once somebody else has answered', async () => {
 		const { id } = await talk(['assistant', 'ollama'], ['user', 'groq'], ['assistant', 'groq']);
+		expect(await isAnyKeptLocal(userId, [id])).toBe(false);
+		await send({ conversationId: id });
+		expect(asked()).toContain(GROQ);
+	});
+
+	it('do not begin because the local model stepped in for a moment', async () => {
+		// Nobody was chosen, the usual service refused, and the router asked whoever was left.
+		const { id, stored } = await talk(['user', null], ['assistant', 'ollama']);
+		await db.update(messages).set({ replyToId: stored[0].id }).where(eq(messages.id, stored[1].id));
 		expect(await isAnyKeptLocal(userId, [id])).toBe(false);
 		await send({ conversationId: id });
 		expect(asked()).toContain(GROQ);
@@ -170,10 +181,14 @@ describe.skipIf(!databaseAvailable)('words that were meant for the local model',
 		const kept = await talk(['user', 'ollama']);
 		const other = await talk(['assistant', 'groq']);
 		expect(await dictate({ conversationId: kept.id })).toBe(409);
+		expect(await dictate({ conversationId: kept.id, provider: 'groq' })).toBe(409);
 		expect(await dictate({ conversationId: other.id, provider: 'ollama' })).toBe(409);
 		expect(asked()).toEqual(new Set());
 		await dictate({ conversationId: other.id });
 		expect(asked()).toEqual(new Set([GROQ]));
+		expect(
+			await dictate({ conversationId: kept.id, provider: 'groq', isChosenHere: 'true' })
+		).not.toBe(409);
 	});
 });
 
@@ -219,12 +234,22 @@ describe.skipIf(!databaseAvailable)('the numbers of a week', () => {
 	const isKeptLocal = async () =>
 		(await (await week(apiEvent('GET', `/api/journal/weekly${where}`))).json()).emotionSummary
 			.isKeptLocal;
+	// In the middle of a week, so that none ends while this runs.
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
+	});
+	afterEach(() => vi.useRealTimers());
 	const feel = (emotionLabel: string) => db.update(messages).set({ emotionLabel, moodScore: 1 });
 
 	it('go to whoever the page names, and to nobody in their place', async () => {
-		await db
-			.insert(moodLogs)
-			.values([1, 2, 3, 4].map((moodScore) => ({ userId, moodLabel: 'Calm', moodScore })));
+		await db.insert(moodLogs).values(
+			[1, 2, 3, 4].map((moodScore) => ({
+				userId,
+				moodLabel: 'Calm',
+				moodScore,
+				createdAt: new Date()
+			}))
+		);
 		expect(await isKeptLocal()).toBe(false);
 		expect(await ask()).toEqual(new Set([CLAUDE]));
 		expect(await ask('groq')).toEqual(new Set([GROQ]));
